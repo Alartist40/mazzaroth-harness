@@ -400,57 +400,50 @@ function buildDatabaseStars(rawNodes) {
             domain = 'literature';
         }
 
-        // MindCorpus Anatomical Nervous System: Brainstem + Spinal Cord + Brachial Nerve Tracts + Cerebral Hemispheres
+        // MindCorpus 3D Anatomical Human Brain (Bi-Hemispheric Cortex + Temporal Bulge + Cerebellum + Short Brainstem)
         const nHash = Math.abs(Math.sin(index * 12.9898 + 78.233) * 43758.5453) % 1;
         const nHash2 = Math.abs(Math.sin(index * 39.346 + 11.135) * 24634.6345) % 1;
         const nHash3 = Math.abs(Math.sin(index * 73.156 + 52.719) * 19283.4712) % 1;
+        const side = (nHash3 < 0.5) ? 1 : -1;
         let nx = 0, ny = 0, nz = 0;
 
-        if (nHash < 0.22) {
-            // Spinal Cord & Brainstem column (y: -235 to +18, subtle S-curve)
-            const t = nHash / 0.22;
-            ny = -235 + t * 253;
-            const spineCurveZ = Math.sin(t * Math.PI * 1.6) * 14;
-            const rSpine = 5 + Math.pow(nHash2, 0.7) * (t > 0.75 ? 20 : 12);
+        if (nHash < 0.06) {
+            // Short tapered Brainstem / Pons tucked under midbrain
+            const t = nHash / 0.06;
+            ny = -115 + t * 82;
+            const rStem = 12 + t * 12 + nHash2 * 5;
             const ang = nHash3 * Math.PI * 2;
-            nx = Math.cos(ang) * rSpine;
-            nz = spineCurveZ + Math.sin(ang) * rSpine * 0.85;
-        } else if (nHash < 0.38) {
-            // Brachial & Peripheral Nerve Plexus sweeping outward from cervical/thoracic spine
-            const side = (index % 2 === 0) ? 1 : -1;
-            const t = (nHash - 0.22) / 0.16;
-            const rootY = -10 - nHash2 * 95;
-            const spanX = (22 + Math.pow(t, 0.85) * 185) * side;
-            const dropY = -Math.pow(t, 1.35) * 135 + (nHash3 - 0.5) * 18;
-            nx = spanX + (nHash2 - 0.5) * 12;
-            ny = rootY + dropY;
-            nz = Math.sin(t * Math.PI) * 26 * (side * 0.6) + (nHash3 - 0.5) * 28;
-        } else if (nHash < 0.48) {
-            // Cerebellum (posterior/inferior twin lobes behind brainstem)
-            const side = (index % 2 === 0) ? 1 : -1;
+            nx = Math.cos(ang) * rStem;
+            nz = -12 + Math.sin(ang) * rStem * 0.9 + t * 8;
+        } else if (nHash < 0.18) {
+            // Cerebellum: twin posterior-inferior lobes under the occipital cortex
             const u = nHash2 * Math.PI * 2;
-            const v = Math.acos(2 * nHash3 - 1);
-            const rc = 14 + Math.pow((nHash - 0.38) / 0.10, 0.6) * 32;
-            nx = side * 26 + Math.sin(v) * Math.cos(u) * rc * 1.05;
-            ny = 4 + Math.cos(v) * rc * 0.72;
-            nz = -44 + Math.sin(v) * Math.sin(u) * rc * 0.85;
+            const v = Math.acos(2 * ((nHash - 0.06) / 0.12) - 1);
+            const rc = 18 + Math.pow(nHash3, 0.5) * 32;
+            nx = side * (16 + Math.abs(Math.sin(v) * Math.cos(u)) * rc * 0.95);
+            ny = -48 + Math.cos(v) * rc * 0.65;
+            nz = -62 + Math.sin(v) * Math.sin(u) * rc * 0.9;
         } else {
-            // Cerebral Cortex: Left & Right Hemispheres with longitudinal fissure & cortical folds
-            const side = (index % 2 === 0) ? 1 : -1;
+            // Cerebral Cortex: Symmetrical Left & Right Hemispheres with frontal taper & temporal lobe
             const u = nHash2 * Math.PI * 2;
-            const v = Math.acos(2 * nHash3 - 1);
-            const shell = 0.58 + 0.42 * Math.pow((nHash - 0.48) / 0.52, 0.45);
-            const rx = 74 * shell;
-            const ry = 82 * shell;
-            const rz = 104 * shell;
+            const v = Math.acos(2 * ((nHash - 0.18) / 0.82) - 1);
+            const shell = 0.55 + 0.45 * Math.pow(nHash3, 0.42);
+            const rx = 86 * shell;
+            const ry = 94 * shell;
+            const rz = 142 * shell;
             const rawX = Math.abs(Math.sin(v) * Math.cos(u) * rx);
-            nx = side * (9 + rawX * 0.92);
-            ny = 96 + Math.cos(v) * ry;
-            nz = Math.sin(v) * Math.sin(u) * rz + 10;
-            // Subtle gyri/sulci cortical folding ripple
-            const fold = Math.sin(nx * 0.14 + ny * 0.12) * Math.cos(nz * 0.11) * 5.5;
-            nx += side * fold * 0.6;
-            ny += fold * 0.5;
+            const rawY = Math.cos(v) * ry;
+            const rawZ = Math.sin(v) * Math.sin(u) * rz;
+            // Frontal lobe slight taper (z > 0) + temporal lobe downward curve (|x| wide, y < 0)
+            const frontalTaper = rawZ > 0 ? (1.0 - (rawZ / 160) * 0.22) : 1.0;
+            const temporalDrop = (rawZ > -40 && rawZ < 60 && rawX > 38 && rawY < 10) ? -18 : 0;
+            nx = side * (7 + rawX * frontalTaper);
+            ny = 28 + rawY + temporalDrop;
+            nz = rawZ;
+            // Gyri/sulci cortical folding
+            const fold = Math.sin(nx * 0.13 + ny * 0.11) * Math.cos(nz * 0.10) * 5.5;
+            nx += side * fold * 0.55;
+            ny += fold * 0.45;
         }
 
         const starObj = {
@@ -661,8 +654,8 @@ export function setDatabaseVizMode(mode) {
     buildNeuralAxonWeb();
     if (camera && controls) {
         if (isNeurons) {
-            camera.position.set(0, 10, 440);
-            controls.target.set(0, -10, 0);
+            camera.position.set(240, 55, 290);
+            controls.target.set(0, 10, 0);
         } else {
             camera.position.set(0, 380, 500);
             controls.target.set(0, 0, 0);
@@ -749,7 +742,7 @@ function buildNeuralAxonWeb() {
     const coords = [];
     const colors = [];
 
-    // Connect anatomically nearby neurons along spinal & cortical tracts (no starbursts!)
+    // Connect cortical & subcortical neurons into an organic 3D connectome with per-edge glow state
     const sampleStep = Math.max(1, Math.floor(allGalaxyNodes.length / 950));
     const sampled = [];
     for (let i = 1; i < allGalaxyNodes.length; i += sampleStep) {
@@ -758,22 +751,23 @@ function buildNeuralAxonWeb() {
     for (let i = 0; i < sampled.length; i++) {
         const a = sampled[i];
         let bestB = null;
-        let bestD = 58 * 58;
-        for (let j = Math.max(0, i - 24); j < Math.min(sampled.length, i + 24); j++) {
+        let bestD = 72 * 72;
+        for (let k = 0; k < 28; k++) {
+            const j = (i + 1 + k * 7) % sampled.length;
             if (i === j) continue;
             const b = sampled[j];
             const dx = a.nx - b.nx, dy = a.ny - b.ny, dz = a.nz - b.nz;
             const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 > 16 && d2 < bestD) {
+            if (d2 > 36 && d2 < bestD) {
                 bestD = d2;
                 bestB = b;
             }
         }
         if (bestB) {
-            neuralEdges.push({ a, b: bestB });
             const col = getDomainColorObj(a.domain, themeInfo.isDark);
+            neuralEdges.push({ a, b: bestB, r: col.r, g: col.g, bCol: col.b, glow: 0.0 });
             coords.push(a.nx, a.ny, a.nz, bestB.nx, bestB.ny, bestB.nz);
-            colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+            colors.push(col.r * 0.16, col.g * 0.16, col.b * 0.16, col.r * 0.16, col.g * 0.16, col.b * 0.16);
         }
     }
 
@@ -784,7 +778,7 @@ function buildNeuralAxonWeb() {
         const mat = new THREE.LineBasicMaterial({
             vertexColors: true,
             transparent: true,
-            opacity: themeInfo.isDark ? 0.08 : 0.14,
+            opacity: themeInfo.isDark ? 0.72 : 0.45,
             blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
             depthWrite: false
         });
@@ -792,9 +786,9 @@ function buildNeuralAxonWeb() {
         galaxyGroup.add(axonMesh);
     }
 
-    // Subtle sequential dotted light-up trails (32 quiet pathway trains × 5 trailing dots)
-    const trainCount = Math.min(32, Math.max(8, Math.floor(neuralEdges.length / 10)));
-    const dotsPerTrain = 5;
+    // Traveling dotted wave trains (28 trains × 6 beaded dots) that light up edges as they pass
+    const trainCount = Math.min(28, Math.max(8, Math.floor(neuralEdges.length / 12)));
+    const dotsPerTrain = 6;
     const totalDots = trainCount * dotsPerTrain;
     const pPos = new Float32Array(totalDots * 3);
     const pCol = new Float32Array(totalDots * 3);
@@ -802,25 +796,29 @@ function buildNeuralAxonWeb() {
         const edgeIdx = Math.floor(Math.random() * Math.max(1, neuralEdges.length));
         const baseT = Math.random();
         const dir = Math.random() > 0.5 ? 1 : -1;
-        const speed = 0.005 + Math.random() * 0.006;
+        const speed = 0.010 + Math.random() * 0.010;
+        const edge = neuralEdges[edgeIdx];
+        const er = edge ? edge.r : 0.7;
+        const eg = edge ? edge.g : 0.85;
+        const eb = edge ? edge.bCol : 1.0;
         for (let d = 0; d < dotsPerTrain; d++) {
             const idx = tr * dotsPerTrain + d;
-            const fade = 1.0 - d * 0.18;
-            neuralPulses.push({ edgeIdx, t: baseT - dir * d * 0.06, speed, dir });
-            pCol[idx * 3] = 0.85 * fade;
-            pCol[idx * 3 + 1] = 0.90 * fade;
-            pCol[idx * 3 + 2] = 0.98 * fade;
+            const fade = 1.0 - d * 0.15;
+            neuralPulses.push({ edgeIdx, t: baseT - dir * d * 0.07, speed, dir, isHead: d === 0 });
+            pCol[idx * 3] = Math.min(1.0, (er * 0.7 + 0.3) * fade);
+            pCol[idx * 3 + 1] = Math.min(1.0, (eg * 0.7 + 0.3) * fade);
+            pCol[idx * 3 + 2] = Math.min(1.0, (eb * 0.7 + 0.3) * fade);
         }
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
     const pMat = new THREE.PointsMaterial({
-        size: 2.3,
+        size: 3.1,
         vertexColors: true,
         map: createGlowTexture(true),
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.9,
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
         depthWrite: false
     });
@@ -856,17 +854,34 @@ function stepNeuralPulses() {
             p.edgeIdx = Math.floor(Math.random() * neuralEdges.length);
             p.dir = Math.random() > 0.5 ? 1 : -1;
             p.t = p.dir > 0 ? 0.0 : 1.0;
-            p.speed = 0.008 + Math.random() * 0.014;
+            p.speed = 0.010 + Math.random() * 0.010;
         }
         const edge = neuralEdges[p.edgeIdx];
         if (edge) {
-            const x = edge.a.nx + (edge.b.nx - edge.a.nx) * p.t;
-            const y = edge.a.ny + (edge.b.ny - edge.a.ny) * p.t;
-            const z = edge.a.nz + (edge.b.nz - edge.a.nz) * p.t;
+            if (p.isHead) edge.glow = 1.0;
+            const clampedT = Math.max(0.0, Math.min(1.0, p.t));
+            const x = edge.a.nx + (edge.b.nx - edge.a.nx) * clampedT;
+            const y = edge.a.ny + (edge.b.ny - edge.a.ny) * clampedT;
+            const z = edge.a.nz + (edge.b.nz - edge.a.nz) * clampedT;
             posAttr.setXYZ(i, x, y, z);
         }
     }
     posAttr.needsUpdate = true;
+
+    if (axonMesh && axonMesh.geometry.attributes.color) {
+        const colAttr = axonMesh.geometry.attributes.color;
+        for (let eIdx = 0; eIdx < neuralEdges.length; eIdx++) {
+            const e = neuralEdges[eIdx];
+            const mult = 0.16 + e.glow * 0.84;
+            const r = Math.min(1.0, e.r * mult);
+            const g = Math.min(1.0, e.g * mult);
+            const b = Math.min(1.0, e.bCol * mult);
+            colAttr.setXYZ(eIdx * 2, r, g, b);
+            colAttr.setXYZ(eIdx * 2 + 1, r, g, b);
+            e.glow *= 0.955;
+        }
+        colAttr.needsUpdate = true;
+    }
 }
 
 export function setDomainFilter(domain) {
