@@ -5,7 +5,7 @@ import { getGalaxy, search } from './api.js';
 export let HERO_STARS=1105; // /api/search integrated
 
 let scene, camera, renderer, controls;
-let galaxyGroup, pointsMesh, starsMesh, coreMesh, linesMesh, axonMesh, pulseMesh;
+let galaxyGroup, pointsMesh, starsMesh, coreMesh, linesMesh, axonMesh, pulseMesh, zigzagMesh, ringMesh;
 let gCanvas = null;
 
 let allGalaxyNodes = [];
@@ -13,6 +13,7 @@ let interactiveStars = [];
 let galaxyLinks = [];
 let neuralEdges = [];
 let neuralPulses = [];
+let travelingPaths = [];
 let dbVizMode = 'galaxy'; // 'galaxy' | 'neurons'
 let activeNeuronSpace = null; // null | 'bible' | 'medical' | 'survival' | 'literature' | 'cognitive'
 let selectedNode = null;
@@ -213,8 +214,45 @@ function createGlowTexture(isSparkle = false) {
     }
 
     const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
     return tex;
+}
+
+function createRingTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.arc(32, 32, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 1.0)';
+    ctx.beginPath();
+    ctx.arc(32, 32, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    return new THREE.CanvasTexture(canvas);
+}
+
+const NEURON_PALETTE = [
+    0xfb7185, // Coral Rose
+    0xfb923c, // Warm Amber
+    0xfacc15, // Golden Yellow
+    0x34d399, // Emerald Mint
+    0x22d3ee, // Electric Cyan
+    0x60a5fa, // Sky Azure
+    0xc084fc  // Orchid Violet
+];
+
+function getNeuronColorObj(node, isDark) {
+    if (!isDark) return getDomainColorObj(node.domain, false);
+    const key = String(node.doc_id || node.category || node.id || '');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) {
+        h = ((h << 5) - h + key.charCodeAt(i)) | 0;
+    }
+    return new THREE.Color(NEURON_PALETTE[Math.abs(h) % NEURON_PALETTE.length]);
 }
 
 function disposeMesh(obj) {
@@ -531,15 +569,15 @@ function updateStarsGeometry() {
         positions[i * 3 + 1] = s.y;
         positions[i * 3 + 2] = s.z;
 
-        const c = getDomainColorObj(s.domain, themeInfo.isDark);
+        const c = isNeurons ? getNeuronColorObj(s, themeInfo.isDark) : getDomainColorObj(s.domain, themeInfo.isDark);
         let dim = 1.0;
         if (isNeurons) {
             if (focusSet) {
-                dim = focusSet.has(s.id) ? 1.15 : 0.14;
+                dim = focusSet.has(s.id) ? 1.25 : 0.14;
             } else if (activeNeuronSpace) {
-                dim = (s.domain === activeNeuronSpace) ? 1.05 : 0.14;
+                dim = (s.domain === activeNeuronSpace) ? 1.15 : 0.14;
             } else {
-                dim = s.isCore ? 0.85 : 0.36;
+                dim = s.isCore ? 0.9 : 0.52;
             }
         }
         colors[i * 3] = Math.min(1.0, c.r * dim);
@@ -552,11 +590,11 @@ function updateStarsGeometry() {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
-        size: isNeurons ? 2.4 : 4.8,
+        size: isNeurons ? 2.6 : 4.8,
         vertexColors: true,
         map: createGlowTexture(true),
         transparent: true,
-        opacity: isNeurons ? (themeInfo.isDark ? 0.88 : 0.78) : (themeInfo.isDark ? 0.95 : 0.85),
+        opacity: isNeurons ? (themeInfo.isDark ? 0.92 : 0.80) : (themeInfo.isDark ? 0.95 : 0.85),
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
         depthWrite: false
     });
@@ -571,7 +609,7 @@ function rebuildSynapseLines() {
         disposeMesh(linesMesh);
         linesMesh = null;
     }
-    if (!showSynapseLines || !selectedNode) return;
+    if (!showSynapseLines || !selectedNode || dbVizMode === 'neurons') return;
 
     const themeInfo = getThemeInfo();
     const coords = [];
@@ -626,6 +664,12 @@ function syncNodeCoordsForMode() {
     if (coreMesh) coreMesh.visible = !isNeurons;
     if (axonMesh) axonMesh.visible = isNeurons;
     if (pulseMesh) pulseMesh.visible = isNeurons;
+    if (zigzagMesh) zigzagMesh.visible = isNeurons;
+    if (ringMesh) ringMesh.visible = isNeurons;
+    if (scene && scene.background) {
+        const themeInfo = getThemeInfo();
+        scene.background.set(isNeurons && themeInfo.isDark ? 0x03050a : themeInfo.bgColor);
+    }
 }
 
 export function setDatabaseVizMode(mode) {
@@ -723,27 +767,58 @@ function renderNeuronSpacesMenu() {
     panel.appendChild(resetRow);
 }
 
+function makeZigZagPath(startNode = null) {
+    const pool = allGalaxyNodes;
+    const n = pool.length;
+    if (n < 8) return null;
+    const hops = 5 + Math.floor(Math.random() * 2); // 5-6 segments per zig-zag
+    const pts = [];
+    const cols = [];
+    let curr = startNode && !startNode.isCore ? startNode : pool[1 + Math.floor(Math.random() * (n - 1))];
+    pts.push(curr);
+    cols.push(getNeuronColorObj(curr, true));
+    for (let h = 0; h < hops; h++) {
+        let best = null;
+        let bestScore = Infinity;
+        for (let t = 0; t < 18; t++) {
+            const cand = pool[1 + Math.floor(Math.random() * (n - 1))];
+            if (cand === curr || pts.includes(cand)) continue;
+            const d = Math.hypot(cand.nx - curr.nx, cand.ny - curr.ny, cand.nz - curr.nz);
+            if (d > 55 && d < 220 && d < bestScore) {
+                bestScore = d;
+                best = cand;
+            }
+        }
+        if (!best) best = pool[1 + Math.floor(Math.random() * (n - 1))];
+        pts.push(best);
+        cols.push(getNeuronColorObj(best, true));
+        curr = best;
+    }
+    return { pts, cols, progress: 0.0, speed: 0.009 + Math.random() * 0.007, hold: 1.0 };
+}
+
 function buildNeuralAxonWeb() {
-    if (axonMesh) {
-        galaxyGroup.remove(axonMesh);
-        disposeMesh(axonMesh);
-        axonMesh = null;
-    }
-    if (pulseMesh) {
-        galaxyGroup.remove(pulseMesh);
-        disposeMesh(pulseMesh);
-        pulseMesh = null;
-    }
+    [axonMesh, pulseMesh, zigzagMesh, ringMesh].forEach(m => {
+        if (m) {
+            galaxyGroup.remove(m);
+            disposeMesh(m);
+        }
+    });
+    axonMesh = null;
+    pulseMesh = null;
+    zigzagMesh = null;
+    ringMesh = null;
     neuralEdges = [];
     neuralPulses = [];
+    travelingPaths = [];
     if (dbVizMode !== 'neurons' || allGalaxyNodes.length === 0) return;
 
     const themeInfo = getThemeInfo();
     const coords = [];
     const colors = [];
 
-    // Connect cortical & subcortical neurons into an organic 3D connectome with per-edge glow state
-    const sampleStep = Math.max(1, Math.floor(allGalaxyNodes.length / 950));
+    // Faint cortical background connectome
+    const sampleStep = Math.max(1, Math.floor(allGalaxyNodes.length / 800));
     const sampled = [];
     for (let i = 1; i < allGalaxyNodes.length; i += sampleStep) {
         sampled.push(allGalaxyNodes[i]);
@@ -751,23 +826,23 @@ function buildNeuralAxonWeb() {
     for (let i = 0; i < sampled.length; i++) {
         const a = sampled[i];
         let bestB = null;
-        let bestD = 72 * 72;
-        for (let k = 0; k < 28; k++) {
-            const j = (i + 1 + k * 7) % sampled.length;
+        let bestD = 75 * 75;
+        for (let k = 0; k < 22; k++) {
+            const j = (i + 1 + k * 9) % sampled.length;
             if (i === j) continue;
             const b = sampled[j];
             const dx = a.nx - b.nx, dy = a.ny - b.ny, dz = a.nz - b.nz;
             const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 > 36 && d2 < bestD) {
+            if (d2 > 49 && d2 < bestD) {
                 bestD = d2;
                 bestB = b;
             }
         }
         if (bestB) {
-            const col = getDomainColorObj(a.domain, themeInfo.isDark);
-            neuralEdges.push({ a, b: bestB, r: col.r, g: col.g, bCol: col.b, glow: 0.0 });
+            const col = getNeuronColorObj(a, themeInfo.isDark);
+            neuralEdges.push({ a, b: bestB, r: col.r, g: col.g, bCol: col.b });
             coords.push(a.nx, a.ny, a.nz, bestB.nx, bestB.ny, bestB.nz);
-            colors.push(col.r * 0.16, col.g * 0.16, col.b * 0.16, col.r * 0.16, col.g * 0.16, col.b * 0.16);
+            colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
         }
     }
 
@@ -778,7 +853,7 @@ function buildNeuralAxonWeb() {
         const mat = new THREE.LineBasicMaterial({
             vertexColors: true,
             transparent: true,
-            opacity: themeInfo.isDark ? 0.72 : 0.45,
+            opacity: themeInfo.isDark ? 0.10 : 0.16,
             blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
             depthWrite: false
         });
@@ -786,102 +861,164 @@ function buildNeuralAxonWeb() {
         galaxyGroup.add(axonMesh);
     }
 
-    // Traveling dotted wave trains (28 trains × 6 beaded dots) that light up edges as they pass
-    const trainCount = Math.min(28, Math.max(8, Math.floor(neuralEdges.length / 12)));
-    const dotsPerTrain = 6;
-    const totalDots = trainCount * dotsPerTrain;
-    const pPos = new Float32Array(totalDots * 3);
-    const pCol = new Float32Array(totalDots * 3);
-    for (let tr = 0; tr < trainCount; tr++) {
-        const edgeIdx = Math.floor(Math.random() * Math.max(1, neuralEdges.length));
-        const baseT = Math.random();
-        const dir = Math.random() > 0.5 ? 1 : -1;
-        const speed = 0.010 + Math.random() * 0.010;
-        const edge = neuralEdges[edgeIdx];
-        const er = edge ? edge.r : 0.7;
-        const eg = edge ? edge.g : 0.85;
-        const eb = edge ? edge.bCol : 1.0;
-        for (let d = 0; d < dotsPerTrain; d++) {
-            const idx = tr * dotsPerTrain + d;
-            const fade = 1.0 - d * 0.15;
-            neuralPulses.push({ edgeIdx, t: baseT - dir * d * 0.07, speed, dir, isHead: d === 0 });
-            pCol[idx * 3] = Math.min(1.0, (er * 0.7 + 0.3) * fade);
-            pCol[idx * 3 + 1] = Math.min(1.0, (eg * 0.7 + 0.3) * fade);
-            pCol[idx * 3 + 2] = Math.min(1.0, (eb * 0.7 + 0.3) * fade);
+    // 10 concurrent MindCorpus multi-hop zig-zag traveling lines (max 6 segments each = 60 segments)
+    const numPaths = 10;
+    const maxSegs = numPaths * 6;
+    for (let i = 0; i < numPaths; i++) {
+        const p = makeZigZagPath();
+        if (p) {
+            p.progress = Math.random();
+            travelingPaths.push(p);
         }
     }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-    const pMat = new THREE.PointsMaterial({
-        size: 3.1,
+
+    const zPos = new Float32Array(maxSegs * 2 * 3);
+    const zCol = new Float32Array(maxSegs * 2 * 3);
+    const zGeo = new THREE.BufferGeometry();
+    zGeo.setAttribute('position', new THREE.BufferAttribute(zPos, 3));
+    zGeo.setAttribute('color', new THREE.BufferAttribute(zCol, 3));
+    const zMat = new THREE.LineBasicMaterial({
         vertexColors: true,
-        map: createGlowTexture(true),
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
         depthWrite: false
     });
-    pulseMesh = new THREE.Points(pGeo, pMat);
+    zigzagMesh = new THREE.LineSegments(zGeo, zMat);
+    galaxyGroup.add(zigzagMesh);
+
+    // Traveling head dots + Ringed origin/endpoint circles (◎)
+    const headPos = new Float32Array(numPaths * 3);
+    const headCol = new Float32Array(numPaths * 3);
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(headPos, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(headCol, 3));
+    pulseMesh = new THREE.Points(pGeo, new THREE.PointsMaterial({
+        size: 5.0,
+        vertexColors: true,
+        map: createGlowTexture(true),
+        transparent: true,
+        opacity: 0.95,
+        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false
+    }));
     galaxyGroup.add(pulseMesh);
+
+    const maxRings = numPaths * 2 + 1;
+    const rPos = new Float32Array(maxRings * 3);
+    const rCol = new Float32Array(maxRings * 3);
+    const rGeo = new THREE.BufferGeometry();
+    rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+    rGeo.setAttribute('color', new THREE.BufferAttribute(rCol, 3));
+    ringMesh = new THREE.Points(rGeo, new THREE.PointsMaterial({
+        size: 16.0,
+        vertexColors: true,
+        map: createRingTexture(),
+        transparent: true,
+        opacity: 0.95,
+        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false
+    }));
+    galaxyGroup.add(ringMesh);
 }
 
 export function triggerNeuralFire(node) {
-    if (dbVizMode !== 'neurons' || !node || neuralEdges.length === 0) return;
-    let boosted = 0;
-    for (let i = 0; i < neuralEdges.length && boosted < 36; i++) {
-        const e = neuralEdges[i];
-        if (e.a.id === node.id || e.b.id === node.id || e.a.domain === node.domain) {
-            const pulse = neuralPulses[boosted % neuralPulses.length];
-            if (pulse) {
-                pulse.edgeIdx = i;
-                pulse.t = e.a.id === node.id ? 0.0 : 1.0;
-                pulse.dir = e.a.id === node.id ? 1 : -1;
-                pulse.speed = 0.026 + Math.random() * 0.015;
-                boosted++;
-            }
-        }
+    if (dbVizMode !== 'neurons' || !node || travelingPaths.length === 0) return;
+    const p = makeZigZagPath(node);
+    if (p) {
+        travelingPaths[0] = p;
     }
 }
 
 function stepNeuralPulses() {
-    if (dbVizMode !== 'neurons' || !pulseMesh || neuralEdges.length === 0 || neuralPulses.length === 0) return;
-    const posAttr = pulseMesh.geometry.attributes.position;
-    for (let i = 0; i < neuralPulses.length; i++) {
-        const p = neuralPulses[i];
-        p.t += p.speed * p.dir;
-        if (p.t > 1.0 || p.t < 0.0) {
-            p.edgeIdx = Math.floor(Math.random() * neuralEdges.length);
-            p.dir = Math.random() > 0.5 ? 1 : -1;
-            p.t = p.dir > 0 ? 0.0 : 1.0;
-            p.speed = 0.010 + Math.random() * 0.010;
-        }
-        const edge = neuralEdges[p.edgeIdx];
-        if (edge) {
-            if (p.isHead) edge.glow = 1.0;
-            const clampedT = Math.max(0.0, Math.min(1.0, p.t));
-            const x = edge.a.nx + (edge.b.nx - edge.a.nx) * clampedT;
-            const y = edge.a.ny + (edge.b.ny - edge.a.ny) * clampedT;
-            const z = edge.a.nz + (edge.b.nz - edge.a.nz) * clampedT;
-            posAttr.setXYZ(i, x, y, z);
-        }
-    }
-    posAttr.needsUpdate = true;
+    if (dbVizMode !== 'neurons' || !zigzagMesh || !pulseMesh || !ringMesh || travelingPaths.length === 0) return;
+    const zPos = zigzagMesh.geometry.attributes.position;
+    const zCol = zigzagMesh.geometry.attributes.color;
+    const hPos = pulseMesh.geometry.attributes.position;
+    const hCol = pulseMesh.geometry.attributes.color;
+    const rPos = ringMesh.geometry.attributes.position;
+    const rCol = ringMesh.geometry.attributes.color;
 
-    if (axonMesh && axonMesh.geometry.attributes.color) {
-        const colAttr = axonMesh.geometry.attributes.color;
-        for (let eIdx = 0; eIdx < neuralEdges.length; eIdx++) {
-            const e = neuralEdges[eIdx];
-            const mult = 0.16 + e.glow * 0.84;
-            const r = Math.min(1.0, e.r * mult);
-            const g = Math.min(1.0, e.g * mult);
-            const b = Math.min(1.0, e.bCol * mult);
-            colAttr.setXYZ(eIdx * 2, r, g, b);
-            colAttr.setXYZ(eIdx * 2 + 1, r, g, b);
-            e.glow *= 0.955;
+    zPos.array.fill(0);
+    zCol.array.fill(0);
+    rPos.array.fill(0);
+    rCol.array.fill(0);
+
+    let segCursor = 0;
+    let ringCursor = 0;
+
+    for (let i = 0; i < travelingPaths.length; i++) {
+        let path = travelingPaths[i];
+        if (path.progress < 1.0) {
+            path.progress = Math.min(1.0, path.progress + path.speed);
+        } else {
+            path.hold -= 0.022;
+            if (path.hold <= 0) {
+                const next = makeZigZagPath();
+                if (next) travelingPaths[i] = next;
+                path = travelingPaths[i];
+            }
         }
-        colAttr.needsUpdate = true;
+
+        const fade = path.hold;
+        const totalSegs = path.pts.length - 1;
+        const scaled = path.progress * totalSegs;
+        const activeSeg = Math.min(totalSegs - 1, Math.floor(scaled));
+        const segT = scaled - activeSeg;
+
+        // Draw completed zig-zag segments + partial current traveling segment
+        for (let s = 0; s <= activeSeg && segCursor < zPos.count / 2; s++) {
+            const pA = path.pts[s];
+            const pB = path.pts[s + 1];
+            const cA = path.cols[s];
+            const cB = path.cols[s + 1];
+            const t = (s === activeSeg) ? segT : 1.0;
+            const ex = pA.nx + (pB.nx - pA.nx) * t;
+            const ey = pA.ny + (pB.ny - pA.ny) * t;
+            const ez = pA.nz + (pB.nz - pA.nz) * t;
+
+            zPos.setXYZ(segCursor * 2, pA.nx, pA.ny, pA.nz);
+            zPos.setXYZ(segCursor * 2 + 1, ex, ey, ez);
+            zCol.setXYZ(segCursor * 2, cA.r * fade, cA.g * fade, cA.b * fade);
+            zCol.setXYZ(segCursor * 2 + 1, cB.r * fade, cB.g * fade, cB.b * fade);
+            segCursor++;
+
+            if (s === activeSeg) {
+                hPos.setXYZ(i, ex, ey, ez);
+                hCol.setXYZ(i, cB.r * fade, cB.g * fade, cB.b * fade);
+            }
+        }
+
+        // Origin circle border (◎)
+        const startPt = path.pts[0];
+        const startCol = path.cols[0];
+        rPos.setXYZ(ringCursor, startPt.nx, startPt.ny, startPt.nz);
+        rCol.setXYZ(ringCursor, startCol.r * fade, startCol.g * fade, startCol.b * fade);
+        ringCursor++;
+
+        // Destination circle border (◎) once path reaches end
+        if (path.progress >= 0.98) {
+            const endPt = path.pts[path.pts.length - 1];
+            const endCol = path.cols[path.cols.length - 1];
+            rPos.setXYZ(ringCursor, endPt.nx, endPt.ny, endPt.nz);
+            rCol.setXYZ(ringCursor, endCol.r * fade, endCol.g * fade, endCol.b * fade);
+            ringCursor++;
+        }
     }
+
+    // Ring on currently selected neuron
+    if (selectedNode && !selectedNode.isCore && ringCursor < rPos.count) {
+        const sc = getNeuronColorObj(selectedNode, true);
+        rPos.setXYZ(ringCursor, selectedNode.nx, selectedNode.ny, selectedNode.nz);
+        rCol.setXYZ(ringCursor, sc.r, sc.g, sc.b);
+    }
+
+    zPos.needsUpdate = true;
+    zCol.needsUpdate = true;
+    hPos.needsUpdate = true;
+    hCol.needsUpdate = true;
+    rPos.needsUpdate = true;
+    rCol.needsUpdate = true;
 }
 
 export function setDomainFilter(domain) {
