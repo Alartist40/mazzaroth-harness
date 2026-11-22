@@ -191,6 +191,12 @@ impl LibrarianDb {
                 PRIMARY KEY (source_id, target_id)
             );
 
+            CREATE TABLE IF NOT EXISTS chunks_vec (
+                chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id) ON DELETE CASCADE,
+                model TEXT NOT NULL,
+                embedding BLOB NOT NULL
+            );
+
             -- Triggers to keep FTS5 in sync with chunks table
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
                 INSERT INTO chunks_fts(rowid, text, title_path, doc_title)
@@ -883,5 +889,135 @@ impl LibrarianDb {
         let conn = self.conn.lock().unwrap();
         let result: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
         Ok(result == "ok")
+    }
+
+    pub fn count_embedded_chunks(&self) -> Result<usize> {
+        let conn = self.conn.lock().unwrap();
+        let count: i64 = conn.query_row("SELECT count(*) FROM chunks_vec", [], |r| r.get(0))?;
+        Ok(count as usize)
+    }
+
+    pub fn list_unembedded_chunks(&self, limit: usize) -> Result<Vec<(i64, String)>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT c.id, c.title_path || '\n' || c.text FROM chunks c LEFT JOIN chunks_vec v ON c.id = v.chunk_id WHERE v.chunk_id IS NULL LIMIT ?1",
+        )?;
+        let rows = stmt.query_map([limit as i64], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
+    pub fn upsert_chunk_embeddings_batch(&self, items: &[(i64, &str, &[f32])]) -> Result<()> {
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction()?;
+        {
+            let mut stmt = tx.prepare(
+                "INSERT OR REPLACE INTO chunks_vec (chunk_id, model, embedding) VALUES (?1, ?2, ?3)",
+            )?;
+            for (chunk_id, model, vec) in items {
+                let norm: f32 = vec.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
+                let mut bytes = Vec::with_capacity(vec.len() * 4);
+                for &v in *vec {
+                    bytes.extend_from_slice(&(v / norm).to_le_bytes());
+                }
+                stmt.execute(params![chunk_id, model, bytes])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn search_semantic_by_categories(
+        &self,
+        query_vec: &[f32],
+        categories: &[&str],
+        lang: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<SearchHit>> {
+        if query_vec.is_empty() {
+            return Ok(Vec::new());
+        }
+        let q_norm: f32 = query_vec.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
+        let q_unit: Vec<f32> = query_vec.iter().map(|x| x / q_norm).collect();
+
+        let conn = self.conn.lock().unwrap();
+        let mut params_vec: Vec<rusqlite::types::Value> = Vec::new();
+        let cat_clause = if categories.is_empty() {
+            String::new()
+        } else {
+            let placeholders: Vec<String> = categories
+                .iter()
+                .map(|cat| {
+                    params_vec.push(rusqlite::types::Value::Text((*cat).to_string()));
+                    format!("?{}", params_vec.len())
+                })
+                .collect();
+            format!("AND d.category IN ({})", placeholders.join(", "))
+        };
+        let lang_clause = if let Some(l) = lang {
+            params_vec.push(rusqlite::types::Value::Text(l.to_string()));
+            format!("AND d.language = ?{}", params_vec.len())
+        } else {
+            String::new()
+        };
+
+        let sql = format!(
+            "SELECT v.chunk_id, v.embedding FROM chunks_vec v JOIN chunks c ON v.chunk_id = c.id JOIN documents d ON c.doc_id = d.id WHERE 1=1 {cat_clause} {lang_clause}"
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(params_vec), |r| {
+            let cid: i64 = r.get(0)?;
+            let blob: Vec<u8> = r.get(1)?;
+            Ok((cid, blob))
+        })?;
+
+        let mut scored: Vec<(i64, f32)> = Vec::new();
+        for r in rows {
+            if let Ok((cid, blob)) = r {
+                if blob.len() == q_unit.len() * 4 {
+                    let mut dot = 0.0f32;
+                    for (i, qv) in q_unit.iter().enumerate() {
+                        let b = [blob[i * 4], blob[i * 4 + 1], blob[i * 4 + 2], blob[i * 4 + 3]];
+                        dot += qv * f32::from_le_bytes(b);
+                    }
+                    if dot > 0.25 {
+                        scored.push((cid, dot));
+                    }
+                }
+            }
+        }
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        scored.truncate(limit);
+
+        let mut out = Vec::new();
+        let mut fetch_stmt = conn.prepare(
+            "SELECT c.id, c.doc_id, d.title, d.category, d.license, d.retrieved_date, c.section_id, c.title_path, c.text FROM chunks c JOIN documents d ON c.doc_id = d.id WHERE c.id = ?1",
+        )?;
+        for (cid, score) in scored {
+            if let Ok(mut hit) = fetch_stmt.query_row([cid], |row| {
+                let text: String = row.get(8)?;
+                let snippet: String = text.chars().take(180).collect();
+                Ok(SearchHit {
+                    chunk_id: row.get(0)?,
+                    doc_id: row.get(1)?,
+                    doc_title: row.get(2)?,
+                    category: row.get(3)?,
+                    license: row.get(4)?,
+                    retrieved_date: row.get(5)?,
+                    section_id: row.get(6)?,
+                    title_path: row.get(7)?,
+                    text,
+                    snippet,
+                    rank: -(score as f64),
+                })
+            }) {
+                hit.rank = -(score as f64);
+                out.push(hit);
+            }
+        }
+        Ok(out)
     }
 }

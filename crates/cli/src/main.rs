@@ -57,6 +57,13 @@ enum Commands {
     Doctor,
     /// Optimize SQLite database and rebuild FTS5 index
     Reindex,
+    /// Generate semantic vector embeddings for unembedded chunks via Ollama
+    Embed {
+        #[arg(long, default_value = "nomic-embed-text-v2-moe:latest")]
+        model: String,
+        #[arg(long, default_value_t = 64)]
+        batch: usize,
+    },
     /// Offline map regions (PMTiles): fetch street-level packs, list installed
     Maps {
         #[command(subcommand)]
@@ -133,6 +140,45 @@ async fn main() -> anyhow::Result<()> {
                 chunks = database.count_chunks()?,
                 "Reindex and FTS5 vacuum integrity verification OK"
             );
+        }
+        Some(Commands::Embed { model, batch }) => {
+            let database = LibrarianDb::open(&cli.db)?;
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(60))
+                .build()?;
+            let url = format!("{}/api/embed", cli.llm_endpoint.trim_end_matches('/'));
+            let mut total_done = 0usize;
+            loop {
+                let pending = database.list_unembedded_chunks(batch)?;
+                if pending.is_empty() {
+                    break;
+                }
+                let inputs: Vec<String> = pending.iter().map(|(_, t)| t.chars().take(1500).collect()).collect();
+                let resp = client
+                    .post(&url)
+                    .json(&serde_json::json!({ "model": &model, "input": inputs }))
+                    .send()
+                    .await?;
+                if !resp.status().is_success() {
+                    anyhow::bail!("Ollama /api/embed failed with HTTP {}", resp.status());
+                }
+                let val: serde_json::Value = resp.json().await?;
+                let embs = val.get("embeddings").and_then(|v| v.as_array()).ok_or_else(|| anyhow::anyhow!("Missing embeddings array"))?;
+                let parsed: Vec<Vec<f32>> = embs
+                    .iter()
+                    .map(|row| row.as_array().map(|a| a.iter().filter_map(|x| x.as_f64().map(|f| f as f32)).collect()).unwrap_or_default())
+                    .collect();
+                let batch_refs: Vec<(i64, &str, &[f32])> = pending
+                    .iter()
+                    .zip(parsed.iter())
+                    .filter(|(_, v)| !v.is_empty())
+                    .map(|((id, _), v)| (*id, model.as_str(), v.as_slice()))
+                    .collect();
+                database.upsert_chunk_embeddings_batch(&batch_refs)?;
+                total_done += batch_refs.len();
+                println!("Embedded {} chunks (total in chunks_vec: {})", total_done, database.count_embedded_chunks()?);
+            }
+            println!("Embedding complete! Total embedded chunks: {}", database.count_embedded_chunks()?);
         }
         Some(Commands::Maps { action }) => match action {
             MapsCommands::Fetch {

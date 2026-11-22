@@ -188,6 +188,28 @@ fn is_small_model(model: &str) -> bool {
         .any(|pat| m.contains(pat))
 }
 
+async fn fetch_ollama_embedding(endpoint: &str, model: &str, text: &str) -> Option<Vec<f32>> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(2))
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .ok()?;
+    let url = format!("{}/api/embed", endpoint.trim_end_matches('/'));
+    let resp = client
+        .post(&url)
+        .json(&serde_json::json!({ "model": model, "input": text }))
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let val: serde_json::Value = resp.json().await.ok()?;
+    let arr = val.get("embeddings")?.get(0)?.as_array()?;
+    let vec: Vec<f32> = arr.iter().filter_map(|v| v.as_f64().map(|f| f as f32)).collect();
+    if vec.is_empty() { None } else { Some(vec) }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct WarmRequest {
     pub model: Option<String>,
@@ -290,6 +312,51 @@ pub async fn handle_ask(
             .search_by_categories_and_lang(&q, worker.categories, pref_lang, top_k)
             .unwrap_or_default();
     }
+    // Hybrid Semantic Fallback via nomic-embed-text-v2-moe when FTS5 returns < 3 hits
+    let mut used_semantic = false;
+    let endpoint = resolve_llm_endpoint(req.llm_endpoint.as_deref(), &state.config.llm_endpoint);
+    let is_reachable = if req.llm_endpoint.is_some() {
+        let probe_client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(2))
+            .build()
+            .unwrap_or_default();
+        probe_client
+            .get(format!("{}/api/tags", endpoint.trim_end_matches('/')))
+            .send()
+            .await
+            .is_ok_and(|r| r.status().is_success())
+    } else {
+        state.is_llm_reachable().await
+    };
+    if hits.len() < 3
+        && req.pinned_doc_id.is_none()
+        && is_reachable
+        && state.db.count_embedded_chunks().unwrap_or(0) > 0
+    {
+        if let Some(q_vec) = fetch_ollama_embedding(&endpoint, "nomic-embed-text-v2-moe:latest", &q).await {
+            let mut sem_hits = state
+                .db
+                .search_semantic_by_categories(&q_vec, active_categories, pref_lang, top_k)
+                .unwrap_or_default();
+            if sem_hits.is_empty() && pref_lang.is_some() {
+                sem_hits = state
+                    .db
+                    .search_semantic_by_categories(&q_vec, active_categories, None, top_k)
+                    .unwrap_or_default();
+            }
+            if !sem_hits.is_empty() {
+                used_semantic = true;
+                for sh in sem_hits {
+                    if !hits.iter().any(|h| h.chunk_id == sh.chunk_id) {
+                        hits.push(sh);
+                    }
+                    if hits.len() >= top_k {
+                        break;
+                    }
+                }
+            }
+        }
+    }
     if hits.is_empty() && !worker.categories.is_empty() && req.pinned_doc_id.is_none() {
         hits = state.db.search(&q, top_k).unwrap_or_default();
         scoped_fallback = true;
@@ -330,20 +397,6 @@ pub async fn handle_ask(
         })
         .collect();
 
-    let endpoint = resolve_llm_endpoint(req.llm_endpoint.as_deref(), &state.config.llm_endpoint);
-    let is_reachable = if req.llm_endpoint.is_some() {
-        let probe_client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(2))
-            .build()
-            .unwrap_or_default();
-        probe_client
-            .get(format!("{}/api/tags", endpoint.trim_end_matches('/')))
-            .send()
-            .await
-            .is_ok_and(|r| r.status().is_success())
-    } else {
-        state.is_llm_reachable().await
-    };
     let requested_model = req
         .model
         .as_ref()

@@ -197,4 +197,8 @@
   - Updated `/api/galaxy` to expand section star nodes across all ingested categories (`medical`, `survival`, `astronomy`, `scripture`, `pathfinders`, `youth`) with distinct category colors.
   - Renamed Section `01 GALAXY` → `01 DATABASE` (Japanese: `データベース`) and added a `GALAXY` / `NEURONS` (`銀河` / `ニューロン`) visual mode switcher.
   - Built MindCorpus-inspired 3D Neural Cortex (`setDatabaseVizMode('neurons')`) with brainstem-to-cortical lobes, axon connections, and firing action-potential light pulses (`triggerNeuralFire`, `stepNeuralPulses`).
+- **Hybrid Semantic Search & Anatomical MindCorpus Overhaul (`crates/core/src/db.rs`, `crates/server/src/routes/ask.rs`, `crates/cli/src/main.rs`, `web/js/galaxy.js`, `web/index.html`)**:
+  - Added `chunks_vec` embedding table, `search_semantic_by_categories`, `mazzaroth embed` CLI (`nomic-embed-text-v2-moe:latest`), and automatic semantic fallback in `/api/ask` when FTS5 yields `< 3` hits.
+  - Verified 0 duplicate document titles across all 385 Pathfinder/Youth documents and 11,692 nodes / 11,741 links served by `/api/galaxy`.
+  - Overhauled 3D `NEURONS` visual into an anatomical Spinal Cord + Brainstem + Brachial Nerve Plexus + Cerebellum + Bi-Hemispheric Cerebral Cortex with dim fine-stipple resting state, click-to-focus pathway dimming/highlighting, `#neuron-spaces-panel` corner menu, and subtle dotted traveling light-up trails.
 

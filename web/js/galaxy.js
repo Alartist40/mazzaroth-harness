@@ -14,6 +14,7 @@ let galaxyLinks = [];
 let neuralEdges = [];
 let neuralPulses = [];
 let dbVizMode = 'galaxy'; // 'galaxy' | 'neurons'
+let activeNeuronSpace = null; // null | 'bible' | 'medical' | 'survival' | 'literature' | 'cognitive'
 let selectedNode = null;
 let hoveredNode = null;
 
@@ -344,7 +345,7 @@ function buildDatabaseStars(rawNodes) {
         ],
         x: 0, y: 0, z: 0,
         gx: 0, gy: 0, gz: 0,
-        nx: 0, ny: -90, nz: 0,
+        nx: 0, ny: 18, nz: 0,
         isCore: true,
         connections: []
     };
@@ -399,21 +400,58 @@ function buildDatabaseStars(rawNodes) {
             domain = 'literature';
         }
 
-        // MindCorpus Neural Cortex coordinates: 5 cortical lobes growing from brainstem (0, -90, 0)
-        const lobeCenters = {
-            bible:      { cx: -115, cy: 65,  cz: 70 },
-            medical:    { cx: 115,  cy: 70,  cz: 60 },
-            survival:   { cx: -105, cy: 50,  cz: -85 },
-            literature: { cx: 110,  cy: 55,  cz: -80 },
-            cognitive:  { cx: 0,    cy: 115, cz: 0 }
-        };
-        const lobe = lobeCenters[domain] || lobeCenters.cognitive;
-        const u = Math.random() * Math.PI * 2;
-        const v = Math.acos(2 * Math.random() - 1);
-        const spread = 24 + Math.pow(Math.random(), 0.7) * 95;
-        const nx = lobe.cx + Math.sin(v) * Math.cos(u) * spread * 1.15;
-        const ny = lobe.cy + Math.cos(v) * spread * 0.82;
-        const nz = lobe.cz + Math.sin(v) * Math.sin(u) * spread * 1.1;
+        // MindCorpus Anatomical Nervous System: Brainstem + Spinal Cord + Brachial Nerve Tracts + Cerebral Hemispheres
+        const nHash = Math.abs(Math.sin(index * 12.9898 + 78.233) * 43758.5453) % 1;
+        const nHash2 = Math.abs(Math.sin(index * 39.346 + 11.135) * 24634.6345) % 1;
+        const nHash3 = Math.abs(Math.sin(index * 73.156 + 52.719) * 19283.4712) % 1;
+        let nx = 0, ny = 0, nz = 0;
+
+        if (nHash < 0.22) {
+            // Spinal Cord & Brainstem column (y: -235 to +18, subtle S-curve)
+            const t = nHash / 0.22;
+            ny = -235 + t * 253;
+            const spineCurveZ = Math.sin(t * Math.PI * 1.6) * 14;
+            const rSpine = 5 + Math.pow(nHash2, 0.7) * (t > 0.75 ? 20 : 12);
+            const ang = nHash3 * Math.PI * 2;
+            nx = Math.cos(ang) * rSpine;
+            nz = spineCurveZ + Math.sin(ang) * rSpine * 0.85;
+        } else if (nHash < 0.38) {
+            // Brachial & Peripheral Nerve Plexus sweeping outward from cervical/thoracic spine
+            const side = (index % 2 === 0) ? 1 : -1;
+            const t = (nHash - 0.22) / 0.16;
+            const rootY = -10 - nHash2 * 95;
+            const spanX = (22 + Math.pow(t, 0.85) * 185) * side;
+            const dropY = -Math.pow(t, 1.35) * 135 + (nHash3 - 0.5) * 18;
+            nx = spanX + (nHash2 - 0.5) * 12;
+            ny = rootY + dropY;
+            nz = Math.sin(t * Math.PI) * 26 * (side * 0.6) + (nHash3 - 0.5) * 28;
+        } else if (nHash < 0.48) {
+            // Cerebellum (posterior/inferior twin lobes behind brainstem)
+            const side = (index % 2 === 0) ? 1 : -1;
+            const u = nHash2 * Math.PI * 2;
+            const v = Math.acos(2 * nHash3 - 1);
+            const rc = 14 + Math.pow((nHash - 0.38) / 0.10, 0.6) * 32;
+            nx = side * 26 + Math.sin(v) * Math.cos(u) * rc * 1.05;
+            ny = 4 + Math.cos(v) * rc * 0.72;
+            nz = -44 + Math.sin(v) * Math.sin(u) * rc * 0.85;
+        } else {
+            // Cerebral Cortex: Left & Right Hemispheres with longitudinal fissure & cortical folds
+            const side = (index % 2 === 0) ? 1 : -1;
+            const u = nHash2 * Math.PI * 2;
+            const v = Math.acos(2 * nHash3 - 1);
+            const shell = 0.58 + 0.42 * Math.pow((nHash - 0.48) / 0.52, 0.45);
+            const rx = 74 * shell;
+            const ry = 82 * shell;
+            const rz = 104 * shell;
+            const rawX = Math.abs(Math.sin(v) * Math.cos(u) * rx);
+            nx = side * (9 + rawX * 0.92);
+            ny = 96 + Math.cos(v) * ry;
+            nz = Math.sin(v) * Math.sin(u) * rz + 10;
+            // Subtle gyri/sulci cortical folding ripple
+            const fold = Math.sin(nx * 0.14 + ny * 0.12) * Math.cos(nz * 0.11) * 5.5;
+            nx += side * fold * 0.6;
+            ny += fold * 0.5;
+        }
 
         const starObj = {
             id: node.id || `NODE-${index}`,
@@ -478,10 +516,21 @@ function updateStarsGeometry() {
     }
 
     const themeInfo = getThemeInfo();
+    const isNeurons = dbVizMode === 'neurons';
     const count = interactiveStars.length;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
+
+    // Determine focused pathway set in NEURONS mode
+    let focusSet = null;
+    if (isNeurons && selectedNode && !selectedNode.isCore) {
+        focusSet = new Set([selectedNode.id, ...(selectedNode.connections || [])]);
+        if (selectedNode.doc_id) {
+            interactiveStars.forEach(n => {
+                if (n.doc_id === selectedNode.doc_id) focusSet.add(n.id);
+            });
+        }
+    }
 
     for (let i = 0; i < count; i++) {
         const s = interactiveStars[i];
@@ -490,11 +539,19 @@ function updateStarsGeometry() {
         positions[i * 3 + 2] = s.z;
 
         const c = getDomainColorObj(s.domain, themeInfo.isDark);
-        colors[i * 3] = c.r;
-        colors[i * 3 + 1] = c.g;
-        colors[i * 3 + 2] = c.b;
-
-        sizes[i] = (s.id === (selectedNode && selectedNode.id)) ? 8.5 : (s.isCore ? 6.5 : 4.8);
+        let dim = 1.0;
+        if (isNeurons) {
+            if (focusSet) {
+                dim = focusSet.has(s.id) ? 1.15 : 0.14;
+            } else if (activeNeuronSpace) {
+                dim = (s.domain === activeNeuronSpace) ? 1.05 : 0.14;
+            } else {
+                dim = s.isCore ? 0.85 : 0.36;
+            }
+        }
+        colors[i * 3] = Math.min(1.0, c.r * dim);
+        colors[i * 3 + 1] = Math.min(1.0, c.g * dim);
+        colors[i * 3 + 2] = Math.min(1.0, c.b * dim);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -502,11 +559,11 @@ function updateStarsGeometry() {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
-        size: 4.8,
+        size: isNeurons ? 2.4 : 4.8,
         vertexColors: true,
         map: createGlowTexture(true),
         transparent: true,
-        opacity: themeInfo.isDark ? 0.95 : 0.85,
+        opacity: isNeurons ? (themeInfo.isDark ? 0.88 : 0.78) : (themeInfo.isDark ? 0.95 : 0.85),
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
         depthWrite: false
     });
@@ -538,13 +595,25 @@ function rebuildSynapseLines() {
         }
     });
 
+    if (dbVizMode === 'neurons' && !selectedNode.isCore && selectedNode.doc_id) {
+        let added = 0;
+        for (let i = 0; i < allGalaxyNodes.length && added < 32; i++) {
+            const sib = allGalaxyNodes[i];
+            if (sib.id !== selectedNode.id && sib.doc_id === selectedNode.doc_id) {
+                coords.push(selectedNode.x, selectedNode.y, selectedNode.z);
+                coords.push(sib.x, sib.y, sib.z);
+                added++;
+            }
+        }
+    }
+
     if (coords.length > 0) {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
         const mat = new THREE.LineBasicMaterial({
-            color: themeInfo.accentPrimary,
+            color: dbVizMode === 'neurons' ? getDomainColorObj(selectedNode.domain, themeInfo.isDark) : themeInfo.accentPrimary,
             transparent: true,
-            opacity: 0.45,
+            opacity: dbVizMode === 'neurons' ? 0.36 : 0.45,
             linewidth: 1
         });
         linesMesh = new THREE.LineSegments(geo, mat);
@@ -585,11 +654,70 @@ export function setDatabaseVizMode(mode) {
             ? 'SECTOR: DATABASE // NEURAL CORTEX'
             : (activeDomain === 'ALL' ? 'SECTOR: DATABASE // GALAXY (5 ARMS)' : `SECTOR: ${activeDomain} DOMAIN`);
     }
+    renderNeuronSpacesMenu();
     syncNodeCoordsForMode();
     updateStarsGeometry();
     rebuildSynapseLines();
     buildNeuralAxonWeb();
     if (isNeurons) triggerNeuralFire(selectedNode || allGalaxyNodes[0]);
+}
+
+function renderNeuronSpacesMenu() {
+    const panel = document.getElementById('neuron-spaces-panel');
+    if (!panel) return;
+    if (dbVizMode !== 'neurons') {
+        panel.classList.add('hidden');
+        return;
+    }
+    panel.classList.remove('hidden');
+
+    const spaces = [
+        { id: 'bible', label: 'Scripture & Sacred', color: '#f8fafc' },
+        { id: 'medical', label: 'Medical & Clinical', color: '#38bdf8' },
+        { id: 'survival', label: 'Pathfinders & Survival', color: '#22c55e' },
+        { id: 'literature', label: 'Astronomy & Lore', color: '#fbbf24' },
+        { id: 'cognitive', label: 'Cognitive Memory', color: '#c084fc' }
+    ];
+    const counts = {};
+    allGalaxyNodes.forEach(n => {
+        if (!n.isCore) counts[n.domain] = (counts[n.domain] || 0) + 1;
+    });
+
+    panel.innerHTML = `<div class="flex items-center justify-between pb-1 mb-1 border-b text-[8.5px] opacity-75" style="border-color:var(--border-subtle);">
+        <span>SPACES</span><span>NODES</span>
+    </div><div class="space-y-0.5"></div>`;
+    const list = panel.querySelector('div.space-y-0.5');
+
+    spaces.forEach(sp => {
+        const cnt = counts[sp.id] || 0;
+        if (cnt === 0) return;
+        const isSel = activeNeuronSpace === sp.id;
+        const row = document.createElement('button');
+        row.className = 'w-full flex items-center justify-between px-1.5 py-0.5 rounded text-left transition-all hover:bg-white/5';
+        row.style.backgroundColor = isSel ? 'rgba(255,255,255,0.08)' : 'transparent';
+        row.innerHTML = `<span class="flex items-center gap-1.5 truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${sp.color}"></span><span class="truncate" style="opacity:${isSel || !activeNeuronSpace ? 0.95 : 0.45};">${sp.label}</span></span><span class="opacity-60 text-[8.5px]">${cnt}</span>`;
+        row.addEventListener('click', () => {
+            activeNeuronSpace = (activeNeuronSpace === sp.id) ? null : sp.id;
+            selectedNode = allGalaxyNodes[0];
+            renderNeuronSpacesMenu();
+            updateStarsGeometry();
+            rebuildSynapseLines();
+        });
+        list.appendChild(row);
+    });
+
+    const resetRow = document.createElement('button');
+    resetRow.className = 'w-full text-left px-1.5 pt-1 mt-1 border-t text-[8.5px] opacity-60 hover:opacity-100';
+    resetRow.style.borderColor = 'var(--border-subtle)';
+    resetRow.innerText = activeNeuronSpace ? 'Show all pathways' : `${allGalaxyNodes.length - 1} total neurons`;
+    resetRow.addEventListener('click', () => {
+        activeNeuronSpace = null;
+        selectedNode = allGalaxyNodes[0];
+        renderNeuronSpacesMenu();
+        updateStarsGeometry();
+        rebuildSynapseLines();
+    });
+    panel.appendChild(resetRow);
 }
 
 function buildNeuralAxonWeb() {
@@ -608,39 +736,35 @@ function buildNeuralAxonWeb() {
     if (dbVizMode !== 'neurons' || allGalaxyNodes.length === 0) return;
 
     const themeInfo = getThemeInfo();
-    const nodeMap = {};
-    allGalaxyNodes.forEach(n => { nodeMap[n.id] = n; });
-
     const coords = [];
     const colors = [];
-    const cStem = new THREE.Color(themeInfo.accentSecondary);
-    const cCortex = new THREE.Color(themeInfo.accentPrimary);
 
-    // Connect brainstem (NEXUS-0) to lobe hubs and sample intra/inter-lobe axons
-    const hubByDomain = {};
-    for (let i = 1; i < allGalaxyNodes.length; i++) {
-        const n = allGalaxyNodes[i];
-        if (!hubByDomain[n.domain]) {
-            hubByDomain[n.domain] = n;
-            neuralEdges.push({ a: allGalaxyNodes[0], b: n });
-        } else if (i % 3 === 0 || (n.connections && n.connections.length > 1)) {
-            neuralEdges.push({ a: hubByDomain[n.domain], b: n });
-        }
-        if (neuralEdges.length > 1400) break;
+    // Connect anatomically nearby neurons along spinal & cortical tracts (no starbursts!)
+    const sampleStep = Math.max(1, Math.floor(allGalaxyNodes.length / 950));
+    const sampled = [];
+    for (let i = 1; i < allGalaxyNodes.length; i += sampleStep) {
+        sampled.push(allGalaxyNodes[i]);
     }
-
-    galaxyLinks.forEach(l => {
-        if (neuralEdges.length > 1800) return;
-        const a = nodeMap[l.source_id || l.source];
-        const b = nodeMap[l.target_id || l.target];
-        if (a && b) neuralEdges.push({ a, b });
-    });
-
-    for (let i = 0; i < neuralEdges.length; i++) {
-        const { a, b } = neuralEdges[i];
-        coords.push(a.nx, a.ny, a.nz, b.nx, b.ny, b.nz);
-        const col = (a.isCore || b.isCore) ? cStem : cCortex;
-        colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+    for (let i = 0; i < sampled.length; i++) {
+        const a = sampled[i];
+        let bestB = null;
+        let bestD = 58 * 58;
+        for (let j = Math.max(0, i - 24); j < Math.min(sampled.length, i + 24); j++) {
+            if (i === j) continue;
+            const b = sampled[j];
+            const dx = a.nx - b.nx, dy = a.ny - b.ny, dz = a.nz - b.nz;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > 16 && d2 < bestD) {
+                bestD = d2;
+                bestB = b;
+            }
+        }
+        if (bestB) {
+            neuralEdges.push({ a, b: bestB });
+            const col = getDomainColorObj(a.domain, themeInfo.isDark);
+            coords.push(a.nx, a.ny, a.nz, bestB.nx, bestB.ny, bestB.nz);
+            colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+        }
     }
 
     if (coords.length > 0) {
@@ -650,7 +774,7 @@ function buildNeuralAxonWeb() {
         const mat = new THREE.LineBasicMaterial({
             vertexColors: true,
             transparent: true,
-            opacity: themeInfo.isDark ? 0.24 : 0.3,
+            opacity: themeInfo.isDark ? 0.08 : 0.14,
             blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
             depthWrite: false
         });
@@ -658,31 +782,35 @@ function buildNeuralAxonWeb() {
         galaxyGroup.add(axonMesh);
     }
 
-    // Seed 140 action-potential firing pulses along axons
-    const pulseCount = Math.min(140, Math.max(24, neuralEdges.length));
-    const pPos = new Float32Array(pulseCount * 3);
-    const pCol = new Float32Array(pulseCount * 3);
-    for (let i = 0; i < pulseCount; i++) {
+    // Subtle sequential dotted light-up trails (32 quiet pathway trains × 5 trailing dots)
+    const trainCount = Math.min(32, Math.max(8, Math.floor(neuralEdges.length / 10)));
+    const dotsPerTrain = 5;
+    const totalDots = trainCount * dotsPerTrain;
+    const pPos = new Float32Array(totalDots * 3);
+    const pCol = new Float32Array(totalDots * 3);
+    for (let tr = 0; tr < trainCount; tr++) {
         const edgeIdx = Math.floor(Math.random() * Math.max(1, neuralEdges.length));
-        neuralPulses.push({
-            edgeIdx,
-            t: Math.random(),
-            speed: 0.008 + Math.random() * 0.014,
-            dir: Math.random() > 0.5 ? 1 : -1
-        });
-        pCol[i * 3] = 1.0;
-        pCol[i * 3 + 1] = 0.88;
-        pCol[i * 3 + 2] = 0.35;
+        const baseT = Math.random();
+        const dir = Math.random() > 0.5 ? 1 : -1;
+        const speed = 0.005 + Math.random() * 0.006;
+        for (let d = 0; d < dotsPerTrain; d++) {
+            const idx = tr * dotsPerTrain + d;
+            const fade = 1.0 - d * 0.18;
+            neuralPulses.push({ edgeIdx, t: baseT - dir * d * 0.06, speed, dir });
+            pCol[idx * 3] = 0.85 * fade;
+            pCol[idx * 3 + 1] = 0.90 * fade;
+            pCol[idx * 3 + 2] = 0.98 * fade;
+        }
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
     const pMat = new THREE.PointsMaterial({
-        size: 6.8,
+        size: 2.3,
         vertexColors: true,
         map: createGlowTexture(true),
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.65,
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
         depthWrite: false
     });
