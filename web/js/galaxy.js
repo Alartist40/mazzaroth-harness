@@ -659,6 +659,16 @@ export function setDatabaseVizMode(mode) {
     updateStarsGeometry();
     rebuildSynapseLines();
     buildNeuralAxonWeb();
+    if (camera && controls) {
+        if (isNeurons) {
+            camera.position.set(0, 10, 440);
+            controls.target.set(0, -10, 0);
+        } else {
+            camera.position.set(0, 380, 500);
+            controls.target.set(0, 0, 0);
+        }
+        controls.update();
+    }
     if (isNeurons) triggerNeuralFire(selectedNode || allGalaxyNodes[0]);
 }
 
@@ -685,8 +695,8 @@ function renderNeuronSpacesMenu() {
 
     panel.innerHTML = `<div class="flex items-center justify-between pb-1 mb-1 border-b text-[8.5px] opacity-75" style="border-color:var(--border-subtle);">
         <span>SPACES</span><span>NODES</span>
-    </div><div class="space-y-0.5"></div>`;
-    const list = panel.querySelector('div.space-y-0.5');
+    </div><div data-spaces-list class="flex flex-col gap-0.5"></div>`;
+    const list = panel.querySelector('[data-spaces-list]');
 
     spaces.forEach(sp => {
         const cnt = counts[sp.id] || 0;
