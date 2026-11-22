@@ -172,10 +172,13 @@ pub async fn handle_galaxy(
         let doc_node_id = format!("doc:{}", doc_summary.id);
 
         let color = match doc_summary.category.as_str() {
-            "survival" => "#f4f5f7",
-            "medical" | "health" => "#e4e8ec",
-            "scripture" | "bible" => "#ffffff",
+            "survival" => "#f97316",
+            "medical" | "health" => "#10b981",
+            "scripture" | "bible" => "#f59e0b",
+            "astronomy" => "#38bdf8",
             "literature" | "gutenberg" => "#d0d5dc",
+            "youth" => "#fb7185",
+            "pathfinders" => "#ffd700",
             _ => "#9aa1af",
         };
 
@@ -201,10 +204,75 @@ pub async fn handle_galaxy(
 
             links.push(GalaxyLink {
                 source_id: format!("category:{}", doc_summary.category),
-                target_id: doc_node_id,
+                target_id: doc_node_id.clone(),
                 relationship: "contains_document".to_string(),
                 weight: 0.8,
             });
+
+            // Expand section/chapter star nodes across all ingested vault categories
+            let max_sec_per_doc = if doc_summary.category == "pathfinders" || doc_summary.category == "youth" {
+                40
+            } else {
+                12
+            };
+            if let Ok(Some(full_doc)) = state.db.get_document(&doc_summary.id) {
+                let mut added_secs = 0usize;
+                for ch in &full_doc.structure {
+                    for (s_idx, sec) in ch.sections.iter().enumerate() {
+                        if added_secs >= max_sec_per_doc {
+                            break;
+                        }
+                        let sec_node_id = format!("star:{}:{}", doc_summary.id, sec.id);
+                        if existing_node_ids.contains(&sec_node_id) {
+                            continue;
+                        }
+                        added_secs += 1;
+                        let sub_r = r + 24.0 + ((added_secs as f32) * 6.5);
+                        let sub_angle = spiral_angle + ((s_idx as f32) * 0.08) - 0.2;
+                        let sx = sub_angle.cos() * sub_r;
+                        let sy = dy + ((added_secs as f32 * 0.7).sin() * 25.0);
+                        let sz = sub_angle.sin() * sub_r;
+
+                        let star_kind = match doc_summary.category.as_str() {
+                            "pathfinders" => "honor",
+                            "youth" => "curriculum",
+                            "medical" | "health" => "clinical",
+                            "astronomy" => "celestial",
+                            "survival" => "protocol",
+                            _ => "section",
+                        };
+
+                        nodes.push(GalaxyNode {
+                            id: sec_node_id.clone(),
+                            label: sec.title.clone(),
+                            category: doc_summary.category.clone(),
+                            kind: star_kind.to_string(),
+                            tier: "episodic".to_string(),
+                            x: sx,
+                            y: sy,
+                            z: sz,
+                            radius: 4.5,
+                            color: color.to_string(),
+                            description: format!("{} // {}", sec.title, ch.title),
+                            content: sec.text.chars().take(240).collect(),
+                            doc_id: Some(doc_summary.id.clone()),
+                            section_id: Some(sec.id.clone()),
+                            tags: vec![doc_summary.category.clone(), star_kind.to_string()],
+                        });
+                        existing_node_ids.insert(sec_node_id.clone());
+
+                        links.push(GalaxyLink {
+                            source_id: doc_node_id.clone(),
+                            target_id: sec_node_id,
+                            relationship: "contains_section".to_string(),
+                            weight: 0.6,
+                        });
+                    }
+                    if added_secs >= max_sec_per_doc {
+                        break;
+                    }
+                }
+            }
         }
     }
 

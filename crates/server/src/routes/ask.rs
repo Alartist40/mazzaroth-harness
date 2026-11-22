@@ -71,8 +71,8 @@ fn resolve_worker_profile(worker_id: Option<&str>) -> WorkerProfile {
             id: "pathfinder",
             name: "The Pathfinder",
             location: "map_table",
-            categories: &["survival", "pathfinders", "youth"],
-            persona: "You are the Pathfinder, specialist in wilderness survival (FM 21-76), expedition craft, knotcraft, and cartography.",
+            categories: &["pathfinders", "youth", "survival"],
+            persona: "You are the Pathfinder, specialist in Pathfinder Honors & Progressive Classes (Friend through Guide, Master Guide, SYL), Youth Ministries (Adventurer, Ambassador, PCM), knotcraft, expedition craft, and wilderness survival (FM 21-76).",
         },
         "chronicler" => WorkerProfile {
             id: "chronicler",
@@ -253,19 +253,41 @@ pub async fn handle_ask(
     let top_k = state.config.profile.top_k();
     let search_start = std::time::Instant::now();
     let mut scoped_fallback = false;
+    let pf_ql = q.to_lowercase();
+    let is_pathfinder_curriculum = worker.id == "pathfinder"
+        && [
+            "pathfinder", "honor", "honour", "adventurer", "ambassador", "master guide",
+            "syl", "pcm", "pledge", "law", "friend", "companion", "explorer", "ranger",
+            "voyager", "guide", "investiture", "club", "uniform", "scarf", "badge",
+            "curriculum", "パスファインダー", "アドベンチャラー", "マスターガイド", "栄誉", "進級",
+        ]
+        .iter()
+        .any(|kw| pf_ql.contains(kw));
+    let active_categories: &[&str] = if is_pathfinder_curriculum {
+        &["pathfinders", "youth"]
+    } else {
+        worker.categories
+    };
+
     let mut hits = if let Some(doc_id) = req.pinned_doc_id.as_deref().filter(|s| !s.trim().is_empty()) {
         state.db.search_in_document(&q, doc_id.trim(), top_k).unwrap_or_default()
     } else {
         state
             .db
-            .search_by_categories_and_lang(&q, worker.categories, pref_lang, top_k)
+            .search_by_categories_and_lang(&q, active_categories, pref_lang, top_k)
             .unwrap_or_default()
     };
     if hits.is_empty() && pref_lang.is_some() && req.pinned_doc_id.is_none() {
         // Cross-lingual fallback: search all languages in worker's categories
         hits = state
             .db
-            .search_by_categories_and_lang(&q, worker.categories, None, top_k)
+            .search_by_categories_and_lang(&q, active_categories, None, top_k)
+            .unwrap_or_default();
+    }
+    if hits.is_empty() && is_pathfinder_curriculum && req.pinned_doc_id.is_none() {
+        hits = state
+            .db
+            .search_by_categories_and_lang(&q, worker.categories, pref_lang, top_k)
             .unwrap_or_default();
     }
     if hits.is_empty() && !worker.categories.is_empty() && req.pinned_doc_id.is_none() {

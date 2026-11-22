@@ -5,12 +5,15 @@ import { getGalaxy, search } from './api.js';
 export let HERO_STARS=1105; // /api/search integrated
 
 let scene, camera, renderer, controls;
-let galaxyGroup, pointsMesh, starsMesh, coreMesh, linesMesh;
+let galaxyGroup, pointsMesh, starsMesh, coreMesh, linesMesh, axonMesh, pulseMesh;
 let gCanvas = null;
 
 let allGalaxyNodes = [];
 let interactiveStars = [];
 let galaxyLinks = [];
+let neuralEdges = [];
+let neuralPulses = [];
+let dbVizMode = 'galaxy'; // 'galaxy' | 'neurons'
 let selectedNode = null;
 let hoveredNode = null;
 
@@ -38,8 +41,16 @@ export function initGalaxy(canvas, onSelectNode) {
     initThree();
     setupCanvasEvents();
     setupGenesisCosmicIgnition();
+    setupVizModeButtons();
     loadGalaxyData();
     startAnimationLoop();
+}
+
+function setupVizModeButtons() {
+    const gBtn = document.getElementById('btn-db-viz-galaxy');
+    const nBtn = document.getElementById('btn-db-viz-neurons');
+    if (gBtn) gBtn.addEventListener('click', () => setDatabaseVizMode('galaxy'));
+    if (nBtn) nBtn.addEventListener('click', () => setDatabaseVizMode('neurons'));
 }
 
 export function setupGenesisCosmicIgnition() {
@@ -332,6 +343,8 @@ function buildDatabaseStars(rawNodes) {
             "Chapter 3: Verification hash: 0x9B88A4F1. Local integrity validated across all memory blocks."
         ],
         x: 0, y: 0, z: 0,
+        gx: 0, gy: 0, gz: 0,
+        nx: 0, ny: -90, nz: 0,
         isCore: true,
         connections: []
     };
@@ -380,11 +393,27 @@ function buildDatabaseStars(rawNodes) {
             domain = 'bible';
         } else if (cat.includes('med') || cat.includes('health') || tags.some(t => t.includes('med'))) {
             domain = 'medical';
-        } else if (cat.includes('surv') || tags.some(t => t.includes('surv'))) {
+        } else if (cat.includes('surv') || cat.includes('pathfinder') || cat.includes('youth') || tags.some(t => t.includes('surv'))) {
             domain = 'survival';
-        } else if (cat.includes('lit') || cat.includes('gutenberg') || tags.some(t => t.includes('lit'))) {
+        } else if (cat.includes('lit') || cat.includes('gutenberg') || cat.includes('astro') || tags.some(t => t.includes('lit'))) {
             domain = 'literature';
         }
+
+        // MindCorpus Neural Cortex coordinates: 5 cortical lobes growing from brainstem (0, -90, 0)
+        const lobeCenters = {
+            bible:      { cx: -115, cy: 65,  cz: 70 },
+            medical:    { cx: 115,  cy: 70,  cz: 60 },
+            survival:   { cx: -105, cy: 50,  cz: -85 },
+            literature: { cx: 110,  cy: 55,  cz: -80 },
+            cognitive:  { cx: 0,    cy: 115, cz: 0 }
+        };
+        const lobe = lobeCenters[domain] || lobeCenters.cognitive;
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const spread = 24 + Math.pow(Math.random(), 0.7) * 95;
+        const nx = lobe.cx + Math.sin(v) * Math.cos(u) * spread * 1.15;
+        const ny = lobe.cy + Math.cos(v) * spread * 0.82;
+        const nz = lobe.cz + Math.sin(v) * Math.sin(u) * spread * 1.1;
 
         const starObj = {
             id: node.id || `NODE-${index}`,
@@ -392,13 +421,15 @@ function buildDatabaseStars(rawNodes) {
             label: node.label || node.name || node.title || `Memory Star #${index + 1}`,
             arm: `Arm ${arm + 1}`,
             domain: domain,
-            category: domain.toUpperCase(),
+            category: (node.category || domain).toUpperCase(),
             tags: node.tags || [domain.toUpperCase()],
             chapters: node.chapters || [
                 node.content || `Indexed knowledge entity in sector ${domain.toUpperCase()}. Verified sovereign record.`,
                 `Chapter 2: Contextual link associations and telemetry logs established under local authority.`
             ],
             x: x, y: y, z: z,
+            gx: x, gy: y, gz: z,
+            nx: nx, ny: ny, nz: nz,
             isCore: false,
             connections: connectionsMap[node.id] || ["NEXUS-0"],
             doc_id: node.doc_id || node.id
@@ -408,11 +439,13 @@ function buildDatabaseStars(rawNodes) {
         if (index < 12) rootNode.connections.push(starObj.id);
     }
 
+    syncNodeCoordsForMode();
     applyDomainFilter();
 
     selectedNode = allGalaxyNodes[0];
     if (onSelectNodeCallback) onSelectNodeCallback(selectedNode);
     rebuildSynapseLines();
+    buildNeuralAxonWeb();
 }
 
 function getDomainColorObj(domain, isDark) {
@@ -519,6 +552,185 @@ function rebuildSynapseLines() {
     }
 }
 
+function syncNodeCoordsForMode() {
+    const isNeurons = dbVizMode === 'neurons';
+    for (let i = 0; i < allGalaxyNodes.length; i++) {
+        const n = allGalaxyNodes[i];
+        n.x = isNeurons ? n.nx : n.gx;
+        n.y = isNeurons ? n.ny : n.gy;
+        n.z = isNeurons ? n.nz : n.gz;
+    }
+    if (pointsMesh) pointsMesh.visible = !isNeurons;
+    if (coreMesh) coreMesh.visible = !isNeurons;
+    if (axonMesh) axonMesh.visible = isNeurons;
+    if (pulseMesh) pulseMesh.visible = isNeurons;
+}
+
+export function setDatabaseVizMode(mode) {
+    dbVizMode = mode === 'neurons' ? 'neurons' : 'galaxy';
+    const isNeurons = dbVizMode === 'neurons';
+    const gBtn = document.getElementById('btn-db-viz-galaxy');
+    const nBtn = document.getElementById('btn-db-viz-neurons');
+    if (gBtn && nBtn) {
+        gBtn.style.backgroundColor = !isNeurons ? 'var(--contrast-ink)' : 'transparent';
+        gBtn.style.color = !isNeurons ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+        gBtn.style.opacity = !isNeurons ? '1' : '0.75';
+        nBtn.style.backgroundColor = isNeurons ? 'var(--contrast-ink)' : 'transparent';
+        nBtn.style.color = isNeurons ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+        nBtn.style.opacity = isNeurons ? '1' : '0.75';
+    }
+    const hudText = document.getElementById('galaxy-hud-text');
+    if (hudText) {
+        hudText.innerText = isNeurons
+            ? 'SECTOR: DATABASE // NEURAL CORTEX'
+            : (activeDomain === 'ALL' ? 'SECTOR: DATABASE // GALAXY (5 ARMS)' : `SECTOR: ${activeDomain} DOMAIN`);
+    }
+    syncNodeCoordsForMode();
+    updateStarsGeometry();
+    rebuildSynapseLines();
+    buildNeuralAxonWeb();
+    if (isNeurons) triggerNeuralFire(selectedNode || allGalaxyNodes[0]);
+}
+
+function buildNeuralAxonWeb() {
+    if (axonMesh) {
+        galaxyGroup.remove(axonMesh);
+        disposeMesh(axonMesh);
+        axonMesh = null;
+    }
+    if (pulseMesh) {
+        galaxyGroup.remove(pulseMesh);
+        disposeMesh(pulseMesh);
+        pulseMesh = null;
+    }
+    neuralEdges = [];
+    neuralPulses = [];
+    if (dbVizMode !== 'neurons' || allGalaxyNodes.length === 0) return;
+
+    const themeInfo = getThemeInfo();
+    const nodeMap = {};
+    allGalaxyNodes.forEach(n => { nodeMap[n.id] = n; });
+
+    const coords = [];
+    const colors = [];
+    const cStem = new THREE.Color(themeInfo.accentSecondary);
+    const cCortex = new THREE.Color(themeInfo.accentPrimary);
+
+    // Connect brainstem (NEXUS-0) to lobe hubs and sample intra/inter-lobe axons
+    const hubByDomain = {};
+    for (let i = 1; i < allGalaxyNodes.length; i++) {
+        const n = allGalaxyNodes[i];
+        if (!hubByDomain[n.domain]) {
+            hubByDomain[n.domain] = n;
+            neuralEdges.push({ a: allGalaxyNodes[0], b: n });
+        } else if (i % 3 === 0 || (n.connections && n.connections.length > 1)) {
+            neuralEdges.push({ a: hubByDomain[n.domain], b: n });
+        }
+        if (neuralEdges.length > 1400) break;
+    }
+
+    galaxyLinks.forEach(l => {
+        if (neuralEdges.length > 1800) return;
+        const a = nodeMap[l.source_id || l.source];
+        const b = nodeMap[l.target_id || l.target];
+        if (a && b) neuralEdges.push({ a, b });
+    });
+
+    for (let i = 0; i < neuralEdges.length; i++) {
+        const { a, b } = neuralEdges[i];
+        coords.push(a.nx, a.ny, a.nz, b.nx, b.ny, b.nz);
+        const col = (a.isCore || b.isCore) ? cStem : cCortex;
+        colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+    }
+
+    if (coords.length > 0) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        const mat = new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: themeInfo.isDark ? 0.24 : 0.3,
+            blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+            depthWrite: false
+        });
+        axonMesh = new THREE.LineSegments(geo, mat);
+        galaxyGroup.add(axonMesh);
+    }
+
+    // Seed 140 action-potential firing pulses along axons
+    const pulseCount = Math.min(140, Math.max(24, neuralEdges.length));
+    const pPos = new Float32Array(pulseCount * 3);
+    const pCol = new Float32Array(pulseCount * 3);
+    for (let i = 0; i < pulseCount; i++) {
+        const edgeIdx = Math.floor(Math.random() * Math.max(1, neuralEdges.length));
+        neuralPulses.push({
+            edgeIdx,
+            t: Math.random(),
+            speed: 0.008 + Math.random() * 0.014,
+            dir: Math.random() > 0.5 ? 1 : -1
+        });
+        pCol[i * 3] = 1.0;
+        pCol[i * 3 + 1] = 0.88;
+        pCol[i * 3 + 2] = 0.35;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+    const pMat = new THREE.PointsMaterial({
+        size: 6.8,
+        vertexColors: true,
+        map: createGlowTexture(true),
+        transparent: true,
+        opacity: 0.95,
+        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false
+    });
+    pulseMesh = new THREE.Points(pGeo, pMat);
+    galaxyGroup.add(pulseMesh);
+}
+
+export function triggerNeuralFire(node) {
+    if (dbVizMode !== 'neurons' || !node || neuralEdges.length === 0) return;
+    let boosted = 0;
+    for (let i = 0; i < neuralEdges.length && boosted < 36; i++) {
+        const e = neuralEdges[i];
+        if (e.a.id === node.id || e.b.id === node.id || e.a.domain === node.domain) {
+            const pulse = neuralPulses[boosted % neuralPulses.length];
+            if (pulse) {
+                pulse.edgeIdx = i;
+                pulse.t = e.a.id === node.id ? 0.0 : 1.0;
+                pulse.dir = e.a.id === node.id ? 1 : -1;
+                pulse.speed = 0.026 + Math.random() * 0.015;
+                boosted++;
+            }
+        }
+    }
+}
+
+function stepNeuralPulses() {
+    if (dbVizMode !== 'neurons' || !pulseMesh || neuralEdges.length === 0 || neuralPulses.length === 0) return;
+    const posAttr = pulseMesh.geometry.attributes.position;
+    for (let i = 0; i < neuralPulses.length; i++) {
+        const p = neuralPulses[i];
+        p.t += p.speed * p.dir;
+        if (p.t > 1.0 || p.t < 0.0) {
+            p.edgeIdx = Math.floor(Math.random() * neuralEdges.length);
+            p.dir = Math.random() > 0.5 ? 1 : -1;
+            p.t = p.dir > 0 ? 0.0 : 1.0;
+            p.speed = 0.008 + Math.random() * 0.014;
+        }
+        const edge = neuralEdges[p.edgeIdx];
+        if (edge) {
+            const x = edge.a.nx + (edge.b.nx - edge.a.nx) * p.t;
+            const y = edge.a.ny + (edge.b.ny - edge.a.ny) * p.t;
+            const z = edge.a.nz + (edge.b.nz - edge.a.nz) * p.t;
+            posAttr.setXYZ(i, x, y, z);
+        }
+    }
+    posAttr.needsUpdate = true;
+}
+
 export function setDomainFilter(domain) {
     activeDomain = domain ? domain.toUpperCase() : 'ALL';
     applyDomainFilter();
@@ -581,6 +793,7 @@ export function selectGalaxyStar(starId) {
         if (onSelectNodeCallback) onSelectNodeCallback(selectedNode);
         updateStarsGeometry();
         rebuildSynapseLines();
+        triggerNeuralFire(selectedNode);
     }
 }
 
@@ -609,6 +822,7 @@ function setupCanvasEvents() {
             if (onSelectNodeCallback) onSelectNodeCallback(selectedNode);
             updateStarsGeometry();
             rebuildSynapseLines();
+            triggerNeuralFire(selectedNode);
 
             // Interactive celestial audio feedback
             if (window.playCelestialStarChime) {
@@ -736,6 +950,8 @@ function startAnimationLoop() {
             controls.update();
         }
 
+        stepNeuralPulses();
+
         if (renderer && scene && camera) {
             renderer.render(scene, camera);
         }
@@ -752,8 +968,10 @@ export function renderGalaxy() {
 
     buildCore();
     buildParticleDisc();
+    syncNodeCoordsForMode();
     updateStarsGeometry();
     rebuildSynapseLines();
+    buildNeuralAxonWeb();
 }
 
 export function resizeGalaxy() {

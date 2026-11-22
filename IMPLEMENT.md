@@ -187,3 +187,14 @@
   - Removed the legacy `DATA INTENSITY` (`vault`) layer, `#deck-map-dataset-wrap`, and `#map-dataset-hud`.
   - Added `PLAGUES & EPIDEMICS` (`plagues`) across all 8 eras (`100`–`MODERN`): Bubonic Plague (Justinian & Black Death), Smallpox & Measles (Antonine & Columbian Exchange), Chickenpox / Varicella, Cholera Pandemics, 1918 Influenza (H1N1), Malaria / Yellow Fever / Typhus, and Modern Respiratory Pandemics.
 
+## [2026-11-22] Pathfinder Multilingual Corpus, Galaxy Full-DB Expansion & MindCorpus 3D Neural Cortex
+- **Pathfinder Retrieval & Routing Fix (`crates/core/src/db.rs`, `crates/server/src/routes/ask.rs`)**:
+  - Expanded conversational stopword filtering in `search_by_categories_and_lang` so natural-language rephrasing does not fall through to unrelated FM 21-76 (`survival`) chunks.
+  - Added curriculum-priority sub-scoping for the `pathfinder` specialist (`["pathfinders", "youth"]` before `survival`) and updated its persona to cover Pathfinder Honors, Progressive Classes, Youth Ministries, and FM 21-76.
+- **Multilingual Pathfinder Archive Ingestion (`tools/ingest_pathfinder_corpus.py`, `content/pathfinder-multilang/`)**:
+  - Compiled 378 multilingual `.md`, `.pdf`, and `.docx` resources from `/home/xander/Documents/portfolio/pathfinder/` (`en`, `ja`, `es`, `fr`, `pt`, `ru`) and ingested 375 documents (`441 docs, 22,263 chunks` total in `data/mazzaroth.db`).
+- **Full-Database 3D Galaxy & MindCorpus Neural Cortex (`crates/server/src/routes/galaxy.rs`, `web/js/galaxy.js`, `web/js/i18n.js`, `web/index.html`)**:
+  - Updated `/api/galaxy` to expand section star nodes across all ingested categories (`medical`, `survival`, `astronomy`, `scripture`, `pathfinders`, `youth`) with distinct category colors.
+  - Renamed Section `01 GALAXY` → `01 DATABASE` (Japanese: `データベース`) and added a `GALAXY` / `NEURONS` (`銀河` / `ニューロン`) visual mode switcher.
+  - Built MindCorpus-inspired 3D Neural Cortex (`setDatabaseVizMode('neurons')`) with brainstem-to-cortical lobes, axon connections, and firing action-potential light pulses (`triggerNeuralFire`, `stepNeuralPulses`).
+

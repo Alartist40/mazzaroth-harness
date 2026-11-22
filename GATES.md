@@ -203,4 +203,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-18 — `hex-world-land.json` (1,780 hexes, 59 KB); `DATA INTENSITY` removed and replaced by `PLAGUES & EPIDEMICS`; `hex_layers.js` & `sections.js` pass `node --check`; `cargo test --workspace` 22/22 tests passed.
 
+- [x] L14_PATHFINDER_CORPUS_AND_NEURAL_DATABASE_VIZ: Pathfinder FTS5 stopword + sub-scoping fix, 375 multilingual Pathfinder docs ingested (`441 docs, 22263 chunks`), `/api/galaxy` full-DB section expansion, Section `01 DATABASE` (`データベース`) rename, and MindCorpus-inspired 3D `NEURONS` mode with firing action-potential pulses
+  CHECK: node --check web/js/i18n.js && node --check web/js/galaxy.js && cargo test --workspace && ./target/release/mazzaroth doctor
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-22 — `mazzaroth doctor` reports `441 docs, 22263 chunks, integrity: OK`; `node --check` clean on `i18n.js`, `galaxy.js`, `sections.js`, `app.js`; `cargo test --workspace` 22/22 tests passed.
+
 

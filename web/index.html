@@ -544,10 +544,19 @@
                     </div>
 
                     <div class="absolute top-4 left-4 z-20 flex flex-col gap-1.5 pointer-events-none">
-                        <div class="px-2.5 py-1 rounded-md border font-mono text-[10px] flex items-center space-x-2"
-                             style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
-                            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--contrast-ink);"></span>
-                            <span id="galaxy-hud-text">SECTOR: GALAXY (5 ARMS)</span>
+                        <div class="flex items-center gap-1.5 pointer-events-auto">
+                            <div class="px-2.5 py-1 rounded-md border font-mono text-[10px] flex items-center space-x-2"
+                                 style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
+                                <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--contrast-ink);"></span>
+                                <span id="galaxy-hud-text">SECTOR: DATABASE // GALAXY (5 ARMS)</span>
+                            </div>
+                            <div class="flex items-center rounded-md border p-0.5 font-mono text-[9px] font-bold"
+                                 style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                                <button id="btn-db-viz-galaxy" data-i18n="vizGalaxy" class="px-2 py-0.5 rounded transition-all"
+                                        style="background-color: var(--contrast-ink); color: var(--contrast-paper);">GALAXY</button>
+                                <button id="btn-db-viz-neurons" data-i18n="vizNeurons" class="px-2 py-0.5 rounded transition-all opacity-75 hover:opacity-100"
+                                        style="color: var(--text-secondary);">NEURONS</button>
+                            </div>
                         </div>
                         <div class="font-mono text-[9px] px-2 py-0.5 rounded border inline-block w-fit"
                              style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">
@@ -982,10 +991,10 @@
                                 </div>
                                 <div>
                                     <div class="font-bold text-xs flex items-center gap-1.5" style="color: var(--text-main);">
-                                        <span data-i18n="navGalaxy">GALAXY</span>
+                                        <span data-i18n="navGalaxy">DATABASE</span>
                                         <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--contrast-ink);"></span>
                                     </div>
-                                    <div data-i18n="navGalaxySub" class="font-mono text-[7.5px]" style="color: var(--text-secondary);">Logarithmic Spiral Stipple</div>
+                                    <div data-i18n="navGalaxySub" class="font-mono text-[7.5px]" style="color: var(--text-secondary);">3D Galaxy &amp; Neural Cortex</div>
                                 </div>
                             </div>
                             <span data-i18n="activeBadge" class="font-mono text-[8px] px-1 py-0.2 rounded border" style="border-color: var(--border-subtle); color: var(--text-muted);">ACTIVE</span>

@@ -530,8 +530,17 @@ impl LibrarianDb {
         let terms: Vec<String> = query
             .split_whitespace()
             .filter(|w| {
-                let lower = w.to_lowercase();
-                !["what", "how", "why", "where", "when", "who", "is", "are", "the", "a", "an", "do", "does", "did", "can", "in", "to", "for", "of", "and", "or", "on"].contains(&lower.as_str())
+                let lower = w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+                ![
+                    "what", "how", "why", "where", "when", "who", "which",
+                    "is", "are", "was", "were", "be", "been", "being",
+                    "the", "a", "an", "do", "does", "did", "can", "could", "would", "should", "will",
+                    "in", "to", "for", "of", "and", "or", "on", "at", "by", "from", "with", "about",
+                    "tell", "me", "my", "i", "we", "us", "you", "your", "please", "explain",
+                    "this", "that", "these", "those", "have", "has", "had",
+                    "just", "some", "any", "more", "give", "list", "show", "help", "need", "want", "know",
+                ]
+                .contains(&lower.as_str())
             })
             .map(|w| {
                 let clean: String = w.chars().filter(|c| c.is_alphanumeric()).collect();
