@@ -480,8 +480,9 @@ function buildDatabaseStars(rawNodes) {
 
         if (by < -0.2) by *= 0.62;
         if (bz > 0.4) {
-            bx *= 1.0 - (bz - 0.4) * 0.16;
-            by *= 1.0 - (bz - 0.4) * 0.10;
+            const frontT = Math.min(1.0, (bz - 0.4) / 1.55);
+            bx *= 1.0 - frontT * 0.14;
+            by *= 1.0 - frontT * 0.10;
         }
         if (by < 0.05 && by > -0.75 && bz > -0.6 && bz < 0.65) {
             bx += Math.sign(bx) * 0.24 * Math.sin(((bz + 0.6) / 1.25) * Math.PI);
@@ -489,7 +490,7 @@ function buildDatabaseStars(rawNodes) {
         }
         if (bz < -0.65 && by < -0.15) {
             bx *= 0.78;
-            by -= 0.25;
+            by -= 0.22;
             bz *= 0.92;
         }
 
@@ -500,7 +501,8 @@ function buildDatabaseStars(rawNodes) {
         by *= radialScale;
         bz *= radialScale;
 
-        const medialGap = 0.08 + 0.06 * Math.max(0, by);
+        const poleSmooth = Math.sin(bPhi);
+        const medialGap = (0.05 + 0.05 * Math.max(0, by)) * (0.35 + 0.65 * poleSmooth);
         bx = Math.abs(bx) * hemi + hemi * medialGap;
 
         const BRAIN_SCALE = 105;
@@ -810,7 +812,7 @@ export function setDatabaseVizMode(mode) {
     buildNeuralAxonWeb();
     if (camera && controls) {
         if (isNeurons) {
-            camera.position.set(260, 40, 320);
+            camera.position.set(360, 45, 220);
             controls.target.set(0, 0, 0);
         } else {
             camera.position.set(0, 380, 500);
