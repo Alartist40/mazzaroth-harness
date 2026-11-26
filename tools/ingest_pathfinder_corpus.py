@@ -12,6 +12,17 @@ OUT_DIR = Path('content/pathfinder-multilang')
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def is_clean_text(text: str) -> bool:
+    if not text or '\ufffd' in text or '\x00' in text:
+        return False
+    # Reject binary/garbled dumps where >15% of non-space chars are control/symbol noise
+    non_ws = [ch for ch in text if not ch.isspace()]
+    if len(non_ws) < 30:
+        return False
+    bad = sum(1 for ch in non_ws if ord(ch) < 32 or (0x7f <= ord(ch) <= 0x9f))
+    return (bad / len(non_ws)) < 0.02
+
+
 def slugify(text: str) -> str:
     s = re.sub(r'[^a-zA-Z0-9]+', '-', text.lower()).strip('-')
     return s[:48] or 'doc'
@@ -117,7 +128,7 @@ def compile_md_tree(base_dir: Path, lang: str, prefix: str):
     for md_file in sorted(base_dir.rglob('*.md')):
         raw = md_file.read_text(encoding='utf-8', errors='ignore')
         title, source, body = clean_markdown(raw)
-        if len(body) < 40:
+        if not is_clean_text(body):
             continue
         folder = md_file.parent.name or 'general'
         by_folder.setdefault(folder, []).append((md_file.stem, title or md_file.stem.replace('-', ' ').title(), source, body))

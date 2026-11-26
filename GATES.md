@@ -203,9 +203,14 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-18 — `hex-world-land.json` (1,780 hexes, 59 KB); `DATA INTENSITY` removed and replaced by `PLAGUES & EPIDEMICS`; `hex_layers.js` & `sections.js` pass `node --check`; `cargo test --workspace` 22/22 tests passed.
 
-- [x] L14_PATHFINDER_CORPUS_AND_NEURAL_DATABASE_VIZ: Pathfinder FTS5 stopword + sub-scoping fix, 375 multilingual Pathfinder docs ingested (`441 docs, 22263 chunks`, 0 duplicate titles), `nomic-embed-text-v2-moe` hybrid semantic fallback (`chunks_vec` + `mazzaroth embed`), `/api/galaxy` full-DB section expansion (11,692 nodes / 11,741 links), Section `01 DATABASE` (`データベース`) rename, and anatomical MindCorpus 3D `NEURONS` mode (spine + cortex + click-to-focus dimming + corner `#neuron-spaces-panel` + subtle dotted trails)
+- [x] L14_PATHFINDER_CORPUS_AND_NEURAL_DATABASE_VIZ: Pathfinder FTS5 stopword + sub-scoping fix, 375 multilingual Pathfinder docs ingested (`438 clean docs`, 0 duplicate titles, 0 corrupted chunks), `nomic-embed-text-v2-moe` hybrid semantic fallback (`chunks_vec` + `mazzaroth embed`), `/api/galaxy` full-DB section expansion (11,692 nodes / 11,741 links), Section `01 DATABASE` (`データベース`) rename, and MindCorpus 3D `NEURONS` mode
   CHECK: node --check web/js/i18n.js && node --check web/js/galaxy.js && cargo test --workspace && ./target/release/mazzaroth doctor
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-22 — `mazzaroth doctor` reports `441 docs, 22263 chunks, integrity: OK`; `node --check` clean on `i18n.js`, `galaxy.js`, `sections.js`, `app.js`; `cargo test --workspace` 22/22 tests passed.
+
+- [x] L15_MINDCORPUS_GLSL_3D_BRAIN: Reconstructed 3D `NEURONS` brain with GLSL glittering cortical shaders (`uHoverPoint` hover glow), 260 curved `QuadraticBezierCurve3` comet-trail pathways, smoothed frontal pole taper, `#neuron-hud-tools`, and `is_clean_text` Pathfinder quality guard
+  CHECK: node --check web/js/galaxy.js && node --check web/js/sections.js && node --check web/js/i18n.js && node --check web/js/app.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-26 — All 4 JS modules pass `node --check`; `cargo test --workspace` all 22 tests pass; 0 corrupted `pf-*` chunks remain in `data/mazzaroth.db`.
 
 

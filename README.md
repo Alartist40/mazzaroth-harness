@@ -27,9 +27,9 @@ Zero Docker. Zero cloud. Works completely offline.
 
 Mazzaroth operates as a unified 5-zone sovereign desktop web interface partitioned into 4 primary modules:
 
-### 1. `01 GALAXY` (Database Vault Particle Spiral)
-- **3D Interactive Orbit & Particle Core**: Renders 1,100+ database memory nodes and notes as luminous particle sprites along 5 logarithmic galactic arms.
-- **Radial Clustering & Screen-Space Click**: Heavy concentration at the nucleus nexus (`#NEXUS-0`). Clicking anywhere selects the nearest data star and opens its provenance inspector.
+### 1. `01 DATABASE` (3D Galaxy & MindCorpus Neural Cortex)
+- **Dual 3D Database Visuals (`GALAXY` / `NEURONS`)**: Switch seamlessly between the 5-arm logarithmic particle spiral (`GALAXY`) and the MindCorpus-inspired GLSL 3D anatomical **Neural Cortex** (`NEURONS`) with bioluminescent hover flare, 260 curved `QuadraticBezierCurve3` comet-trail pathways, `⚡ FIRE` cascade trigger, spectrum cycling, and corner `SPACES` domain isolation.
+- **Full-Database Expansion & Screen-Space Click**: Renders 11,600+ database nodes from `/api/galaxy` anchored at `#NEXUS-0`. Clicking any node inspects its record in the Deep Reader.
 - **Domain Filter Rail**: Filter between `BIBLE`, `ASTRONOMY`, `MEDICAL`, `SURVIVAL`, `LITERATURE`, and `COGNITIVE` domains.
 
 ### 2. `02 CONSTELLATIONS` (Celestial Astrometry Dome, 3D Sphere & Catalog)

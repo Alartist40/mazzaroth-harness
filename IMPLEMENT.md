@@ -202,3 +202,12 @@
   - Verified 0 duplicate document titles across all 385 Pathfinder/Youth documents and 11,692 nodes / 11,741 links served by `/api/galaxy`.
   - Overhauled 3D `NEURONS` visual into an anatomical Spinal Cord + Brainstem + Brachial Nerve Plexus + Cerebellum + Bi-Hemispheric Cerebral Cortex with dim fine-stipple resting state, click-to-focus pathway dimming/highlighting, `#neuron-spaces-panel` corner menu, and subtle dotted traveling light-up trails.
 
+## [2026-11-26] Pathfinder Corpus Quality Guard & MindCorpus GLSL 3D Brain Reconstruction
+- **Pathfinder Corpus Quality Guard (`tools/ingest_pathfinder_corpus.py`, `data/mazzaroth.db`)**:
+  - Audited `pf-*` documents and purged 3 binary/corrupted entries (`pf-en-pages-uploads`, `pf-en-doc-accent-2006-q4`, `pf-en-doc-accent-2010-q1`), rebuilding `chunks_fts` (`Remaining corrupted chunks: 0`, `Total docs: 438`).
+  - Added `is_clean_text()` guard to reject `\ufffd`, `\x00`, and binary/control-char dumps during ingestion.
+- **MindCorpus GLSL 3D Brain Explorer (`web/js/galaxy.js`, `web/index.html`)**:
+  - Reconstructed `NEURONS` mode using `mindcorpus_neural_canvas_3d_brain_explorer.html` as reference: bi-hemispheric cortical point cloud with temporal lobe drop, cerebellum, smoothed frontal pole taper (`frontT`), and medial pole cleft (`Math.sin(bPhi)`).
+  - Added custom GLSL `ShaderMaterial`s for glittering cortical nodes (`uTime`, `uHoverPoint` proximity flare), 260 curved `QuadraticBezierCurve3` synaptic pathways with `aAlpha` comet-trail decay, and traveling GLSL pulse heads.
+  - Added `#neuron-hud-tools` (`⚡ FIRE`, `SPECTRUM`, `FRONT` / `SIDE` / `TOP` presets) and `#neuron-spaces-panel` domain isolation.
+

@@ -78,7 +78,7 @@ the new build from the browser) and a missing `let maplibreInstance` declaration
    pipeline; GATES L5C evidence + screenshots `/tmp/opencode/pwtest/m5b-*.png`.
 4. **Constellations & Celestial Dome Unified (2026-09-30, user request)**:
    Unified Sky Deck and Constellations into a single cohesive section `02 CONSTELLATIONS`
-   preserving the 4-module layout (`01 GALAXY`, `02 CONSTELLATIONS`, `03 LIBRARIAN`, `04 MAP`).
+   preserving the 4-module layout (`01 DATABASE`, `02 CONSTELLATIONS`, `03 LIBRARIAN`, `04 MAP`).
    Defaults to Live Celestial Dome with local Julian Day, LST, and Alt/Az projection, 115+
    navigational stars, 40+ constellation lines, 800+ starfield points, time simulator (-1H, +1H, NOW),
    and GPS presets. Main workspace includes HUD dropdown to switch seamlessly between
