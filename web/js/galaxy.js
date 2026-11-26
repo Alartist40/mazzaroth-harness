@@ -16,6 +16,12 @@ let neuralPulses = [];
 let travelingPaths = [];
 let dbVizMode = 'galaxy'; // 'galaxy' | 'neurons'
 let activeNeuronSpace = null; // null | 'bible' | 'medical' | 'survival' | 'literature' | 'cognitive'
+let neuronPaletteIdx = 0;
+const neuronClock = new THREE.Clock();
+const neuronHoverVec = new THREE.Vector3(9999, 9999, 9999);
+let neuronNodeMat = null;
+let neuronSynapseMat = null;
+let neuronPulseMat = null;
 let selectedNode = null;
 let hoveredNode = null;
 
@@ -53,6 +59,26 @@ function setupVizModeButtons() {
     const nBtn = document.getElementById('btn-db-viz-neurons');
     if (gBtn) gBtn.addEventListener('click', () => setDatabaseVizMode('galaxy'));
     if (nBtn) nBtn.addEventListener('click', () => setDatabaseVizMode('neurons'));
+
+    document.getElementById('btn-neuron-cascade')?.addEventListener('click', () => {
+        triggerNeuralFire(null);
+    });
+    document.getElementById('btn-neuron-palette')?.addEventListener('click', () => {
+        neuronPaletteIdx = (neuronPaletteIdx + 1) % 3;
+        if (dbVizMode === 'neurons') {
+            updateStarsGeometry();
+            buildNeuralAxonWeb();
+        }
+    });
+    const setView = (x, y, z) => {
+        if (!camera || !controls) return;
+        camera.position.set(x, y, z);
+        controls.target.set(0, 0, 0);
+        controls.update();
+    };
+    document.getElementById('btn-neuron-frontal')?.addEventListener('click', () => setView(0, 15, 430));
+    document.getElementById('btn-neuron-sagittal')?.addEventListener('click', () => setView(430, 15, 0));
+    document.getElementById('btn-neuron-dorsal')?.addEventListener('click', () => setView(0, 440, 20));
 }
 
 export function setupGenesisCosmicIgnition() {
@@ -438,51 +464,49 @@ function buildDatabaseStars(rawNodes) {
             domain = 'literature';
         }
 
-        // MindCorpus 3D Anatomical Human Brain (Bi-Hemispheric Cortex + Temporal Bulge + Cerebellum + Short Brainstem)
+        // Reference-exact 3D Anatomical Brain Point Cloud (mindcorpus_neural_canvas_3d_brain_explorer.html)
         const nHash = Math.abs(Math.sin(index * 12.9898 + 78.233) * 43758.5453) % 1;
         const nHash2 = Math.abs(Math.sin(index * 39.346 + 11.135) * 24634.6345) % 1;
         const nHash3 = Math.abs(Math.sin(index * 73.156 + 52.719) * 19283.4712) % 1;
-        const side = (nHash3 < 0.5) ? 1 : -1;
-        let nx = 0, ny = 0, nz = 0;
+        const hemi = nHash3 < 0.5 ? 1 : -1;
+        const bTheta = nHash * Math.PI * 2;
+        const bPhi = Math.acos(2 * nHash2 - 1);
+        const isSurface = ((index * 17) % 100) > 18;
+        const rBase = isSurface ? (0.86 + nHash3 * 0.14) : (0.25 + nHash3 * 0.6);
 
-        if (nHash < 0.06) {
-            // Short tapered Brainstem / Pons tucked under midbrain
-            const t = nHash / 0.06;
-            ny = -115 + t * 82;
-            const rStem = 12 + t * 12 + nHash2 * 5;
-            const ang = nHash3 * Math.PI * 2;
-            nx = Math.cos(ang) * rStem;
-            nz = -12 + Math.sin(ang) * rStem * 0.9 + t * 8;
-        } else if (nHash < 0.18) {
-            // Cerebellum: twin posterior-inferior lobes under the occipital cortex
-            const u = nHash2 * Math.PI * 2;
-            const v = Math.acos(2 * ((nHash - 0.06) / 0.12) - 1);
-            const rc = 18 + Math.pow(nHash3, 0.5) * 32;
-            nx = side * (16 + Math.abs(Math.sin(v) * Math.cos(u)) * rc * 0.95);
-            ny = -48 + Math.cos(v) * rc * 0.65;
-            nz = -62 + Math.sin(v) * Math.sin(u) * rc * 0.9;
-        } else {
-            // Cerebral Cortex: Symmetrical Left & Right Hemispheres with frontal taper & temporal lobe
-            const u = nHash2 * Math.PI * 2;
-            const v = Math.acos(2 * ((nHash - 0.18) / 0.82) - 1);
-            const shell = 0.55 + 0.45 * Math.pow(nHash3, 0.42);
-            const rx = 86 * shell;
-            const ry = 94 * shell;
-            const rz = 142 * shell;
-            const rawX = Math.abs(Math.sin(v) * Math.cos(u) * rx);
-            const rawY = Math.cos(v) * ry;
-            const rawZ = Math.sin(v) * Math.sin(u) * rz;
-            // Frontal lobe slight taper (z > 0) + temporal lobe downward curve (|x| wide, y < 0)
-            const frontalTaper = rawZ > 0 ? (1.0 - (rawZ / 160) * 0.22) : 1.0;
-            const temporalDrop = (rawZ > -40 && rawZ < 60 && rawX > 38 && rawY < 10) ? -18 : 0;
-            nx = side * (7 + rawX * frontalTaper);
-            ny = 28 + rawY + temporalDrop;
-            nz = rawZ;
-            // Gyri/sulci cortical folding
-            const fold = Math.sin(nx * 0.13 + ny * 0.11) * Math.cos(nz * 0.10) * 5.5;
-            nx += side * fold * 0.55;
-            ny += fold * 0.45;
+        let bx = Math.sin(bPhi) * Math.cos(bTheta) * 1.45;
+        let by = Math.cos(bPhi) * 1.32;
+        let bz = Math.sin(bPhi) * Math.sin(bTheta) * 1.95;
+
+        if (by < -0.2) by *= 0.62;
+        if (bz > 0.4) {
+            bx *= 1.0 - (bz - 0.4) * 0.16;
+            by *= 1.0 - (bz - 0.4) * 0.10;
         }
+        if (by < 0.05 && by > -0.75 && bz > -0.6 && bz < 0.65) {
+            bx += Math.sign(bx) * 0.24 * Math.sin(((bz + 0.6) / 1.25) * Math.PI);
+            by -= 0.14;
+        }
+        if (bz < -0.65 && by < -0.15) {
+            bx *= 0.78;
+            by -= 0.25;
+            bz *= 0.92;
+        }
+
+        const foldFreq = 6.5;
+        const folding = Math.sin(bx * foldFreq + bz * 4.0) * Math.cos(by * foldFreq - bz * 3.5) * 0.065;
+        const radialScale = rBase + (isSurface ? folding : 0);
+        bx *= radialScale;
+        by *= radialScale;
+        bz *= radialScale;
+
+        const medialGap = 0.08 + 0.06 * Math.max(0, by);
+        bx = Math.abs(bx) * hemi + hemi * medialGap;
+
+        const BRAIN_SCALE = 105;
+        const nx = bx * BRAIN_SCALE;
+        const ny = by * BRAIN_SCALE;
+        const nz = bz * BRAIN_SCALE;
 
         const starObj = {
             id: node.id || `NODE-${index}`,
@@ -587,19 +611,105 @@ function updateStarsGeometry() {
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    const mat = new THREE.PointsMaterial({
-        size: isNeurons ? 2.6 : 4.8,
-        vertexColors: true,
-        map: createGlowTexture(true),
-        transparent: true,
-        opacity: isNeurons ? (themeInfo.isDark ? 0.92 : 0.80) : (themeInfo.isDark ? 0.95 : 0.85),
-        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-        depthWrite: false
-    });
+    if (isNeurons) {
+        const sizes = new Float32Array(count);
+        const phases = new Float32Array(count);
+        const spec = [
+            { p: new THREE.Color('#38bdf8'), s: new THREE.Color('#818cf8'), a: new THREE.Color('#e0f2fe') },
+            { p: new THREE.Color('#c084fc'), s: new THREE.Color('#38bdf8'), a: new THREE.Color('#f5d0fe') },
+            { p: new THREE.Color('#34d399'), s: new THREE.Color('#fbbf24'), a: new THREE.Color('#fef3c7') }
+        ][neuronPaletteIdx % 3];
 
-    starsMesh = new THREE.Points(geo, mat);
+        for (let i = 0; i < count; i++) {
+            const s = interactiveStars[i];
+            const isHub = (i % 14 === 0) || s.isCore;
+            sizes[i] = isHub ? (2.6 + (i % 5) * 0.4) : (0.9 + (i % 4) * 0.35);
+            phases[i] = (i * 0.6180339887) % (Math.PI * 2);
+
+            const mixRatio = Math.max(0, Math.min(1, (s.nz + 210) / 420));
+            const baseCol = spec.p.clone().lerp(spec.s, mixRatio);
+            if (isHub) baseCol.lerp(spec.a, 0.55);
+
+            let dim = 1.0;
+            if (focusSet) dim = focusSet.has(s.id) ? 1.35 : 0.16;
+            else if (activeNeuronSpace) dim = (s.domain === activeNeuronSpace) ? 1.25 : 0.16;
+
+            colors[i * 3] = Math.min(1.0, baseCol.r * dim);
+            colors[i * 3 + 1] = Math.min(1.0, baseCol.g * dim);
+            colors[i * 3 + 2] = Math.min(1.0, baseCol.b * dim);
+        }
+
+        geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+        geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+        neuronNodeMat = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: neuronClock.getElapsedTime() },
+                uGlitter: { value: 1.0 },
+                uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+                uHoverPoint: { value: neuronHoverVec }
+            },
+            vertexShader: `
+                attribute float aSize;
+                attribute float aPhase;
+                attribute vec3 aColor;
+                uniform float uTime;
+                uniform float uGlitter;
+                uniform float uPixelRatio;
+                uniform vec3 uHoverPoint;
+                varying vec3 vColor;
+                varying float vAlpha;
+                void main() {
+                    vColor = aColor;
+                    vec3 pos = position;
+                    float wave = sin(uTime * 1.2 + aPhase) * 1.1;
+                    pos += normalize(position + vec3(0.001)) * wave;
+                    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                    float sparkle = 0.55 + 0.45 * sin(uTime * 2.8 + aPhase * 3.0);
+                    float flash = pow(max(0.0, sin(uTime * 1.9 + aPhase * 7.0)), 14.0) * 1.8;
+                    float distToHover = distance(position, uHoverPoint);
+                    float hoverBoost = smoothstep(95.0, 0.0, distToHover) * 2.4;
+                    float finalSize = aSize * (0.85 + sparkle * 0.5 + flash + hoverBoost) * uGlitter;
+                    gl_PointSize = finalSize * uPixelRatio * (1100.0 / max(80.0, -mvPosition.z));
+                    vAlpha = clamp((0.38 + sparkle * 0.45 + flash * 0.6 + hoverBoost * 0.5) * uGlitter, 0.12, 1.0);
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                varying float vAlpha;
+                void main() {
+                    vec2 coord = gl_PointCoord - vec2(0.5);
+                    float dist = length(coord);
+                    if (dist > 0.5) discard;
+                    float core = smoothstep(0.18, 0.0, dist);
+                    float halo = pow(1.0 - dist * 2.0, 2.2);
+                    float intensity = core * 1.4 + halo * 0.75;
+                    gl_FragColor = vec4(vColor * intensity + vec3(core * 0.4), vAlpha * halo);
+                }
+            `,
+            transparent: true,
+            depthWrite: false,
+            blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending
+        });
+        starsMesh = new THREE.Points(geo, neuronNodeMat);
+    } else {
+        neuronNodeMat = null;
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const mat = new THREE.PointsMaterial({
+            size: 4.8,
+            vertexColors: true,
+            map: createGlowTexture(true),
+            transparent: true,
+            opacity: themeInfo.isDark ? 0.95 : 0.85,
+            blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+            depthWrite: false
+        });
+        starsMesh = new THREE.Points(geo, mat);
+    }
+
     galaxyGroup.add(starsMesh);
 }
 
@@ -691,6 +801,8 @@ export function setDatabaseVizMode(mode) {
             ? 'SECTOR: DATABASE // NEURAL CORTEX'
             : (activeDomain === 'ALL' ? 'SECTOR: DATABASE // GALAXY (5 ARMS)' : `SECTOR: ${activeDomain} DOMAIN`);
     }
+    const hudTools = document.getElementById('neuron-hud-tools');
+    if (hudTools) hudTools.classList.toggle('hidden', !isNeurons);
     renderNeuronSpacesMenu();
     syncNodeCoordsForMode();
     updateStarsGeometry();
@@ -698,8 +810,8 @@ export function setDatabaseVizMode(mode) {
     buildNeuralAxonWeb();
     if (camera && controls) {
         if (isNeurons) {
-            camera.position.set(240, 55, 290);
-            controls.target.set(0, 10, 0);
+            camera.position.set(260, 40, 320);
+            controls.target.set(0, 0, 0);
         } else {
             camera.position.set(0, 380, 500);
             controls.target.set(0, 0, 0);
@@ -767,35 +879,8 @@ function renderNeuronSpacesMenu() {
     panel.appendChild(resetRow);
 }
 
-function makeZigZagPath(startNode = null) {
-    const pool = allGalaxyNodes;
-    const n = pool.length;
-    if (n < 8) return null;
-    const hops = 5 + Math.floor(Math.random() * 2); // 5-6 segments per zig-zag
-    const pts = [];
-    const cols = [];
-    let curr = startNode && !startNode.isCore ? startNode : pool[1 + Math.floor(Math.random() * (n - 1))];
-    pts.push(curr);
-    cols.push(getNeuronColorObj(curr, true));
-    for (let h = 0; h < hops; h++) {
-        let best = null;
-        let bestScore = Infinity;
-        for (let t = 0; t < 18; t++) {
-            const cand = pool[1 + Math.floor(Math.random() * (n - 1))];
-            if (cand === curr || pts.includes(cand)) continue;
-            const d = Math.hypot(cand.nx - curr.nx, cand.ny - curr.ny, cand.nz - curr.nz);
-            if (d > 55 && d < 220 && d < bestScore) {
-                bestScore = d;
-                best = cand;
-            }
-        }
-        if (!best) best = pool[1 + Math.floor(Math.random() * (n - 1))];
-        pts.push(best);
-        cols.push(getNeuronColorObj(best, true));
-        curr = best;
-    }
-    return { pts, cols, progress: 0.0, speed: 0.009 + Math.random() * 0.007, hold: 1.0 };
-}
+const MAX_BEZIER_PATHWAYS = 260;
+const BEZIER_SEGMENTS = 22;
 
 function buildNeuralAxonWeb() {
     [axonMesh, pulseMesh, zigzagMesh, ringMesh].forEach(m => {
@@ -808,217 +893,206 @@ function buildNeuralAxonWeb() {
     pulseMesh = null;
     zigzagMesh = null;
     ringMesh = null;
+    neuronSynapseMat = null;
+    neuronPulseMat = null;
     neuralEdges = [];
     neuralPulses = [];
     travelingPaths = [];
-    if (dbVizMode !== 'neurons' || allGalaxyNodes.length === 0) return;
+    if (dbVizMode !== 'neurons' || allGalaxyNodes.length < 10) return;
 
     const themeInfo = getThemeInfo();
-    const coords = [];
-    const colors = [];
+    const spec = [
+        { p: new THREE.Color('#38bdf8'), s: new THREE.Color('#818cf8'), pulse: new THREE.Color('#7dd3fc') },
+        { p: new THREE.Color('#c084fc'), s: new THREE.Color('#38bdf8'), pulse: new THREE.Color('#e879f9') },
+        { p: new THREE.Color('#34d399'), s: new THREE.Color('#fbbf24'), pulse: new THREE.Color('#6ee7b7') }
+    ][neuronPaletteIdx % 3];
 
-    // Faint cortical background connectome
-    const sampleStep = Math.max(1, Math.floor(allGalaxyNodes.length / 800));
-    const sampled = [];
-    for (let i = 1; i < allGalaxyNodes.length; i += sampleStep) {
-        sampled.push(allGalaxyNodes[i]);
-    }
-    for (let i = 0; i < sampled.length; i++) {
-        const a = sampled[i];
-        let bestB = null;
-        let bestD = 75 * 75;
-        for (let k = 0; k < 22; k++) {
-            const j = (i + 1 + k * 9) % sampled.length;
-            if (i === j) continue;
-            const b = sampled[j];
-            const dx = a.nx - b.nx, dy = a.ny - b.ny, dz = a.nz - b.nz;
-            const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 > 49 && d2 < bestD) {
-                bestD = d2;
-                bestB = b;
-            }
+    // Build 260 curved QuadraticBezierCurve3 synaptic pathways (intra-hemisphere + cross-hemisphere)
+    const nLen = allGalaxyNodes.length;
+    for (let i = 0; i < MAX_BEZIER_PATHWAYS; i++) {
+        const a = allGalaxyNodes[1 + Math.floor(Math.random() * (nLen - 1))];
+        let b = allGalaxyNodes[1 + Math.floor(Math.random() * (nLen - 1))];
+        const wantCross = i % 4 === 0;
+        for (let attempt = 0; attempt < 22; attempt++) {
+            const cand = allGalaxyNodes[1 + Math.floor(Math.random() * (nLen - 1))];
+            const d = Math.hypot(a.nx - cand.nx, a.ny - cand.ny, a.nz - cand.nz);
+            const sameHemi = Math.sign(a.nx) === Math.sign(cand.nx);
+            if (!wantCross && sameHemi && d > 48 && d < 165) { b = cand; break; }
+            if (wantCross && !sameHemi && d > 55 && d < 195) { b = cand; break; }
         }
-        if (bestB) {
-            const col = getNeuronColorObj(a, themeInfo.isDark);
-            neuralEdges.push({ a, b: bestB, r: col.r, g: col.g, bCol: col.b });
-            coords.push(a.nx, a.ny, a.nz, bestB.nx, bestB.ny, bestB.nz);
-            colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
-        }
-    }
-
-    if (coords.length > 0) {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-        const mat = new THREE.LineBasicMaterial({
-            vertexColors: true,
-            transparent: true,
-            opacity: themeInfo.isDark ? 0.10 : 0.16,
-            blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-            depthWrite: false
+        const start = new THREE.Vector3(a.nx, a.ny, a.nz);
+        const end = new THREE.Vector3(b.nx, b.ny, b.nz);
+        const mid = start.clone().add(end).multiplyScalar(0.5).multiplyScalar(wantCross ? 0.55 : 0.82);
+        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+        travelingPaths.push({
+            points: curve.getPoints(BEZIER_SEGMENTS),
+            progress: Math.random(),
+            speed: 0.25 + Math.random() * 0.55,
+            active: Math.random() > 0.22,
+            cooldown: Math.random() * 2.0,
+            baseOpacity: 0.08 + Math.random() * 0.1
         });
-        axonMesh = new THREE.LineSegments(geo, mat);
-        galaxyGroup.add(axonMesh);
     }
 
-    // 10 concurrent MindCorpus multi-hop zig-zag traveling lines (max 6 segments each = 60 segments)
-    const numPaths = 10;
-    const maxSegs = numPaths * 6;
-    for (let i = 0; i < numPaths; i++) {
-        const p = makeZigZagPath();
-        if (p) {
-            p.progress = Math.random();
-            travelingPaths.push(p);
-        }
-    }
+    const linePos = new Float32Array(MAX_BEZIER_PATHWAYS * BEZIER_SEGMENTS * 2 * 3);
+    const lineAlphas = new Float32Array(MAX_BEZIER_PATHWAYS * BEZIER_SEGMENTS * 2);
+    const synGeo = new THREE.BufferGeometry();
+    synGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    synGeo.setAttribute('aAlpha', new THREE.BufferAttribute(lineAlphas, 1));
 
-    const zPos = new Float32Array(maxSegs * 2 * 3);
-    const zCol = new Float32Array(maxSegs * 2 * 3);
-    const zGeo = new THREE.BufferGeometry();
-    zGeo.setAttribute('position', new THREE.BufferAttribute(zPos, 3));
-    zGeo.setAttribute('color', new THREE.BufferAttribute(zCol, 3));
-    const zMat = new THREE.LineBasicMaterial({
-        vertexColors: true,
+    neuronSynapseMat = new THREE.ShaderMaterial({
+        uniforms: {
+            uColorPrimary: { value: spec.p },
+            uColorSecondary: { value: spec.s },
+            uDensity: { value: 1.0 }
+        },
+        vertexShader: `
+            attribute float aAlpha;
+            varying float vAlpha;
+            varying vec3 vPos;
+            void main() {
+                vAlpha = aAlpha;
+                vPos = position;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uColorPrimary;
+            uniform vec3 uColorSecondary;
+            uniform float uDensity;
+            varying float vAlpha;
+            varying vec3 vPos;
+            void main() {
+                if (vAlpha <= 0.005) discard;
+                float mixFactor = clamp((vPos.z + 190.0) / 380.0, 0.0, 1.0);
+                vec3 col = mix(uColorSecondary, uColorPrimary, mixFactor);
+                gl_FragColor = vec4(col, vAlpha * uDensity);
+            }
+        `,
         transparent: true,
-        opacity: 0.92,
-        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-        depthWrite: false
+        depthWrite: false,
+        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending
     });
-    zigzagMesh = new THREE.LineSegments(zGeo, zMat);
+    zigzagMesh = new THREE.LineSegments(synGeo, neuronSynapseMat);
     galaxyGroup.add(zigzagMesh);
 
-    // Traveling head dots + Ringed origin/endpoint circles (◎)
-    const headPos = new Float32Array(numPaths * 3);
-    const headCol = new Float32Array(numPaths * 3);
+    const pPos = new Float32Array(MAX_BEZIER_PATHWAYS * 3);
+    const pSizes = new Float32Array(MAX_BEZIER_PATHWAYS);
     const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(headPos, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(headCol, 3));
-    pulseMesh = new THREE.Points(pGeo, new THREE.PointsMaterial({
-        size: 5.0,
-        vertexColors: true,
-        map: createGlowTexture(true),
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute('aSize', new THREE.BufferAttribute(pSizes, 1));
+    neuronPulseMat = new THREE.ShaderMaterial({
+        uniforms: {
+            uColor: { value: spec.pulse },
+            uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+        },
+        vertexShader: `
+            attribute float aSize;
+            uniform float uPixelRatio;
+            varying float vSize;
+            void main() {
+                vSize = aSize;
+                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                gl_PointSize = aSize * uPixelRatio * (1800.0 / max(80.0, -mvPosition.z));
+                gl_Position = projectionMatrix * mvPosition;
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 uColor;
+            varying float vSize;
+            void main() {
+                if (vSize <= 0.01) discard;
+                float d = length(gl_PointCoord - vec2(0.5));
+                if (d > 0.5) discard;
+                float glow = pow(1.0 - d * 2.0, 2.0);
+                gl_FragColor = vec4(uColor + vec3(0.45 * glow), glow);
+            }
+        `,
         transparent: true,
-        opacity: 0.95,
-        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-        depthWrite: false
-    }));
+        depthWrite: false,
+        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending
+    });
+    pulseMesh = new THREE.Points(pGeo, neuronPulseMat);
     galaxyGroup.add(pulseMesh);
-
-    const maxRings = numPaths * 2 + 1;
-    const rPos = new Float32Array(maxRings * 3);
-    const rCol = new Float32Array(maxRings * 3);
-    const rGeo = new THREE.BufferGeometry();
-    rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
-    rGeo.setAttribute('color', new THREE.BufferAttribute(rCol, 3));
-    ringMesh = new THREE.Points(rGeo, new THREE.PointsMaterial({
-        size: 16.0,
-        vertexColors: true,
-        map: createRingTexture(),
-        transparent: true,
-        opacity: 0.95,
-        blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
-        depthWrite: false
-    }));
-    galaxyGroup.add(ringMesh);
 }
 
 export function triggerNeuralFire(node) {
-    if (dbVizMode !== 'neurons' || !node || travelingPaths.length === 0) return;
-    const p = makeZigZagPath(node);
-    if (p) {
-        travelingPaths[0] = p;
-    }
+    if (dbVizMode !== 'neurons' || travelingPaths.length === 0) return;
+    const origin = node ? new THREE.Vector3(node.nx, node.ny, node.nz) : null;
+    travelingPaths.forEach(p => {
+        if (origin) {
+            if (p.points[0].distanceTo(origin) < 145) {
+                p.active = true;
+                p.progress = 0;
+                p.speed = 0.75 + Math.random() * 0.5;
+            }
+        } else if (Math.random() > 0.35) {
+            p.active = true;
+            p.progress = Math.random() * 0.25;
+        }
+    });
 }
 
 function stepNeuralPulses() {
-    if (dbVizMode !== 'neurons' || !zigzagMesh || !pulseMesh || !ringMesh || travelingPaths.length === 0) return;
-    const zPos = zigzagMesh.geometry.attributes.position;
-    const zCol = zigzagMesh.geometry.attributes.color;
-    const hPos = pulseMesh.geometry.attributes.position;
-    const hCol = pulseMesh.geometry.attributes.color;
-    const rPos = ringMesh.geometry.attributes.position;
-    const rCol = ringMesh.geometry.attributes.color;
+    if (dbVizMode !== 'neurons' || !zigzagMesh || !pulseMesh || travelingPaths.length === 0) return;
+    const dt = Math.min(neuronClock.getDelta(), 0.05);
+    if (neuronNodeMat) neuronNodeMat.uniforms.uTime.value = neuronClock.elapsedTime;
 
-    zPos.array.fill(0);
-    zCol.array.fill(0);
-    rPos.array.fill(0);
-    rCol.array.fill(0);
+    const posAttr = zigzagMesh.geometry.attributes.position;
+    const alphaAttr = zigzagMesh.geometry.attributes.aAlpha;
+    const pulsePosAttr = pulseMesh.geometry.attributes.position;
+    const pulseSizeAttr = pulseMesh.geometry.attributes.aSize;
 
-    let segCursor = 0;
-    let ringCursor = 0;
-
+    let vIdx = 0;
     for (let i = 0; i < travelingPaths.length; i++) {
-        let path = travelingPaths[i];
-        if (path.progress < 1.0) {
-            path.progress = Math.min(1.0, path.progress + path.speed);
+        const p = travelingPaths[i];
+        if (p.active) {
+            p.progress += dt * p.speed;
+            if (p.progress >= 1.25) {
+                p.active = false;
+                p.cooldown = 0.4 + Math.random() * 2.6;
+            }
         } else {
-            path.hold -= 0.022;
-            if (path.hold <= 0) {
-                const next = makeZigZagPath();
-                if (next) travelingPaths[i] = next;
-                path = travelingPaths[i];
+            p.cooldown -= dt;
+            if (p.cooldown <= 0) {
+                p.active = true;
+                p.progress = 0;
             }
         }
 
-        const fade = path.hold;
-        const totalSegs = path.pts.length - 1;
-        const scaled = path.progress * totalSegs;
-        const activeSeg = Math.min(totalSegs - 1, Math.floor(scaled));
-        const segT = scaled - activeSeg;
-
-        // Draw completed zig-zag segments + partial current traveling segment
-        for (let s = 0; s <= activeSeg && segCursor < zPos.count / 2; s++) {
-            const pA = path.pts[s];
-            const pB = path.pts[s + 1];
-            const cA = path.cols[s];
-            const cB = path.cols[s + 1];
-            const t = (s === activeSeg) ? segT : 1.0;
-            const ex = pA.nx + (pB.nx - pA.nx) * t;
-            const ey = pA.ny + (pB.ny - pA.ny) * t;
-            const ez = pA.nz + (pB.nz - pA.nz) * t;
-
-            zPos.setXYZ(segCursor * 2, pA.nx, pA.ny, pA.nz);
-            zPos.setXYZ(segCursor * 2 + 1, ex, ey, ez);
-            zCol.setXYZ(segCursor * 2, cA.r * fade, cA.g * fade, cA.b * fade);
-            zCol.setXYZ(segCursor * 2 + 1, cB.r * fade, cB.g * fade, cB.b * fade);
-            segCursor++;
-
-            if (s === activeSeg) {
-                hPos.setXYZ(i, ex, ey, ez);
-                hCol.setXYZ(i, cB.r * fade, cB.g * fade, cB.b * fade);
+        for (let s = 0; s < BEZIER_SEGMENTS; s++) {
+            const ptA = p.points[s];
+            const ptB = p.points[s + 1];
+            const segNorm = s / BEZIER_SEGMENTS;
+            posAttr.setXYZ(vIdx, ptA.x, ptA.y, ptA.z);
+            posAttr.setXYZ(vIdx + 1, ptB.x, ptB.y, ptB.z);
+            let alpha = p.baseOpacity;
+            if (p.active) {
+                const distBehind = p.progress - segNorm;
+                if (distBehind >= 0 && distBehind < 0.35) {
+                    alpha += Math.pow(1.0 - distBehind / 0.35, 1.6) * 0.85;
+                }
             }
+            alphaAttr.setX(vIdx, alpha);
+            alphaAttr.setX(vIdx + 1, alpha);
+            vIdx += 2;
         }
 
-        // Origin circle border (◎)
-        const startPt = path.pts[0];
-        const startCol = path.cols[0];
-        rPos.setXYZ(ringCursor, startPt.nx, startPt.ny, startPt.nz);
-        rCol.setXYZ(ringCursor, startCol.r * fade, startCol.g * fade, startCol.b * fade);
-        ringCursor++;
-
-        // Destination circle border (◎) once path reaches end
-        if (path.progress >= 0.98) {
-            const endPt = path.pts[path.pts.length - 1];
-            const endCol = path.cols[path.cols.length - 1];
-            rPos.setXYZ(ringCursor, endPt.nx, endPt.ny, endPt.nz);
-            rCol.setXYZ(ringCursor, endCol.r * fade, endCol.g * fade, endCol.b * fade);
-            ringCursor++;
+        if (p.active && p.progress >= 0 && p.progress <= 1.0) {
+            const exact = p.progress * BEZIER_SEGMENTS;
+            const low = Math.floor(exact);
+            const high = Math.min(BEZIER_SEGMENTS, low + 1);
+            const headPos = p.points[low].clone().lerp(p.points[high], exact - low);
+            pulsePosAttr.setXYZ(i, headPos.x, headPos.y, headPos.z);
+            pulseSizeAttr.setX(i, 1.8 * Math.sin(p.progress * Math.PI));
+        } else {
+            pulseSizeAttr.setX(i, 0);
         }
     }
-
-    // Ring on currently selected neuron
-    if (selectedNode && !selectedNode.isCore && ringCursor < rPos.count) {
-        const sc = getNeuronColorObj(selectedNode, true);
-        rPos.setXYZ(ringCursor, selectedNode.nx, selectedNode.ny, selectedNode.nz);
-        rCol.setXYZ(ringCursor, sc.r, sc.g, sc.b);
-    }
-
-    zPos.needsUpdate = true;
-    zCol.needsUpdate = true;
-    hPos.needsUpdate = true;
-    hCol.needsUpdate = true;
-    rPos.needsUpdate = true;
-    rCol.needsUpdate = true;
+    posAttr.needsUpdate = true;
+    alphaAttr.needsUpdate = true;
+    pulsePosAttr.needsUpdate = true;
+    pulseSizeAttr.needsUpdate = true;
 }
 
 export function setDomainFilter(domain) {
@@ -1133,6 +1207,11 @@ function setupCanvasEvents() {
         const mouseY = e.clientY - rect.top;
 
         const hovered = findClosestStarToScreen(mouseX, mouseY, rect.width, rect.height, 36);
+        if (hovered && dbVizMode === 'neurons') {
+            neuronHoverVec.set(hovered.nx, hovered.ny, hovered.nz);
+        } else {
+            neuronHoverVec.set(9999, 9999, 9999);
+        }
         if (hovered && tooltip) {
             tooltip.innerHTML = `<strong>${escapeHtml(hovered.name)}</strong> <span style="opacity: 0.6;">[${escapeHtml(hovered.category || '')}]</span>`;
             tooltip.style.left = `${e.clientX + 14}px`;
@@ -1147,6 +1226,7 @@ function setupCanvasEvents() {
 
     gCanvas.addEventListener('mouseleave', () => {
         if (tooltip) tooltip.classList.add('hidden');
+        neuronHoverVec.set(9999, 9999, 9999);
     });
 
     // Search Pill
