@@ -231,4 +231,8 @@
   - Fixed `switchView()` active nav card highlight/badge/dot so inactive `01 DATABASE` no longer stays highlighted.
   - Replaced `#zone-blue` adult `DATABASE_INDEX` with section-specific bento panels (`renderZoneBlueBento`: Map Epochs & Saved Waypoints, Constellations Navigation Guide, Kids Progress & Badges + `🔒 KIDS LOCK`), eliminating the overlapping bottom `#map-timeline-dock`.
   - Added `📌 PIN` survival waypoint bookmarking and `⛶ BOX DL` 2-corner bounding-box draw download on Offline Street Maps.
+- **Sleek Scrollbars, `.nav-num-box` Fix & Habitica + DeepTutor + A2UI Kids Learning (`web/css/app.css`, `web/index.html`, `web/js/app.js`, `web/js/sections.js`)**:
+  - Styled global 5px theme-synced scrollbars (`*::-webkit-scrollbar`, `scrollbar-width: thin`) across all panels.
+  - Fixed `.nav-num-box` selector so `switchView()` never highlights the outer wrapper or leaves `01 DATABASE` highlighted.
+  - Added Habitica-inspired RPG loop (`xp`, `gold`, `streak`, levels/ranks), DeepTutor weak-area tracking (`🎯 WEAK AREAS`), Indexed Filter Cache (`_searchStr`), and SLM-safe A2UI interactive quiz cards (`parseA2uiSafe`) in `05 KIDS ACADEMY`.
 

@@ -228,4 +228,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-28 — All 4 JS checks pass; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L19_SCROLLBARS_NAV_BOX_FIX_HABITICA_DEEPTUTOR_A2UI: Global sleek theme scrollbars, `.nav-num-box` highlight fix, Indexed Filter Cache (`_searchStr`), Habitica RPG XP/Gold/Streak loop, DeepTutor Weak-Area tracking, and SLM-safe A2UI interactive quiz cards
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/i18n.js && node --check web/js/galaxy.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-28 — All 4 JS checks pass; `cargo test --workspace` 22/22 tests pass.
+
 

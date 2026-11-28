@@ -362,6 +362,28 @@ body.kiosk-locked .kiosk-hide {
 }
 
 /* =========================================================================
+ * SLEEK THEME-SYNCED SCROLLBARS (ALL PANELS)
+ * ========================================================================= */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-border) transparent;
+}
+*::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+    background-color: var(--panel-border);
+    border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent-primary);
+}
+
+/* =========================================================================
  * PRINTABLE FIELD CARDS (@media print)
  * ========================================================================= */
 @media print {

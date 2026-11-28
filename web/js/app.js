@@ -223,7 +223,7 @@ export function switchView(target) {
         c.classList.toggle('active-nav', matches);
         c.style.borderColor = matches ? 'var(--panel-border)' : 'var(--border-subtle)';
         c.style.backgroundColor = matches ? 'var(--panel-bg-subtle)' : 'var(--panel-bg)';
-        const numBox = c.querySelector('div > div:first-child');
+        const numBox = c.querySelector('.nav-num-box');
         if (numBox) {
             numBox.style.backgroundColor = matches ? 'var(--panel-bg)' : 'var(--panel-bg-subtle)';
             numBox.style.borderColor = matches ? 'var(--panel-border)' : 'var(--border-subtle)';
