@@ -2017,6 +2017,79 @@ const OFFLINE_CITIES = [
 
 let rulerActive = false;
 let rulerPts = [];
+let pinDropActive = false;
+let boxDrawActive = false;
+let boxDrawPts = [];
+const MAP_PINS_KEY = 'mazzaroth_map_waypoints_v1';
+
+function getSavedMapPins() {
+    try { return JSON.parse(localStorage.getItem(MAP_PINS_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveMapPins(pins) {
+    try { localStorage.setItem(MAP_PINS_KEY, JSON.stringify(pins)); } catch (e) {}
+}
+
+function updateSavedPinsGeoJSON() {
+    if (!maplibreInstance) return;
+    const pins = getSavedMapPins();
+    const fc = {
+        type: 'FeatureCollection',
+        features: pins.map(p => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+            properties: { name: p.name }
+        }))
+    };
+    const src = maplibreInstance.getSource('saved-pins-geo');
+    if (src) {
+        src.setData(fc);
+    } else if (pins.length > 0) {
+        maplibreInstance.addSource('saved-pins-geo', { type: 'geojson', data: fc });
+        maplibreInstance.addLayer({
+            id: 'saved-pins-circle', type: 'circle', source: 'saved-pins-geo',
+            paint: { 'circle-radius': 6, 'circle-color': '#10b981', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' }
+        });
+        maplibreInstance.addLayer({
+            id: 'saved-pins-label', type: 'symbol', source: 'saved-pins-geo',
+            layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -1.4] },
+            paint: { 'text-color': '#f8fafc', 'text-halo-color': '#07111e', 'text-halo-width': 2 }
+        });
+    }
+}
+
+function updateBoxDrawGeoJSON() {
+    if (!maplibreInstance) return;
+    const features = [];
+    if (boxDrawPts.length === 1) {
+        features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [boxDrawPts[0].lng, boxDrawPts[0].lat] } });
+    } else if (boxDrawPts.length === 2) {
+        const w = Math.min(boxDrawPts[0].lng, boxDrawPts[1].lng);
+        const e = Math.max(boxDrawPts[0].lng, boxDrawPts[1].lng);
+        const s = Math.min(boxDrawPts[0].lat, boxDrawPts[1].lat);
+        const n = Math.max(boxDrawPts[0].lat, boxDrawPts[1].lat);
+        features.push({
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }
+        });
+    }
+    const fc = { type: 'FeatureCollection', features };
+    const src = maplibreInstance.getSource('boxdl-geo');
+    if (src) {
+        src.setData(fc);
+    } else if (features.length > 0) {
+        maplibreInstance.addSource('boxdl-geo', { type: 'geojson', data: fc });
+        maplibreInstance.addLayer({
+            id: 'boxdl-fill', type: 'fill', source: 'boxdl-geo',
+            filter: ['==', ['geometry-type'], 'Polygon'],
+            paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.18 }
+        });
+        maplibreInstance.addLayer({
+            id: 'boxdl-line', type: 'line', source: 'boxdl-geo',
+            filter: ['==', ['geometry-type'], 'Polygon'],
+            paint: { 'line-color': '#f59e0b', 'line-width': 2.5, 'line-dasharray': [3, 2] }
+        });
+    }
+}
 
 function setupVectorMapHudTools() {
     document.getElementById('btn-map-hud-hex')?.addEventListener('click', () => setMapMode('HEXAGON'));
@@ -2083,6 +2156,7 @@ function setupVectorMapHudTools() {
     if (rulerBtn) {
         rulerBtn.addEventListener('click', () => {
             rulerActive = !rulerActive;
+            if (rulerActive) { pinDropActive = false; boxDrawActive = false; }
             rulerPts = [];
             updateRulerGeoJSON();
             rulerBtn.style.borderColor = rulerActive ? 'var(--accent-secondary)' : 'var(--border-subtle)';
@@ -2090,6 +2164,36 @@ function setupVectorMapHudTools() {
             if (rulerOut) {
                 rulerOut.classList.toggle('hidden', !rulerActive);
                 rulerOut.textContent = rulerActive ? 'Click 2 points on map...' : '';
+            }
+        });
+    }
+
+    const pinBtn = document.getElementById('btn-map-drop-pin');
+    if (pinBtn) {
+        pinBtn.addEventListener('click', () => {
+            pinDropActive = !pinDropActive;
+            if (pinDropActive) { rulerActive = false; boxDrawActive = false; }
+            pinBtn.style.borderColor = pinDropActive ? '#10b981' : 'var(--border-subtle)';
+            pinBtn.style.color = pinDropActive ? '#10b981' : 'var(--text-secondary)';
+            if (rulerOut) {
+                rulerOut.classList.toggle('hidden', !pinDropActive);
+                rulerOut.textContent = pinDropActive ? 'Click map to drop a waypoint pin...' : '';
+            }
+        });
+    }
+
+    const boxBtn = document.getElementById('btn-map-draw-box');
+    if (boxBtn) {
+        boxBtn.addEventListener('click', () => {
+            boxDrawActive = !boxDrawActive;
+            if (boxDrawActive) { rulerActive = false; pinDropActive = false; }
+            boxDrawPts = [];
+            updateBoxDrawGeoJSON();
+            boxBtn.style.borderColor = boxDrawActive ? 'var(--accent-primary)' : 'var(--border-subtle)';
+            boxBtn.style.color = boxDrawActive ? 'var(--accent-primary)' : 'var(--text-secondary)';
+            if (rulerOut) {
+                rulerOut.classList.toggle('hidden', !boxDrawActive);
+                rulerOut.textContent = boxDrawActive ? 'Click Corner 1 on map to draw download box...' : '';
             }
         });
     }
@@ -3051,12 +3155,56 @@ async function mountMapLibre(file) {
         });
         window.__maplibre = maplibreInstance;
 
-        maplibreInstance.on('click', (ev) => {
+        maplibreInstance.on('load', () => updateSavedPinsGeoJSON());
+
+        maplibreInstance.on('click', async (ev) => {
+            const out = document.getElementById('map-ruler-readout');
+            if (pinDropActive) {
+                const name = window.prompt(`Name this waypoint (${ev.lngLat.lat.toFixed(4)}°, ${ev.lngLat.lng.toFixed(4)}°):`, 'Water / Camp');
+                if (name) {
+                    const pins = getSavedMapPins();
+                    pins.push({ name: name.trim(), lat: ev.lngLat.lat, lon: ev.lngLat.lng });
+                    saveMapPins(pins);
+                    updateSavedPinsGeoJSON();
+                    saveVaultNote(`Waypoint: ${name.trim()}`, `Coordinates: ${ev.lngLat.lat.toFixed(4)}°, ${ev.lngLat.lng.toFixed(4)}°`).catch(() => {});
+                    renderZoneBlueBento('map', null);
+                    if (out) { out.classList.remove('hidden'); out.textContent = `Saved pin "${name.trim()}"`; }
+                }
+                return;
+            }
+            if (boxDrawActive) {
+                boxDrawPts.push(ev.lngLat);
+                if (boxDrawPts.length > 2) boxDrawPts = [ev.lngLat];
+                updateBoxDrawGeoJSON();
+                if (boxDrawPts.length === 1) {
+                    if (out) { out.classList.remove('hidden'); out.textContent = 'Corner 1 set — click Corner 2'; }
+                } else {
+                    const w = Math.min(boxDrawPts[0].lng, boxDrawPts[1].lng).toFixed(3);
+                    const e = Math.max(boxDrawPts[0].lng, boxDrawPts[1].lng).toFixed(3);
+                    const s = Math.min(boxDrawPts[0].lat, boxDrawPts[1].lat).toFixed(3);
+                    const n = Math.max(boxDrawPts[0].lat, boxDrawPts[1].lat).toFixed(3);
+                    const areaName = window.prompt(`Download custom box (${w},${s} → ${e},${n}) as:`, `box-${Math.round(parseFloat(s))}-${Math.round(parseFloat(w))}`);
+                    if (areaName) {
+                        openDownloadPanel();
+                        const clean = slugifyRegion(areaName) || 'custom-area';
+                        lastFetchState = 'running';
+                        setDownloadUi('running', `● STARTING CUSTOM BOX ${clean}...`);
+                        try {
+                            await startMapFetch({ bbox: `${w},${s},${e},${n}`, name: clean, maxzoom: 14 });
+                            startFetchPoll();
+                        } catch (err) {
+                            lastFetchState = 'error';
+                            setDownloadUi('error', `FAILED: ${err.message}`);
+                        }
+                    }
+                    boxDrawActive = false;
+                }
+                return;
+            }
             if (!rulerActive) return;
             rulerPts.push(ev.lngLat);
             if (rulerPts.length > 2) rulerPts = [ev.lngLat];
             updateRulerGeoJSON();
-            const out = document.getElementById('map-ruler-readout');
             if (!out) return;
             out.classList.remove('hidden');
             if (rulerPts.length === 1) {
@@ -5625,8 +5773,152 @@ function renderKidsTopicDetail(t) {
         saveKidsProgressSet(set);
         renderKidsTopicDetail(t);
         renderKidsTopics();
+        renderZoneBlueBento('kids', null);
     });
 }
+
+/* ========================================================================= */
+/* 8. SECTION-SPECIFIC ZONE BLUE BENTO PANELS                                */
+/* ========================================================================= */
+let kidsLockActive = false;
+
+export function renderZoneBlueBento(section, openReaderFn) {
+    const bento = document.getElementById('zone-blue-section-bento');
+    if (!bento) return;
+
+    if (section === 'map') {
+        const eras = [
+            { id: '100', label: '100 AD', note: 'Roman Empire & Silk Road peak' },
+            { id: '500', label: '500 AD', note: 'Byzantine & Justinianic era' },
+            { id: '1500', label: '1500 AD', note: 'Age of Sail & Columbian Exchange' },
+            { id: '1700', label: '1700', note: 'Global Maritime Empires' },
+            { id: '1815', label: '1815', note: 'Post-Napoleonic & Cholera routes' },
+            { id: '1914', label: '1914', note: 'WWI Alliances & 1918 H1N1' },
+            { id: '1945', label: '1945', note: 'Post-WWII & Cold War blocs' },
+            { id: 'MODERN', label: 'MODERN', note: 'Sovereign Nations & Vault Coverage' }
+        ];
+        const pins = getSavedMapPins();
+        bento.innerHTML = `
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
+                <span class="font-bold text-xs tracking-wider">MAP EPOCHS &amp; WAYPOINTS</span>
+                ${openReaderFn ? `<button id="bento-open-reader" class="text-[10px] font-mono px-2 py-0.5 rounded border" style="border-color: var(--border-subtle); color: var(--accent-secondary);">INDEX</button>` : ''}
+            </div>
+            <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase" style="color: var(--text-muted);">HISTORICAL EPOCH</div>
+                <div class="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+                    ${eras.map(e => {
+                        const act = currentHistoricalEra === e.id;
+                        return `<button data-bento-era="${e.id}" class="p-2 rounded-lg border text-left transition-all"
+                            style="background-color: ${act ? 'var(--contrast-ink)' : 'var(--panel-bg-subtle)'}; color: ${act ? 'var(--contrast-paper)' : 'var(--text-main)'}; border-color: ${act ? 'var(--panel-border)' : 'var(--border-subtle)'};">
+                            <div class="font-bold">${e.label}</div>
+                            <div class="text-[9px] opacity-80 truncate">${e.note}</div>
+                        </button>`;
+                    }).join('')}
+                </div>
+            </div>
+            <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--border-subtle);">
+                <div class="text-[10px] font-mono uppercase" style="color: var(--text-muted);">SAVED WAYPOINT PINS (${pins.length})</div>
+                ${pins.length === 0
+                    ? '<div class="text-[11px] font-mono opacity-65">Use 📌 PIN in Offline Street Map to bookmark water, shelter, or camp coordinates.</div>'
+                    : pins.map((p, idx) => `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-lg border font-mono text-[10px]" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                            <button data-fly-pin="${idx}" class="text-left flex-1 truncate hover:underline">📌 ${escapeHtml(p.name)} (${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°)</button>
+                            <button data-del-pin="${idx}" class="opacity-60 hover:opacity-100">✕</button>
+                        </div>`).join('')}
+            </div>
+        `;
+        bento.querySelectorAll('[data-bento-era]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setHistoricalEra(btn.dataset.bentoEra);
+                renderZoneBlueBento('map', openReaderFn);
+            });
+        });
+        bento.querySelectorAll('[data-fly-pin]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = pins[parseInt(btn.dataset.flyPin, 10)];
+                if (p && maplibreInstance) {
+                    setMapMode('OFFLINE');
+                    maplibreInstance.flyTo({ center: [p.lon, p.lat], zoom: 13, duration: 800 });
+                }
+            });
+        });
+        bento.querySelectorAll('[data-del-pin]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const next = getSavedMapPins();
+                next.splice(parseInt(btn.dataset.delPin, 10), 1);
+                saveMapPins(next);
+                updateSavedPinsGeoJSON();
+                renderZoneBlueBento('map', openReaderFn);
+            });
+        });
+        bento.querySelector('#bento-open-reader')?.addEventListener('click', () => openReaderFn && openReaderFn());
+    } else if (section === 'constellations') {
+        bento.innerHTML = `
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
+                <span class="font-bold text-xs tracking-wider">CELESTIAL NAVIGATION GUIDE</span>
+                ${openReaderFn ? `<button id="bento-open-reader" class="text-[10px] font-mono px-2 py-0.5 rounded border" style="border-color: var(--border-subtle); color: var(--accent-secondary);">INDEX</button>` : ''}
+            </div>
+            <div class="p-3 rounded-xl border space-y-1.5 font-mono text-xs" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                <div class="font-bold text-amber-400">★ POLARIS TRUE NORTH</div>
+                <div class="text-[11px] opacity-85">Follow the two pointer stars of Ursa Major (Dubhe &amp; Merak) 5× to Polaris. Its altitude above the horizon equals your Northern Latitude (±0.7°).</div>
+            </div>
+            <div class="p-3 rounded-xl border space-y-1.5 font-mono text-xs" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                <div class="font-bold text-sky-400">✦ ORION EAST-WEST LINE</div>
+                <div class="text-[11px] opacity-85">Mintaka (westernmost star of Orion's Belt) rises within 0.5° of due East and sets due West from both hemispheres.</div>
+            </div>
+            <div class="text-[11px] font-mono opacity-75">Click any star or constellation on the dome to open its full astronomical handbook entry.</div>
+        `;
+        bento.querySelector('#bento-open-reader')?.addEventListener('click', () => openReaderFn && openReaderFn());
+    } else if (section === 'kids') {
+        const done = getKidsProgressSet();
+        const count = done.size;
+        const total = kidsTopics ? kidsTopics.length : 1912;
+        const pct = Math.min(100, (count / Math.max(1, total)) * 100).toFixed(1);
+        const badges = [
+            { name: 'First Spark', req: 1, icon: '🌟' },
+            { name: 'Curious Explorer', req: 5, icon: '🧭' },
+            { name: 'Knowledge Builder', req: 15, icon: '🏅' },
+            { name: 'Academy Scholar', req: 50, icon: '🎓' }
+        ];
+        bento.innerHTML = `
+            <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
+                <span class="font-bold text-xs tracking-wider">🌱 KIDS PROGRESS &amp; BADGES</span>
+                <button id="btn-kids-lock" class="text-[10px] font-mono px-2.5 py-1 rounded-lg border font-bold"
+                        style="background-color: ${kidsLockActive ? '#10b981' : 'var(--panel-bg-subtle)'}; color: ${kidsLockActive ? '#03050a' : 'var(--text-main)'}; border-color: var(--panel-border);">
+                    ${kidsLockActive ? '🔒 KIDS LOCK ON' : '🔓 KIDS LOCK'}
+                </button>
+            </div>
+            <div class="p-3 rounded-xl border space-y-2 font-mono text-xs" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                <div class="flex justify-between font-bold"><span>MASTERY PROGRESS</span><span style="color: var(--accent-secondary);">${count} / ${total} (${pct}%)</span></div>
+                <div class="w-full h-2.5 rounded-full overflow-hidden" style="background-color: var(--panel-bg);">
+                    <div class="h-full transition-all" style="width: ${pct}%; background-color: #10b981;"></div>
+                </div>
+            </div>
+            <div class="space-y-1.5">
+                <div class="text-[10px] font-mono uppercase" style="color: var(--text-muted);">ACHIEVEMENT BADGES</div>
+                <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+                    ${badges.map(b => {
+                        const earned = count >= b.req;
+                        return `<div class="p-2.5 rounded-xl border flex items-center gap-2" style="background-color: var(--panel-bg-subtle); border-color: ${earned ? 'var(--accent-primary)' : 'var(--border-subtle)'}; opacity: ${earned ? 1 : 0.45};">
+                            <span class="text-lg">${b.icon}</span>
+                            <div><div class="font-bold text-[11px]">${b.name}</div><div class="text-[9px] opacity-75">${b.req}+ topics</div></div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+        bento.querySelector('#btn-kids-lock')?.addEventListener('click', () => {
+            kidsLockActive = !kidsLockActive;
+            document.querySelectorAll('.nav-deck-item').forEach(c => {
+                if (c.getAttribute('data-view') !== 'kids') c.classList.toggle('hidden', kidsLockActive);
+            });
+            document.getElementById('calc-drawer-btn')?.classList.toggle('hidden', kidsLockActive);
+            document.getElementById('kiosk-lock-btn')?.classList.toggle('hidden', kidsLockActive);
+            renderZoneBlueBento('kids', openReaderFn);
+        });
+    }
+}
+
 
 
 

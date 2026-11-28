@@ -227,4 +227,8 @@
   - Added visual MapLibre GeoJSON pins (`A`/`B`) + dashed cyan line for the Distance Ruler (`updateRulerGeoJSON`), keyboard `+`/`=`/`-` map zoom, fixed `toggleDownloadPanel()` wiring, and added `#map-download-custom` (download current map viewport bounds).
   - Redesigned `#modal-field-calc` into a minimalist single-focus tabbed Field Survival Toolkit (`WATER`, `TEMP`, `pH`, `NAV`) with practical field action protocols.
   - Added dedicated `05 KIDS ACADEMY` (`キッズ学習`) section powered by Marble `os-taxonomy` (1,912 topics across 12 subjects, skill checkpoints, practice prompts, and persistent `localStorage` Progress Check).
+- **Context-Aware Zone Blue Bento, Nav Highlight Fix, Map Pins & Box Draw, Kids Lock & Badges (`web/index.html`, `web/js/app.js`, `web/js/sections.js`)**:
+  - Fixed `switchView()` active nav card highlight/badge/dot so inactive `01 DATABASE` no longer stays highlighted.
+  - Replaced `#zone-blue` adult `DATABASE_INDEX` with section-specific bento panels (`renderZoneBlueBento`: Map Epochs & Saved Waypoints, Constellations Navigation Guide, Kids Progress & Badges + `🔒 KIDS LOCK`), eliminating the overlapping bottom `#map-timeline-dock`.
+  - Added `📌 PIN` survival waypoint bookmarking and `⛶ BOX DL` 2-corner bounding-box draw download on Offline Street Maps.
 

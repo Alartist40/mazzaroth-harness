@@ -223,4 +223,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-28 — `kids-taxonomy.json` (1,912 topics) baked offline; all JS checks pass; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L18_ZONE_BLUE_BENTO_NAV_FIX_WAYPOINTS_BOX_DL_AND_KIDS_LOCK: Active nav badge/dot fix, context-aware `#zone-blue-section-bento` (Map Epochs & Pins, Constellations Guide, Kids Badges & `🔒 KIDS LOCK`), `📌 PIN` waypoint bookmarks, and `⛶ BOX DL` custom rectangle map download
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/i18n.js && node --check web/js/galaxy.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-28 — All 4 JS checks pass; `cargo test --workspace` 22/22 tests pass.
+
 

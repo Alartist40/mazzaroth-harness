@@ -27,7 +27,8 @@ import {
 } from './galaxy.js';
 import { 
     initConstellations,
-    initKidsAcademy, 
+    initKidsAcademy,
+    renderZoneBlueBento, 
     renderConstellations, 
     resizeConstellations, 
     setConstMode, 
@@ -213,12 +214,47 @@ export function switchView(target) {
     activeView = target;
     playTactileClick(720, 0.03);
 
+    const lang = getActiveLang();
+    const activeTxt = I18N[lang]?.ui?.activeBadge || 'ACTIVE';
+    const viewTxt = I18N[lang]?.ui?.viewBadge || 'VIEW';
+
     navCards.forEach(c => {
         const matches = c.getAttribute('data-view') === target;
         c.classList.toggle('active-nav', matches);
         c.style.borderColor = matches ? 'var(--panel-border)' : 'var(--border-subtle)';
         c.style.backgroundColor = matches ? 'var(--panel-bg-subtle)' : 'var(--panel-bg)';
+        const numBox = c.querySelector('div > div:first-child');
+        if (numBox) {
+            numBox.style.backgroundColor = matches ? 'var(--panel-bg)' : 'var(--panel-bg-subtle)';
+            numBox.style.borderColor = matches ? 'var(--panel-border)' : 'var(--border-subtle)';
+            numBox.style.color = matches ? 'var(--text-main)' : 'var(--text-secondary)';
+        }
+        const dot = c.querySelector('.nav-active-dot');
+        if (dot) dot.classList.toggle('hidden', !matches);
+        const badge = c.querySelector('.nav-status-badge') || c.querySelector(':scope > span:last-child');
+        if (badge) {
+            badge.textContent = matches ? activeTxt : viewTxt;
+            badge.classList.toggle('px-1', matches);
+            badge.classList.toggle('border', matches);
+            badge.style.borderColor = matches ? 'var(--border-subtle)' : 'transparent';
+        }
     });
+
+    const bento = document.getElementById('zone-blue-section-bento');
+    const readerWrap = document.getElementById('zone-blue-reader-wrap');
+    if (bento && readerWrap) {
+        if (target === 'constellations' || target === 'map' || target === 'kids') {
+            bento.classList.remove('hidden');
+            readerWrap.classList.add('hidden');
+            renderZoneBlueBento(target, () => {
+                bento.classList.add('hidden');
+                readerWrap.classList.remove('hidden');
+            });
+        } else {
+            bento.classList.add('hidden');
+            readerWrap.classList.remove('hidden');
+        }
+    }
 
     Object.keys(viewPanels).forEach(key => {
         if (viewPanels[key]) {

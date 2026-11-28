@@ -938,6 +938,16 @@
                                     title="Click two points on the map to measure distance & bearing">
                                 📏 RULER
                             </button>
+                            <button id="btn-map-drop-pin" class="px-2.5 py-1 rounded-md border text-[10px] font-bold transition-all"
+                                    style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);"
+                                    title="Click on the map to bookmark a named survival waypoint">
+                                📌 PIN
+                            </button>
+                            <button id="btn-map-draw-box" class="px-2.5 py-1 rounded-md border text-[10px] font-bold transition-all"
+                                    style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);"
+                                    title="Click 2 corners on the map to draw a custom download box">
+                                ⛶ BOX DL
+                            </button>
                             <span id="map-ruler-readout" class="hidden px-2 py-1 rounded-md border text-[10px] font-bold"
                                   style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);"></span>
                         </div>
@@ -952,29 +962,8 @@
                     <div id="maplibre-status" class="hidden absolute top-4 right-4 z-20 pointer-events-none font-mono text-[10px] px-3 py-1.5 rounded-lg border shadow-sm"
                          style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-secondary);"></div>
 
-                    <!-- Historical Timeline Era Slider (Active in Hexagon Mode) -->
-                    <div id="map-timeline-dock" class="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3.5 py-2 rounded-2xl border shadow-2xl font-mono text-[10px] backdrop-blur-xl"
-                         style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
-                        <span class="text-[8px] font-bold tracking-widest uppercase" style="color: var(--text-muted);">EPOCH:</span>
-                        <div class="flex flex-wrap items-center gap-1" id="timeline-era-buttons">
-                            <button data-era="100" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">100 AD</button>
-                            <button data-era="500" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">500 AD</button>
-                            <button data-era="1500" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">1500 AD</button>
-                            <button data-era="1700" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">1700</button>
-                            <button data-era="1815" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">1815</button>
-                            <button data-era="1914" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">1914</button>
-                            <button data-era="1945" class="timeline-era-btn px-2 py-1 rounded-lg border text-[9px] font-bold transition-all opacity-70 hover:opacity-100"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">1945</button>
-                            <button data-era="MODERN" class="timeline-era-btn active-era px-2 py-1 rounded-lg border text-[9px] font-bold transition-all"
-                                    style="background-color: var(--contrast-ink); border-color: var(--accent-primary); color: var(--contrast-paper);">MODERN</button>
-                        </div>
-                    </div>
+                    <!-- Historical Timeline Era Slider (Moved to Zone Blue Bento Box for zero bottom-bar overlap) -->
+                    <div id="map-timeline-dock" class="hidden"></div>
 
                     <div class="absolute bottom-5 left-5 z-20 pointer-events-none font-mono text-[10px] px-3 py-1.5 rounded-lg border shadow-sm"
                          style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);">
@@ -1085,12 +1074,12 @@
                                 <div>
                                     <div class="font-bold text-xs flex items-center gap-1.5" style="color: var(--text-main);">
                                         <span data-i18n="navGalaxy">DATABASE</span>
-                                        <span class="w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--contrast-ink);"></span>
+                                        <span class="nav-active-dot w-1.5 h-1.5 rounded-full inline-block" style="background-color: var(--contrast-ink);"></span>
                                     </div>
                                     <div data-i18n="navGalaxySub" class="font-mono text-[7.5px]" style="color: var(--text-secondary);">3D Galaxy &amp; Neural Cortex</div>
                                 </div>
                             </div>
-                            <span data-i18n="activeBadge" class="font-mono text-[8px] px-1 py-0.2 rounded border" style="border-color: var(--border-subtle); color: var(--text-muted);">ACTIVE</span>
+                            <span data-i18n="activeBadge" class="nav-status-badge font-mono text-[8px] px-1 py-0.2 rounded border" style="border-color: var(--border-subtle); color: var(--text-muted);">ACTIVE</span>
                         </div>
 
                         <!-- 2. Constellations Card -->
@@ -1166,6 +1155,11 @@
                     <span class="wireframe-tag hidden absolute top-2 right-3 z-30 bg-blue-500 text-white font-mono font-bold text-[9px] px-1.5 py-0.5 rounded shadow pointer-events-none">
                         BLUE: DEEP READER
                     </span>
+
+                    <!-- Section-Specific Context Bento Panel (Constellations / Map Epochs & Pins / Kids Badges & Lock) -->
+                    <div id="zone-blue-section-bento" class="hidden flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5"></div>
+
+                    <div id="zone-blue-reader-wrap" class="flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
 
                     <!-- Reading Deck Header & Typography Controls -->
                     <div class="flex items-start justify-between border-b pb-2 shrink-0" style="border-color: var(--border-subtle);">
@@ -1311,6 +1305,7 @@
                             </button>
                         </div>
                     </div>
+                    </div>
                 </section>
 
                 <!-- ZONE 5: [PURPLE ZONE] LAYERED TELEMETRY SPECS DECK -->
@@ -1359,6 +1354,7 @@
                         <div class="w-full h-1 rounded-full overflow-hidden border" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
                             <div class="w-[100%] h-full rounded-full" style="background-color: var(--contrast-ink);"></div>
                         </div>
+                    </div>
                     </div>
                 </section>
 
