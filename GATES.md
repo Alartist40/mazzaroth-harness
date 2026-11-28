@@ -218,4 +218,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-28 — All 4 JS modules pass `node --check`; `cargo test --workspace` 22/22 tests pass; release binary built cleanly.
 
+- [x] L17_RULER_PINS_CUSTOM_MAP_DL_SURVIVAL_TOOLKIT_AND_KIDS_ACADEMY: Visual Ruler A/B pins + dashed line, keyboard +/- zoom, fixed toggleDownloadPanel + custom viewport bbox download, minimalist tabbed Survival Field Toolkit, and separate `05 KIDS ACADEMY` (`os-taxonomy`, 1,912 topics + progress check)
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/i18n.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-28 — `kids-taxonomy.json` (1,912 topics) baked offline; all JS checks pass; `cargo test --workspace` 22/22 tests pass.
+
 

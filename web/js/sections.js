@@ -2021,9 +2021,34 @@ let rulerPts = [];
 function setupVectorMapHudTools() {
     document.getElementById('btn-map-hud-hex')?.addEventListener('click', () => setMapMode('HEXAGON'));
     document.getElementById('btn-map-hud-offline')?.addEventListener('click', () => setMapMode('OFFLINE'));
-    document.getElementById('btn-map-hud-download')?.addEventListener('click', () => toggleMapDownloadPanel());
+    document.getElementById('btn-map-hud-download')?.addEventListener('click', () => toggleDownloadPanel());
     document.getElementById('map-region-select')?.addEventListener('change', (e) => {
         if (e.target.value) switchMapRegion(e.target.value);
+    });
+
+    document.getElementById('map-download-custom')?.addEventListener('click', async () => {
+        if (!maplibreInstance) {
+            setDownloadUi('error', 'Switch to Offline Street Map first to frame an area.');
+            return;
+        }
+        const b = maplibreInstance.getBounds();
+        const w = Math.max(-180, b.getWest()).toFixed(3);
+        const s = Math.max(-85, b.getSouth()).toFixed(3);
+        const e = Math.min(180, b.getEast()).toFixed(3);
+        const n = Math.min(85, b.getNorth()).toFixed(3);
+        const defaultName = `area-${Math.round(parseFloat(s))}-${Math.round(parseFloat(w))}`;
+        const rawName = window.prompt(`Name this offline map area (${w},${s} → ${e},${n}):`, defaultName);
+        if (!rawName) return;
+        const name = slugifyRegion(rawName) || defaultName;
+        lastFetchState = 'running';
+        setDownloadUi('running', `● STARTING CUSTOM AREA ${name} (${w},${s},${e},${n})...`);
+        try {
+            await startMapFetch({ bbox: `${w},${s},${e},${n}`, name, maxzoom: 14 });
+            startFetchPoll();
+        } catch (err) {
+            lastFetchState = 'error';
+            setDownloadUi('error', `FAILED: ${err.message}`);
+        }
     });
 
     const filterInput = document.getElementById('map-download-filter');
@@ -2059,12 +2084,71 @@ function setupVectorMapHudTools() {
         rulerBtn.addEventListener('click', () => {
             rulerActive = !rulerActive;
             rulerPts = [];
+            updateRulerGeoJSON();
             rulerBtn.style.borderColor = rulerActive ? 'var(--accent-secondary)' : 'var(--border-subtle)';
             rulerBtn.style.color = rulerActive ? 'var(--accent-secondary)' : 'var(--text-secondary)';
             if (rulerOut) {
                 rulerOut.classList.toggle('hidden', !rulerActive);
                 rulerOut.textContent = rulerActive ? 'Click 2 points on map...' : '';
             }
+        });
+    }
+
+    // Keyboard +/- zoom when viewing Map
+    window.addEventListener('keydown', (e) => {
+        const mapView = document.getElementById('view-map');
+        if (!mapView || mapView.classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            zoomMapIn();
+        } else if (e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            zoomMapOut();
+        }
+    });
+}
+
+function updateRulerGeoJSON() {
+    if (!maplibreInstance) return;
+    const features = [];
+    rulerPts.forEach((pt, idx) => {
+        features.push({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [pt.lng, pt.lat] },
+            properties: { label: idx === 0 ? 'A' : 'B' }
+        });
+    });
+    if (rulerPts.length === 2) {
+        const res = haversineAndBearing(rulerPts[0], rulerPts[1]);
+        features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: [[rulerPts[0].lng, rulerPts[0].lat], [rulerPts[1].lng, rulerPts[1].lat]] },
+            properties: { dist: `${res.km.toFixed(1)} km · ${res.brg.toFixed(0)}°` }
+        });
+    }
+    const fc = { type: 'FeatureCollection', features };
+    const src = maplibreInstance.getSource('ruler-geo');
+    if (src) {
+        src.setData(fc);
+    } else if (rulerPts.length > 0) {
+        maplibreInstance.addSource('ruler-geo', { type: 'geojson', data: fc });
+        maplibreInstance.addLayer({
+            id: 'ruler-line', type: 'line', source: 'ruler-geo',
+            filter: ['==', ['geometry-type'], 'LineString'],
+            paint: { 'line-color': '#38bdf8', 'line-width': 2.5, 'line-dasharray': [3, 2] }
+        });
+        maplibreInstance.addLayer({
+            id: 'ruler-pts', type: 'circle', source: 'ruler-geo',
+            filter: ['==', ['geometry-type'], 'Point'],
+            paint: { 'circle-radius': 6, 'circle-color': '#f59e0b', 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' }
+        });
+        maplibreInstance.addLayer({
+            id: 'ruler-labels', type: 'symbol', source: 'ruler-geo',
+            filter: ['==', ['geometry-type'], 'Point'],
+            layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, -1.4] },
+            paint: { 'text-color': '#ffffff', 'text-halo-color': '#07111e', 'text-halo-width': 2 }
         });
     }
 }
@@ -2090,17 +2174,37 @@ function setupFieldCalculators() {
     const closeBtn = document.getElementById('btn-close-calc');
     if (!modal || !openBtn) return;
 
+    document.querySelectorAll('.calc-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.calcTab;
+            document.querySelectorAll('.calc-tab-btn').forEach(b => {
+                const act = b.dataset.calcTab === tab;
+                b.style.backgroundColor = act ? 'var(--contrast-ink)' : 'var(--panel-bg-subtle)';
+                b.style.borderColor = act ? 'var(--panel-border)' : 'var(--border-subtle)';
+                b.style.color = act ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+                b.style.opacity = act ? '1' : '0.75';
+            });
+            document.querySelectorAll('.calc-panel').forEach(p => {
+                p.classList.toggle('hidden', p.id !== `calc-panel-${tab}`);
+            });
+        });
+    });
+
     const recalc = () => {
         const liters = Math.max(0.1, parseFloat(document.getElementById('calc-water-liters')?.value || '2'));
-        const cloudy = !!document.getElementById('calc-water-cloudy')?.checked;
+        const cloudy = document.getElementById('calc-water-cloudy')?.value === '1';
         const altM = Math.max(0, parseFloat(document.getElementById('calc-altitude-m')?.value || '0'));
-        const dropsPerL = cloudy ? 4 : 2; // Standard 6-8.25% household bleach
-        const totalDrops = Math.ceil(liters * dropsPerL);
+        const drops = Math.ceil(liters * (cloudy ? 4 : 2));
         const boilC = Math.max(60, 100 - (altM / 300)).toFixed(1);
         const boilMins = altM >= 2000 ? 3 : 1;
         const wOut = document.getElementById('calc-water-out');
         if (wOut) {
-            wOut.textContent = `Bleach: ${totalDrops} drops (wait 30m) · Boiling pt at ${altM}m: ${boilC}°C (rolling boil ${boilMins} min)`;
+            wOut.innerHTML = `
+                <div class="font-bold text-sm" style="color: var(--accent-secondary);">Add ${drops} drops unscented bleach (6–8%)</div>
+                <div>• Wait <strong>30 min</strong> (smell faint chlorine; if none, repeat once).</div>
+                <div>• <strong>Boiling at ${altM}m:</strong> boils at ${boilC}°C → keep rolling boil <strong>${boilMins} min</strong>.</div>
+                ${cloudy ? '<div class="text-amber-400">• Cloudy water: pre-filter through clean cloth first.</div>' : ''}
+            `;
         }
 
         const tc = parseFloat(document.getElementById('calc-temp-c')?.value || '5');
@@ -2111,29 +2215,52 @@ function setupFieldCalculators() {
             : tc.toFixed(1);
         const tOut = document.getElementById('calc-temp-out');
         if (tOut) {
-            const risk = parseFloat(wc) <= -25 ? 'SEVERE FROSTBITE RISK' : parseFloat(wc) <= 0 ? 'Hypothermia caution' : tc >= 35 ? 'Heat exhaustion risk' : 'Moderate';
-            tOut.textContent = `${tc}°C = ${tf}°F · Wind Chill: ${wc}°C (${risk})`;
+            const wcNum = parseFloat(wc);
+            let advice = 'Normal outdoor layers.';
+            if (wcNum <= -25) advice = 'CRITICAL: Frostbite in <10 min. Cover all skin & seek shelter.';
+            else if (wcNum <= 0) advice = 'COLD: Keep dry, block wind, watch for shivering/slurred speech.';
+            else if (tc >= 33) advice = 'HEAT: Rest in shade, hydrate 0.5–1L/hr with electrolytes.';
+            tOut.innerHTML = `
+                <div class="font-bold text-sm" style="color: var(--accent-primary);">Feels Like: ${wc}°C (${tc}°C / ${tf}°F)</div>
+                <div>• <strong>Field Action:</strong> ${advice}</div>
+            `;
         }
 
         const ph = Math.min(14, Math.max(0, parseFloat(document.getElementById('calc-ph-val')?.value || '7.0')));
+        const phBadge = document.getElementById('calc-ph-badge');
+        if (phBadge) phBadge.textContent = ph.toFixed(1);
         const phOut = document.getElementById('calc-ph-out');
         if (phOut) {
-            let note = 'Safe Potable Range (WHO 6.5–8.5)';
-            if (ph < 6.5) note = ph < 4.5 ? 'Strongly Acidic — corrosive / unsafe to drink' : 'Mildly Acidic — filter/buffer before drinking';
-            else if (ph > 8.5) note = ph > 10 ? 'Strongly Alkaline — caustic / unsafe' : 'Mildly Alkaline — bitter taste / scaling';
-            phOut.textContent = `pH ${ph.toFixed(1)}: ${note}`;
+            let status = 'SAFE POTABLE RANGE (WHO 6.5–8.5)';
+            let tip = 'Normal drinking water; standard boiling or chlorination applies.';
+            if (ph < 6.5) {
+                status = ph < 4.5 ? 'UNSAFE ACIDIC WATER' : 'MILDLY ACIDIC';
+                tip = 'Can leach metals from containers. Filter through wood ash/limestone or avoid.';
+            } else if (ph > 8.5) {
+                status = ph > 10 ? 'UNSAFE ALKALINE WATER' : 'MILDLY ALKALINE';
+                tip = 'Chlorine is less effective above pH 8.5 — prefer boiling over bleach.';
+            }
+            phOut.innerHTML = `
+                <div class="font-bold text-sm" style="color: var(--text-main);">pH ${ph.toFixed(1)} — ${status}</div>
+                <div>• <strong>When to use:</strong> ${tip}</div>
+            `;
         }
 
         const pAlt = Math.min(90, Math.max(0, parseFloat(document.getElementById('calc-polaris-alt')?.value || '35.7')));
         const nOut = document.getElementById('calc-nav-out');
         if (nOut) {
-            nOut.textContent = `Estimated Latitude: ${pAlt.toFixed(1)}° N (±0.7° Polaris offset) · True North ≈ Polaris Azimuth`;
+            nOut.innerHTML = `
+                <div class="font-bold text-sm" style="color: var(--accent-secondary);">Latitude ≈ ${pAlt.toFixed(1)}° N (±0.7°)</div>
+                <div>• <strong>Night:</strong> Polaris marks True North within 0.7°.</div>
+                <div>• <strong>Day (Shadow Stick):</strong> Mark shadow tip, wait 15m, mark again → line points West-to-East.</div>
+            `;
         }
     };
 
     openBtn.addEventListener('click', () => { recalc(); modal.classList.remove('hidden'); });
     closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) modal.classList.add('hidden'); });
     ['calc-water-liters', 'calc-water-cloudy', 'calc-altitude-m', 'calc-temp-c', 'calc-wind-kmh', 'calc-ph-val', 'calc-polaris-alt']
         .forEach(id => document.getElementById(id)?.addEventListener('input', recalc));
     recalc();
@@ -2928,14 +3055,15 @@ async function mountMapLibre(file) {
             if (!rulerActive) return;
             rulerPts.push(ev.lngLat);
             if (rulerPts.length > 2) rulerPts = [ev.lngLat];
+            updateRulerGeoJSON();
             const out = document.getElementById('map-ruler-readout');
             if (!out) return;
             out.classList.remove('hidden');
             if (rulerPts.length === 1) {
-                out.textContent = `Origin: ${ev.lngLat.lat.toFixed(3)}°, ${ev.lngLat.lng.toFixed(3)}° — click destination`;
+                out.textContent = `Pin A set (${ev.lngLat.lat.toFixed(3)}°, ${ev.lngLat.lng.toFixed(3)}°) — click Pin B`;
             } else {
                 const res = haversineAndBearing(rulerPts[0], rulerPts[1]);
-                out.textContent = `${res.km.toFixed(2)} km (${res.nmi.toFixed(2)} nmi) · Bearing ${res.brg.toFixed(0)}°`;
+                out.textContent = `A→B: ${res.km.toFixed(2)} km (${res.nmi.toFixed(2)} nmi) · Bearing ${res.brg.toFixed(0)}°`;
             }
         });
 
@@ -5343,6 +5471,163 @@ export function playHarmonicChime(notes = [440, 554.37, 659.25]) {
         });
     } catch (e) {}
 }
+
+/* ========================================================================= */
+/* 7. KIDS ACADEMY (MARBLE OS-TAXONOMY + PROGRESS CHECK)                     */
+/* ========================================================================= */
+let kidsTopics = null;
+let kidsActiveSubject = 'ALL';
+let kidsSearchQuery = '';
+let kidsSelectedId = null;
+const KIDS_PROGRESS_KEY = 'mazzaroth_kids_mastered_v1';
+
+function getKidsProgressSet() {
+    try {
+        const raw = localStorage.getItem(KIDS_PROGRESS_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+    } catch (e) {
+        return new Set();
+    }
+}
+
+function saveKidsProgressSet(set) {
+    try { localStorage.setItem(KIDS_PROGRESS_KEY, JSON.stringify([...set])); } catch (e) {}
+}
+
+export async function initKidsAcademy() {
+    const listEl = document.getElementById('kids-topic-list');
+    if (!listEl) return;
+
+    if (!kidsTopics) {
+        listEl.innerHTML = '<div class="text-xs font-mono opacity-70 p-3">Loading 1,912 primary learning topics...</div>';
+        try {
+            const resp = await fetch('/assets/kids-taxonomy.json');
+            kidsTopics = await resp.json();
+        } catch (e) {
+            listEl.innerHTML = '<div class="text-xs font-mono text-rose-400 p-3">Failed to load kids-taxonomy.json</div>';
+            return;
+        }
+        document.getElementById('kids-search-input')?.addEventListener('input', (e) => {
+            kidsSearchQuery = e.target.value.trim().toLowerCase();
+            renderKidsTopics();
+        });
+    }
+    renderKidsSubjects();
+    renderKidsTopics();
+}
+
+function renderKidsSubjects() {
+    const host = document.getElementById('kids-subject-tabs');
+    if (!host || !kidsTopics) return;
+    const subjects = ['ALL', ...Array.from(new Set(kidsTopics.map(t => t.s))).sort()];
+    host.innerHTML = '';
+    subjects.forEach(s => {
+        const btn = document.createElement('button');
+        const act = s === kidsActiveSubject;
+        btn.className = 'px-2.5 py-1 rounded-lg border font-bold transition-all';
+        btn.style.backgroundColor = act ? 'var(--contrast-ink)' : 'var(--panel-bg)';
+        btn.style.borderColor = act ? 'var(--panel-border)' : 'var(--border-subtle)';
+        btn.style.color = act ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+        btn.textContent = s;
+        btn.addEventListener('click', () => {
+            kidsActiveSubject = s;
+            renderKidsSubjects();
+            renderKidsTopics();
+        });
+        host.appendChild(btn);
+    });
+}
+
+function renderKidsTopics() {
+    const listEl = document.getElementById('kids-topic-list');
+    const summaryEl = document.getElementById('kids-progress-summary');
+    if (!listEl || !kidsTopics) return;
+
+    const done = getKidsProgressSet();
+    if (summaryEl) {
+        summaryEl.textContent = `${done.size} / ${kidsTopics.length} MASTERED`;
+    }
+
+    const filtered = kidsTopics.filter(t => {
+        if (kidsActiveSubject !== 'ALL' && t.s !== kidsActiveSubject) return false;
+        if (kidsSearchQuery) {
+            return t.n.toLowerCase().includes(kidsSearchQuery) || t.d.toLowerCase().includes(kidsSearchQuery) || t.desc.toLowerCase().includes(kidsSearchQuery);
+        }
+        return true;
+    });
+
+    listEl.innerHTML = '';
+    const slice = filtered.slice(0, 80);
+    if (slice.length === 0) {
+        listEl.innerHTML = '<div class="text-xs font-mono opacity-60 p-3">No matching topics found.</div>';
+        return;
+    }
+
+    slice.forEach(t => {
+        const isDone = done.has(t.id);
+        const isSel = kidsSelectedId === t.id;
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border cursor-pointer transition-all hover:opacity-95 flex items-start justify-between gap-2';
+        card.style.backgroundColor = isSel ? 'var(--panel-bg-subtle)' : 'var(--panel-bg)';
+        card.style.borderColor = isSel ? 'var(--accent-primary)' : 'var(--border-subtle)';
+        card.innerHTML = `
+            <div class="min-w-0">
+                <div class="text-[10px] font-mono uppercase tracking-wider mb-0.5" style="color: var(--accent-secondary);">${escapeHtml(t.s)} · ${escapeHtml(t.d)}</div>
+                <div class="font-bold text-xs truncate">${escapeHtml(t.n)}</div>
+                <div class="text-[11px] opacity-75 line-clamp-2 mt-0.5">${escapeHtml(t.desc)}</div>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2 py-0.5 rounded border"
+                  style="border-color: ${isDone ? '#10b981' : 'var(--border-subtle)'}; color: ${isDone ? '#10b981' : 'var(--text-muted)'};">
+                ${isDone ? '✓ DONE' : 'TODO'}
+            </span>
+        `;
+        card.addEventListener('click', () => {
+            kidsSelectedId = t.id;
+            renderKidsTopicDetail(t);
+            renderKidsTopics();
+        });
+        listEl.appendChild(card);
+    });
+}
+
+function renderKidsTopicDetail(t) {
+    const detailEl = document.getElementById('kids-topic-detail');
+    if (!detailEl) return;
+    const done = getKidsProgressSet();
+    const isDone = done.has(t.id);
+
+    detailEl.innerHTML = `
+        <div class="flex items-start justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
+            <div>
+                <div class="text-[10px] font-mono uppercase" style="color: var(--accent-secondary);">${escapeHtml(t.s)} // ${escapeHtml(t.d)}</div>
+                <h3 class="font-bold text-base mt-0.5">${escapeHtml(t.n)}</h3>
+            </div>
+            <button id="kids-toggle-done" class="px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all"
+                    style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
+                ${isDone ? '✓ MASTERED' : 'MARK MASTERED'}
+            </button>
+        </div>
+        <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
+        <div class="space-y-1.5">
+            <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">SKILL CHECKPOINTS ("I CAN...")</div>
+            ${(t.ev || []).map(ev => `<div class="p-2 rounded-lg border text-xs flex items-start gap-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"><span>✦</span><span>${escapeHtml(ev)}</span></div>`).join('')}
+        </div>
+        ${t.q ? `<div class="p-3 rounded-xl border space-y-1" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+            <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">PRACTICE CHECK</div>
+            <div class="text-xs leading-relaxed">${escapeHtml(t.q)}</div>
+        </div>` : ''}
+    `;
+
+    detailEl.querySelector('#kids-toggle-done')?.addEventListener('click', () => {
+        const set = getKidsProgressSet();
+        if (set.has(t.id)) set.delete(t.id);
+        else set.add(t.id);
+        saveKidsProgressSet(set);
+        renderKidsTopicDetail(t);
+        renderKidsTopics();
+    });
+}
+
 
 
 

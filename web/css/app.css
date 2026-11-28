@@ -352,6 +352,15 @@ body.kiosk-locked .kiosk-hide {
     display: none !important;
 }
 
+#modal-field-calc input[type="number"]::-webkit-inner-spin-button,
+#modal-field-calc input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+#modal-field-calc input[type="number"] {
+    -moz-appearance: textfield;
+}
+
 /* =========================================================================
  * PRINTABLE FIELD CARDS (@media print)
  * ========================================================================= */

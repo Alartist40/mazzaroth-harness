@@ -981,26 +981,32 @@
                         <span id="map-legend-text" data-i18n="mapLegend">DRAG: PAN • SCROLL: ZOOM • CLICK FLOATING BADGE / CELL TO READ RECORD</span>
                     </div>
 
-                    <div id="map-download-panel" class="hidden absolute top-14 left-4 z-30 w-72 rounded-xl border shadow-lg p-3.5 font-mono text-[11px]"
+                    <div id="map-download-panel" class="hidden absolute top-24 left-4 z-40 w-80 rounded-xl border shadow-2xl p-3.5 font-mono text-[11px]"
                          style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
                         <div class="flex items-center justify-between mb-1.5">
-                            <span class="tracking-widest" style="font-weight:700;">DOWNLOAD REGION</span>
+                            <span class="tracking-widest" style="font-weight:700;">DOWNLOAD OFFLINE MAP</span>
                             <button id="map-download-close" class="w-5 h-5 flex items-center justify-center rounded opacity-70 hover:opacity-100"
                                     style="color: var(--text-muted);" title="Close">✕</button>
                         </div>
                         <div class="mb-2 leading-relaxed" style="color: var(--text-muted); font-size: 10px;">
-                            PICK A COUNTRY · INSTALLED ONCE · WORKS FOREVER OFFLINE
+                            PICK A COUNTRY OR DOWNLOAD YOUR CURRENT MAP VIEW
                         </div>
                         <input id="map-download-filter" type="text" placeholder="Filter 62 countries..."
-                               class="w-full rounded-lg border px-2 py-1.5 mb-2 outline-none"
+                               class="w-full rounded-lg border px-2.5 py-1.5 mb-2 outline-none"
                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);">
                         <select id="map-download-country" class="w-full rounded-lg border px-2 py-1.5 mb-2"
                                 style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"></select>
-                        <button id="map-download-go" class="w-full rounded-lg py-1.5 tracking-widest transition-opacity"
-                                style="background-color: var(--contrast-ink); color: var(--contrast-paper); font-weight:700;">
-                            FETCH &amp; INSTALL
-                        </button>
-                        <div id="map-download-status" class="mt-2 text-[9px] leading-snug max-h-20 overflow-y-auto break-words"
+                        <div class="flex flex-col gap-1.5">
+                            <button id="map-download-go" class="w-full rounded-lg py-1.5 tracking-widest transition-opacity"
+                                    style="background-color: var(--contrast-ink); color: var(--contrast-paper); font-weight:700;">
+                                FETCH COUNTRY PACK
+                            </button>
+                            <button id="map-download-custom" class="w-full rounded-lg py-1.5 border tracking-wider transition-all hover:opacity-90 text-[10px]"
+                                    style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary); color: var(--accent-secondary); font-weight:700;">
+                                ⛶ DOWNLOAD CURRENT VIEW AREA
+                            </button>
+                        </div>
+                        <div id="map-download-status" class="mt-2 text-[10px] leading-snug max-h-24 overflow-y-auto break-words"
                              style="color: var(--text-secondary);"></div>
                     </div>
 
@@ -1010,6 +1016,35 @@
                     </div>
 
                     <div id="map-regions" class="absolute bottom-12 right-5 z-20 flex flex-col items-end gap-1.5 font-mono text-[10px]"></div>
+                </div>
+
+                <!-- VIEW E: KIDS ACADEMY (MARBLE OS-TAXONOMY + PROGRESS CHECK) -->
+                <div id="view-kids" class="view-panel relative w-full h-full hidden flex flex-col p-4 gap-3 overflow-hidden"
+                     style="background-color: var(--bg-canvas); color: var(--text-main);">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b" style="border-color: var(--border-subtle);">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xl">🌱</span>
+                            <div>
+                                <h2 class="font-bold text-sm tracking-wide">KIDS ACADEMY // LEARNING TAXONOMY</h2>
+                                <p class="font-mono text-[10px]" style="color: var(--text-secondary);">1,912 primary topics · 12 subjects · Offline skill checkpoints &amp; progress tracker</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 font-mono text-[11px]">
+                            <span id="kids-progress-summary" class="px-2.5 py-1 rounded-full border font-bold"
+                                  style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);">0 / 1912 MASTERED</span>
+                            <input id="kids-search-input" type="text" placeholder="Search topic (e.g. fractions, rainbow)..."
+                                   class="w-52 px-2.5 py-1 rounded-lg border outline-none"
+                                   style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-main);">
+                        </div>
+                    </div>
+                    <div id="kids-subject-tabs" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]"></div>
+                    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+                        <div id="kids-topic-list" class="lg:col-span-7 overflow-y-auto space-y-2 pr-1"></div>
+                        <div id="kids-topic-detail" class="lg:col-span-5 rounded-xl border p-4 overflow-y-auto flex flex-col gap-3"
+                             style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                            <div class="text-xs font-mono opacity-75">Select any learning topic on the left to see skill checkpoints, practice prompt, and mark your progress.</div>
+                        </div>
+                    </div>
                 </div>
 
             </section>
@@ -1033,10 +1068,10 @@
                             </svg>
                             <h2 data-i18n="sectionsHeader" class="font-bold text-[10px] uppercase tracking-wider" style="color: var(--text-main);">SYSTEM SECTIONS</h2>
                         </div>
-                        <span data-i18n="modulesCount" class="font-mono text-[8px]" style="color: var(--text-muted);">4 MODULES</span>
+                        <span data-i18n="modulesCount" class="font-mono text-[8px]" style="color: var(--text-muted);">5 MODULES</span>
                     </div>
 
-                    <!-- 4 Stacked Section Cards: Galaxy, Constellations, Librarian, Map -->
+                    <!-- 5 Stacked Section Cards -->
                     <div class="flex-1 my-1 flex flex-col gap-1 overflow-y-auto pr-0.5">
                         
                         <!-- 1. Galaxy Card -->
@@ -1101,6 +1136,22 @@
                                 <div>
                                     <div data-i18n="navMap" class="font-bold text-xs" style="color: var(--text-main);">MAP</div>
                                     <div data-i18n="navMapSub" class="font-mono text-[7.5px]" style="color: var(--text-muted);">Offline Vector Cartography</div>
+                                </div>
+                            </div>
+                            <span data-i18n="viewBadge" class="font-mono text-[8px]" style="color: var(--text-muted);">VIEW</span>
+                        </div>
+
+                        <!-- 5. Kids Academy Card -->
+                        <div data-view="kids" class="nav-deck-item cursor-pointer py-1 px-2 rounded-lg border flex items-center justify-between group"
+                             style="border-color: var(--border-subtle); background-color: var(--panel-bg);">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-5 h-5 rounded border flex items-center justify-center font-mono text-[9px] font-bold"
+                                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">
+                                    05
+                                </div>
+                                <div>
+                                    <div data-i18n="navKids" class="font-bold text-xs" style="color: var(--text-main);">KIDS ACADEMY</div>
+                                    <div data-i18n="navKidsSub" class="font-mono text-[7.5px]" style="color: var(--text-muted);">1,912 Topics &amp; Progress Check</div>
                                 </div>
                             </div>
                             <span data-i18n="viewBadge" class="font-mono text-[8px]" style="color: var(--text-muted);">VIEW</span>
@@ -1610,70 +1661,89 @@
             </div>
         </div>
 
-        <!-- Offline Field & Survival Calculators Modal -->
+        <!-- Minimalist Tabbed Survival Field Tool -->
         <div id="modal-field-calc" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-            <div class="w-full max-w-2xl rounded-2xl mono-card p-5 shadow-2xl border flex flex-col gap-4"
+            <div class="w-full max-w-lg rounded-2xl mono-card p-5 shadow-2xl border flex flex-col gap-4"
                  style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
                 <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-subtle);">
-                    <div class="flex items-center gap-2">
-                        <span class="text-lg">🧮</span>
-                        <div>
-                            <h3 class="font-bold text-sm tracking-wide">OFFLINE FIELD &amp; SURVIVAL CALCULATORS</h3>
-                            <p class="text-[11px] font-mono" style="color: var(--text-muted);">100% client-side · Water, Boiling Point, Temperature, pH &amp; Celestial Nav</p>
-                        </div>
-                    </div>
-                    <button id="btn-close-calc" class="px-2.5 py-1 rounded-lg border text-xs font-mono hover:opacity-80"
-                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">CLOSE</button>
+                    <div class="font-bold text-sm tracking-wider">FIELD SURVIVAL TOOLKIT</div>
+                    <button id="btn-close-calc" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono hover:opacity-80"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">ESC</button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
-                    <!-- 1. Water Chlorination & Boiling -->
-                    <div class="p-3 rounded-xl border space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                        <div class="font-bold text-amber-400">💧 WATER PURIFICATION (CHLORINE / BOIL)</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[11px] shrink-0">Volume (L):</label>
-                            <input id="calc-water-liters" type="number" min="0.5" step="0.5" value="2" class="w-20 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
-                            <label class="text-[11px] flex items-center gap-1 cursor-pointer">
-                                <input id="calc-water-cloudy" type="checkbox"> Cloudy
-                            </label>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[11px] shrink-0">Altitude (m):</label>
-                            <input id="calc-altitude-m" type="number" min="0" step="100" value="0" class="w-24 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
-                        </div>
-                        <div id="calc-water-out" class="p-2 rounded border text-[11px]" style="border-color: var(--border-subtle); color: var(--accent-secondary);"></div>
-                    </div>
+                <div class="grid grid-cols-4 gap-1.5 font-mono text-[11px] font-bold">
+                    <button data-calc-tab="water" class="calc-tab-btn py-1.5 rounded-lg border transition-all"
+                            style="background-color: var(--contrast-ink); border-color: var(--panel-border); color: var(--contrast-paper);">💧 WATER</button>
+                    <button data-calc-tab="temp" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🌡️ TEMP</button>
+                    <button data-calc-tab="ph" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🧪 pH</button>
+                    <button data-calc-tab="nav" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🧭 NAV</button>
+                </div>
 
-                    <!-- 2. Temperature & Wind-Chill / Heat Index -->
-                    <div class="p-3 rounded-xl border space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                        <div class="font-bold text-sky-400">🌡️ TEMPERATURE &amp; WIND CHILL</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[11px] shrink-0">Temp (°C):</label>
-                            <input id="calc-temp-c" type="number" step="1" value="5" class="w-20 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
-                            <label class="text-[11px] shrink-0">Wind (km/h):</label>
-                            <input id="calc-wind-kmh" type="number" min="0" step="2" value="25" class="w-20 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
+                <!-- Tab 1: Water Purification -->
+                <div id="calc-panel-water" class="calc-panel space-y-3 font-mono text-xs">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">LITERS</label>
+                            <input id="calc-water-liters" type="number" min="0.5" step="0.5" value="2"
+                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
                         </div>
-                        <div id="calc-temp-out" class="p-2 rounded border text-[11px]" style="border-color: var(--border-subtle); color: var(--text-main);"></div>
+                        <div>
+                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">ALTITUDE (M)</label>
+                            <input id="calc-altitude-m" type="number" min="0" step="100" value="0"
+                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">CLARITY</label>
+                            <select id="calc-water-cloudy" class="w-full px-2 py-2 rounded-lg border text-xs font-bold outline-none"
+                                    style="background-color: var(--panel-bg-subtle); border-color: var(--panel-border); color: var(--text-main);">
+                                <option value="0">Clear</option>
+                                <option value="1">Cloudy / Silt</option>
+                            </select>
+                        </div>
                     </div>
+                    <div id="calc-water-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);"></div>
+                </div>
 
-                    <!-- 3. pH Water & Soil Safety Reference -->
-                    <div class="p-3 rounded-xl border space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                        <div class="font-bold text-emerald-400">🧪 pH LEVEL &amp; WATER SAFETY</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[11px] shrink-0">Measured pH (0–14):</label>
-                            <input id="calc-ph-val" type="number" min="0" max="14" step="0.1" value="7.0" class="w-20 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
+                <!-- Tab 2: Temperature & Exposure -->
+                <div id="calc-panel-temp" class="calc-panel hidden space-y-3 font-mono text-xs">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">AIR TEMP (°C)</label>
+                            <input id="calc-temp-c" type="number" step="1" value="5"
+                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
                         </div>
-                        <div id="calc-ph-out" class="p-2 rounded border text-[11px]" style="border-color: var(--border-subtle); color: var(--text-main);"></div>
+                        <div>
+                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">WIND SPEED (KM/H)</label>
+                            <input id="calc-wind-kmh" type="number" min="0" step="2" value="25"
+                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
+                        </div>
                     </div>
+                    <div id="calc-temp-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-primary);"></div>
+                </div>
 
-                    <!-- 4. Solar Noon / Celestial Latitude -->
-                    <div class="p-3 rounded-xl border space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                        <div class="font-bold text-purple-400">🧭 POLARIS / SOLAR LATITUDE</div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[11px] shrink-0">Polaris Alt (°):</label>
-                            <input id="calc-polaris-alt" type="number" min="0" max="90" step="0.5" value="35.7" class="w-20 px-2 py-1 rounded border bg-transparent" style="border-color: var(--panel-border);">
+                <!-- Tab 3: pH Potability -->
+                <div id="calc-panel-ph" class="calc-panel hidden space-y-3 font-mono text-xs">
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1" style="color: var(--text-muted);">
+                            <span>MEASURED pH (0 ACID — 7 NEUTRAL — 14 BASE)</span>
+                            <strong id="calc-ph-badge" style="color: var(--text-main);">7.0</strong>
                         </div>
-                        <div id="calc-nav-out" class="p-2 rounded border text-[11px]" style="border-color: var(--border-subtle); color: var(--text-main);"></div>
+                        <input id="calc-ph-val" type="range" min="0" max="14" step="0.1" value="7.0" class="w-full accent-emerald-400">
+                        <div class="h-2 w-full rounded-full mt-1.5" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 30%, #10b981 50%, #3b82f6 75%, #8b5cf6 100%);"></div>
                     </div>
+                    <div id="calc-ph-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"></div>
+                </div>
+
+                <!-- Tab 4: Celestial / Field Navigation -->
+                <div id="calc-panel-nav" class="calc-panel hidden space-y-3 font-mono text-xs">
+                    <div>
+                        <label class="block text-[10px] mb-1" style="color: var(--text-muted);">POLARIS ALTITUDE ABOVE HORIZON (°)</label>
+                        <input id="calc-polaris-alt" type="number" min="0" max="90" step="0.5" value="35.7"
+                               class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
+                    </div>
+                    <div id="calc-nav-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"></div>
                 </div>
             </div>
         </div>

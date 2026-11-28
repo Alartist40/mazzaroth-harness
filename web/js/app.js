@@ -26,7 +26,8 @@ import {
     HERO_STARS 
 } from './galaxy.js';
 import { 
-    initConstellations, 
+    initConstellations,
+    initKidsAcademy, 
     renderConstellations, 
     resizeConstellations, 
     setConstMode, 
@@ -92,7 +93,8 @@ const viewPanels = {
     galaxy: document.getElementById('view-galaxy'),
     constellations: document.getElementById('view-constellations'),
     librarian: document.getElementById('view-librarian'),
-    map: document.getElementById('view-map')
+    map: document.getElementById('view-map'),
+    kids: document.getElementById('view-kids')
 };
 
 const toolDecks = {
@@ -221,10 +223,11 @@ export function switchView(target) {
     Object.keys(viewPanels).forEach(key => {
         if (viewPanels[key]) {
             viewPanels[key].classList.toggle('hidden', key !== target);
-            viewPanels[key].classList.toggle('block', key === target && key !== 'librarian');
-            viewPanels[key].classList.toggle('flex', key === target && key === 'librarian');
+            viewPanels[key].classList.toggle('block', key === target && key !== 'librarian' && key !== 'kids');
+            viewPanels[key].classList.toggle('flex', key === target && (key === 'librarian' || key === 'kids'));
         }
     });
+    if (target === 'kids') initKidsAcademy();
 
     Object.keys(toolDecks).forEach(key => {
         if (toolDecks[key]) {

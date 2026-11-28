@@ -223,4 +223,8 @@
   - Added `galaxy_cache` in `ServerState` for `<5ms` `/api/galaxy` responses (invalidated on node creation).
   - Added domain synonym expansion, Hybrid Reciprocal Rank Fusion (RRF) combining FTS5 + `nomic-embed-text-v2-moe` semantic hits, and retrieval confidence badges in `ask.rs`.
   - Added `Content-Security-Policy` header in Axum enforcing offline/local-only browser connections.
+- **Map Ruler Pins, Custom Area Download, Tabbed Survival Toolkit & Kids Academy (`web/assets/kids-taxonomy.json`, `web/index.html`, `web/css/app.css`, `web/js/sections.js`, `web/js/app.js`, `web/js/i18n.js`)**:
+  - Added visual MapLibre GeoJSON pins (`A`/`B`) + dashed cyan line for the Distance Ruler (`updateRulerGeoJSON`), keyboard `+`/`=`/`-` map zoom, fixed `toggleDownloadPanel()` wiring, and added `#map-download-custom` (download current map viewport bounds).
+  - Redesigned `#modal-field-calc` into a minimalist single-focus tabbed Field Survival Toolkit (`WATER`, `TEMP`, `pH`, `NAV`) with practical field action protocols.
+  - Added dedicated `05 KIDS ACADEMY` (`キッズ学習`) section powered by Marble `os-taxonomy` (1,912 topics across 12 subjects, skill checkpoints, practice prompts, and persistent `localStorage` Progress Check).
 
