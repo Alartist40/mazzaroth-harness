@@ -294,10 +294,40 @@ pub async fn handle_ask(
     let mut hits = if let Some(doc_id) = req.pinned_doc_id.as_deref().filter(|s| !s.trim().is_empty()) {
         state.db.search_in_document(&q, doc_id.trim(), top_k).unwrap_or_default()
     } else {
-        state
+        let mut h = state
             .db
             .search_by_categories_and_lang(&q, active_categories, pref_lang, top_k)
-            .unwrap_or_default()
+            .unwrap_or_default();
+        // Domain synonym expansion if initial FTS5 query returns < 2 hits
+        if h.len() < 2 {
+            let ql = q.to_lowercase();
+            let extra = if ql.contains("knot") || ql.contains("lashing") {
+                Some("knot bowline clove hitch square")
+            } else if ql.contains("hypothermia") || ql.contains("cold") || ql.contains("frostbite") {
+                Some("hypothermia rewarming cold exposure")
+            } else if ql.contains("water") || ql.contains("purif") || ql.contains("boil") {
+                Some("water purification boil chlorine filter")
+            } else if ql.contains("bleed") || ql.contains("tourniquet") || ql.contains("wound") {
+                Some("bleeding hemorrhage tourniquet pressure")
+            } else {
+                None
+            };
+            if let Some(exp_q) = extra {
+                let exp_hits = state
+                    .db
+                    .search_by_categories_and_lang(exp_q, active_categories, pref_lang, top_k)
+                    .unwrap_or_default();
+                for eh in exp_hits {
+                    if !h.iter().any(|x| x.chunk_id == eh.chunk_id) {
+                        h.push(eh);
+                    }
+                    if h.len() >= top_k {
+                        break;
+                    }
+                }
+            }
+        }
+        h
     };
     if hits.is_empty() && pref_lang.is_some() && req.pinned_doc_id.is_none() {
         // Cross-lingual fallback: search all languages in worker's categories
@@ -346,14 +376,21 @@ pub async fn handle_ask(
             }
             if !sem_hits.is_empty() {
                 used_semantic = true;
-                for sh in sem_hits {
-                    if !hits.iter().any(|h| h.chunk_id == sh.chunk_id) {
-                        hits.push(sh);
-                    }
-                    if hits.len() >= top_k {
-                        break;
-                    }
+                // Reciprocal Rank Fusion (RRF: 1 / (60 + rank)) combining FTS5 + semantic hits
+                let mut scores: std::collections::HashMap<i64, (f64, librarian_core::SearchHit)> = std::collections::HashMap::new();
+                for (r, h) in hits.into_iter().enumerate() {
+                    let cid = h.chunk_id;
+                    let entry = scores.entry(cid).or_insert((0.0, h));
+                    entry.0 += 1.0 / (60.0 + r as f64);
                 }
+                for (r, sh) in sem_hits.into_iter().enumerate() {
+                    let cid = sh.chunk_id;
+                    let entry = scores.entry(cid).or_insert((0.0, sh));
+                    entry.0 += 1.0 / (60.0 + r as f64);
+                }
+                let mut fused: Vec<(f64, librarian_core::SearchHit)> = scores.into_values().collect();
+                fused.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+                hits = fused.into_iter().take(top_k).map(|(_, h)| h).collect();
             }
         }
     }
@@ -447,8 +484,20 @@ pub async fn handle_ask(
             "found",
             worker.id,
             Some(search_loc),
-            &format!("Found {} passages across {} docs", hits.len(), unique_doc_count),
-            serde_json::json!({ "hits": hits.len(), "docs": unique_doc_count, "ms": search_ms }),
+            &format!(
+                "Found {} passages across {} docs{}{}",
+                hits.len(),
+                unique_doc_count,
+                if used_semantic { " [RRF+Vector]" } else { "" },
+                if hits.len() >= 3 { " [HIGH]" } else if !hits.is_empty() { " [MED]" } else { " [LOW]" }
+            ),
+            serde_json::json!({
+                "hits": hits.len(),
+                "docs": unique_doc_count,
+                "ms": search_ms,
+                "semantic": used_semantic,
+                "confidence": if hits.len() >= 3 { "HIGH" } else if !hits.is_empty() { "MEDIUM" } else { "LOW" }
+            }),
         ) {
             yield Ok(ev);
         }

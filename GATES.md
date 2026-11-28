@@ -213,4 +213,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-26 — All 4 JS modules pass `node --check`; `cargo test --workspace` all 22 tests pass; 0 corrupted `pf-*` chunks remain in `data/mazzaroth.db`.
 
+- [x] L16_MAP_UX_CONTRAST_ACCESSIBILITY_RRF_SECURITY_CALC: Map mode/region/download HUD overhaul, high-contrast street vs place/road labels, global UI Readability Scale + Kiosk Lock + Print CSS, Offline Field Calculators (Water/Boiling/Temp/pH/Nav), Offline City Search & Distance Ruler, `/api/galaxy` ServerState cache, Hybrid RRF + synonym expansion, and strict offline CSP header
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-28 — All 4 JS modules pass `node --check`; `cargo test --workspace` 22/22 tests pass; release binary built cleanly.
+
 

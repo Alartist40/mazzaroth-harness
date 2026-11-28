@@ -1,5 +1,7 @@
 use librarian_core::{LibrarianConfig, LibrarianDb, ScriptureReader};
 use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 #[derive(Clone)]
 pub struct ServerState {
@@ -7,6 +9,7 @@ pub struct ServerState {
     pub scripture: ScriptureReader,
     pub config: LibrarianConfig,
     pub dev_ui_dir: Option<PathBuf>,
+    pub galaxy_cache: Arc<RwLock<Option<crate::routes::galaxy::GalaxyGraphResponse>>>,
 }
 
 impl ServerState {
@@ -18,6 +21,7 @@ impl ServerState {
             scripture,
             config,
             dev_ui_dir,
+            galaxy_cache: Arc::new(RwLock::new(None)),
         }
     }
 

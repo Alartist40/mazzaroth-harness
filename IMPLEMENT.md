@@ -211,3 +211,16 @@
   - Added custom GLSL `ShaderMaterial`s for glittering cortical nodes (`uTime`, `uHoverPoint` proximity flare), 260 curved `QuadraticBezierCurve3` synaptic pathways with `aAlpha` comet-trail decay, and traveling GLSL pulse heads.
   - Added `#neuron-hud-tools` (`⚡ FIRE`, `SPECTRUM`, `FRONT` / `SIDE` / `TOP` presets) and `#neuron-spaces-panel` domain isolation.
 
+## [2026-11-28] Offline Launcher, Map UX & Contrast, Global UI Scale, RRF Recall, Security CSP & Field Calculators
+- **Offline Readiness Launcher (`install.sh`, `~/.local/bin/mazzaroth`)**:
+  - Replaced blind `sleep 1` with a `/dev/tcp/127.0.0.1/8080` readiness poll so the browser never opens before the Axum server is listening.
+- **Map UX, Contrast & Navigation Tools (`web/js/sections.js`, `web/index.html`)**:
+  - Auto-hid Hexagon-only HUD bars (`#hex-layer-bar`, `#hex-layer-legend`, `#map-timeline-dock`) in `OFFLINE` vector map mode; added top-HUD `HEXAGON DATA | OFFLINE STREET MAP` pill switcher, `#map-region-select` dropdown, `+ DOWNLOAD OFFLINE MAP` button, 62-country `#map-download-filter`, offline city fly-to (`#map-city-search`), and 2-click great-circle distance & bearing `#btn-map-ruler`.
+  - Fixed Midnight Gold street vs label contrast in `buildStreetStyle()`: muted `roads-line` opacity (`0.36`–`0.68`) and styled `place-labels`, `hood-labels`, and `road-labels` in high-contrast `#f8fafc`/`#e2e8f0` (or `#0f172a` in light mode) with `2.4px`–`2.8px` background halos.
+- **Readability, Calculators & Print (`web/css/app.css`, `web/js/app.js`, `web/index.html`)**:
+  - Added global UI Readability Scale (`#ui-scale-btn`: `COMFORTABLE` default / `LARGE` / `COMPACT`), Kiosk Presentation Lock (`#kiosk-lock-btn`), `@media print` stylesheet (`#btn-reader-print`), and Offline Field Calculators modal (`#modal-field-calc`: Water Chlorination & Altitude Boiling Point, Temperature & Wind Chill, pH Water Safety, Polaris Latitude).
+- **Performance, RRF Recall & Security (`crates/server/src/state.rs`, `crates/server/src/lib.rs`, `crates/server/src/routes/galaxy.rs`, `crates/server/src/routes/ask.rs`)**:
+  - Added `galaxy_cache` in `ServerState` for `<5ms` `/api/galaxy` responses (invalidated on node creation).
+  - Added domain synonym expansion, Hybrid Reciprocal Rank Fusion (RRF) combining FTS5 + `nomic-embed-text-v2-moe` semantic hits, and retrieval confidence badges in `ask.rs`.
+  - Added `Content-Security-Policy` header in Axum enforcing offline/local-only browser connections.
+

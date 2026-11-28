@@ -45,6 +45,10 @@ pub struct GalaxyGraphResponse {
 pub async fn handle_galaxy(
     State(state): State<ServerState>,
 ) -> Result<Json<GalaxyGraphResponse>, StatusCode> {
+    if let Some(cached) = state.galaxy_cache.read().await.clone() {
+        return Ok(Json(cached));
+    }
+
     let memory_nodes = state.db.list_nodes().unwrap_or_default();
     let memory_links = state.db.list_links().unwrap_or_default();
     let docs = state.db.list_documents().unwrap_or_default();
@@ -406,14 +410,17 @@ pub async fn handle_galaxy(
     let response_nodes = nodes.clone();
     let response_links = links.clone();
 
-    Ok(Json(GalaxyGraphResponse {
+    let resp = GalaxyGraphResponse {
         nodes,
         bodies: response_nodes,
         links,
         lines: response_links,
         total_nodes: total,
         timestamp: now,
-    }))
+    };
+    *state.galaxy_cache.write().await = Some(resp.clone());
+
+    Ok(Json(resp))
 }
 
 #[derive(Debug, Deserialize)]
@@ -459,5 +466,6 @@ pub async fn handle_create_node(
         vel_z: 0.0,
     };
     state.db.insert_node(&node).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    *state.galaxy_cache.write().await = None;
     Ok(Json(node))
 }

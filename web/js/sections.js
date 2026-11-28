@@ -1974,10 +1974,169 @@ export function initMap(canvas, onSelectGeocache) {
 
     renderHexLayerBar();
     renderHexLegend();
+    setupVectorMapHudTools();
+    setupFieldCalculators();
     setupMapInteractions();
     resizeMap();
     bootMapLibre();
     setMapMode('HEXAGON');
+}
+
+const OFFLINE_CITIES = [
+    { name: 'Tokyo', lon: 139.69, lat: 35.69, z: 11 },
+    { name: 'Kyoto', lon: 135.77, lat: 35.01, z: 11 },
+    { name: 'Osaka', lon: 135.50, lat: 34.69, z: 11 },
+    { name: 'London', lon: -0.12, lat: 51.51, z: 11 },
+    { name: 'New York', lon: -74.01, lat: 40.71, z: 11 },
+    { name: 'Paris', lon: 2.35, lat: 48.86, z: 11 },
+    { name: 'Berlin', lon: 13.40, lat: 52.52, z: 11 },
+    { name: 'Rome', lon: 12.50, lat: 41.90, z: 11 },
+    { name: 'Madrid', lon: -3.70, lat: 40.42, z: 11 },
+    { name: 'Luxembourg', lon: 6.13, lat: 49.61, z: 11 },
+    { name: 'Cape Town', lon: 18.42, lat: -33.92, z: 11 },
+    { name: 'Nairobi', lon: 36.82, lat: -1.29, z: 11 },
+    { name: 'Cairo', lon: 31.24, lat: 30.04, z: 11 },
+    { name: 'Jerusalem', lon: 35.21, lat: 31.77, z: 12 },
+    { name: 'Istanbul', lon: 28.98, lat: 41.01, z: 11 },
+    { name: 'Athens', lon: 23.73, lat: 37.98, z: 11 },
+    { name: 'Seoul', lon: 126.98, lat: 37.57, z: 11 },
+    { name: 'Taipei', lon: 121.56, lat: 25.03, z: 11 },
+    { name: 'Beijing', lon: 116.40, lat: 39.90, z: 10 },
+    { name: 'Singapore', lon: 103.82, lat: 1.35, z: 11 },
+    { name: 'Manila', lon: 120.98, lat: 14.60, z: 11 },
+    { name: 'Bangkok', lon: 100.50, lat: 13.76, z: 11 },
+    { name: 'Mumbai', lon: 72.88, lat: 19.08, z: 11 },
+    { name: 'Sydney', lon: 151.21, lat: -33.87, z: 11 },
+    { name: 'Toronto', lon: -79.38, lat: 43.65, z: 11 },
+    { name: 'Mexico City', lon: -99.13, lat: 19.43, z: 11 },
+    { name: 'Sao Paulo', lon: -46.63, lat: -23.55, z: 10 },
+    { name: 'Buenos Aires', lon: -58.38, lat: -34.60, z: 11 },
+    { name: 'Honolulu', lon: -157.86, lat: 21.31, z: 11 },
+    { name: 'Moscow', lon: 37.62, lat: 55.76, z: 10 }
+];
+
+let rulerActive = false;
+let rulerPts = [];
+
+function setupVectorMapHudTools() {
+    document.getElementById('btn-map-hud-hex')?.addEventListener('click', () => setMapMode('HEXAGON'));
+    document.getElementById('btn-map-hud-offline')?.addEventListener('click', () => setMapMode('OFFLINE'));
+    document.getElementById('btn-map-hud-download')?.addEventListener('click', () => toggleMapDownloadPanel());
+    document.getElementById('map-region-select')?.addEventListener('change', (e) => {
+        if (e.target.value) switchMapRegion(e.target.value);
+    });
+
+    const filterInput = document.getElementById('map-download-filter');
+    if (filterInput) {
+        filterInput.addEventListener('input', () => {
+            const q = filterInput.value.trim().toLowerCase();
+            const sel = document.getElementById('map-download-country');
+            if (!sel) return;
+            Array.from(sel.options).forEach(opt => {
+                opt.hidden = q ? !opt.textContent.toLowerCase().includes(q) : false;
+            });
+            const firstVis = Array.from(sel.options).find(o => !o.hidden);
+            if (firstVis) sel.value = firstVis.value;
+        });
+    }
+
+    const cityInput = document.getElementById('map-city-search');
+    if (cityInput) {
+        cityInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            const q = cityInput.value.trim().toLowerCase();
+            if (!q) return;
+            const match = OFFLINE_CITIES.find(c => c.name.toLowerCase().includes(q));
+            if (match && maplibreInstance) {
+                maplibreInstance.flyTo({ center: [match.lon, match.lat], zoom: Math.min(match.z, maplibreInstance.getMaxZoom() || 14), duration: 900 });
+            }
+        });
+    }
+
+    const rulerBtn = document.getElementById('btn-map-ruler');
+    const rulerOut = document.getElementById('map-ruler-readout');
+    if (rulerBtn) {
+        rulerBtn.addEventListener('click', () => {
+            rulerActive = !rulerActive;
+            rulerPts = [];
+            rulerBtn.style.borderColor = rulerActive ? 'var(--accent-secondary)' : 'var(--border-subtle)';
+            rulerBtn.style.color = rulerActive ? 'var(--accent-secondary)' : 'var(--text-secondary)';
+            if (rulerOut) {
+                rulerOut.classList.toggle('hidden', !rulerActive);
+                rulerOut.textContent = rulerActive ? 'Click 2 points on map...' : '';
+            }
+        });
+    }
+}
+
+function haversineAndBearing(p1, p2) {
+    const toRad = d => (d * Math.PI) / 180;
+    const toDeg = r => (r * 180) / Math.PI;
+    const R = 6371;
+    const dLat = toRad(p2.lat - p1.lat);
+    const dLon = toRad(p2.lng - p1.lng);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.sin(dLon / 2) ** 2;
+    const km = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const nmi = km * 0.539957;
+    const y = Math.sin(dLon) * Math.cos(toRad(p2.lat));
+    const x = Math.cos(toRad(p1.lat)) * Math.sin(toRad(p2.lat)) - Math.sin(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.cos(dLon);
+    const brg = (toDeg(Math.atan2(y, x)) + 360) % 360;
+    return { km, nmi, brg };
+}
+
+function setupFieldCalculators() {
+    const modal = document.getElementById('modal-field-calc');
+    const openBtn = document.getElementById('calc-drawer-btn');
+    const closeBtn = document.getElementById('btn-close-calc');
+    if (!modal || !openBtn) return;
+
+    const recalc = () => {
+        const liters = Math.max(0.1, parseFloat(document.getElementById('calc-water-liters')?.value || '2'));
+        const cloudy = !!document.getElementById('calc-water-cloudy')?.checked;
+        const altM = Math.max(0, parseFloat(document.getElementById('calc-altitude-m')?.value || '0'));
+        const dropsPerL = cloudy ? 4 : 2; // Standard 6-8.25% household bleach
+        const totalDrops = Math.ceil(liters * dropsPerL);
+        const boilC = Math.max(60, 100 - (altM / 300)).toFixed(1);
+        const boilMins = altM >= 2000 ? 3 : 1;
+        const wOut = document.getElementById('calc-water-out');
+        if (wOut) {
+            wOut.textContent = `Bleach: ${totalDrops} drops (wait 30m) · Boiling pt at ${altM}m: ${boilC}°C (rolling boil ${boilMins} min)`;
+        }
+
+        const tc = parseFloat(document.getElementById('calc-temp-c')?.value || '5');
+        const wk = Math.max(0, parseFloat(document.getElementById('calc-wind-kmh')?.value || '25'));
+        const tf = (tc * 9 / 5 + 32).toFixed(1);
+        const wc = (tc <= 10 && wk > 4.8)
+            ? (13.12 + 0.6215 * tc - 11.37 * Math.pow(wk, 0.16) + 0.3965 * tc * Math.pow(wk, 0.16)).toFixed(1)
+            : tc.toFixed(1);
+        const tOut = document.getElementById('calc-temp-out');
+        if (tOut) {
+            const risk = parseFloat(wc) <= -25 ? 'SEVERE FROSTBITE RISK' : parseFloat(wc) <= 0 ? 'Hypothermia caution' : tc >= 35 ? 'Heat exhaustion risk' : 'Moderate';
+            tOut.textContent = `${tc}°C = ${tf}°F · Wind Chill: ${wc}°C (${risk})`;
+        }
+
+        const ph = Math.min(14, Math.max(0, parseFloat(document.getElementById('calc-ph-val')?.value || '7.0')));
+        const phOut = document.getElementById('calc-ph-out');
+        if (phOut) {
+            let note = 'Safe Potable Range (WHO 6.5–8.5)';
+            if (ph < 6.5) note = ph < 4.5 ? 'Strongly Acidic — corrosive / unsafe to drink' : 'Mildly Acidic — filter/buffer before drinking';
+            else if (ph > 8.5) note = ph > 10 ? 'Strongly Alkaline — caustic / unsafe' : 'Mildly Alkaline — bitter taste / scaling';
+            phOut.textContent = `pH ${ph.toFixed(1)}: ${note}`;
+        }
+
+        const pAlt = Math.min(90, Math.max(0, parseFloat(document.getElementById('calc-polaris-alt')?.value || '35.7')));
+        const nOut = document.getElementById('calc-nav-out');
+        if (nOut) {
+            nOut.textContent = `Estimated Latitude: ${pAlt.toFixed(1)}° N (±0.7° Polaris offset) · True North ≈ Polaris Azimuth`;
+        }
+    };
+
+    openBtn.addEventListener('click', () => { recalc(); modal.classList.remove('hidden'); });
+    closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    ['calc-water-liters', 'calc-water-cloudy', 'calc-altitude-m', 'calc-temp-c', 'calc-wind-kmh', 'calc-ph-val', 'calc-polaris-alt']
+        .forEach(id => document.getElementById(id)?.addEventListener('input', recalc));
+    recalc();
 }
 
 let maplibreActive = false;
@@ -2070,6 +2229,11 @@ function buildMapStyle(archiveUrl) {
 function buildStreetStyle(archiveUrl) {
     const colors = mapThemeColors();
     const ink = colors.ink;
+    const theme = document.documentElement.getAttribute('data-theme') || 'midnight-gold';
+    const isLight = theme === 'technical-paper' || theme === 'light';
+    const roadColor = isLight ? '#475569' : ink;
+    const placeLabelColor = isLight ? '#0f172a' : '#f8fafc';
+    const roadLabelColor = isLight ? '#1e293b' : '#e2e8f0';
     const roadWidth = ['interpolate', ['linear'], ['zoom'],
         5, ['match', ['get', 'kind_detail'],
             ['motorway', 'motorway_link', 'trunk', 'trunk_link'], 1.1, 0.5],
@@ -2142,7 +2306,11 @@ function buildStreetStyle(archiveUrl) {
                 minzoom: 3,
                 filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road', 'minor_road', 'other', 'aeroway']]],
                 layout: { 'line-cap': 'round', 'line-join': 'round' },
-                paint: { 'line-color': ink, 'line-width': roadWidth, 'line-opacity': 0.9 }
+                paint: {
+                    'line-color': roadColor,
+                    'line-width': roadWidth,
+                    'line-opacity': ['match', ['get', 'kind'], 'highway', 0.68, 'major_road', 0.54, 0.36]
+                }
             },
             {
                 id: 'roads-rail', type: 'line', source: 'basemap', 'source-layer': 'roads',
@@ -2180,16 +2348,16 @@ function buildStreetStyle(archiveUrl) {
                     'symbol-placement': 'line',
                     'text-field': ['coalesce', ['get', 'name'], ['get', 'ref']],
                     'text-font': ['Noto Sans Regular'],
-                    'text-size': 10,
-                    'text-padding': 3,
+                    'text-size': 11,
+                    'text-padding': 4,
                     'text-max-angle': 30,
                     'text-letter-spacing': 0.02
                 },
                 paint: {
-                    'text-color': ink,
+                    'text-color': roadLabelColor,
                     'text-halo-color': colors.bg,
-                    'text-halo-width': 1.5,
-                    'text-opacity': 0.95
+                    'text-halo-width': 2.4,
+                    'text-opacity': 0.96
                 }
             },
             {
@@ -2207,10 +2375,10 @@ function buildStreetStyle(archiveUrl) {
                     'text-max-width': 8
                 },
                 paint: {
-                    'text-color': ink,
+                    'text-color': placeLabelColor,
                     'text-halo-color': colors.bg,
-                    'text-halo-width': 1.6,
-                    'text-opacity': 0.95
+                    'text-halo-width': 2.8,
+                    'text-opacity': 0.98
                 }
             },
             {
@@ -2220,17 +2388,17 @@ function buildStreetStyle(archiveUrl) {
                 layout: {
                     'text-field': ['coalesce', ['get', 'name'], ['get', 'name:en']],
                     'text-font': ['Noto Sans Regular'],
-                    'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 15, 12],
+                    'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11, 15, 13],
                     'text-padding': 4,
                     'text-max-width': 8,
                     'text-transform': 'uppercase',
                     'text-letter-spacing': 0.08
                 },
                 paint: {
-                    'text-color': ink,
+                    'text-color': placeLabelColor,
                     'text-halo-color': colors.bg,
-                    'text-halo-width': 1.4,
-                    'text-opacity': 0.8
+                    'text-halo-width': 2.4,
+                    'text-opacity': 0.92
                 }
             }
         ]
@@ -2279,6 +2447,18 @@ function formatRegionSize(bytes) {
 }
 
 function renderRegionList() {
+    const sel = document.getElementById('map-region-select');
+    if (sel) {
+        sel.innerHTML = '';
+        mapRegionList.forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = r.filename;
+            opt.textContent = `📍 ${r.name.toUpperCase()} (${formatRegionSize(r.size_bytes)})`;
+            if (activeRegion && activeRegion.filename === r.filename) opt.selected = true;
+            sel.appendChild(opt);
+        });
+    }
+
     const host = document.getElementById('map-regions');
     if (!host) return;
     host.innerHTML = '';
@@ -2307,7 +2487,7 @@ function renderRegionList() {
 
         if (r.name !== 'world') {
             const del = document.createElement('button');
-            del.className = 'px-1.5 py-1 rounded border transition-all opacity-70 hover:opacity-100';
+            del.className = 'kiosk-hide px-1.5 py-1 rounded border transition-all opacity-70 hover:opacity-100';
             del.style.cssText = 'background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-muted);';
             del.textContent = '✕';
             del.title = `Delete the ${r.name} region pack`;
@@ -2743,6 +2923,21 @@ async function mountMapLibre(file) {
             pitchWithRotate: false
         });
         window.__maplibre = maplibreInstance;
+
+        maplibreInstance.on('click', (ev) => {
+            if (!rulerActive) return;
+            rulerPts.push(ev.lngLat);
+            if (rulerPts.length > 2) rulerPts = [ev.lngLat];
+            const out = document.getElementById('map-ruler-readout');
+            if (!out) return;
+            out.classList.remove('hidden');
+            if (rulerPts.length === 1) {
+                out.textContent = `Origin: ${ev.lngLat.lat.toFixed(3)}°, ${ev.lngLat.lng.toFixed(3)}° — click destination`;
+            } else {
+                const res = haversineAndBearing(rulerPts[0], rulerPts[1]);
+                out.textContent = `${res.km.toFixed(2)} km (${res.nmi.toFixed(2)} nmi) · Bearing ${res.brg.toFixed(0)}°`;
+            }
+        });
 
         maplibreInstance.on('error', (e) => {
             const msg = e && e.error ? e.error.message : String(e);
@@ -3569,6 +3764,19 @@ export function setMapMode(mode) {
     if (modeBtn) {
         modeBtn.innerText = isHex ? 'HEXAGON' : 'OFFLINE';
     }
+    const hudHexBtn = document.getElementById('btn-map-hud-hex');
+    const hudOffBtn = document.getElementById('btn-map-hud-offline');
+    if (hudHexBtn && hudOffBtn) {
+        hudHexBtn.style.backgroundColor = isHex ? 'var(--contrast-ink)' : 'transparent';
+        hudHexBtn.style.color = isHex ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+        hudOffBtn.style.backgroundColor = !isHex ? 'var(--contrast-ink)' : 'transparent';
+        hudOffBtn.style.color = !isHex ? 'var(--contrast-paper)' : 'var(--text-secondary)';
+    }
+    document.getElementById('hex-layer-bar')?.classList.toggle('hidden', !isHex);
+    document.getElementById('hex-layer-legend')?.classList.toggle('hidden', !isHex);
+    document.getElementById('map-timeline-dock')?.classList.toggle('hidden', !isHex);
+    document.getElementById('vector-map-bar')?.classList.toggle('hidden', isHex);
+    if (isHex) renderHexLegend();
     if (datasetWrap) {
         datasetWrap.classList.toggle('hidden', !isHex);
     }

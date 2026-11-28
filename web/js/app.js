@@ -259,6 +259,42 @@ function setupNavigation() {
 function setupReaderDeck() {
     const decBtn = document.getElementById('btn-font-dec');
     const incBtn = document.getElementById('btn-font-inc');
+    const printBtn = document.getElementById('btn-reader-print');
+    if (printBtn) printBtn.addEventListener('click', () => window.print());
+
+    // Global UI Readability Scale (Default: comfortable)
+    const scaleBtn = document.getElementById('ui-scale-btn');
+    const scaleLabel = document.getElementById('ui-scale-label');
+    const SCALES = ['comfortable', 'large', 'compact'];
+    const SCALE_LABELS = { comfortable: 'MED', large: 'LG', compact: 'SM' };
+    const applyUiScale = (s) => {
+        const valid = SCALES.includes(s) ? s : 'comfortable';
+        document.documentElement.setAttribute('data-ui-scale', valid);
+        if (scaleLabel) scaleLabel.textContent = SCALE_LABELS[valid];
+        try { localStorage.setItem('mazzaroth_ui_scale', valid); } catch (e) {}
+    };
+    let savedScale = 'comfortable';
+    try { savedScale = localStorage.getItem('mazzaroth_ui_scale') || 'comfortable'; } catch (e) {}
+    applyUiScale(savedScale);
+    if (scaleBtn) {
+        scaleBtn.addEventListener('click', () => {
+            const curr = document.documentElement.getAttribute('data-ui-scale') || 'comfortable';
+            const next = SCALES[(SCALES.indexOf(curr) + 1) % SCALES.length];
+            applyUiScale(next);
+            showToast(`UI Scale: ${next.toUpperCase()}`);
+        });
+    }
+
+    // Presentation / Kiosk Lock
+    const kioskBtn = document.getElementById('kiosk-lock-btn');
+    const kioskIcon = document.getElementById('kiosk-lock-icon');
+    if (kioskBtn) {
+        kioskBtn.addEventListener('click', () => {
+            const locked = document.body.classList.toggle('kiosk-locked');
+            if (kioskIcon) kioskIcon.textContent = locked ? '🔒' : '🔓';
+            showToast(locked ? 'Kiosk Lock ON (delete & edit actions hidden)' : 'Kiosk Lock OFF');
+        });
+    }
     const copyBtn = document.getElementById('btn-copy-payload');
     const prevBtn = document.getElementById('btn-chapter-prev');
     const nextBtn = document.getElementById('btn-chapter-next');
