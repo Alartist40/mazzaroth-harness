@@ -20,7 +20,17 @@ if [ \$# -eq 0 ]; then
     # Kill any stale daemon instances on port 8080 to ensure fresh assets are served
     killall -9 mazzaroth 2>/dev/null || true
     echo "✦ Starting Mazzaroth sovereign knowledge daemon on http://127.0.0.1:8080..."
-    (sleep 1; if command -v xdg-open >/dev/null 2>&1; then xdg-open http://127.0.0.1:8080 >/dev/null 2>&1; fi) &
+    (
+        for _ in \$(seq 1 60); do
+            if (echo >/dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+                break
+            fi
+            sleep 0.25
+        done
+        if command -v xdg-open >/dev/null 2>&1; then
+            xdg-open http://127.0.0.1:8080 >/dev/null 2>&1
+        fi
+    ) &
     exec ./target/release/mazzaroth serve --bind 127.0.0.1:8080
 else
     exec ./target/release/mazzaroth "\$@"
