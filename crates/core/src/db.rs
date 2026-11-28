@@ -197,6 +197,12 @@ impl LibrarianDb {
                 embedding BLOB NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS kids_progress (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                state_json TEXT NOT NULL DEFAULT '{}',
+                updated_at INTEGER NOT NULL DEFAULT 0
+            );
+
             -- Triggers to keep FTS5 in sync with chunks table
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
                 INSERT INTO chunks_fts(rowid, text, title_path, doc_title)
@@ -1019,5 +1025,27 @@ impl LibrarianDb {
             }
         }
         Ok(out)
+    }
+
+    pub fn get_kids_progress(&self) -> Result<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT state_json FROM kids_progress WHERE id = 1")?;
+        let mut rows = stmt.query([])?;
+        if let Some(row) = rows.next()? {
+            let json_str: String = row.get(0)?;
+            Ok(Some(json_str))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn save_kids_progress(&self, state_json: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO kids_progress (id, state_json, updated_at) VALUES (1, ?1, unixepoch())
+             ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at",
+            [state_json],
+        )?;
+        Ok(())
     }
 }

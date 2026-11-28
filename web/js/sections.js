@@ -1,5 +1,5 @@
 // MAZZAROTH Sections: Constellations, Sovereign Vector Cartography Map, Librarian AI, and Sky Deck
-import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels } from './api.js';
+import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels, getKidsProgress, saveKidsProgress } from './api.js';
 import { librarianOffice, officeAudio, OFFICE_WORKERS, OFFICE_ROOMS, PLACEABLE_PROPS } from './office.js';
 import { PixelStudioModal } from './sprite_studio.js';
 import { I18N, getActiveLang, setActiveLang } from './i18n.js';
@@ -5017,12 +5017,47 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
     if (checklistMode && !skipChecklist) {
         if (input) input.value = '';
         const steps = buildChecklistSubqueries(question);
+        const doneSteps = new Set();
         const card = document.createElement('div');
-        card.className = 'p-3 rounded-xl border font-mono text-xs space-y-1.5';
+        card.className = 'p-3.5 rounded-xl border font-mono text-xs space-y-2';
         card.style.backgroundColor = 'var(--panel-bg-subtle)';
         card.style.borderColor = 'var(--accent-primary)';
-        card.innerHTML = `<div class="font-bold text-[10px] uppercase" style="color:var(--accent-primary);">MULTI-STEP CHECKLIST (${steps.length} FOCUSED SLM PASSES)</div>` +
-            steps.map((s, i) => `<div id="chk-step-${i}" class="text-[11px]" style="color:var(--text-secondary);">[ ] ${escapeHtml(s)}</div>`).join('');
+        const renderHeader = () => {
+            const hdr = card.querySelector('#chk-hdr-count');
+            if (hdr) hdr.textContent = `${doneSteps.size}/${steps.length} DONE`;
+        };
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b" style="border-color: var(--border-subtle);">
+                <span class="font-bold text-[10px] uppercase" style="color:var(--accent-primary);">🩺 A2UI TRIAGE CHECKLIST (${steps.length} STEPS)</span>
+                <span id="chk-hdr-count" class="text-[10px] px-2 py-0.5 rounded border" style="border-color: var(--accent-secondary); color: var(--accent-secondary);">0/${steps.length} DONE</span>
+            </div>
+            <div class="space-y-1.5">
+                ${steps.map((s, i) => `
+                    <button id="chk-step-${i}" data-chk-idx="${i}" class="w-full text-left p-2 rounded-lg border flex items-start gap-2 transition-all"
+                            style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);">
+                        <span class="chk-box font-bold shrink-0">[ ]</span>
+                        <span class="flex-1 text-[11px] leading-snug">${escapeHtml(s)}</span>
+                    </button>
+                `).join('')}
+            </div>`;
+        card.querySelectorAll('[data-chk-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.chkIdx, 10);
+                const box = btn.querySelector('.chk-box');
+                if (doneSteps.has(idx)) {
+                    doneSteps.delete(idx);
+                    if (box) box.textContent = '[ ]';
+                    btn.style.borderColor = 'var(--border-subtle)';
+                    btn.style.color = 'var(--text-secondary)';
+                } else {
+                    doneSteps.add(idx);
+                    if (box) box.textContent = '[✓]';
+                    btn.style.borderColor = '#22c55e';
+                    btn.style.color = '#22c55e';
+                }
+                renderHeader();
+            });
+        });
         chatLog.appendChild(card);
         chatLog.scrollTop = chatLog.scrollHeight;
         const runStep = (idx) => {
@@ -5030,9 +5065,13 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
             const row = card.querySelector(`#chk-step-${idx}`);
             if (row) row.style.color = 'var(--text-main)';
             submitLibrarianQuery(steps[idx], () => {
-                if (row) {
-                    row.innerText = row.innerText.replace('[ ]', '[✓]');
+                if (row && !doneSteps.has(idx)) {
+                    doneSteps.add(idx);
+                    const box = row.querySelector('.chk-box');
+                    if (box) box.textContent = '[✓]';
+                    row.style.borderColor = '#22c55e';
                     row.style.color = '#22c55e';
+                    renderHeader();
                 }
                 runStep(idx + 1);
             });
@@ -5628,8 +5667,20 @@ let kidsActiveSubject = 'ALL';
 let kidsFilterMode = 'ALL'; // 'ALL' | 'WEAK'
 let kidsSearchQuery = '';
 let kidsSelectedId = null;
+let kidsStudioMode = 'learn'; // 'learn' | 'flashcards' | 'quiz'
+let kidsFcIndex = 0;
+let kidsFcFlipped = false;
+let kidsSyncPending = false;
 const KIDS_PROGRESS_KEY = 'mazzaroth_kids_mastered_v1';
 const KIDS_RPG_KEY = 'mazzaroth_kids_rpg_v1';
+
+const KIDS_SHOP_ITEMS = [
+    { id: 'badge_star', icon: '🔭', name: 'Star Gazer', cost: 20 },
+    { id: 'badge_compass', icon: '🧭', name: 'Field Pathfinder', cost: 40 },
+    { id: 'badge_lab', icon: '⚗️', name: 'Lab Alchemist', cost: 65 },
+    { id: 'badge_owl', icon: '🦉', name: 'Wisdom Owl', cost: 90 },
+    { id: 'badge_dragon', icon: '🐉', name: 'Sovereign Scholar', cost: 150 }
+];
 
 function getKidsProgressSet() {
     try {
@@ -5640,8 +5691,23 @@ function getKidsProgressSet() {
     }
 }
 
+function scheduleKidsServerSync() {
+    if (kidsSyncPending) return;
+    kidsSyncPending = true;
+    setTimeout(async () => {
+        kidsSyncPending = false;
+        try {
+            await saveKidsProgress({
+                mastered: [...getKidsProgressSet()],
+                rpg: getKidsRpg()
+            });
+        } catch (e) {}
+    }, 350);
+}
+
 function saveKidsProgressSet(set) {
     try { localStorage.setItem(KIDS_PROGRESS_KEY, JSON.stringify([...set])); } catch (e) {}
+    scheduleKidsServerSync();
 }
 
 function getKidsRpg() {
@@ -5652,15 +5718,20 @@ function getKidsRpg() {
             gold: d.gold || 0,
             streak: d.streak || 0,
             lastDay: d.lastDay || '',
-            weakIds: Array.isArray(d.weakIds) ? d.weakIds : []
+            weakIds: Array.isArray(d.weakIds) ? d.weakIds : [],
+            checkedSkills: (d.checkedSkills && typeof d.checkedSkills === 'object') ? d.checkedSkills : {},
+            unlockedBadges: Array.isArray(d.unlockedBadges) ? d.unlockedBadges : [],
+            equippedBadge: d.equippedBadge || '',
+            dailyBonusDay: d.dailyBonusDay || ''
         };
     } catch (e) {
-        return { xp: 0, gold: 0, streak: 0, lastDay: '', weakIds: [] };
+        return { xp: 0, gold: 0, streak: 0, lastDay: '', weakIds: [], checkedSkills: {}, unlockedBadges: [], equippedBadge: '', dailyBonusDay: '' };
     }
 }
 
 function saveKidsRpg(rpg) {
     try { localStorage.setItem(KIDS_RPG_KEY, JSON.stringify(rpg)); } catch (e) {}
+    scheduleKidsServerSync();
 }
 
 function awardKidsRpg(xpGain, goldGain, clearWeakId = null, markWeakId = null) {
@@ -5679,6 +5750,89 @@ function awardKidsRpg(xpGain, goldGain, clearWeakId = null, markWeakId = null) {
     rpg.weakIds = [...weakSet];
     saveKidsRpg(rpg);
     return rpg;
+}
+
+async function syncKidsProgressFromServer() {
+    try {
+        const remote = await getKidsProgress();
+        if (!remote || typeof remote !== 'object') return;
+        const localSet = getKidsProgressSet();
+        if (Array.isArray(remote.mastered)) {
+            remote.mastered.forEach(id => localSet.add(id));
+            localStorage.setItem(KIDS_PROGRESS_KEY, JSON.stringify([...localSet]));
+        }
+        if (remote.rpg && typeof remote.rpg === 'object') {
+            const localRpg = getKidsRpg();
+            const merged = {
+                xp: Math.max(localRpg.xp, remote.rpg.xp || 0),
+                gold: Math.max(localRpg.gold, remote.rpg.gold || 0),
+                streak: Math.max(localRpg.streak, remote.rpg.streak || 0),
+                lastDay: localRpg.lastDay >= (remote.rpg.lastDay || '') ? localRpg.lastDay : remote.rpg.lastDay,
+                weakIds: [...new Set([...(localRpg.weakIds || []), ...(remote.rpg.weakIds || [])])],
+                checkedSkills: { ...(remote.rpg.checkedSkills || {}), ...(localRpg.checkedSkills || {}) },
+                unlockedBadges: [...new Set([...(localRpg.unlockedBadges || []), ...(remote.rpg.unlockedBadges || [])])],
+                equippedBadge: localRpg.equippedBadge || remote.rpg.equippedBadge || '',
+                dailyBonusDay: localRpg.dailyBonusDay || remote.rpg.dailyBonusDay || ''
+            };
+            localStorage.setItem(KIDS_RPG_KEY, JSON.stringify(merged));
+        }
+    } catch (e) {}
+}
+
+function getDailyQuestTopics() {
+    if (!kidsTopics || kidsTopics.length < 3) return [];
+    const today = new Date().toISOString().slice(0, 10);
+    let seed = 0;
+    for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) >>> 0;
+    const picks = [];
+    for (let k = 0; k < 3; k++) {
+        const idx = (seed + k * 631) % kidsTopics.length;
+        picks.push(kidsTopics[idx]);
+    }
+    return picks;
+}
+
+function renderDailyQuestBanner() {
+    const banner = document.getElementById('kids-daily-quest');
+    if (!banner || !kidsTopics) return;
+    const quests = getDailyQuestTopics();
+    const done = getKidsProgressSet();
+    const completedCount = quests.filter(q => done.has(q.id)).length;
+    const today = new Date().toISOString().slice(0, 10);
+    const rpg = getKidsRpg();
+    if (completedCount === 3 && rpg.dailyBonusDay !== today) {
+        rpg.dailyBonusDay = today;
+        saveKidsRpg(rpg);
+        awardKidsRpg(50, 25);
+        playHarmonicChime([523.25, 659.25, 783.99, 1046.5]);
+    }
+    banner.innerHTML = `
+        <div class="flex items-center gap-2">
+            <span class="font-bold text-amber-400">🎯 DAILY 3-TOPIC QUEST (${completedCount}/3)</span>
+            <span class="opacity-75 hidden sm:inline">${completedCount === 3 ? 'Bonus +50 XP & +25 🪙 claimed!' : 'Complete 3 topics today for +50 XP & +25 🪙'}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+            ${quests.map(q => {
+                const isQDone = done.has(q.id);
+                return `<button data-quest-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg border transition-all truncate max-w-[165px]"
+                    style="background-color: ${isQDone ? 'rgba(16,185,129,0.18)' : 'var(--panel-bg)'}; border-color: ${isQDone ? '#10b981' : 'var(--border-subtle)'}; color: ${isQDone ? '#10b981' : 'var(--text-main)'};">
+                    ${isQDone ? '✓ ' : '○ '}${escapeHtml(q.n)}
+                </button>`;
+            }).join('')}
+        </div>
+    `;
+    banner.querySelectorAll('[data-quest-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = kidsTopics.find(t => t.id === btn.dataset.questId);
+            if (target) {
+                kidsSelectedId = target.id;
+                kidsFcIndex = 0;
+                kidsFcFlipped = false;
+                renderKidsTopics();
+                renderKidsTopicDetail(target);
+            }
+        });
+    });
 }
 
 export async function initKidsAcademy() {
@@ -5704,6 +5858,8 @@ export async function initKidsAcademy() {
             renderKidsTopics();
         });
     }
+    await syncKidsProgressFromServer();
+    renderDailyQuestBanner();
     renderKidsSubjects();
     renderKidsTopics();
     renderZoneBlueBento('kids', null);
@@ -5839,6 +5995,23 @@ function renderKidsTopicDetail(t) {
     if (!detailEl) return;
     const done = getKidsProgressSet();
     const isDone = done.has(t.id);
+    const rpg = getKidsRpg();
+    const checkedArr = Array.isArray(rpg.checkedSkills?.[t.id]) ? rpg.checkedSkills[t.id] : [];
+    const evList = Array.isArray(t.ev) ? t.ev : [];
+    const cards = [
+        ...evList.map((ev, i) => ({
+            tag: `SKILL ${i + 1}`,
+            front: `Can you demonstrate: "${ev}"?`,
+            back: `${t.desc} — Tip: Explain "${ev}" in your own words or show a quick example!`
+        })),
+        {
+            tag: 'PRACTICE CHECK',
+            front: t.q || `How would you teach "${t.n}" to a friend?`,
+            back: `${t.desc}`
+        }
+    ];
+    if (kidsFcIndex >= cards.length) kidsFcIndex = 0;
+    const activeCard = cards[kidsFcIndex] || cards[0];
 
     detailEl.innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
@@ -5846,27 +6019,125 @@ function renderKidsTopicDetail(t) {
                 <div class="text-[10px] font-mono uppercase" style="color: var(--accent-secondary);">${escapeHtml(t.s)} // ${escapeHtml(t.d)}</div>
                 <h3 class="font-bold text-base mt-0.5">${escapeHtml(t.n)}</h3>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button id="kids-ask-a2ui" class="px-2.5 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all"
-                        style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary); color: var(--accent-secondary);">
-                    🤖 AI QUIZ
-                </button>
-                <button id="kids-toggle-done" class="px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all"
-                        style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
-                    ${isDone ? '✓ MASTERED' : 'MARK DONE'}
-                </button>
+            <button id="kids-toggle-done" class="px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all shrink-0"
+                    style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
+                ${isDone ? '✓ MASTERED' : 'MARK DONE'}
+            </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+            ${[
+                { id: 'learn', label: '📖 LEARN' },
+                { id: 'flashcards', label: '🃏 FLASHCARDS' },
+                { id: 'quiz', label: '🧠 QUIZ' }
+            ].map(tab => {
+                const act = kidsStudioMode === tab.id;
+                return `<button data-studio-tab="${tab.id}" class="py-1.5 px-2 rounded-lg border font-bold transition-all"
+                    style="background-color: ${act ? 'var(--contrast-ink)' : 'var(--panel-bg-subtle)'}; color: ${act ? 'var(--contrast-paper)' : 'var(--text-main)'}; border-color: ${act ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">${tab.label}</button>`;
+            }).join('')}
+        </div>
+
+        ${kidsStudioMode === 'learn' ? `
+            <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">
+                    <span>INTERACTIVE CHECKPOINTS ("I CAN...")</span>
+                    <span>${checkedArr.length}/${evList.length}</span>
+                </div>
+                ${evList.map((ev, idx) => {
+                    const isChk = checkedArr.includes(idx);
+                    return `<button data-skill-idx="${idx}" class="w-full p-2.5 rounded-lg border text-xs flex items-start gap-2 text-left transition-all"
+                        style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg-subtle)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
+                        <span class="font-bold shrink-0" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '✓' : '○'}</span>
+                        <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
+                    </button>`;
+                }).join('')}
             </div>
-        </div>
-        <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
-        <div class="space-y-1.5">
-            <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">SKILL CHECKPOINTS ("I CAN...")</div>
-            ${(t.ev || []).map(ev => `<div class="p-2 rounded-lg border text-xs flex items-start gap-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"><span>✦</span><span>${escapeHtml(ev)}</span></div>`).join('')}
-        </div>
-        <div id="kids-a2ui-card" class="p-3 rounded-xl border space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
-            <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">PRACTICE CHECK</div>
-            <div class="text-xs leading-relaxed">${escapeHtml(t.q || 'Click 🤖 AI QUIZ above to generate an interactive A2UI challenge card!')}</div>
-        </div>
+            <div class="p-3 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+                <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">PRACTICE CHALLENGE</div>
+                <div class="text-xs leading-relaxed">${escapeHtml(t.q || 'Switch to 🃏 FLASHCARDS or 🧠 QUIZ above to test your mastery!')}</div>
+            </div>
+        ` : ''}
+
+        ${kidsStudioMode === 'flashcards' ? `
+            <div class="flex flex-col gap-3 flex-1">
+                <div id="kids-fc-card" class="kids-fc-scene cursor-pointer flex-1 min-h-[195px]">
+                    <div class="kids-fc-inner ${kidsFcFlipped ? 'is-flipped' : ''}">
+                        <div class="kids-fc-face rounded-xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                             style="background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(56,189,248,0.10)); border-color: var(--accent-primary);">
+                            <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--accent-primary);">${escapeHtml(activeCard.tag)} · TAP TO FLIP</span>
+                            <div class="text-xs sm:text-sm font-bold leading-relaxed">${escapeHtml(activeCard.front)}</div>
+                        </div>
+                        <div class="kids-fc-face kids-fc-back rounded-xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                             style="background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(20,184,166,0.10)); border-color: #10b981;">
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">INSIGHT · TAP TO FLIP BACK</span>
+                            <div class="text-xs leading-relaxed">${escapeHtml(activeCard.back)}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between font-mono text-xs">
+                    <button id="kids-fc-prev" class="px-3 py-1 rounded-lg border" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">← PREV</button>
+                    <span class="opacity-75">${kidsFcIndex + 1} / ${cards.length}</span>
+                    <button id="kids-fc-next" class="px-3 py-1 rounded-lg border" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">NEXT →</button>
+                </div>
+            </div>
+        ` : ''}
+
+        ${kidsStudioMode === 'quiz' ? `
+            <div id="kids-a2ui-card" class="p-3 rounded-xl border space-y-2.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">ACTIVE RECALL QUIZ</span>
+                    <button id="kids-ask-a2ui" class="px-2.5 py-1 rounded-lg border text-[10px] font-mono font-bold"
+                            style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);">🤖 AI QUIZ</button>
+                </div>
+                <div id="kids-quiz-body" class="space-y-2"></div>
+            </div>
+        ` : ''}
     `;
+
+    detailEl.querySelectorAll('[data-studio-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            kidsStudioMode = btn.dataset.studioTab;
+            renderKidsTopicDetail(t);
+        });
+    });
+
+    detailEl.querySelectorAll('[data-skill-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.skillIdx, 10);
+            const curr = getKidsRpg();
+            curr.checkedSkills = curr.checkedSkills || {};
+            const arr = new Set(Array.isArray(curr.checkedSkills[t.id]) ? curr.checkedSkills[t.id] : []);
+            if (arr.has(idx)) {
+                arr.delete(idx);
+                curr.checkedSkills[t.id] = [...arr];
+                saveKidsRpg(curr);
+            } else {
+                arr.add(idx);
+                curr.checkedSkills[t.id] = [...arr];
+                saveKidsRpg(curr);
+                awardKidsRpg(5, 2);
+                playHarmonicChime([523.25, 659.25]);
+            }
+            renderKidsTopicDetail(t);
+            renderZoneBlueBento('kids', null);
+        });
+    });
+
+    detailEl.querySelector('#kids-fc-card')?.addEventListener('click', () => {
+        kidsFcFlipped = !kidsFcFlipped;
+        detailEl.querySelector('.kids-fc-inner')?.classList.toggle('is-flipped', kidsFcFlipped);
+    });
+    detailEl.querySelector('#kids-fc-prev')?.addEventListener('click', () => {
+        kidsFcIndex = (kidsFcIndex - 1 + cards.length) % cards.length;
+        kidsFcFlipped = false;
+        renderKidsTopicDetail(t);
+    });
+    detailEl.querySelector('#kids-fc-next')?.addEventListener('click', () => {
+        kidsFcIndex = (kidsFcIndex + 1) % cards.length;
+        kidsFcFlipped = false;
+        renderKidsTopicDetail(t);
+    });
 
     detailEl.querySelector('#kids-toggle-done')?.addEventListener('click', () => {
         const set = getKidsProgressSet();
@@ -5878,28 +6149,16 @@ function renderKidsTopicDetail(t) {
             playHarmonicChime([523.25, 659.25, 783.99]);
         }
         saveKidsProgressSet(set);
+        renderDailyQuestBanner();
         renderKidsTopicDetail(t);
         renderKidsTopics();
         renderZoneBlueBento('kids', null);
     });
 
-    detailEl.querySelector('#kids-ask-a2ui')?.addEventListener('click', async () => {
-        const box = detailEl.querySelector('#kids-a2ui-card');
-        if (!box) return;
-        box.innerHTML = '<div class="text-xs font-mono animate-pulse" style="color: var(--accent-secondary);">🤖 Generating A2UI interactive lesson card...</div>';
-        const prompt = `Create a kid-friendly 1-question multiple-choice quiz for topic "${t.n}" (${t.s}: ${t.desc}). Reply ONLY with valid JSON: {"explanation":"2 short sentences","question":"1 simple question","choices":["option A","option B","option C"],"answer_index":0,"hint":"1 short hint"}`;
-        let raw = '';
-        try {
-            await askStream(prompt, {
-                worker: 'coordinator',
-                lang: getActiveLang(),
-                onToken: (tok) => { raw += tok; },
-                onDone: () => {}
-            });
-        } catch (e) {}
-        const card = parseA2uiSafe(raw, t);
-        box.innerHTML = `
-            <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">A2UI INTERACTIVE TUTOR</div>
+    const mountQuizCard = (card) => {
+        const qBody = detailEl.querySelector('#kids-quiz-body');
+        if (!qBody) return;
+        qBody.innerHTML = `
             <p class="text-xs opacity-90">${escapeHtml(card.explanation)}</p>
             <div class="font-bold text-xs pt-1">${escapeHtml(card.question)}</div>
             <div class="flex flex-col gap-1.5 pt-1" id="a2ui-choices">
@@ -5907,10 +6166,10 @@ function renderKidsTopicDetail(t) {
             </div>
             <div id="a2ui-feedback" class="text-xs font-mono hidden pt-1"></div>
         `;
-        box.querySelectorAll('[data-a2ui-idx]').forEach(btn => {
+        qBody.querySelectorAll('[data-a2ui-idx]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const picked = parseInt(btn.dataset.a2uiIdx, 10);
-                const fb = box.querySelector('#a2ui-feedback');
+                const fb = qBody.querySelector('#a2ui-feedback');
                 if (!fb) return;
                 fb.classList.remove('hidden');
                 if (picked === card.answer_index) {
@@ -5923,6 +6182,7 @@ function renderKidsTopicDetail(t) {
                     playHarmonicChime([523.25, 659.25, 783.99]);
                     fb.style.color = '#10b981';
                     fb.textContent = '✓ Awesome! +40 XP & +15 🪙 earned!';
+                    renderDailyQuestBanner();
                     renderKidsTopics();
                     renderZoneBlueBento('kids', null);
                 } else {
@@ -5936,7 +6196,27 @@ function renderKidsTopicDetail(t) {
                 }
             });
         });
-    });
+    };
+
+    if (kidsStudioMode === 'quiz') {
+        mountQuizCard(parseA2uiSafe('', t));
+        detailEl.querySelector('#kids-ask-a2ui')?.addEventListener('click', async () => {
+            const qBody = detailEl.querySelector('#kids-quiz-body');
+            if (!qBody) return;
+            qBody.innerHTML = '<div class="text-xs font-mono animate-pulse" style="color: var(--accent-secondary);">🤖 Generating A2UI interactive lesson card...</div>';
+            const prompt = `Create a kid-friendly 1-question multiple-choice quiz for topic "${t.n}" (${t.s}: ${t.desc}). Reply ONLY with valid JSON: {"explanation":"2 short sentences","question":"1 simple question","choices":["option A","option B","option C"],"answer_index":0,"hint":"1 short hint"}`;
+            let raw = '';
+            try {
+                await askStream(prompt, {
+                    worker: 'coordinator',
+                    lang: getActiveLang(),
+                    onToken: (tok) => { raw += tok; },
+                    onDone: () => {}
+                });
+            } catch (e) {}
+            mountQuizCard(parseA2uiSafe(raw, t));
+        });
+    }
 }
 
 /* ========================================================================= */
@@ -6046,9 +6326,11 @@ export function renderZoneBlueBento(section, openReaderFn) {
             { name: 'Knowledge Builder', req: 15, icon: '🏅' },
             { name: 'Academy Scholar', req: 50, icon: '🎓' }
         ];
+        const equippedItem = KIDS_SHOP_ITEMS.find(i => i.id === rpg.equippedBadge);
+        const emblemIcon = equippedItem ? equippedItem.icon : '🌱';
         bento.innerHTML = `
             <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
-                <span class="font-bold text-xs tracking-wider">🌱 LVL ${level} ${rankName.toUpperCase()}</span>
+                <span class="font-bold text-xs tracking-wider">${emblemIcon} LVL ${level} ${rankName.toUpperCase()}</span>
                 <button id="btn-kids-lock" class="text-[10px] font-mono px-2.5 py-1 rounded-lg border font-bold"
                         style="background-color: ${kidsLockActive ? '#10b981' : 'var(--panel-bg-subtle)'}; color: ${kidsLockActive ? '#03050a' : 'var(--text-main)'}; border-color: var(--panel-border);">
                     ${kidsLockActive ? '🔒 KIDS LOCK ON' : '🔓 KIDS LOCK'}
@@ -6069,14 +6351,53 @@ export function renderZoneBlueBento(section, openReaderFn) {
                 <div class="grid grid-cols-2 gap-2 font-mono text-xs">
                     ${badges.map(b => {
                         const earned = count >= b.req;
-                        return `<div class="p-2.5 rounded-xl border flex items-center gap-2" style="background-color: var(--panel-bg-subtle); border-color: ${earned ? 'var(--accent-primary)' : 'var(--border-subtle)'}; opacity: ${earned ? 1 : 0.45};">
-                            <span class="text-lg">${b.icon}</span>
-                            <div><div class="font-bold text-[11px]">${b.name}</div><div class="text-[9px] opacity-75">${b.req}+ topics</div></div>
+                        return `<div class="p-2 rounded-xl border flex items-center gap-2" style="background-color: var(--panel-bg-subtle); border-color: ${earned ? 'var(--accent-primary)' : 'var(--border-subtle)'}; opacity: ${earned ? 1 : 0.45};">
+                            <span class="text-base">${b.icon}</span>
+                            <div><div class="font-bold text-[10px]">${b.name}</div><div class="text-[9px] opacity-75">${b.req}+ topics</div></div>
                         </div>`;
                     }).join('')}
                 </div>
             </div>
+            <div class="space-y-1.5 pt-1 border-t" style="border-color: var(--border-subtle);">
+                <div class="flex items-center justify-between text-[10px] font-mono uppercase" style="color: var(--text-muted);">
+                    <span>🛒 REWARD SHOP</span>
+                    <span class="text-amber-400">🪙 ${rpg.gold} GOLD</span>
+                </div>
+                <div class="grid grid-cols-1 gap-1.5 font-mono text-[10px]">
+                    ${KIDS_SHOP_ITEMS.map(item => {
+                        const owned = rpg.unlockedBadges.includes(item.id);
+                        const equipped = rpg.equippedBadge === item.id;
+                        const canBuy = !owned && rpg.gold >= item.cost;
+                        return `<button data-shop-id="${item.id}" class="p-2 rounded-xl border flex items-center justify-between transition-all text-left"
+                            style="background-color: ${equipped ? 'rgba(16,185,129,0.16)' : 'var(--panel-bg-subtle)'}; border-color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : 'var(--border-subtle)')}; opacity: ${(owned || canBuy) ? 1 : 0.6};">
+                            <span><span class="text-sm mr-1.5">${item.icon}</span><strong>${item.name}</strong></span>
+                            <span class="font-bold" style="color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : '#fbbf24')};">
+                                ${equipped ? 'EQUIPPED' : (owned ? 'EQUIP' : `🪙 ${item.cost}`)}
+                            </span>
+                        </button>`;
+                    }).join('')}
+                </div>
+            </div>
         `;
+        bento.querySelectorAll('[data-shop-id]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = KIDS_SHOP_ITEMS.find(i => i.id === btn.dataset.shopId);
+                if (!item) return;
+                const curr = getKidsRpg();
+                if (curr.unlockedBadges.includes(item.id)) {
+                    curr.equippedBadge = (curr.equippedBadge === item.id) ? '' : item.id;
+                    saveKidsRpg(curr);
+                    renderZoneBlueBento('kids', openReaderFn);
+                } else if (curr.gold >= item.cost) {
+                    curr.gold -= item.cost;
+                    curr.unlockedBadges = [...curr.unlockedBadges, item.id];
+                    curr.equippedBadge = item.id;
+                    saveKidsRpg(curr);
+                    playHarmonicChime([523.25, 659.25, 783.99, 1046.5]);
+                    renderZoneBlueBento('kids', openReaderFn);
+                }
+            });
+        });
         bento.querySelector('#btn-kids-lock')?.addEventListener('click', () => {
             kidsLockActive = !kidsLockActive;
             document.querySelectorAll('.nav-deck-item').forEach(c => {

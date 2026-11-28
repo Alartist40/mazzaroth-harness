@@ -1,6 +1,7 @@
 pub mod ask;
 pub mod constellation;
 pub mod galaxy;
+pub mod kids;
 pub mod maps;
 pub mod models;
 pub mod notes;

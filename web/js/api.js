@@ -331,4 +331,20 @@ export async function getScriptureChapter(lang = 'eng', version = 'kjv', book = 
     return await res.json();
 }
 
+export async function getKidsProgress() {
+    const res = await fetchWithTimeout('/api/kids/progress');
+    if (!res.ok) throw new Error(`getKidsProgress failed: ${res.status}`);
+    return await res.json();
+}
+
+export async function saveKidsProgress(state) {
+    const res = await fetchWithTimeout('/api/kids/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+    });
+    if (!res.ok) throw new Error(`saveKidsProgress failed: ${res.status}`);
+    return await res.json();
+}
+
 

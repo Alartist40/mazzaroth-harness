@@ -50,6 +50,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/scripture/versions", get(routes::scripture::handle_scripture_versions))
         .route("/notes", get(routes::notes::handle_list_notes).post(routes::notes::handle_create_note))
         .route("/notes/{id}", get(routes::notes::handle_get_note).put(routes::notes::handle_update_note).delete(routes::notes::handle_delete_note))
+        .route("/kids/progress", get(routes::kids::handle_get_kids_progress).post(routes::kids::handle_save_kids_progress))
         .route("/maps", get(routes::maps::handle_list_maps))
         .route(
             "/maps/fetch",

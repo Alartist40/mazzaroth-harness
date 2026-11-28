@@ -233,4 +233,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-28 — All 4 JS checks pass; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L20_NEPHRON_KIDS_STUDIO_SQLITE_SYNC_MODEL_SPEC_CHECKLISTS_SW: Nephron-inspired `05 KIDS ACADEMY` studio (`📖 LEARN` clickable checkpoints, `🃏 FLASHCARDS` 3D flip, `🧠 QUIZ`), Daily 3-Topic Quest Banner, Habitica `🛒 REWARD SHOP`, SQLite `kids_progress` sync (`/api/kids/progress`), `docs/MAZZAROTH_MODEL_TRAINING_SPEC.md`, interactive Librarian triage checklists, and `web/sw.js` Offline App-Shell Service Worker
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/api.js && node --check web/sw.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
+
 

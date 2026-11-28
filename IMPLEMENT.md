@@ -235,4 +235,9 @@
   - Styled global 5px theme-synced scrollbars (`*::-webkit-scrollbar`, `scrollbar-width: thin`) across all panels.
   - Fixed `.nav-num-box` selector so `switchView()` never highlights the outer wrapper or leaves `01 DATABASE` highlighted.
   - Added Habitica-inspired RPG loop (`xp`, `gold`, `streak`, levels/ranks), DeepTutor weak-area tracking (`🎯 WEAK AREAS`), Indexed Filter Cache (`_searchStr`), and SLM-safe A2UI interactive quiz cards (`parseA2uiSafe`) in `05 KIDS ACADEMY`.
+- **Nephron-Style Kids Learning Studio, SQLite Progress Sync, Model Spec, Triage Checklists & Service Worker (`docs/MAZZAROTH_MODEL_TRAINING_SPEC.md`, `crates/core/src/db.rs`, `crates/server/src/routes/kids.rs`, `web/sw.js`, `web/js/sections.js`, `web/js/api.js`, `web/js/app.js`, `web/index.html`, `web/css/app.css`)**:
+  - Added `docs/MAZZAROTH_MODEL_TRAINING_SPEC.md` defining custom SLM/LoRA roles, zero-hallucination citation rules, A2UI JSON schemas (`quiz`, `checklist`, `flashcards`), bilingual EN/日本語 parity, dataset mix, and eval gates.
+  - Added `kids_progress` SQLite table + `GET/POST /api/kids/progress` backend sync so Kids XP, Gold, Streak, Mastered, Weak Areas, Checked Skills, and Shop Badges persist across browser cache clears.
+  - Upgraded `05 KIDS ACADEMY` into a Nephron-inspired interactive studio: Daily 3-Topic Quest Banner (`+50 XP / +25 🪙`), Studio Mode Tabs (`📖 LEARN` with clickable `"I Can..."` checkpoints, `🃏 FLASHCARDS` with 3D CSS flip cards, `🧠 QUIZ`), and a Habitica `🛒 REWARD SHOP` in Zone Blue.
+  - Upgraded Librarian `CHECKLIST` mode to interactive clickable A2UI triage checklists (`[ ]` ↔ `[✓]` + progress counter) and registered `web/sw.js` Offline App-Shell Service Worker.
 
