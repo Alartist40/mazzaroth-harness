@@ -551,11 +551,15 @@ impl LibrarianDb {
                     "tell", "me", "my", "i", "we", "us", "you", "your", "please", "explain",
                     "this", "that", "these", "those", "have", "has", "had",
                     "just", "some", "any", "more", "give", "list", "show", "help", "need", "want", "know",
+                    "something", "anything", "everything", "nothing", "thing", "things", "fun", "fact", "facts", "info", "information",
                 ]
                 .contains(&lower.as_str())
             })
             .map(|w| {
-                let clean: String = w.chars().filter(|c| c.is_alphanumeric()).collect();
+                let mut clean: String = w.chars().filter(|c| c.is_alphanumeric()).collect();
+                if clean.len() > 4 && clean.ends_with('s') && !clean.ends_with("ss") && !clean.ends_with("us") && !clean.ends_with("is") {
+                    clean.pop();
+                }
                 if clean.is_empty() { String::new() } else { format!("\"{}\"*", clean) }
             })
             .filter(|w| !w.is_empty())

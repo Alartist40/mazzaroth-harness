@@ -263,4 +263,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass; release binary rebuilt cleanly.
 
+- [x] L26_FTS5_PLURAL_STEMMING_AND_ADVENTURERS_RECALL: Filtered conversational filler words (`something`, `fun`, `fact`), stripped plural `-s` (`"adventurers"*` → `"adventurer"*`) in `crates/core/src/db.rs`, added Adventurer curriculum synonyms in `crates/server/src/routes/ask.rs`, and reinstalled `/home/xander/.local/bin/mazzaroth`
+  CHECK: cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — `cargo test --workspace` 22/22 tests pass; release binary rebuilt and installed.
+
 

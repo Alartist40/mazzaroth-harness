@@ -259,4 +259,6 @@
 - **Custom Voice Picker, Auto-TTS, Emergency Triage Chips, `⌘K` Hint & CLI `export`/`import` (`web/index.html`, `web/js/sections.js`, `crates/cli/src/main.rs`)**:
   - Replaced native `<select>` voice dropdown with a theme-matched Glass Pill custom menu (`#tts-voice-menu`) + `AUTO: ON/OFF` toggle (`#btn-tts-auto`), added `🔊 LISTEN` on every Librarian reply and `🔊 Read Lesson` in Kids Academy.
   - Added 4 one-tap Emergency Triage chips (`🩸 Bleeding`, `💧 Purify Water`, `🥶 Hypothermia`, `🧭 Night Nav`) above Librarian input, visible `⌘K SEARCH` badge, brain lobe status indicator (`🧠 Brain Lobe: ...`), and top-level `mazzaroth export` / `mazzaroth import` CLI commands.
+- **Plural-Stemming & Filler-Word FTS5 Fix (`crates/core/src/db.rs`, `crates/server/src/routes/ask.rs`)**:
+  - Added conversational filler words (`something`, `fun`, `fact`, `facts`, `info`, etc.) to `search_by_categories_and_lang` stop-words, stripped trailing plural `-s` (`adventurers` → `"adventurer"*`) so FTS5 prefix matching hits singular & plural handbooks (`Trans-European Division Youth Ministries > Chapter 1: Adventurers`), and added Adventurer curriculum synonyms in `ask.rs`.
 

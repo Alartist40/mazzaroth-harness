@@ -301,7 +301,9 @@ pub async fn handle_ask(
         // Domain synonym expansion if initial FTS5 query returns < 2 hits
         if h.len() < 2 {
             let ql = q.to_lowercase();
-            let extra = if ql.contains("knot") || ql.contains("lashing") {
+            let extra = if ql.contains("adventurer") {
+                Some("adventurer club pledge law curriculum uniform busy bee sunbeam builder helping hand")
+            } else if ql.contains("knot") || ql.contains("lashing") {
                 Some("knot bowline clove hitch square")
             } else if ql.contains("hypothermia") || ql.contains("cold") || ql.contains("frostbite") {
                 Some("hypothermia rewarming cold exposure")
