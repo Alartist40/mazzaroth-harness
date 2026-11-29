@@ -243,4 +243,7 @@
 - **Aetheris Bento A2UI Academic Studio Reconstruction (`web/index.html`, `web/css/app.css`, `web/js/sections.js`)**:
   - Reconstructed `05 KIDS ACADEMY` using `aetheris_bento_a2ui_learning_studio.html` as the design reference: slim left icon rail (`56px`), whisper-clean subject header (`⌄` curriculum modal + `Next →`), scrollable A2UI Bento Stream (`#kids-bento-stream`: Concept + clickable `"I Can..."` checkpoints, 3D Recall Flashcard, 3-column A2UI Quiz tile, follow-up chips, `{}` JSON toggle, and live Tutor turns), floating prompt bar, and 3-slot bottom mini-dock (`Memory Sync`, `Socratic On/Direct`, `Streak & XP/Gold`).
   - Rebuilt `renderZoneBlueBento('kids')` into Aetheris's 3 serene Right Manager cards: Active Topic Switcher (`‹ [] ›` + `Focus Topic`), Cognitive Depth (`Intuitive` / `Applied` / `Formal`), and Overall Mastery semi-circular SVG Arc Gauge + `🛒` Reward Shop toggle.
+- **Kids Academy UX Simplification & Outer Left Dock Integration (`web/index.html`, `web/js/app.js`, `web/js/sections.js`)**:
+  - Removed the duplicate inner left rail, raw `{}` JSON dump, and developer jargon (`Memory Synced`, `Socratic`, `Depth 65%`), moving Kids Academy tools (`📚`, `📖`, `🃏`, `🎯`, `🛒`) cleanly into Mazzaroth's outer left dock (`#tools-kids` inside `#zone-yellow`).
+  - Added a clear 3-step guided progress bar (`1. Learn & Check` → `2. Flip Cards` → `3. Quick Quiz`) showing one focused, kid-friendly activity at a time with clear `Step 2 →` / `Step 3 →` continuation buttons.
 

@@ -102,7 +102,8 @@ const toolDecks = {
     galaxy: document.getElementById('tools-galaxy'),
     constellations: document.getElementById('tools-constellations'),
     librarian: document.getElementById('tools-librarian'),
-    map: document.getElementById('tools-map')
+    map: document.getElementById('tools-map'),
+    kids: document.getElementById('tools-kids')
 };
 
 const navCards = document.querySelectorAll('.nav-deck-item');

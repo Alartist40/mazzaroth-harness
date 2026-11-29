@@ -5900,21 +5900,27 @@ function updateKidsBottomDock() {
 function updateKidsRailActive() {
     const map = {
         learn: 'kids-rail-learn',
-        quiz: 'kids-rail-quiz',
-        recall: 'kids-rail-recall'
+        recall: 'kids-rail-recall',
+        quiz: 'kids-rail-quiz'
     };
     Object.entries(map).forEach(([mode, id]) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         const act = kidsStudioMode === mode;
         btn.style.backgroundColor = act ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
-        btn.style.color = act ? '#03050a' : 'var(--text-secondary)';
+        btn.style.color = act ? '#03050a' : 'var(--text-main)';
     });
-    const jsonBtn = document.getElementById('kids-rail-json');
-    if (jsonBtn) {
-        jsonBtn.style.backgroundColor = kidsShowRawJson ? 'var(--accent-primary)' : 'var(--panel-bg-subtle)';
-        jsonBtn.style.color = kidsShowRawJson ? '#03050a' : 'var(--text-secondary)';
+    const shopBtn = document.getElementById('kids-rail-shop');
+    if (shopBtn) {
+        shopBtn.style.backgroundColor = kidsShopOpen ? 'var(--accent-primary)' : 'var(--panel-bg-subtle)';
+        shopBtn.style.color = kidsShopOpen ? '#03050a' : 'var(--text-main)';
     }
+    document.querySelectorAll('.kids-step-pill').forEach(pill => {
+        const act = pill.dataset.kidsStep === kidsStudioMode;
+        pill.style.backgroundColor = act ? 'var(--accent-secondary)' : 'var(--panel-bg)';
+        pill.style.borderColor = act ? 'var(--panel-border)' : 'var(--border-subtle)';
+        pill.style.color = act ? '#03050a' : 'var(--text-secondary)';
+    });
 }
 
 function cycleKidsTopic(dir) {
@@ -5996,9 +6002,7 @@ export async function initKidsAcademy() {
             kidsSearchQuery = e.target.value.trim().toLowerCase();
             renderKidsTopics();
         });
-        document.getElementById('kids-rail-curriculum')?.addEventListener('click', openKidsCurriculumModal);
         document.getElementById('kids-rail-topics')?.addEventListener('click', openKidsCurriculumModal);
-        document.getElementById('kids-rail-mastery-orb')?.addEventListener('click', openKidsCurriculumModal);
         document.getElementById('kids-header-subject-btn')?.addEventListener('click', openKidsCurriculumModal);
         document.getElementById('kids-daily-quest-pill')?.addEventListener('click', openKidsCurriculumModal);
         document.getElementById('kids-close-curriculum')?.addEventListener('click', closeKidsCurriculumModal);
@@ -6006,33 +6010,28 @@ export async function initKidsAcademy() {
             if (e.target.id === 'kids-curriculum-modal') closeKidsCurriculumModal();
         });
 
-        document.getElementById('kids-rail-learn')?.addEventListener('click', () => {
+        const setKidsStep = (step) => {
+            kidsStudioMode = step;
+            updateKidsRailActive();
+            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            if (t) renderKidsTopicDetail(t);
+        };
+        document.getElementById('kids-rail-learn')?.addEventListener('click', () => setKidsStep('learn'));
+        document.getElementById('kids-rail-recall')?.addEventListener('click', () => setKidsStep('recall'));
+        document.getElementById('kids-rail-quiz')?.addEventListener('click', () => setKidsStep('quiz'));
+        document.getElementById('kids-rail-shop')?.addEventListener('click', () => {
+            kidsShopOpen = !kidsShopOpen;
+            updateKidsRailActive();
+            renderZoneBlueBento('kids', null);
+        });
+        document.querySelectorAll('.kids-step-pill').forEach(pill => {
+            pill.addEventListener('click', () => setKidsStep(pill.dataset.kidsStep));
+        });
+        document.getElementById('kids-next-btn')?.addEventListener('click', () => {
             kidsStudioMode = 'learn';
             updateKidsRailActive();
-            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
-            if (t) renderKidsTopicDetail(t);
+            cycleKidsTopic(1);
         });
-        document.getElementById('kids-rail-quiz')?.addEventListener('click', () => {
-            kidsStudioMode = 'quiz';
-            updateKidsRailActive();
-            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
-            if (t) renderKidsTopicDetail(t);
-            document.getElementById('kids-bento-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-        document.getElementById('kids-rail-recall')?.addEventListener('click', () => {
-            kidsStudioMode = 'recall';
-            updateKidsRailActive();
-            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
-            if (t) renderKidsTopicDetail(t);
-            document.getElementById('kids-bento-recall-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-        document.getElementById('kids-rail-json')?.addEventListener('click', () => {
-            kidsShowRawJson = !kidsShowRawJson;
-            updateKidsRailActive();
-            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
-            if (t) renderKidsTopicDetail(t);
-        });
-        document.getElementById('kids-next-btn')?.addEventListener('click', () => cycleKidsTopic(1));
 
         document.getElementById('kids-memory-btn')?.addEventListener('click', () => {
             kidsMemoryEnabled = !kidsMemoryEnabled;
@@ -6203,7 +6202,7 @@ function renderKidsTopicDetail(t) {
     const titleEl = document.getElementById('kids-subject-title');
     const kickerEl = document.getElementById('kids-subject-kicker');
     if (titleEl) titleEl.textContent = t.n;
-    if (kickerEl) kickerEl.textContent = `${t.s}`;
+    if (kickerEl) kickerEl.textContent = `${t.s} ⌄`;
 
     const done = getKidsProgressSet();
     const isDone = done.has(t.id);
@@ -6212,12 +6211,12 @@ function renderKidsTopicDetail(t) {
     const evList = Array.isArray(t.ev) ? t.ev : [];
     const cards = [
         ...evList.map((ev, i) => ({
-            tag: `SKILL ${i + 1}`,
-            front: `Can you demonstrate: "${ev}"?`,
-            back: `${t.desc} — Tip: Explain "${ev}" in your own words or show a quick example!`
+            tag: `CARD ${i + 1}`,
+            front: `Can you show or explain: "${ev}"?`,
+            back: `${t.desc} — Tip: Try explaining "${ev}" in your own words!`
         })),
         {
-            tag: 'PRACTICE CHECK',
+            tag: 'CHALLENGE',
             front: t.q || `How would you teach "${t.n}" to a friend?`,
             back: `${t.desc}`
         }
@@ -6226,115 +6225,117 @@ function renderKidsTopicDetail(t) {
     const activeCard = cards[kidsFcIndex] || cards[0];
     const defaultQuiz = parseA2uiSafe('', t);
 
-    const a2uiPayload = {
-        surface: 'kids-bento-studio',
-        topic: { id: t.id, subject: t.s, domain: t.d, title: t.n, mastered: isDone },
-        checkpoints: evList.map((ev, i) => ({ index: i, text: ev, checked: checkedArr.includes(i) })),
-        recallCard: { index: kidsFcIndex + 1, total: cards.length, ...activeCard },
-        quiz: defaultQuiz
-    };
-
     streamEl.innerHTML = `
-        <article class="animate-bento space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] border"
-                          style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-secondary);">
-                        ${escapeHtml(t.s)} · ${escapeHtml(t.d)}
-                    </span>
-                    <span class="font-mono text-[10px] opacity-65">${checkedArr.length}/${evList.length} checkpoints</span>
-                </div>
+        <article class="animate-bento space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
+                <div class="text-xs font-mono opacity-80">${escapeHtml(t.s)} · ${escapeHtml(t.d)}</div>
                 <button id="kids-toggle-done" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all shrink-0"
                         style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
-                    ${isDone ? '✓ MASTERED' : 'MARK DONE'}
+                    ${isDone ? '✓ COMPLETED' : 'MARK COMPLETE'}
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                <div class="lg:col-span-7 rounded-[22px] border p-4 space-y-3"
-                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                    <h3 class="text-base font-semibold leading-snug">${escapeHtml(t.n)}</h3>
-                    <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
-                    <div class="space-y-1.5 pt-1">
-                        <div class="flex items-center justify-between text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">
-                            <span>SKILL CHECKPOINTS ("I CAN...")</span>
-                            <span>${checkedArr.length}/${evList.length}</span>
-                        </div>
+            ${kidsStudioMode === 'learn' ? `
+                <div class="rounded-[20px] border p-4 space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="text-[11px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">STEP 1 · WHAT YOU WILL LEARN</div>
+                    <h3 class="text-base sm:text-lg font-semibold leading-snug">${escapeHtml(t.n)}</h3>
+                    <p class="text-xs sm:text-sm leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
+                </div>
+
+                <div class="rounded-[20px] border p-4 space-y-2.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="flex items-center justify-between text-[11px] font-mono font-bold uppercase" style="color: var(--accent-primary);">
+                        <span>TAP EACH SKILL YOU CAN DO (+5 XP EACH)</span>
+                        <span>${checkedArr.length} / ${evList.length}</span>
+                    </div>
+                    <div class="space-y-2">
                         ${evList.map((ev, idx) => {
                             const isChk = checkedArr.includes(idx);
-                            return `<button data-skill-idx="${idx}" class="w-full p-2.5 rounded-2xl border text-xs flex items-start gap-2 text-left transition-all"
+                            return `<button data-skill-idx="${idx}" class="w-full p-3 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 text-left transition-all"
                                 style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
-                                <span class="font-bold shrink-0" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '✓' : '○'}</span>
+                                <span class="font-bold shrink-0 text-sm" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '☑' : '☐'}</span>
                                 <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
                             </button>`;
                         }).join('')}
                     </div>
                 </div>
 
-                <div id="kids-bento-recall-card" class="lg:col-span-5 rounded-[22px] border p-4 flex flex-col justify-between gap-3"
-                     style="background-color: var(--panel-bg-subtle); border-color: ${kidsStudioMode === 'recall' ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">
-                    <div class="flex items-center justify-between text-[10px] font-mono">
-                        <span class="uppercase font-bold" style="color: var(--accent-secondary);">🃏 RECALL CARD</span>
-                        <span class="opacity-70">${kidsFcIndex + 1} / ${cards.length}</span>
+                <div class="flex justify-end">
+                    <button id="kids-goto-recall" class="px-4 py-2 rounded-full text-xs font-bold transition-all"
+                            style="background-color: var(--accent-secondary); color: #03050a;">
+                        Step 2: Practice with Flashcards →
+                    </button>
+                </div>
+            ` : ''}
+
+            ${kidsStudioMode === 'recall' ? `
+                <div class="rounded-[20px] border p-4 sm:p-5 flex flex-col gap-4" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="font-bold uppercase" style="color: var(--accent-secondary);">STEP 2 · TAP CARD TO FLIP</span>
+                        <span class="opacity-75">Card ${kidsFcIndex + 1} of ${cards.length}</span>
                     </div>
-                    <div id="kids-fc-card" class="kids-fc-scene cursor-pointer flex-1 min-h-[185px]">
+                    <div id="kids-fc-card" class="kids-fc-scene cursor-pointer min-h-[210px]">
                         <div class="kids-fc-inner ${kidsFcFlipped ? 'is-flipped' : ''}">
-                            <div class="kids-fc-face rounded-2xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                            <div class="kids-fc-face rounded-2xl border p-6 flex flex-col items-center justify-center text-center gap-2"
                                  style="background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(56,189,248,0.08)); border-color: var(--accent-primary);">
-                                <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--accent-primary);">${escapeHtml(activeCard.tag)} · TAP TO FLIP</span>
-                                <div class="text-xs sm:text-sm font-semibold leading-relaxed">${escapeHtml(activeCard.front)}</div>
+                                <span class="text-[11px] font-mono uppercase tracking-wider" style="color: var(--accent-primary);">${escapeHtml(activeCard.tag)} · TAP TO SEE ANSWER</span>
+                                <div class="text-sm sm:text-base font-semibold leading-relaxed">${escapeHtml(activeCard.front)}</div>
                             </div>
-                            <div class="kids-fc-face kids-fc-back rounded-2xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                            <div class="kids-fc-face kids-fc-back rounded-2xl border p-6 flex flex-col items-center justify-center text-center gap-2"
                                  style="background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(20,184,166,0.10)); border-color: #10b981;">
-                                <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">INSIGHT · TAP TO FLIP BACK</span>
-                                <div class="text-xs leading-relaxed">${escapeHtml(activeCard.back)}</div>
+                                <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">ANSWER · TAP TO FLIP BACK</span>
+                                <div class="text-xs sm:text-sm leading-relaxed">${escapeHtml(activeCard.back)}</div>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-center justify-between font-mono text-xs">
-                        <button id="kids-fc-prev" class="px-3 py-1 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">←</button>
-                        <span class="text-[10px] opacity-65">Tap card to flip</span>
-                        <button id="kids-fc-next" class="px-3 py-1 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">→</button>
+                        <button id="kids-fc-prev" class="px-4 py-1.5 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">← Previous</button>
+                        <button id="kids-fc-next" class="px-4 py-1.5 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">Next Card →</button>
                     </div>
                 </div>
-            </div>
 
-            <div id="kids-bento-quiz-card" class="rounded-[22px] border p-4 space-y-2.5"
-                 style="background-color: var(--panel-bg-subtle); border-color: ${kidsStudioMode === 'quiz' ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">🎯 DIAGNOSTIC CHECK · +40 XP</span>
-                    <button id="kids-ask-a2ui" class="px-3 py-1 rounded-full border text-[10px] font-mono font-bold transition-all"
-                            style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);">🤖 AI QUIZ</button>
+                <div class="flex justify-end">
+                    <button id="kids-goto-quiz" class="px-4 py-2 rounded-full text-xs font-bold transition-all"
+                            style="background-color: var(--accent-secondary); color: #03050a;">
+                        Step 3: Take Quick Quiz →
+                    </button>
                 </div>
-                <div id="kids-quiz-body" class="space-y-2"></div>
-            </div>
+            ` : ''}
 
-            <div class="flex flex-wrap items-center gap-1.5">
-                ${[
-                    `Explain "${t.n}" with a fun analogy`,
-                    `Give me a real-life example of ${t.n}`,
-                    `Why does ${t.n} matter?`
-                ].map(chip => `<button data-kids-chip="${escapeHtml(chip)}" class="px-3 py-1.5 rounded-full border text-xs transition-all hover:opacity-90"
-                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">${escapeHtml(chip)}</button>`).join('')}
-            </div>
-
-            ${kidsShowRawJson ? `
-                <pre class="p-3.5 rounded-2xl border font-mono text-[11px] overflow-x-auto max-h-48"
-                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">${escapeHtml(JSON.stringify(a2uiPayload, null, 2))}</pre>
+            ${kidsStudioMode === 'quiz' ? `
+                <div id="kids-bento-quiz-card" class="rounded-[20px] border p-4 sm:p-5 space-y-3"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">STEP 3 · QUICK QUIZ (+40 XP &amp; +15 🪙)</span>
+                        <button id="kids-ask-a2ui" class="px-3 py-1 rounded-full border text-[10px] font-mono font-bold transition-all"
+                                style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);">🤖 New AI Question</button>
+                    </div>
+                    <div id="kids-quiz-body" class="space-y-2.5"></div>
+                </div>
             ` : ''}
 
             ${kidsTutorTurns.map(turn => `
-                <div class="rounded-[22px] border p-4 space-y-2 animate-bento"
+                <div class="rounded-[20px] border p-4 space-y-2 animate-bento"
                      style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
                     <div class="flex items-center justify-between text-[10px] font-mono">
-                        <span style="color: var(--accent-secondary);">ASKED TUTOR</span>
+                        <span style="color: var(--accent-secondary);">HELPER ANSWER</span>
                         <span class="opacity-70">${escapeHtml(turn.prompt)}</span>
                     </div>
-                    <div id="${turn.id}" class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(turn.answer || (turn.loading ? 'Thinking...' : ''))}</div>
+                    <div id="${turn.id}" class="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(turn.answer || (turn.loading ? 'Thinking...' : ''))}</div>
                 </div>
             `).join('')}
         </article>
     `;
+
+    streamEl.querySelector('#kids-goto-recall')?.addEventListener('click', () => {
+        kidsStudioMode = 'recall';
+        updateKidsRailActive();
+        renderKidsTopicDetail(t);
+    });
+    streamEl.querySelector('#kids-goto-quiz')?.addEventListener('click', () => {
+        kidsStudioMode = 'quiz';
+        updateKidsRailActive();
+        renderKidsTopicDetail(t);
+    });
 
     streamEl.querySelectorAll('[data-skill-idx]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -6614,51 +6615,35 @@ export function renderZoneBlueBento(section, openReaderFn) {
                     </div>
                 </div>
             ` : `
-                <!-- RIGHT CARD 1: Active Topic Switcher (Aetheris Style) -->
+                <!-- RIGHT CARD 1: Lesson Switcher -->
                 <div class="rounded-[20px] border p-3.5 space-y-2.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
                     <div class="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span class="opacity-65 truncate">${escapeHtml(activeTopic ? activeTopic.s : 'ACADEMY')}</span>
+                        <span class="opacity-70 truncate">${escapeHtml(activeTopic ? activeTopic.s : 'ACADEMY')}</span>
                         <span class="font-bold" style="color: var(--accent-secondary);">${nodePct}%</span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <button id="bento-topic-prev" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">‹</button>
+                        <button id="bento-topic-prev" title="Previous Lesson" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">‹</button>
                         <div class="flex-1 min-w-0 text-center">
-                            <div class="text-xs font-semibold truncate">${escapeHtml(activeTopic ? activeTopic.n : 'Select Topic')}</div>
+                            <div class="text-xs font-semibold truncate">${escapeHtml(activeTopic ? activeTopic.n : 'Select Lesson')}</div>
                             <div class="mt-1.5 w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--panel-bg);">
                                 <div class="h-full rounded-full transition-all" style="width: ${nodePct}%; background-color: var(--accent-secondary);"></div>
                             </div>
                         </div>
-                        <button id="bento-topic-next" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">›</button>
+                        <button id="bento-topic-next" title="Next Lesson" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">›</button>
                     </div>
-                    <button id="bento-focus-topic" class="w-full py-1.5 px-3 rounded-full border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-all"
+                    <button id="bento-browse-topics" class="w-full py-1.5 px-3 rounded-full border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-all"
                             style="background-color: var(--panel-bg); border-color: var(--border-subtle);">
-                        <span style="color: var(--accent-secondary);">▶</span><span>Focus Topic</span>
+                        <span>📚</span><span>Browse All Lessons</span>
                     </button>
                 </div>
 
-                <!-- RIGHT CARD 2: Cognitive Depth (Aetheris Style) -->
-                <div class="rounded-[20px] border p-3.5 space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                    <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-medium">Depth</span>
-                        <span class="font-mono font-bold" style="color: var(--accent-secondary);">${kidsDepthPct}%</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <button id="bento-depth-minus" class="w-6 h-6 rounded-full border text-xs flex items-center justify-center" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">−</button>
-                        <span class="text-[11px] font-mono opacity-85">${depthLabel}</span>
-                        <button id="bento-depth-plus" class="w-6 h-6 rounded-full border text-xs flex items-center justify-center" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">+</button>
-                    </div>
-                    <div id="bento-depth-bar-wrap" class="w-full h-5 rounded-full border p-0.5 cursor-pointer overflow-hidden" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">
-                        <div class="h-full rounded-full transition-all" style="width: ${Math.max(20, kidsDepthPct)}%; background-color: var(--accent-secondary);"></div>
-                    </div>
-                </div>
-
-                <!-- RIGHT CARD 3: Overall Mastery Semi-Circular SVG Arc Gauge (Aetheris Style) -->
+                <!-- RIGHT CARD 2: Overall Mastery Semi-Circular SVG Arc Gauge -->
                 <div class="rounded-[20px] border p-3.5 flex flex-col items-center gap-1" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
                     <div class="w-full flex items-center justify-between text-[11px]">
-                        <span class="font-medium">Mastery</span>
-                        <span class="text-[10px] font-mono opacity-65">${count}/${total} · Weak ${rpg.weakIds.length}</span>
+                        <span class="font-medium">Progress</span>
+                        <span class="text-[10px] font-mono opacity-70">${count} / ${total} done</span>
                     </div>
-                    <div class="relative flex flex-col items-center justify-center my-0.5">
+                    <div class="relative flex flex-col items-center justify-center my-1">
                         <svg viewBox="0 0 200 108" class="w-36 h-20 overflow-visible">
                             <path d="M 20 96 A 80 80 0 0 1 180 96" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="9" stroke-linecap="round"/>
                             <path d="M 20 96 A 80 80 0 0 1 180 96" fill="none" stroke="var(--accent-secondary)" stroke-width="9" stroke-linecap="round"
@@ -6675,25 +6660,12 @@ export function renderZoneBlueBento(section, openReaderFn) {
 
         bento.querySelector('#btn-kids-shop-toggle')?.addEventListener('click', () => {
             kidsShopOpen = !kidsShopOpen;
+            updateKidsRailActive();
             renderZoneBlueBento('kids', openReaderFn);
         });
         bento.querySelector('#bento-topic-prev')?.addEventListener('click', () => cycleKidsTopic(-1));
         bento.querySelector('#bento-topic-next')?.addEventListener('click', () => cycleKidsTopic(1));
-        bento.querySelector('#bento-focus-topic')?.addEventListener('click', () => {
-            if (activeTopic) handleKidsTutorPrompt(`Teach me "${activeTopic.n}" step-by-step`);
-        });
-        bento.querySelector('#bento-depth-minus')?.addEventListener('click', () => {
-            kidsDepthPct = Math.max(20, kidsDepthPct - 15);
-            renderZoneBlueBento('kids', openReaderFn);
-        });
-        bento.querySelector('#bento-depth-plus')?.addEventListener('click', () => {
-            kidsDepthPct = Math.min(100, kidsDepthPct + 15);
-            renderZoneBlueBento('kids', openReaderFn);
-        });
-        bento.querySelector('#bento-depth-bar-wrap')?.addEventListener('click', () => {
-            kidsDepthPct = kidsDepthPct >= 90 ? 30 : kidsDepthPct + 30;
-            renderZoneBlueBento('kids', openReaderFn);
-        });
+        bento.querySelector('#bento-browse-topics')?.addEventListener('click', openKidsCurriculumModal);
         bento.querySelectorAll('[data-shop-id]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = KIDS_SHOP_ITEMS.find(i => i.id === btn.dataset.shopId);

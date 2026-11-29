@@ -243,4 +243,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L22_KIDS_DOCK_INTEGRATION_AND_3STEP_GUIDED_UX: Moved Kids Academy tools to outer left `#zone-yellow` (`#tools-kids`), removed duplicate inner rail and developer jargon (`{}` JSON, `Memory`/`Socratic`/`Depth`), and added a clear single-focus `1. Learn & Check` → `2. Flip Cards` → `3. Quick Quiz` guided flow
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/api.js && node --check web/sw.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
+
 
