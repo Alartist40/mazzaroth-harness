@@ -258,4 +258,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L25_THEME_TTS_DROPDOWN_AUTO_LISTEN_TRIAGE_CHIPS_CLI_EXPORT: Theme-matched custom `#tts-voice-menu`, `AUTO: ON/OFF` voice toggle, `🔊 LISTEN` / `🔊 Read Lesson` buttons, 4 one-tap Emergency Triage chips, `⌘K SEARCH` badge, `mazzaroth export/import`, and rebuilt release binary
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/api.js && node --check web/sw.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass; release binary rebuilt cleanly.
+
 

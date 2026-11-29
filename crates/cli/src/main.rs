@@ -74,6 +74,15 @@ enum Commands {
         #[command(subcommand)]
         action: SnapshotCommands,
     },
+    /// Export sovereign database snapshot to file (alias for `snapshot export`)
+    Export {
+        #[arg(short, long, default_value = "mazzaroth_snapshot.snap")]
+        output: PathBuf,
+    },
+    /// Import and restore sovereign database snapshot (alias for `snapshot import`)
+    Import {
+        input: PathBuf,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -201,6 +210,12 @@ async fn main() -> anyhow::Result<()> {
                 run_snapshot_import(&cli.db, &input)?;
             }
         },
+        Some(Commands::Export { output }) => {
+            run_snapshot_export(&cli.db, &output)?;
+        }
+        Some(Commands::Import { input }) => {
+            run_snapshot_import(&cli.db, &input)?;
+        }
         Some(Commands::Serve) | None => {
             run_server(
                 cli.bind,

@@ -256,4 +256,7 @@
   - Added Habitica Streak Shields (`🛡️` earned every 7-day streak) and DeepTutor SM-2 Spaced-Repetition (`reviewQueue`, 1d/3d/7d/14d intervals + `🔁 SM-2 Due Review` button).
   - Removed standalone header calculator modal and integrated inline A2UI Survival/Math Calculators (`buildInlineCalculatorCard`) directly inside Librarian replies.
   - Added `/api/tts` and `/api/tts/voices` (`crates/server/src/routes/tts.rs`) powered by local `pocket-tts` (`fantine`, `alba`, `marius`, `cosette`, `eponine`, `jean`, `jane`, `michael`, `paul`, `vera`, `charles`, `george`) for EN, with automatic local `ja-JP` system speech fallback when the interface is in 日本語.
+- **Custom Voice Picker, Auto-TTS, Emergency Triage Chips, `⌘K` Hint & CLI `export`/`import` (`web/index.html`, `web/js/sections.js`, `crates/cli/src/main.rs`)**:
+  - Replaced native `<select>` voice dropdown with a theme-matched Glass Pill custom menu (`#tts-voice-menu`) + `AUTO: ON/OFF` toggle (`#btn-tts-auto`), added `🔊 LISTEN` on every Librarian reply and `🔊 Read Lesson` in Kids Academy.
+  - Added 4 one-tap Emergency Triage chips (`🩸 Bleeding`, `💧 Purify Water`, `🥶 Hypothermia`, `🧭 Night Nav`) above Librarian input, visible `⌘K SEARCH` badge, brain lobe status indicator (`🧠 Brain Lobe: ...`), and top-level `mazzaroth export` / `mazzaroth import` CLI commands.
 

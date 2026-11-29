@@ -180,14 +180,20 @@
                     </div>
                 </div>
 
-                <!-- Offline Voice Picker (pocket-tts / ja-JP) & Kiosk Lock & UI Scale -->
-                <div class="flex items-center rounded-full border px-2 py-0.5 gap-1 text-[11px] font-mono"
+                <!-- Offline Voice Picker (Custom Theme-Matched Dropdown for pocket-tts / ja-JP) -->
+                <div class="relative flex items-center rounded-full border px-2 py-0.5 gap-1.5 text-[11px] font-mono"
                      style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"
-                     title="Select Offline Voice (Kyutai pocket-tts for EN, local system voice for 日本語)">
+                     title="Offline Voice (Kyutai pocket-tts for EN, local system voice for 日本語)">
                     <button id="btn-tts-speak" class="hover:opacity-80 active:scale-95" style="color: var(--accent-secondary);" title="Read active lesson or reply aloud">🔊</button>
-                    <select id="tts-voice-select" class="bg-transparent outline-none text-[10px] font-mono max-w-[96px] cursor-pointer" style="color: var(--text-main);">
-                        <option value="fantine">fantine</option>
-                    </select>
+                    <button id="btn-tts-auto" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border transition-all"
+                            style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-muted);"
+                            title="Toggle Automatic Read-Aloud for AI Replies">AUTO: OFF</button>
+                    <button id="btn-tts-voice-picker" class="flex items-center gap-1 text-[10px] font-mono hover:opacity-80 cursor-pointer" style="color: var(--text-main);">
+                        <span id="tts-voice-label">fantine</span><span class="opacity-60">▾</span>
+                    </button>
+                    <div id="tts-voice-menu" class="hidden absolute right-0 top-full mt-2 w-48 rounded-2xl border p-1.5 z-50 shadow-2xl space-y-0.5"
+                         style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main); backdrop-filter: blur(18px);">
+                    </div>
                 </div>
                 <button id="ui-scale-btn" class="flex items-center space-x-1 px-2.5 py-1 rounded-full border text-[11px] font-mono transition-all hover:opacity-80 active:scale-95"
                         style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"
@@ -234,7 +240,7 @@
                             <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
                         </svg>
                     </button>
-                    <span data-i18n="searchLabel" class="text-[8px] font-mono tracking-tighter uppercase font-semibold" style="color: var(--text-muted);">SEARCH</span>
+                    <span data-i18n="searchLabel" class="text-[8px] font-mono tracking-tighter uppercase font-semibold" style="color: var(--text-muted);">⌘K SEARCH</span>
                 </div>
 
                 <!-- DYNAMIC TOOL CONTAINER: Content adapts based on active nav -->
@@ -798,8 +804,17 @@
                         </div>
                     </div>
 
+                    <!-- 1-TAP EMERGENCY TRIAGE CHIPS -->
+                    <div id="librarian-emergency-chips" class="pt-2 border-t flex flex-wrap items-center gap-1.5 shrink-0 font-mono text-[10px]" style="border-color: var(--border-subtle);">
+                        <span class="opacity-60 mr-1">TRIAGE:</span>
+                        <button data-triage-q="Emergency direct pressure bleeding control and shock steps" class="px-2.5 py-1 rounded-full border transition-all hover:opacity-90" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: #fb7185;">🩸 Bleeding</button>
+                        <button data-triage-q="How to purify 4L cloudy water with bleach and boiling" class="px-2.5 py-1 rounded-full border transition-all hover:opacity-90" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: #38bdf8;">💧 Purify Water</button>
+                        <button data-triage-q="Hypothermia signs, wind chill, and emergency shelter steps" class="px-2.5 py-1 rounded-full border transition-all hover:opacity-90" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: #fbbf24;">🥶 Hypothermia</button>
+                        <button data-triage-q="How to find True North and latitude using Polaris at night" class="px-2.5 py-1 rounded-full border transition-all hover:opacity-90" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: #34d399;">🧭 Night Nav</button>
+                    </div>
+
                     <!-- BOTTOM CHATBOX -->
-                    <div class="pt-2 border-t flex gap-2 shrink-0" style="border-color: var(--border-subtle);">
+                    <div class="pt-2 flex gap-2 shrink-0">
                         <span id="librarian-active-worker-tag" class="px-2.5 py-2 rounded-xl border font-mono text-[10px] font-bold uppercase flex items-center shrink-0"
                               style="background-color: var(--panel-bg-subtle); border-color: var(--panel-border); color: var(--accent-primary);">
                             @Chief

@@ -2284,41 +2284,48 @@ let ttsEnVoices = [
     { id: 'vera', label: 'Vera (EN · pocket-tts)' }
 ];
 let ttsActiveAudio = null;
+let ttsSelectedVoice = '';
+let ttsAutoSpeak = localStorage.getItem('mazzaroth_tts_auto') === '1';
 
 export function populateTtsVoiceSelect() {
-    const sel = document.getElementById('tts-voice-select');
-    if (!sel) return;
+    const menu = document.getElementById('tts-voice-menu');
+    const lbl = document.getElementById('tts-voice-label');
+    if (!menu || !lbl) return;
     const lang = getActiveLang();
-    const prev = localStorage.getItem(`mazzaroth_tts_voice_${lang}`) || '';
-    sel.innerHTML = '';
+    const saved = localStorage.getItem(`mazzaroth_tts_voice_${lang}`) || '';
+    menu.innerHTML = '';
 
+    let options = [];
     if (lang === 'ja') {
         const sysVoices = (window.speechSynthesis ? window.speechSynthesis.getVoices() : [])
             .filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
-        if (sysVoices.length > 0) {
-            sysVoices.forEach(v => {
-                const opt = document.createElement('option');
-                opt.value = v.name;
-                opt.textContent = `${v.name.slice(0, 14)} (JA)`;
-                sel.appendChild(opt);
-            });
-        } else {
-            const opt = document.createElement('option');
-            opt.value = 'ja-JP';
-            opt.textContent = '日本語音声 (ja-JP)';
-            sel.appendChild(opt);
-        }
+        options = sysVoices.length > 0
+            ? sysVoices.map(v => ({ id: v.name, label: `${v.name.slice(0, 18)} (JA)` }))
+            : [{ id: 'ja-JP', label: '日本語音声 (ja-JP)' }];
     } else {
-        ttsEnVoices.forEach(v => {
-            const opt = document.createElement('option');
-            opt.value = v.id;
-            opt.textContent = v.id;
-            sel.appendChild(opt);
+        options = ttsEnVoices.map(v => ({ id: v.id, label: v.label || v.id }));
+    }
+
+    ttsSelectedVoice = options.some(o => o.id === saved) ? saved : (options[0]?.id || 'fantine');
+    lbl.textContent = ttsSelectedVoice.slice(0, 12);
+
+    options.forEach(opt => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        const isSel = opt.id === ttsSelectedVoice;
+        item.className = 'w-full text-left px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between transition-all hover:opacity-90';
+        item.style.backgroundColor = isSel ? 'var(--contrast-ink)' : 'transparent';
+        item.style.color = isSel ? 'var(--contrast-paper)' : 'var(--text-main)';
+        item.innerHTML = `<span class="truncate">${escapeHtml(opt.label)}</span>${isSel ? '<span>✓</span>' : ''}`;
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ttsSelectedVoice = opt.id;
+            localStorage.setItem(`mazzaroth_tts_voice_${lang}`, opt.id);
+            menu.classList.add('hidden');
+            populateTtsVoiceSelect();
         });
-    }
-    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
-        sel.value = prev;
-    }
+        menu.appendChild(item);
+    });
 }
 
 export async function speakOfflineText(text) {
@@ -2333,8 +2340,7 @@ export async function speakOfflineText(text) {
     }
 
     const lang = getActiveLang();
-    const sel = document.getElementById('tts-voice-select');
-    const voice = sel ? sel.value : (lang === 'ja' ? 'ja-JP' : 'fantine');
+    const voice = ttsSelectedVoice || (lang === 'ja' ? 'ja-JP' : 'fantine');
 
     if (lang !== 'ja') {
         try {
@@ -2360,9 +2366,11 @@ window.__MAZZAROTH_SPEAK = speakOfflineText;
 window.__MAZZAROTH_REFRESH_VOICES = populateTtsVoiceSelect;
 
 async function setupTtsVoiceBar() {
-    const sel = document.getElementById('tts-voice-select');
+    const pickerBtn = document.getElementById('btn-tts-voice-picker');
+    const menu = document.getElementById('tts-voice-menu');
+    const autoBtn = document.getElementById('btn-tts-auto');
     const btn = document.getElementById('btn-tts-speak');
-    if (!sel || !btn) return;
+    if (!pickerBtn || !menu || !btn) return;
     try {
         const meta = await getTtsVoices();
         if (meta && Array.isArray(meta.en_voices) && meta.en_voices.length > 0) {
@@ -2374,9 +2382,32 @@ async function setupTtsVoiceBar() {
     if (window.speechSynthesis) {
         window.speechSynthesis.onvoiceschanged = populateTtsVoiceSelect;
     }
-    sel.addEventListener('change', () => {
-        localStorage.setItem(`mazzaroth_tts_voice_${getActiveLang()}`, sel.value);
+
+    const syncAutoBtn = () => {
+        if (!autoBtn) return;
+        autoBtn.textContent = ttsAutoSpeak ? 'AUTO: ON' : 'AUTO: OFF';
+        autoBtn.style.backgroundColor = ttsAutoSpeak ? 'var(--accent-secondary)' : 'var(--panel-bg)';
+        autoBtn.style.color = ttsAutoSpeak ? '#03050a' : 'var(--text-muted)';
+        autoBtn.style.borderColor = ttsAutoSpeak ? 'var(--accent-secondary)' : 'var(--border-subtle)';
+    };
+    syncAutoBtn();
+    autoBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ttsAutoSpeak = !ttsAutoSpeak;
+        localStorage.setItem('mazzaroth_tts_auto', ttsAutoSpeak ? '1' : '0');
+        syncAutoBtn();
     });
+
+    pickerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && e.target !== pickerBtn) {
+            menu.classList.add('hidden');
+        }
+    });
+
     btn.addEventListener('click', () => {
         const kidsView = document.getElementById('view-kids');
         if (kidsView && !kidsView.classList.contains('hidden')) {
@@ -5137,6 +5168,12 @@ export function initLibrarian() {
     }
 
     document.getElementById('btn-librarian-print')?.addEventListener('click', () => window.print());
+    document.querySelectorAll('#librarian-emergency-chips [data-triage-q]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const q = btn.dataset.triageQ;
+            if (q) submitLibrarianQuery(q);
+        });
+    });
 
     const checklistBtn = document.getElementById('btn-checklist-mode');
     if (checklistBtn) {
@@ -5284,6 +5321,7 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
         : /star|constellation|polaris|orion|sky|astro|星座|北極星/.test(qLow) ? 'literature'
         : 'cognitive';
     setBrainCognitiveState(cogDomain);
+    if (pipelineEl) pipelineEl.textContent = `🧠 Brain Lobe: ${cogDomain.toUpperCase()}`;
     chatLog.appendChild(aiMsg);
     chatLog.scrollTop = chatLog.scrollHeight;
 
@@ -5384,9 +5422,25 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
                 const firstLine = cleanReply.replace(/\s+/g, ' ').slice(0, 120);
                 crewSharedFacts.push(`[${workerTag}] ${firstLine}`);
                 if (crewSharedFacts.length > 5) crewSharedFacts.shift();
+                if (ttsAutoSpeak) {
+                    speakOfflineText(cleanReply);
+                }
 
                 if (citSpan) {
                     citSpan.classList.remove('hidden');
+                    const listenBtn = document.createElement('button');
+                    listenBtn.className = "px-2 py-0.5 rounded border text-[9px] font-mono font-bold uppercase transition-all hover:opacity-85";
+                    listenBtn.style.backgroundColor = "var(--panel-bg)";
+                    listenBtn.style.borderColor = "var(--accent-secondary)";
+                    listenBtn.style.color = "var(--accent-secondary)";
+                    listenBtn.innerText = "🔊 LISTEN";
+                    listenBtn.title = "Read this response aloud with offline TTS";
+                    listenBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        speakOfflineText(cleanReply);
+                    });
+                    citSpan.appendChild(listenBtn);
+
                     const saveBtn = document.createElement('button');
                     saveBtn.className = "px-2 py-0.5 rounded border text-[9px] font-mono font-bold uppercase transition-all hover:opacity-85";
                     saveBtn.style.backgroundColor = "var(--panel-bg)";
@@ -6459,10 +6513,17 @@ function renderKidsTopicDetail(t) {
             ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
                 <div class="text-xs font-mono opacity-80">${escapeHtml(t.s)} · ${escapeHtml(t.d)}</div>
-                <button id="kids-toggle-done" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all shrink-0"
-                        style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
-                    ${isDone ? '✓ COMPLETED' : 'MARK COMPLETE'}
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="kids-speak-lesson" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary); color: var(--accent-secondary);"
+                            title="Listen to this lesson aloud">
+                        🔊 Read Lesson
+                    </button>
+                    <button id="kids-toggle-done" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all"
+                            style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
+                        ${isDone ? '✓ COMPLETED' : 'MARK COMPLETE'}
+                    </button>
+                </div>
             </div>
 
             ${kidsStudioMode === 'learn' ? `
@@ -6554,6 +6615,9 @@ function renderKidsTopicDetail(t) {
         </article>
     `;
 
+    streamEl.querySelector('#kids-speak-lesson')?.addEventListener('click', () => {
+        speakOfflineText(`${t.n}. ${t.desc}`);
+    });
     streamEl.querySelector('#kids-dismiss-tour')?.addEventListener('click', () => {
         localStorage.setItem('mazzaroth_kids_tour_done', '1');
         streamEl.querySelector('#kids-onboarding-tour')?.remove();
