@@ -5321,13 +5321,13 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
         : /star|constellation|polaris|orion|sky|astro|星座|北極星/.test(qLow) ? 'literature'
         : 'cognitive';
     setBrainCognitiveState(cogDomain);
-    if (pipelineEl) pipelineEl.textContent = `🧠 Brain Lobe: ${cogDomain.toUpperCase()}`;
     chatLog.appendChild(aiMsg);
     chatLog.scrollTop = chatLog.scrollHeight;
 
     const tokenSpan = document.getElementById(tokenContainerId);
     const citSpan = document.getElementById(citationContainerId);
     const pipelineEl = document.getElementById('office-pipeline-status');
+    if (pipelineEl) pipelineEl.textContent = `🧠 Brain Lobe: ${cogDomain.toUpperCase()}`;
     const actEl = document.getElementById('inspector-activity');
 
     let accumulatedResponse = '';
