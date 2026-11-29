@@ -238,4 +238,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L21_AETHERIS_BENTO_A2UI_ACADEMIC_STUDIO: Reconstructed `05 KIDS ACADEMY` after `aetheris_bento_a2ui_learning_studio.html` (slim left icon rail, whisper header, Bento A2UI stream, floating prompt bar, 3-slot mini-dock, curriculum modal, and 3-card Zone Blue Manager with SVG Mastery Arc Gauge & Depth control)
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/api.js && node --check web/sw.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
+
 

@@ -240,4 +240,7 @@
   - Added `kids_progress` SQLite table + `GET/POST /api/kids/progress` backend sync so Kids XP, Gold, Streak, Mastered, Weak Areas, Checked Skills, and Shop Badges persist across browser cache clears.
   - Upgraded `05 KIDS ACADEMY` into a Nephron-inspired interactive studio: Daily 3-Topic Quest Banner (`+50 XP / +25 🪙`), Studio Mode Tabs (`📖 LEARN` with clickable `"I Can..."` checkpoints, `🃏 FLASHCARDS` with 3D CSS flip cards, `🧠 QUIZ`), and a Habitica `🛒 REWARD SHOP` in Zone Blue.
   - Upgraded Librarian `CHECKLIST` mode to interactive clickable A2UI triage checklists (`[ ]` ↔ `[✓]` + progress counter) and registered `web/sw.js` Offline App-Shell Service Worker.
+- **Aetheris Bento A2UI Academic Studio Reconstruction (`web/index.html`, `web/css/app.css`, `web/js/sections.js`)**:
+  - Reconstructed `05 KIDS ACADEMY` using `aetheris_bento_a2ui_learning_studio.html` as the design reference: slim left icon rail (`56px`), whisper-clean subject header (`⌄` curriculum modal + `Next →`), scrollable A2UI Bento Stream (`#kids-bento-stream`: Concept + clickable `"I Can..."` checkpoints, 3D Recall Flashcard, 3-column A2UI Quiz tile, follow-up chips, `{}` JSON toggle, and live Tutor turns), floating prompt bar, and 3-slot bottom mini-dock (`Memory Sync`, `Socratic On/Direct`, `Streak & XP/Gold`).
+  - Rebuilt `renderZoneBlueBento('kids')` into Aetheris's 3 serene Right Manager cards: Active Topic Switcher (`‹ [] ›` + `Focus Topic`), Cognitive Depth (`Intuitive` / `Applied` / `Formal`), and Overall Mastery semi-circular SVG Arc Gauge + `🛒` Reward Shop toggle.
 

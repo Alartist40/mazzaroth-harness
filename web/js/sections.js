@@ -5671,6 +5671,13 @@ let kidsStudioMode = 'learn'; // 'learn' | 'flashcards' | 'quiz'
 let kidsFcIndex = 0;
 let kidsFcFlipped = false;
 let kidsSyncPending = false;
+let kidsMemoryEnabled = true;
+let kidsSocraticHints = true;
+let kidsDepthPct = 65; // 30 Intuitive | 65 Applied | 95 Formal
+let kidsShowRawJson = false;
+let kidsShopOpen = false;
+let kidsTutorTurns = [];
+let kidsUiWired = false;
 const KIDS_PROGRESS_KEY = 'mazzaroth_kids_mastered_v1';
 const KIDS_RPG_KEY = 'mazzaroth_kids_rpg_v1';
 
@@ -5692,7 +5699,7 @@ function getKidsProgressSet() {
 }
 
 function scheduleKidsServerSync() {
-    if (kidsSyncPending) return;
+    if (!kidsMemoryEnabled || kidsSyncPending) return;
     kidsSyncPending = true;
     setTimeout(async () => {
         kidsSyncPending = false;
@@ -5806,6 +5813,8 @@ function renderDailyQuestBanner() {
         awardKidsRpg(50, 25);
         playHarmonicChime([523.25, 659.25, 783.99, 1046.5]);
     }
+    const pill = document.getElementById('kids-daily-quest-pill');
+    if (pill) pill.textContent = completedCount === 3 ? '🎯 QUEST 3/3 ✓' : `🎯 QUEST ${completedCount}/3`;
     banner.innerHTML = `
         <div class="flex items-center gap-2">
             <span class="font-bold text-amber-400">🎯 DAILY 3-TOPIC QUEST (${completedCount}/3)</span>
@@ -5828,11 +5837,138 @@ function renderDailyQuestBanner() {
                 kidsSelectedId = target.id;
                 kidsFcIndex = 0;
                 kidsFcFlipped = false;
+                kidsTutorTurns = [];
+                closeKidsCurriculumModal();
                 renderKidsTopics();
                 renderKidsTopicDetail(target);
+                renderZoneBlueBento('kids', null);
             }
         });
     });
+}
+
+function openKidsCurriculumModal() {
+    const modal = document.getElementById('kids-curriculum-modal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+}
+
+function closeKidsCurriculumModal() {
+    const modal = document.getElementById('kids-curriculum-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+function updateKidsBottomDock() {
+    const rpg = getKidsRpg();
+    const done = getKidsProgressSet();
+    const total = kidsTopics ? kidsTopics.length : 1912;
+    const pct = total > 0 ? Math.round((done.size / total) * 100) : 0;
+
+    const streakEl = document.getElementById('kids-dock-streak');
+    const xpEl = document.getElementById('kids-dock-xp');
+    const goldEl = document.getElementById('kids-dock-gold');
+    const orbEl = document.getElementById('kids-rail-mastery-orb');
+    if (streakEl) streakEl.textContent = `${rpg.streak}d`;
+    if (xpEl) xpEl.textContent = rpg.xp.toLocaleString();
+    if (goldEl) goldEl.textContent = rpg.gold;
+    if (orbEl) orbEl.textContent = `${pct}%`;
+
+    const memBtn = document.getElementById('kids-memory-btn');
+    const memLbl = document.getElementById('kids-sync-label');
+    if (memBtn && memLbl) {
+        memBtn.style.backgroundColor = kidsMemoryEnabled ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
+        memBtn.style.color = kidsMemoryEnabled ? '#03050a' : 'var(--text-muted)';
+        memBtn.textContent = kidsMemoryEnabled ? '✓' : '⏸';
+        memLbl.textContent = kidsMemoryEnabled ? 'Synced' : 'Paused';
+    }
+
+    const socBtn = document.getElementById('kids-socratic-btn');
+    const socLbl = document.getElementById('kids-hints-label');
+    if (socBtn && socLbl) {
+        socBtn.style.backgroundColor = kidsSocraticHints ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
+        socBtn.classList.toggle('justify-end', kidsSocraticHints);
+        socBtn.classList.toggle('justify-start', !kidsSocraticHints);
+        socLbl.textContent = kidsSocraticHints ? 'On' : 'Direct';
+    }
+}
+
+function updateKidsRailActive() {
+    const map = {
+        learn: 'kids-rail-learn',
+        quiz: 'kids-rail-quiz',
+        recall: 'kids-rail-recall'
+    };
+    Object.entries(map).forEach(([mode, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const act = kidsStudioMode === mode;
+        btn.style.backgroundColor = act ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
+        btn.style.color = act ? '#03050a' : 'var(--text-secondary)';
+    });
+    const jsonBtn = document.getElementById('kids-rail-json');
+    if (jsonBtn) {
+        jsonBtn.style.backgroundColor = kidsShowRawJson ? 'var(--accent-primary)' : 'var(--panel-bg-subtle)';
+        jsonBtn.style.color = kidsShowRawJson ? '#03050a' : 'var(--text-secondary)';
+    }
+}
+
+function cycleKidsTopic(dir) {
+    if (!kidsTopics || !kidsTopics.length) return;
+    const idx = kidsTopics.findIndex(t => t.id === kidsSelectedId);
+    const nextIdx = idx < 0 ? 0 : (idx + dir + kidsTopics.length) % kidsTopics.length;
+    const nextTopic = kidsTopics[nextIdx];
+    if (nextTopic) {
+        kidsSelectedId = nextTopic.id;
+        kidsFcIndex = 0;
+        kidsFcFlipped = false;
+        kidsTutorTurns = [];
+        renderKidsTopics();
+        renderKidsTopicDetail(nextTopic);
+        renderZoneBlueBento('kids', null);
+    }
+}
+
+async function handleKidsTutorPrompt(promptText) {
+    if (!promptText || !kidsTopics) return;
+    const topic = kidsTopics.find(t => t.id === kidsSelectedId) || kidsTopics[0];
+    if (!topic) return;
+
+    const turnId = `kt-${Date.now()}`;
+    const depthLabel = kidsDepthPct <= 35 ? 'Intuitive (explain like I am 8 with an everyday analogy)' : kidsDepthPct <= 70 ? 'Applied (clear steps + real-world example)' : 'Formal (structured reasoning + key terms)';
+    const socraticRule = kidsSocraticHints ? 'End with 1 gentle guiding question to check understanding.' : 'Give a direct, concise answer.';
+    const turn = { id: turnId, prompt: promptText, answer: '', loading: true };
+    kidsTutorTurns.push(turn);
+    renderKidsTopicDetail(topic);
+
+    const streamEl = document.getElementById('kids-bento-stream');
+    if (streamEl) streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: 'smooth' });
+
+    const sysPrompt = `You are Aetheris, a friendly offline tutor for "${topic.n}" (${topic.s}: ${topic.desc}). Depth: ${depthLabel}. ${socraticRule} Student asks: ${promptText}`;
+    let acc = '';
+    try {
+        await askStream(sysPrompt, {
+            worker: 'coordinator',
+            lang: getActiveLang(),
+            onToken: (tok) => {
+                acc += tok;
+                turn.answer = acc;
+                const el = document.getElementById(turnId);
+                if (el) el.textContent = acc;
+            },
+            onDone: () => {}
+        });
+    } catch (e) {}
+    turn.loading = false;
+    if (!acc.trim()) {
+        turn.answer = `Offline Guide for "${topic.n}": ${topic.desc} Try checking off each "I Can..." milestone or flipping the Recall Card above!`;
+    }
+    renderKidsTopicDetail(topic);
+    if (streamEl) streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: 'smooth' });
 }
 
 export async function initKidsAcademy() {
@@ -5844,7 +5980,6 @@ export async function initKidsAcademy() {
         try {
             const resp = await fetch('/assets/kids-taxonomy.json');
             const raw = await resp.json();
-            // Pre-compute Indexed Filter Cache for instant <1ms filtering on SBCs
             kidsTopics = raw.map(t => ({
                 ...t,
                 _searchStr: `${t.n} ${t.d} ${t.s} ${t.desc}`.toLowerCase()
@@ -5853,15 +5988,81 @@ export async function initKidsAcademy() {
             listEl.innerHTML = '<div class="text-xs font-mono text-rose-400 p-3">Failed to load kids-taxonomy.json</div>';
             return;
         }
+    }
+
+    if (!kidsUiWired) {
+        kidsUiWired = true;
         document.getElementById('kids-search-input')?.addEventListener('input', (e) => {
             kidsSearchQuery = e.target.value.trim().toLowerCase();
             renderKidsTopics();
         });
+        document.getElementById('kids-rail-curriculum')?.addEventListener('click', openKidsCurriculumModal);
+        document.getElementById('kids-rail-topics')?.addEventListener('click', openKidsCurriculumModal);
+        document.getElementById('kids-rail-mastery-orb')?.addEventListener('click', openKidsCurriculumModal);
+        document.getElementById('kids-header-subject-btn')?.addEventListener('click', openKidsCurriculumModal);
+        document.getElementById('kids-daily-quest-pill')?.addEventListener('click', openKidsCurriculumModal);
+        document.getElementById('kids-close-curriculum')?.addEventListener('click', closeKidsCurriculumModal);
+        document.getElementById('kids-curriculum-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'kids-curriculum-modal') closeKidsCurriculumModal();
+        });
+
+        document.getElementById('kids-rail-learn')?.addEventListener('click', () => {
+            kidsStudioMode = 'learn';
+            updateKidsRailActive();
+            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            if (t) renderKidsTopicDetail(t);
+        });
+        document.getElementById('kids-rail-quiz')?.addEventListener('click', () => {
+            kidsStudioMode = 'quiz';
+            updateKidsRailActive();
+            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            if (t) renderKidsTopicDetail(t);
+            document.getElementById('kids-bento-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        document.getElementById('kids-rail-recall')?.addEventListener('click', () => {
+            kidsStudioMode = 'recall';
+            updateKidsRailActive();
+            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            if (t) renderKidsTopicDetail(t);
+            document.getElementById('kids-bento-recall-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        document.getElementById('kids-rail-json')?.addEventListener('click', () => {
+            kidsShowRawJson = !kidsShowRawJson;
+            updateKidsRailActive();
+            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            if (t) renderKidsTopicDetail(t);
+        });
+        document.getElementById('kids-next-btn')?.addEventListener('click', () => cycleKidsTopic(1));
+
+        document.getElementById('kids-memory-btn')?.addEventListener('click', () => {
+            kidsMemoryEnabled = !kidsMemoryEnabled;
+            updateKidsBottomDock();
+        });
+        document.getElementById('kids-socratic-btn')?.addEventListener('click', () => {
+            kidsSocraticHints = !kidsSocraticHints;
+            updateKidsBottomDock();
+        });
+        document.getElementById('kids-prompt-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('kids-prompt-input');
+            const val = inp?.value.trim();
+            if (!val) return;
+            inp.value = '';
+            handleKidsTutorPrompt(val);
+        });
     }
+
     await syncKidsProgressFromServer();
+    if (!kidsSelectedId && kidsTopics.length > 0) {
+        kidsSelectedId = kidsTopics[0].id;
+    }
     renderDailyQuestBanner();
     renderKidsSubjects();
     renderKidsTopics();
+    updateKidsBottomDock();
+    updateKidsRailActive();
+    const active = kidsTopics.find(t => t.id === kidsSelectedId) || kidsTopics[0];
+    if (active) renderKidsTopicDetail(active);
     renderZoneBlueBento('kids', null);
 }
 
@@ -5952,8 +6153,13 @@ function renderKidsTopics() {
         `;
         card.addEventListener('click', () => {
             kidsSelectedId = t.id;
+            kidsFcIndex = 0;
+            kidsFcFlipped = false;
+            kidsTutorTurns = [];
+            closeKidsCurriculumModal();
             renderKidsTopicDetail(t);
             renderKidsTopics();
+            renderZoneBlueBento('kids', null);
         });
         listEl.appendChild(card);
     });
@@ -5991,8 +6197,14 @@ function parseA2uiSafe(rawText, topic) {
 }
 
 function renderKidsTopicDetail(t) {
-    const detailEl = document.getElementById('kids-topic-detail');
-    if (!detailEl) return;
+    const streamEl = document.getElementById('kids-bento-stream');
+    if (!streamEl || !t) return;
+
+    const titleEl = document.getElementById('kids-subject-title');
+    const kickerEl = document.getElementById('kids-subject-kicker');
+    if (titleEl) titleEl.textContent = t.n;
+    if (kickerEl) kickerEl.textContent = `${t.s}`;
+
     const done = getKidsProgressSet();
     const isDone = done.has(t.id);
     const rpg = getKidsRpg();
@@ -6012,97 +6224,119 @@ function renderKidsTopicDetail(t) {
     ];
     if (kidsFcIndex >= cards.length) kidsFcIndex = 0;
     const activeCard = cards[kidsFcIndex] || cards[0];
+    const defaultQuiz = parseA2uiSafe('', t);
 
-    detailEl.innerHTML = `
-        <div class="flex items-start justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
-            <div>
-                <div class="text-[10px] font-mono uppercase" style="color: var(--accent-secondary);">${escapeHtml(t.s)} // ${escapeHtml(t.d)}</div>
-                <h3 class="font-bold text-base mt-0.5">${escapeHtml(t.n)}</h3>
-            </div>
-            <button id="kids-toggle-done" class="px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all shrink-0"
-                    style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
-                ${isDone ? '✓ MASTERED' : 'MARK DONE'}
-            </button>
-        </div>
+    const a2uiPayload = {
+        surface: 'kids-bento-studio',
+        topic: { id: t.id, subject: t.s, domain: t.d, title: t.n, mastered: isDone },
+        checkpoints: evList.map((ev, i) => ({ index: i, text: ev, checked: checkedArr.includes(i) })),
+        recallCard: { index: kidsFcIndex + 1, total: cards.length, ...activeCard },
+        quiz: defaultQuiz
+    };
 
-        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
-            ${[
-                { id: 'learn', label: '📖 LEARN' },
-                { id: 'flashcards', label: '🃏 FLASHCARDS' },
-                { id: 'quiz', label: '🧠 QUIZ' }
-            ].map(tab => {
-                const act = kidsStudioMode === tab.id;
-                return `<button data-studio-tab="${tab.id}" class="py-1.5 px-2 rounded-lg border font-bold transition-all"
-                    style="background-color: ${act ? 'var(--contrast-ink)' : 'var(--panel-bg-subtle)'}; color: ${act ? 'var(--contrast-paper)' : 'var(--text-main)'}; border-color: ${act ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">${tab.label}</button>`;
-            }).join('')}
-        </div>
-
-        ${kidsStudioMode === 'learn' ? `
-            <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
-            <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">
-                    <span>INTERACTIVE CHECKPOINTS ("I CAN...")</span>
-                    <span>${checkedArr.length}/${evList.length}</span>
+    streamEl.innerHTML = `
+        <article class="animate-bento space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] border"
+                          style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-secondary);">
+                        ${escapeHtml(t.s)} · ${escapeHtml(t.d)}
+                    </span>
+                    <span class="font-mono text-[10px] opacity-65">${checkedArr.length}/${evList.length} checkpoints</span>
                 </div>
-                ${evList.map((ev, idx) => {
-                    const isChk = checkedArr.includes(idx);
-                    return `<button data-skill-idx="${idx}" class="w-full p-2.5 rounded-lg border text-xs flex items-start gap-2 text-left transition-all"
-                        style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg-subtle)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
-                        <span class="font-bold shrink-0" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '✓' : '○'}</span>
-                        <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
-                    </button>`;
-                }).join('')}
+                <button id="kids-toggle-done" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all shrink-0"
+                        style="background-color: ${isDone ? '#10b981' : 'var(--contrast-ink)'}; color: ${isDone ? '#03050a' : 'var(--contrast-paper)'}; border-color: var(--panel-border);">
+                    ${isDone ? '✓ MASTERED' : 'MARK DONE'}
+                </button>
             </div>
-            <div class="p-3 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
-                <div class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">PRACTICE CHALLENGE</div>
-                <div class="text-xs leading-relaxed">${escapeHtml(t.q || 'Switch to 🃏 FLASHCARDS or 🧠 QUIZ above to test your mastery!')}</div>
-            </div>
-        ` : ''}
 
-        ${kidsStudioMode === 'flashcards' ? `
-            <div class="flex flex-col gap-3 flex-1">
-                <div id="kids-fc-card" class="kids-fc-scene cursor-pointer flex-1 min-h-[195px]">
-                    <div class="kids-fc-inner ${kidsFcFlipped ? 'is-flipped' : ''}">
-                        <div class="kids-fc-face rounded-xl border p-4 flex flex-col items-center justify-center text-center gap-2"
-                             style="background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(56,189,248,0.10)); border-color: var(--accent-primary);">
-                            <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--accent-primary);">${escapeHtml(activeCard.tag)} · TAP TO FLIP</span>
-                            <div class="text-xs sm:text-sm font-bold leading-relaxed">${escapeHtml(activeCard.front)}</div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <div class="lg:col-span-7 rounded-[22px] border p-4 space-y-3"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <h3 class="text-base font-semibold leading-snug">${escapeHtml(t.n)}</h3>
+                    <p class="text-xs leading-relaxed opacity-90">${escapeHtml(t.desc)}</p>
+                    <div class="space-y-1.5 pt-1">
+                        <div class="flex items-center justify-between text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">
+                            <span>SKILL CHECKPOINTS ("I CAN...")</span>
+                            <span>${checkedArr.length}/${evList.length}</span>
                         </div>
-                        <div class="kids-fc-face kids-fc-back rounded-xl border p-4 flex flex-col items-center justify-center text-center gap-2"
-                             style="background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(20,184,166,0.10)); border-color: #10b981;">
-                            <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">INSIGHT · TAP TO FLIP BACK</span>
-                            <div class="text-xs leading-relaxed">${escapeHtml(activeCard.back)}</div>
-                        </div>
+                        ${evList.map((ev, idx) => {
+                            const isChk = checkedArr.includes(idx);
+                            return `<button data-skill-idx="${idx}" class="w-full p-2.5 rounded-2xl border text-xs flex items-start gap-2 text-left transition-all"
+                                style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
+                                <span class="font-bold shrink-0" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '✓' : '○'}</span>
+                                <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
+                            </button>`;
+                        }).join('')}
                     </div>
                 </div>
-                <div class="flex items-center justify-between font-mono text-xs">
-                    <button id="kids-fc-prev" class="px-3 py-1 rounded-lg border" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">← PREV</button>
-                    <span class="opacity-75">${kidsFcIndex + 1} / ${cards.length}</span>
-                    <button id="kids-fc-next" class="px-3 py-1 rounded-lg border" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">NEXT →</button>
+
+                <div id="kids-bento-recall-card" class="lg:col-span-5 rounded-[22px] border p-4 flex flex-col justify-between gap-3"
+                     style="background-color: var(--panel-bg-subtle); border-color: ${kidsStudioMode === 'recall' ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">
+                    <div class="flex items-center justify-between text-[10px] font-mono">
+                        <span class="uppercase font-bold" style="color: var(--accent-secondary);">🃏 RECALL CARD</span>
+                        <span class="opacity-70">${kidsFcIndex + 1} / ${cards.length}</span>
+                    </div>
+                    <div id="kids-fc-card" class="kids-fc-scene cursor-pointer flex-1 min-h-[185px]">
+                        <div class="kids-fc-inner ${kidsFcFlipped ? 'is-flipped' : ''}">
+                            <div class="kids-fc-face rounded-2xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                                 style="background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(56,189,248,0.08)); border-color: var(--accent-primary);">
+                                <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--accent-primary);">${escapeHtml(activeCard.tag)} · TAP TO FLIP</span>
+                                <div class="text-xs sm:text-sm font-semibold leading-relaxed">${escapeHtml(activeCard.front)}</div>
+                            </div>
+                            <div class="kids-fc-face kids-fc-back rounded-2xl border p-4 flex flex-col items-center justify-center text-center gap-2"
+                                 style="background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(20,184,166,0.10)); border-color: #10b981;">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400">INSIGHT · TAP TO FLIP BACK</span>
+                                <div class="text-xs leading-relaxed">${escapeHtml(activeCard.back)}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between font-mono text-xs">
+                        <button id="kids-fc-prev" class="px-3 py-1 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">←</button>
+                        <span class="text-[10px] opacity-65">Tap card to flip</span>
+                        <button id="kids-fc-next" class="px-3 py-1 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">→</button>
+                    </div>
                 </div>
             </div>
-        ` : ''}
 
-        ${kidsStudioMode === 'quiz' ? `
-            <div id="kids-a2ui-card" class="p-3 rounded-xl border space-y-2.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+            <div id="kids-bento-quiz-card" class="rounded-[22px] border p-4 space-y-2.5"
+                 style="background-color: var(--panel-bg-subtle); border-color: ${kidsStudioMode === 'quiz' ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">ACTIVE RECALL QUIZ</span>
-                    <button id="kids-ask-a2ui" class="px-2.5 py-1 rounded-lg border text-[10px] font-mono font-bold"
+                    <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">🎯 DIAGNOSTIC CHECK · +40 XP</span>
+                    <button id="kids-ask-a2ui" class="px-3 py-1 rounded-full border text-[10px] font-mono font-bold transition-all"
                             style="background-color: var(--panel-bg); border-color: var(--accent-secondary); color: var(--accent-secondary);">🤖 AI QUIZ</button>
                 </div>
                 <div id="kids-quiz-body" class="space-y-2"></div>
             </div>
-        ` : ''}
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                ${[
+                    `Explain "${t.n}" with a fun analogy`,
+                    `Give me a real-life example of ${t.n}`,
+                    `Why does ${t.n} matter?`
+                ].map(chip => `<button data-kids-chip="${escapeHtml(chip)}" class="px-3 py-1.5 rounded-full border text-xs transition-all hover:opacity-90"
+                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">${escapeHtml(chip)}</button>`).join('')}
+            </div>
+
+            ${kidsShowRawJson ? `
+                <pre class="p-3.5 rounded-2xl border font-mono text-[11px] overflow-x-auto max-h-48"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">${escapeHtml(JSON.stringify(a2uiPayload, null, 2))}</pre>
+            ` : ''}
+
+            ${kidsTutorTurns.map(turn => `
+                <div class="rounded-[22px] border p-4 space-y-2 animate-bento"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
+                    <div class="flex items-center justify-between text-[10px] font-mono">
+                        <span style="color: var(--accent-secondary);">ASKED TUTOR</span>
+                        <span class="opacity-70">${escapeHtml(turn.prompt)}</span>
+                    </div>
+                    <div id="${turn.id}" class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(turn.answer || (turn.loading ? 'Thinking...' : ''))}</div>
+                </div>
+            `).join('')}
+        </article>
     `;
 
-    detailEl.querySelectorAll('[data-studio-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            kidsStudioMode = btn.dataset.studioTab;
-            renderKidsTopicDetail(t);
-        });
-    });
-
-    detailEl.querySelectorAll('[data-skill-idx]').forEach(btn => {
+    streamEl.querySelectorAll('[data-skill-idx]').forEach(btn => {
         btn.addEventListener('click', () => {
             const idx = parseInt(btn.dataset.skillIdx, 10);
             const curr = getKidsRpg();
@@ -6119,27 +6353,28 @@ function renderKidsTopicDetail(t) {
                 awardKidsRpg(5, 2);
                 playHarmonicChime([523.25, 659.25]);
             }
+            updateKidsBottomDock();
             renderKidsTopicDetail(t);
             renderZoneBlueBento('kids', null);
         });
     });
 
-    detailEl.querySelector('#kids-fc-card')?.addEventListener('click', () => {
+    streamEl.querySelector('#kids-fc-card')?.addEventListener('click', () => {
         kidsFcFlipped = !kidsFcFlipped;
-        detailEl.querySelector('.kids-fc-inner')?.classList.toggle('is-flipped', kidsFcFlipped);
+        streamEl.querySelector('.kids-fc-inner')?.classList.toggle('is-flipped', kidsFcFlipped);
     });
-    detailEl.querySelector('#kids-fc-prev')?.addEventListener('click', () => {
+    streamEl.querySelector('#kids-fc-prev')?.addEventListener('click', () => {
         kidsFcIndex = (kidsFcIndex - 1 + cards.length) % cards.length;
         kidsFcFlipped = false;
         renderKidsTopicDetail(t);
     });
-    detailEl.querySelector('#kids-fc-next')?.addEventListener('click', () => {
+    streamEl.querySelector('#kids-fc-next')?.addEventListener('click', () => {
         kidsFcIndex = (kidsFcIndex + 1) % cards.length;
         kidsFcFlipped = false;
         renderKidsTopicDetail(t);
     });
 
-    detailEl.querySelector('#kids-toggle-done')?.addEventListener('click', () => {
+    streamEl.querySelector('#kids-toggle-done')?.addEventListener('click', () => {
         const set = getKidsProgressSet();
         if (set.has(t.id)) {
             set.delete(t.id);
@@ -6150,19 +6385,24 @@ function renderKidsTopicDetail(t) {
         }
         saveKidsProgressSet(set);
         renderDailyQuestBanner();
+        updateKidsBottomDock();
         renderKidsTopicDetail(t);
         renderKidsTopics();
         renderZoneBlueBento('kids', null);
     });
 
+    streamEl.querySelectorAll('[data-kids-chip]').forEach(btn => {
+        btn.addEventListener('click', () => handleKidsTutorPrompt(btn.dataset.kidsChip));
+    });
+
     const mountQuizCard = (card) => {
-        const qBody = detailEl.querySelector('#kids-quiz-body');
+        const qBody = streamEl.querySelector('#kids-quiz-body');
         if (!qBody) return;
         qBody.innerHTML = `
             <p class="text-xs opacity-90">${escapeHtml(card.explanation)}</p>
-            <div class="font-bold text-xs pt-1">${escapeHtml(card.question)}</div>
-            <div class="flex flex-col gap-1.5 pt-1" id="a2ui-choices">
-                ${card.choices.map((ch, idx) => `<button data-a2ui-idx="${idx}" class="p-2 rounded-lg border text-left text-xs transition-all hover:opacity-90" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">${String.fromCharCode(65 + idx)}. ${escapeHtml(ch)}</button>`).join('')}
+            <div class="font-semibold text-xs sm:text-sm pt-0.5">${escapeHtml(card.question)}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1" id="a2ui-choices">
+                ${card.choices.map((ch, idx) => `<button data-a2ui-idx="${idx}" class="p-3 rounded-2xl border text-left text-xs transition-all flex items-start gap-2 hover:opacity-95" style="background-color: var(--panel-bg); border-color: var(--border-subtle);"><span class="font-mono opacity-60">${String.fromCharCode(65 + idx)}</span><span>${escapeHtml(ch)}</span></button>`).join('')}
             </div>
             <div id="a2ui-feedback" class="text-xs font-mono hidden pt-1"></div>
         `;
@@ -6183,6 +6423,7 @@ function renderKidsTopicDetail(t) {
                     fb.style.color = '#10b981';
                     fb.textContent = '✓ Awesome! +40 XP & +15 🪙 earned!';
                     renderDailyQuestBanner();
+                    updateKidsBottomDock();
                     renderKidsTopics();
                     renderZoneBlueBento('kids', null);
                 } else {
@@ -6190,6 +6431,7 @@ function renderKidsTopicDetail(t) {
                     awardKidsRpg(5, 0, null, t.id);
                     fb.style.color = '#fbbf24';
                     fb.textContent = `Hint: ${card.hint} (Added to 🎯 Weak Areas for practice!)`;
+                    updateKidsBottomDock();
                     renderKidsSubjects();
                     renderKidsTopics();
                     renderZoneBlueBento('kids', null);
@@ -6198,25 +6440,23 @@ function renderKidsTopicDetail(t) {
         });
     };
 
-    if (kidsStudioMode === 'quiz') {
-        mountQuizCard(parseA2uiSafe('', t));
-        detailEl.querySelector('#kids-ask-a2ui')?.addEventListener('click', async () => {
-            const qBody = detailEl.querySelector('#kids-quiz-body');
-            if (!qBody) return;
-            qBody.innerHTML = '<div class="text-xs font-mono animate-pulse" style="color: var(--accent-secondary);">🤖 Generating A2UI interactive lesson card...</div>';
-            const prompt = `Create a kid-friendly 1-question multiple-choice quiz for topic "${t.n}" (${t.s}: ${t.desc}). Reply ONLY with valid JSON: {"explanation":"2 short sentences","question":"1 simple question","choices":["option A","option B","option C"],"answer_index":0,"hint":"1 short hint"}`;
-            let raw = '';
-            try {
-                await askStream(prompt, {
-                    worker: 'coordinator',
-                    lang: getActiveLang(),
-                    onToken: (tok) => { raw += tok; },
-                    onDone: () => {}
-                });
-            } catch (e) {}
-            mountQuizCard(parseA2uiSafe(raw, t));
-        });
-    }
+    mountQuizCard(defaultQuiz);
+    streamEl.querySelector('#kids-ask-a2ui')?.addEventListener('click', async () => {
+        const qBody = streamEl.querySelector('#kids-quiz-body');
+        if (!qBody) return;
+        qBody.innerHTML = '<div class="text-xs font-mono animate-pulse" style="color: var(--accent-secondary);">🤖 Generating A2UI interactive lesson card...</div>';
+        const prompt = `Create a kid-friendly 1-question multiple-choice quiz for topic "${t.n}" (${t.s}: ${t.desc}). Reply ONLY with valid JSON: {"explanation":"2 short sentences","question":"1 simple question","choices":["option A","option B","option C"],"answer_index":0,"hint":"1 short hint"}`;
+        let raw = '';
+        try {
+            await askStream(prompt, {
+                worker: 'coordinator',
+                lang: getActiveLang(),
+                onToken: (tok) => { raw += tok; },
+                onDone: () => {}
+            });
+        } catch (e) {}
+        mountQuizCard(parseA2uiSafe(raw, t));
+    });
 }
 
 /* ========================================================================= */
@@ -6328,57 +6568,132 @@ export function renderZoneBlueBento(section, openReaderFn) {
         ];
         const equippedItem = KIDS_SHOP_ITEMS.find(i => i.id === rpg.equippedBadge);
         const emblemIcon = equippedItem ? equippedItem.icon : '🌱';
+        const activeTopic = (kidsTopics && kidsTopics.find(t => t.id === kidsSelectedId)) || (kidsTopics && kidsTopics[0]) || null;
+        const checkedCnt = activeTopic && Array.isArray(rpg.checkedSkills?.[activeTopic.id]) ? rpg.checkedSkills[activeTopic.id].length : 0;
+        const totalEv = activeTopic && Array.isArray(activeTopic.ev) && activeTopic.ev.length ? activeTopic.ev.length : 1;
+        const nodePct = activeTopic ? (done.has(activeTopic.id) ? 100 : Math.round((checkedCnt / totalEv) * 100)) : 0;
+        const masteryPct = total > 0 ? Math.max(0, Math.min(100, Math.round((count / total) * 100))) : 0;
+        const arcLen = 251.2;
+        const arcOffset = (arcLen - (arcLen * masteryPct) / 100).toFixed(1);
+        const depthLabel = kidsDepthPct <= 35 ? 'Intuitive' : kidsDepthPct <= 70 ? 'Applied' : 'Formal';
+
         bento.innerHTML = `
             <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
                 <span class="font-bold text-xs tracking-wider">${emblemIcon} LVL ${level} ${rankName.toUpperCase()}</span>
-                <button id="btn-kids-lock" class="text-[10px] font-mono px-2.5 py-1 rounded-lg border font-bold"
-                        style="background-color: ${kidsLockActive ? '#10b981' : 'var(--panel-bg-subtle)'}; color: ${kidsLockActive ? '#03050a' : 'var(--text-main)'}; border-color: var(--panel-border);">
-                    ${kidsLockActive ? '🔒 KIDS LOCK ON' : '🔓 KIDS LOCK'}
-                </button>
-            </div>
-            <div class="p-3 rounded-xl border space-y-2 font-mono text-xs" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
-                <div class="flex justify-between font-bold">
-                    <span>⚡ ${rpg.xp} XP · 🪙 ${rpg.gold} · 🔥 ${rpg.streak}d</span>
-                    <span style="color: var(--accent-secondary);">${count}/${total}</span>
-                </div>
-                <div class="w-full h-2.5 rounded-full overflow-hidden" style="background-color: var(--panel-bg);">
-                    <div class="h-full transition-all" style="width: ${xpInLvl}%; background-color: #10b981;"></div>
-                </div>
-                <div class="text-[10px] opacity-75">${100 - xpInLvl} XP to Level ${level + 1} · Weak Areas: ${rpg.weakIds.length}</div>
-            </div>
-            <div class="space-y-1.5">
-                <div class="text-[10px] font-mono uppercase" style="color: var(--text-muted);">ACHIEVEMENT BADGES</div>
-                <div class="grid grid-cols-2 gap-2 font-mono text-xs">
-                    ${badges.map(b => {
-                        const earned = count >= b.req;
-                        return `<div class="p-2 rounded-xl border flex items-center gap-2" style="background-color: var(--panel-bg-subtle); border-color: ${earned ? 'var(--accent-primary)' : 'var(--border-subtle)'}; opacity: ${earned ? 1 : 0.45};">
-                            <span class="text-base">${b.icon}</span>
-                            <div><div class="font-bold text-[10px]">${b.name}</div><div class="text-[9px] opacity-75">${b.req}+ topics</div></div>
-                        </div>`;
-                    }).join('')}
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-kids-shop-toggle" class="text-[10px] font-mono px-2 py-1 rounded-full border font-bold"
+                            style="background-color: ${kidsShopOpen ? 'var(--accent-primary)' : 'var(--panel-bg-subtle)'}; color: ${kidsShopOpen ? '#03050a' : 'var(--text-main)'}; border-color: var(--border-subtle);">
+                        🛒 ${rpg.gold}
+                    </button>
+                    <button id="btn-kids-lock" class="text-[10px] font-mono px-2 py-1 rounded-full border font-bold"
+                            style="background-color: ${kidsLockActive ? '#10b981' : 'var(--panel-bg-subtle)'}; color: ${kidsLockActive ? '#03050a' : 'var(--text-main)'}; border-color: var(--panel-border);">
+                        ${kidsLockActive ? '🔒 LOCKED' : '🔓 LOCK'}
+                    </button>
                 </div>
             </div>
-            <div class="space-y-1.5 pt-1 border-t" style="border-color: var(--border-subtle);">
-                <div class="flex items-center justify-between text-[10px] font-mono uppercase" style="color: var(--text-muted);">
-                    <span>🛒 REWARD SHOP</span>
-                    <span class="text-amber-400">🪙 ${rpg.gold} GOLD</span>
+
+            ${kidsShopOpen ? `
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[10px] font-mono uppercase" style="color: var(--text-muted);">
+                        <span>🛒 EXPLORER EMBLEM SHOP</span>
+                        <span class="text-amber-400">🪙 ${rpg.gold} GOLD</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-1.5 font-mono text-[10px]">
+                        ${KIDS_SHOP_ITEMS.map(item => {
+                            const owned = rpg.unlockedBadges.includes(item.id);
+                            const equipped = rpg.equippedBadge === item.id;
+                            const canBuy = !owned && rpg.gold >= item.cost;
+                            return `<button data-shop-id="${item.id}" class="p-2 rounded-2xl border flex items-center justify-between transition-all text-left"
+                                style="background-color: ${equipped ? 'rgba(16,185,129,0.16)' : 'var(--panel-bg-subtle)'}; border-color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : 'var(--border-subtle)')}; opacity: ${(owned || canBuy) ? 1 : 0.6};">
+                                <span><span class="text-sm mr-1.5">${item.icon}</span><strong>${item.name}</strong></span>
+                                <span class="font-bold" style="color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : '#fbbf24')};">
+                                    ${equipped ? 'EQUIPPED' : (owned ? 'EQUIP' : `🪙 ${item.cost}`)}
+                                </span>
+                            </button>`;
+                        }).join('')}
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 gap-1.5 font-mono text-[10px]">
-                    ${KIDS_SHOP_ITEMS.map(item => {
-                        const owned = rpg.unlockedBadges.includes(item.id);
-                        const equipped = rpg.equippedBadge === item.id;
-                        const canBuy = !owned && rpg.gold >= item.cost;
-                        return `<button data-shop-id="${item.id}" class="p-2 rounded-xl border flex items-center justify-between transition-all text-left"
-                            style="background-color: ${equipped ? 'rgba(16,185,129,0.16)' : 'var(--panel-bg-subtle)'}; border-color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : 'var(--border-subtle)')}; opacity: ${(owned || canBuy) ? 1 : 0.6};">
-                            <span><span class="text-sm mr-1.5">${item.icon}</span><strong>${item.name}</strong></span>
-                            <span class="font-bold" style="color: ${equipped ? '#10b981' : (owned ? 'var(--accent-secondary)' : '#fbbf24')};">
-                                ${equipped ? 'EQUIPPED' : (owned ? 'EQUIP' : `🪙 ${item.cost}`)}
-                            </span>
-                        </button>`;
-                    }).join('')}
+            ` : `
+                <!-- RIGHT CARD 1: Active Topic Switcher (Aetheris Style) -->
+                <div class="rounded-[20px] border p-3.5 space-y-2.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="flex items-center justify-between gap-2 font-mono text-[10px]">
+                        <span class="opacity-65 truncate">${escapeHtml(activeTopic ? activeTopic.s : 'ACADEMY')}</span>
+                        <span class="font-bold" style="color: var(--accent-secondary);">${nodePct}%</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <button id="bento-topic-prev" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">‹</button>
+                        <div class="flex-1 min-w-0 text-center">
+                            <div class="text-xs font-semibold truncate">${escapeHtml(activeTopic ? activeTopic.n : 'Select Topic')}</div>
+                            <div class="mt-1.5 w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--panel-bg);">
+                                <div class="h-full rounded-full transition-all" style="width: ${nodePct}%; background-color: var(--accent-secondary);"></div>
+                            </div>
+                        </div>
+                        <button id="bento-topic-next" class="w-7 h-7 rounded-full border flex items-center justify-center text-xs shrink-0" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">›</button>
+                    </div>
+                    <button id="bento-focus-topic" class="w-full py-1.5 px-3 rounded-full border text-[11px] font-medium flex items-center justify-center gap-1.5 transition-all"
+                            style="background-color: var(--panel-bg); border-color: var(--border-subtle);">
+                        <span style="color: var(--accent-secondary);">▶</span><span>Focus Topic</span>
+                    </button>
                 </div>
-            </div>
+
+                <!-- RIGHT CARD 2: Cognitive Depth (Aetheris Style) -->
+                <div class="rounded-[20px] border p-3.5 space-y-2" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-medium">Depth</span>
+                        <span class="font-mono font-bold" style="color: var(--accent-secondary);">${kidsDepthPct}%</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <button id="bento-depth-minus" class="w-6 h-6 rounded-full border text-xs flex items-center justify-center" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">−</button>
+                        <span class="text-[11px] font-mono opacity-85">${depthLabel}</span>
+                        <button id="bento-depth-plus" class="w-6 h-6 rounded-full border text-xs flex items-center justify-center" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">+</button>
+                    </div>
+                    <div id="bento-depth-bar-wrap" class="w-full h-5 rounded-full border p-0.5 cursor-pointer overflow-hidden" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">
+                        <div class="h-full rounded-full transition-all" style="width: ${Math.max(20, kidsDepthPct)}%; background-color: var(--accent-secondary);"></div>
+                    </div>
+                </div>
+
+                <!-- RIGHT CARD 3: Overall Mastery Semi-Circular SVG Arc Gauge (Aetheris Style) -->
+                <div class="rounded-[20px] border p-3.5 flex flex-col items-center gap-1" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                    <div class="w-full flex items-center justify-between text-[11px]">
+                        <span class="font-medium">Mastery</span>
+                        <span class="text-[10px] font-mono opacity-65">${count}/${total} · Weak ${rpg.weakIds.length}</span>
+                    </div>
+                    <div class="relative flex flex-col items-center justify-center my-0.5">
+                        <svg viewBox="0 0 200 108" class="w-36 h-20 overflow-visible">
+                            <path d="M 20 96 A 80 80 0 0 1 180 96" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="9" stroke-linecap="round"/>
+                            <path d="M 20 96 A 80 80 0 0 1 180 96" fill="none" stroke="var(--accent-secondary)" stroke-width="9" stroke-linecap="round"
+                                  stroke-dasharray="251.2" stroke-dashoffset="${arcOffset}" class="transition-all duration-500"/>
+                        </svg>
+                        <div class="absolute bottom-1 flex items-baseline gap-0.5">
+                            <span class="text-xl font-semibold font-mono leading-none">${masteryPct}</span>
+                            <span class="text-[10px] font-mono" style="color: var(--accent-secondary);">%</span>
+                        </div>
+                    </div>
+                </div>
+            `}
         `;
+
+        bento.querySelector('#btn-kids-shop-toggle')?.addEventListener('click', () => {
+            kidsShopOpen = !kidsShopOpen;
+            renderZoneBlueBento('kids', openReaderFn);
+        });
+        bento.querySelector('#bento-topic-prev')?.addEventListener('click', () => cycleKidsTopic(-1));
+        bento.querySelector('#bento-topic-next')?.addEventListener('click', () => cycleKidsTopic(1));
+        bento.querySelector('#bento-focus-topic')?.addEventListener('click', () => {
+            if (activeTopic) handleKidsTutorPrompt(`Teach me "${activeTopic.n}" step-by-step`);
+        });
+        bento.querySelector('#bento-depth-minus')?.addEventListener('click', () => {
+            kidsDepthPct = Math.max(20, kidsDepthPct - 15);
+            renderZoneBlueBento('kids', openReaderFn);
+        });
+        bento.querySelector('#bento-depth-plus')?.addEventListener('click', () => {
+            kidsDepthPct = Math.min(100, kidsDepthPct + 15);
+            renderZoneBlueBento('kids', openReaderFn);
+        });
+        bento.querySelector('#bento-depth-bar-wrap')?.addEventListener('click', () => {
+            kidsDepthPct = kidsDepthPct >= 90 ? 30 : kidsDepthPct + 30;
+            renderZoneBlueBento('kids', openReaderFn);
+        });
         bento.querySelectorAll('[data-shop-id]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = KIDS_SHOP_ITEMS.find(i => i.id === btn.dataset.shopId);
@@ -6394,6 +6709,7 @@ export function renderZoneBlueBento(section, openReaderFn) {
                     curr.equippedBadge = item.id;
                     saveKidsRpg(curr);
                     playHarmonicChime([523.25, 659.25, 783.99, 1046.5]);
+                    updateKidsBottomDock();
                     renderZoneBlueBento('kids', openReaderFn);
                 }
             });
