@@ -365,14 +365,12 @@ pub async fn handle_ask(
     {
         if let Some(q_vec) = fetch_ollama_embedding(&endpoint, "nomic-embed-text-v2-moe:latest", &q).await {
             let mut sem_hits = state
-                .db
-                .search_semantic_by_categories(&q_vec, active_categories, pref_lang, top_k)
-                .unwrap_or_default();
+                .search_cached_vectors(&q_vec, active_categories, pref_lang, top_k)
+                .await;
             if sem_hits.is_empty() && pref_lang.is_some() {
                 sem_hits = state
-                    .db
-                    .search_semantic_by_categories(&q_vec, active_categories, None, top_k)
-                    .unwrap_or_default();
+                    .search_cached_vectors(&q_vec, active_categories, None, top_k)
+                    .await;
             }
             if !sem_hits.is_empty() {
                 used_semantic = true;

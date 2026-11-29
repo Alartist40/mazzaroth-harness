@@ -253,4 +253,9 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
 
+- [x] L24_GLASS_PILL_VEC_CACHE_INLINE_CALC_POCKET_TTS_SM2_SHIELDS: Unified Glass Pill HUDs, cognitive brain lobe illumination, 1-click print, global `⌘K` across all modules, Kids onboarding tour, EN/日本語 Kids & Map i18n, ECO FPS particle budget, in-memory `vec_cache`, `kidsBySubject` index, Habitica Streak Shields, DeepTutor SM-2 spaced repetition, inline Librarian A2UI Calculators (standalone modal removed), and Kyutai `pocket-tts` `/api/tts` + language-aware voice selector
+  CHECK: node --check web/js/sections.js && node --check web/js/app.js && node --check web/js/api.js && node --check web/sw.js && node --check web/js/galaxy.js && node --check web/js/i18n.js && cargo test --workspace
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-11-29 — All 6 JS files pass `node --check`; `cargo test --workspace` 22/22 tests pass.
+
 

@@ -919,6 +919,7 @@ function getNeuronSectionColor(domain) {
 
 let corticalAuraMat = null;
 let corticalShellMat = null;
+let ecoBudgetMode = false;
 const MAX_BEZIER_PATHWAYS = 340;
 const BEZIER_SEGMENTS = 22;
 
@@ -1070,6 +1071,7 @@ function buildNeuralAxonWeb() {
         blending: themeInfo.isDark ? THREE.AdditiveBlending : THREE.NormalBlending
     });
     ringMesh = new THREE.Points(shellGeo, corticalShellMat);
+    if (ecoBudgetMode) ringMesh.geometry.setDrawRange(0, 800);
     galaxyGroup.add(ringMesh);
 
     // 3. Build 340 curved QuadraticBezierCurve3 synaptic pathways colored by section
@@ -1195,6 +1197,29 @@ function buildNeuralAxonWeb() {
     });
     pulseMesh = new THREE.Points(pGeo, neuronPulseMat);
     galaxyGroup.add(pulseMesh);
+}
+
+export function setGalaxyEcoMode(enabled) {
+    ecoBudgetMode = !!enabled;
+    if (renderer) {
+        renderer.setPixelRatio(ecoBudgetMode ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    }
+    if (ringMesh && ringMesh.geometry) {
+        ringMesh.geometry.setDrawRange(0, ecoBudgetMode ? 800 : 2400);
+    }
+    if (controls && ecoBudgetMode) {
+        controls.autoRotate = false;
+    }
+}
+
+export function setBrainCognitiveState(domain) {
+    if (dbVizMode !== 'neurons') return;
+    activeNeuronSpace = domain || null;
+    renderNeuronSpacesMenu();
+    updateStarsGeometry();
+    if (domain) {
+        triggerNeuralFire(null);
+    }
 }
 
 export function triggerNeuralFire(node) {

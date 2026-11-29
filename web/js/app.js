@@ -2210,8 +2210,64 @@ function setupSearchModal() {
                 }
             });
 
+            // 4. Kids Academy Lessons
+            const kidsIdx = window.__MAZZAROTH_KIDS_INDEX || [];
+            let kidsMatched = 0;
+            for (const kt of kidsIdx) {
+                if (kt._searchStr && kt._searchStr.includes(lowQ)) {
+                    hits.push({
+                        id: `kids:${kt.id}`,
+                        topicId: kt.id,
+                        title: kt.n,
+                        subtitle: `${kt.s} · ${kt.d}`,
+                        badge: 'KIDS',
+                        type: 'kids-topic'
+                    });
+                    if (++kidsMatched >= 3) break;
+                }
+            }
+
+            // 5. Saved Map Waypoint Pins
+            try {
+                const pins = JSON.parse(localStorage.getItem('mazzaroth_map_pins_v1') || '[]');
+                pins.forEach(p => {
+                    if (p.name && p.name.toLowerCase().includes(lowQ)) {
+                        hits.push({
+                            id: `pin:${p.name}`,
+                            title: `📌 ${p.name}`,
+                            subtitle: `Saved Map Waypoint (${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°)`,
+                            badge: 'PIN',
+                            type: 'map-pin'
+                        });
+                    }
+                });
+            } catch (e) {}
+
+            // 6. Constellations & Ask Librarian Shortcut
+            if (Array.isArray(window.__MAZZAROTH_CONSTELLATIONS)) {
+                window.__MAZZAROTH_CONSTELLATIONS.slice(0, 88).forEach(c => {
+                    if ((c.name && c.name.toLowerCase().includes(lowQ)) || (c.latin && c.latin.toLowerCase().includes(lowQ))) {
+                        hits.push({
+                            id: `const:${c.id || c.name}`,
+                            title: `✦ ${c.name}`,
+                            subtitle: `Constellation · Sky Dome`,
+                            badge: 'SKY',
+                            type: 'constellation'
+                        });
+                    }
+                });
+            }
+            hits.push({
+                id: `ask:${q}`,
+                title: `Ask Librarian: "${q}"`,
+                subtitle: 'Query local Ollama AI & hybrid vault search',
+                badge: 'AI',
+                type: 'ask-librarian',
+                query: q
+            });
+
             if (hits.length > 0) {
-                hits.slice(0, 12).forEach(hit => {
+                hits.slice(0, 14).forEach(hit => {
                     const row = document.createElement('div');
                     row.className = 'p-2.5 rounded-xl border flex items-center justify-between cursor-pointer hover:opacity-80 transition-all font-mono text-xs';
                     row.style.backgroundColor = 'var(--panel-bg-subtle)';
@@ -2224,7 +2280,19 @@ function setupSearchModal() {
                         <span class="text-[9px] px-1.5 py-0.5 rounded border flex-shrink-0" style="border-color: var(--panel-border); color: var(--text-main);">${escapeHtml(hit.badge)}</span>
                     `;
                     row.addEventListener('click', () => {
-                        if (hit.type === 'scripture-lang') {
+                        if (hit.type === 'kids-topic') {
+                            switchView('kids');
+                            setTimeout(() => { if (window.__MAZZAROTH_OPEN_KIDS_TOPIC) window.__MAZZAROTH_OPEN_KIDS_TOPIC(hit.topicId); }, 120);
+                        } else if (hit.type === 'map-pin') {
+                            switchView('map');
+                        } else if (hit.type === 'constellation') {
+                            switchView('constellations');
+                        } else if (hit.type === 'ask-librarian') {
+                            switchView('librarian');
+                            const libIn = document.getElementById('librarian-input');
+                            if (libIn) libIn.value = hit.query;
+                            document.getElementById('btn-librarian-send')?.click();
+                        } else if (hit.type === 'scripture-lang') {
                             hierarchyState.selectedCategory = 'scripture';
                             hierarchyState.selectedLanguage = hit.langObj;
                             hierarchyState.level = 'language';

@@ -1,5 +1,6 @@
 // MAZZAROTH Sections: Constellations, Sovereign Vector Cartography Map, Librarian AI, and Sky Deck
-import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels, getKidsProgress, saveKidsProgress } from './api.js';
+import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels, getKidsProgress, saveKidsProgress, getTtsVoices, synthesizeTts } from './api.js';
+import { setGalaxyEcoMode, setBrainCognitiveState } from './galaxy.js';
 import { librarianOffice, officeAudio, OFFICE_WORKERS, OFFICE_ROOMS, PLACEABLE_PROPS } from './office.js';
 import { PixelStudioModal } from './sprite_studio.js';
 import { I18N, getActiveLang, setActiveLang } from './i18n.js';
@@ -1975,7 +1976,7 @@ export function initMap(canvas, onSelectGeocache) {
     renderHexLayerBar();
     renderHexLegend();
     setupVectorMapHudTools();
-    setupFieldCalculators();
+    setupTtsVoiceBar();
     setupMapInteractions();
     resizeMap();
     bootMapLibre();
@@ -2272,102 +2273,233 @@ function haversineAndBearing(p1, p2) {
     return { km, nmi, brg };
 }
 
-function setupFieldCalculators() {
-    const modal = document.getElementById('modal-field-calc');
-    const openBtn = document.getElementById('calc-drawer-btn');
-    const closeBtn = document.getElementById('btn-close-calc');
-    if (!modal || !openBtn) return;
+let ttsEnVoices = [
+    { id: 'fantine', label: 'Fantine (EN · pocket-tts)' },
+    { id: 'alba', label: 'Alba (EN · pocket-tts)' },
+    { id: 'marius', label: 'Marius (EN · pocket-tts)' },
+    { id: 'cosette', label: 'Cosette (EN · pocket-tts)' },
+    { id: 'jean', label: 'Jean (EN · pocket-tts)' },
+    { id: 'jane', label: 'Jane (EN · pocket-tts)' },
+    { id: 'michael', label: 'Michael (EN · pocket-tts)' },
+    { id: 'vera', label: 'Vera (EN · pocket-tts)' }
+];
+let ttsActiveAudio = null;
 
-    document.querySelectorAll('.calc-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const tab = btn.dataset.calcTab;
-            document.querySelectorAll('.calc-tab-btn').forEach(b => {
-                const act = b.dataset.calcTab === tab;
-                b.style.backgroundColor = act ? 'var(--contrast-ink)' : 'var(--panel-bg-subtle)';
-                b.style.borderColor = act ? 'var(--panel-border)' : 'var(--border-subtle)';
-                b.style.color = act ? 'var(--contrast-paper)' : 'var(--text-secondary)';
-                b.style.opacity = act ? '1' : '0.75';
+export function populateTtsVoiceSelect() {
+    const sel = document.getElementById('tts-voice-select');
+    if (!sel) return;
+    const lang = getActiveLang();
+    const prev = localStorage.getItem(`mazzaroth_tts_voice_${lang}`) || '';
+    sel.innerHTML = '';
+
+    if (lang === 'ja') {
+        const sysVoices = (window.speechSynthesis ? window.speechSynthesis.getVoices() : [])
+            .filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+        if (sysVoices.length > 0) {
+            sysVoices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = `${v.name.slice(0, 14)} (JA)`;
+                sel.appendChild(opt);
             });
-            document.querySelectorAll('.calc-panel').forEach(p => {
-                p.classList.toggle('hidden', p.id !== `calc-panel-${tab}`);
-            });
+        } else {
+            const opt = document.createElement('option');
+            opt.value = 'ja-JP';
+            opt.textContent = '日本語音声 (ja-JP)';
+            sel.appendChild(opt);
+        }
+    } else {
+        ttsEnVoices.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.id;
+            opt.textContent = v.id;
+            sel.appendChild(opt);
         });
+    }
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+    }
+}
+
+export async function speakOfflineText(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    if (ttsActiveAudio) {
+        try { ttsActiveAudio.pause(); } catch (e) {}
+        ttsActiveAudio = null;
+    }
+    if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    const lang = getActiveLang();
+    const sel = document.getElementById('tts-voice-select');
+    const voice = sel ? sel.value : (lang === 'ja' ? 'ja-JP' : 'fantine');
+
+    if (lang !== 'ja') {
+        try {
+            const blob = await synthesizeTts(clean.slice(0, 600), voice, 'en');
+            const url = URL.createObjectURL(blob);
+            ttsActiveAudio = new Audio(url);
+            ttsActiveAudio.onended = () => URL.revokeObjectURL(url);
+            await ttsActiveAudio.play();
+            return;
+        } catch (e) {}
+    }
+
+    if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        const utt = new SpeechSynthesisUtterance(clean.slice(0, 600));
+        utt.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+        const voices = window.speechSynthesis.getVoices();
+        const match = voices.find(v => v.name === voice) || (lang === 'ja' ? voices.find(v => v.lang?.toLowerCase().startsWith('ja')) : null);
+        if (match) utt.voice = match;
+        window.speechSynthesis.speak(utt);
+    }
+}
+window.__MAZZAROTH_SPEAK = speakOfflineText;
+window.__MAZZAROTH_REFRESH_VOICES = populateTtsVoiceSelect;
+
+async function setupTtsVoiceBar() {
+    const sel = document.getElementById('tts-voice-select');
+    const btn = document.getElementById('btn-tts-speak');
+    if (!sel || !btn) return;
+    try {
+        const meta = await getTtsVoices();
+        if (meta && Array.isArray(meta.en_voices) && meta.en_voices.length > 0) {
+            ttsEnVoices = meta.en_voices;
+        }
+    } catch (e) {}
+
+    populateTtsVoiceSelect();
+    if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = populateTtsVoiceSelect;
+    }
+    sel.addEventListener('change', () => {
+        localStorage.setItem(`mazzaroth_tts_voice_${getActiveLang()}`, sel.value);
     });
-
-    const recalc = () => {
-        const liters = Math.max(0.1, parseFloat(document.getElementById('calc-water-liters')?.value || '2'));
-        const cloudy = document.getElementById('calc-water-cloudy')?.value === '1';
-        const altM = Math.max(0, parseFloat(document.getElementById('calc-altitude-m')?.value || '0'));
-        const drops = Math.ceil(liters * (cloudy ? 4 : 2));
-        const boilC = Math.max(60, 100 - (altM / 300)).toFixed(1);
-        const boilMins = altM >= 2000 ? 3 : 1;
-        const wOut = document.getElementById('calc-water-out');
-        if (wOut) {
-            wOut.innerHTML = `
-                <div class="font-bold text-sm" style="color: var(--accent-secondary);">Add ${drops} drops unscented bleach (6–8%)</div>
-                <div>• Wait <strong>30 min</strong> (smell faint chlorine; if none, repeat once).</div>
-                <div>• <strong>Boiling at ${altM}m:</strong> boils at ${boilC}°C → keep rolling boil <strong>${boilMins} min</strong>.</div>
-                ${cloudy ? '<div class="text-amber-400">• Cloudy water: pre-filter through clean cloth first.</div>' : ''}
-            `;
-        }
-
-        const tc = parseFloat(document.getElementById('calc-temp-c')?.value || '5');
-        const wk = Math.max(0, parseFloat(document.getElementById('calc-wind-kmh')?.value || '25'));
-        const tf = (tc * 9 / 5 + 32).toFixed(1);
-        const wc = (tc <= 10 && wk > 4.8)
-            ? (13.12 + 0.6215 * tc - 11.37 * Math.pow(wk, 0.16) + 0.3965 * tc * Math.pow(wk, 0.16)).toFixed(1)
-            : tc.toFixed(1);
-        const tOut = document.getElementById('calc-temp-out');
-        if (tOut) {
-            const wcNum = parseFloat(wc);
-            let advice = 'Normal outdoor layers.';
-            if (wcNum <= -25) advice = 'CRITICAL: Frostbite in <10 min. Cover all skin & seek shelter.';
-            else if (wcNum <= 0) advice = 'COLD: Keep dry, block wind, watch for shivering/slurred speech.';
-            else if (tc >= 33) advice = 'HEAT: Rest in shade, hydrate 0.5–1L/hr with electrolytes.';
-            tOut.innerHTML = `
-                <div class="font-bold text-sm" style="color: var(--accent-primary);">Feels Like: ${wc}°C (${tc}°C / ${tf}°F)</div>
-                <div>• <strong>Field Action:</strong> ${advice}</div>
-            `;
-        }
-
-        const ph = Math.min(14, Math.max(0, parseFloat(document.getElementById('calc-ph-val')?.value || '7.0')));
-        const phBadge = document.getElementById('calc-ph-badge');
-        if (phBadge) phBadge.textContent = ph.toFixed(1);
-        const phOut = document.getElementById('calc-ph-out');
-        if (phOut) {
-            let status = 'SAFE POTABLE RANGE (WHO 6.5–8.5)';
-            let tip = 'Normal drinking water; standard boiling or chlorination applies.';
-            if (ph < 6.5) {
-                status = ph < 4.5 ? 'UNSAFE ACIDIC WATER' : 'MILDLY ACIDIC';
-                tip = 'Can leach metals from containers. Filter through wood ash/limestone or avoid.';
-            } else if (ph > 8.5) {
-                status = ph > 10 ? 'UNSAFE ALKALINE WATER' : 'MILDLY ALKALINE';
-                tip = 'Chlorine is less effective above pH 8.5 — prefer boiling over bleach.';
+    btn.addEventListener('click', () => {
+        const kidsView = document.getElementById('view-kids');
+        if (kidsView && !kidsView.classList.contains('hidden')) {
+            const t = kidsTopics && kidsTopics.find(x => x.id === kidsSelectedId);
+            if (t) {
+                speakOfflineText(`${t.n}. ${t.desc}`);
+                return;
             }
-            phOut.innerHTML = `
-                <div class="font-bold text-sm" style="color: var(--text-main);">pH ${ph.toFixed(1)} — ${status}</div>
-                <div>• <strong>When to use:</strong> ${tip}</div>
-            `;
         }
+        const libTokens = document.querySelectorAll('#librarian-chat-log [id^="ai-tokens-"]');
+        const lastAi = libTokens.length ? libTokens[libTokens.length - 1].innerText : '';
+        if (lastAi.trim()) {
+            speakOfflineText(lastAi);
+            return;
+        }
+        const readerTitle = document.getElementById('reader-title')?.innerText || '';
+        const readerBody = document.getElementById('reader-body')?.innerText || '';
+        speakOfflineText(`${readerTitle}. ${readerBody.slice(0, 450)}`);
+    });
+}
 
-        const pAlt = Math.min(90, Math.max(0, parseFloat(document.getElementById('calc-polaris-alt')?.value || '35.7')));
-        const nOut = document.getElementById('calc-nav-out');
-        if (nOut) {
-            nOut.innerHTML = `
-                <div class="font-bold text-sm" style="color: var(--accent-secondary);">Latitude ≈ ${pAlt.toFixed(1)}° N (±0.7°)</div>
-                <div>• <strong>Night:</strong> Polaris marks True North within 0.7°.</div>
-                <div>• <strong>Day (Shadow Stick):</strong> Mark shadow tip, wait 15m, mark again → line points West-to-East.</div>
-            `;
-        }
+function buildInlineCalculatorCard(query) {
+    const q = String(query || '').toLowerCase();
+    let mode = null;
+    if (/bleach|chlorin|water|purif|boil|飲|浄水|煮沸|漂白/.test(q)) mode = 'water';
+    else if (/hypotherm|wind chill|frostbite|temp|fever|低体温|風速/.test(q)) mode = 'temp';
+    else if (/\bph\b|acid|alkalin|酸性|アルカリ/.test(q)) mode = 'ph';
+    else if (/polaris|latitud|north star|北極星|緯度/.test(q)) mode = 'nav';
+    else {
+        const mathMatch = query.match(/^\s*([\d.\s+\-*/()^]+)\s*\??\s*$/);
+        if (mathMatch && /[+\-*/]/.test(mathMatch[1])) mode = 'math';
+    }
+    if (!mode) return null;
+
+    const card = document.createElement('div');
+    card.className = 'mt-2 p-3 rounded-xl border font-mono text-xs space-y-2';
+    card.style.backgroundColor = 'var(--panel-bg)';
+    card.style.borderColor = 'var(--accent-secondary)';
+
+    if (mode === 'math') {
+        let resultText = 'Invalid expression';
+        try {
+            const expr = query.replace(/\?/g, '').replace(/\^/g, '**').trim();
+            if (/^[\d.\s+\-*/()%*]+$/.test(expr)) {
+                const val = Function(`"use strict"; return (${expr});`)();
+                if (typeof val === 'number' && Number.isFinite(val)) resultText = String(Math.round(val * 100000) / 100000);
+            }
+        } catch (e) {}
+        card.innerHTML = `<div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧮 A2UI MATH SKILL</div>
+            <div class="text-sm font-bold">${escapeHtml(query.replace(/\?/g, '').trim())} = <span style="color:#10b981;">${escapeHtml(resultText)}</span></div>`;
+        return card;
+    }
+
+    if (mode === 'water') {
+        const numMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:l|liter|litre|リットル)/i);
+        const initL = numMatch ? Math.max(0.5, parseFloat(numMatch[1])) : 2;
+        const initCloudy = /cloud|silt|mud|turbid|濁/.test(q);
+        card.innerHTML = `
+            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">💧 A2UI WATER PURIFICATION CALCULATOR</div>
+            <div class="grid grid-cols-3 gap-2">
+                <label class="text-[10px]">Liters <input data-c-liters type="number" min="0.5" step="0.5" value="${initL}" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+                <label class="text-[10px]">Alt (m) <input data-c-alt type="number" min="0" step="100" value="0" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+                <label class="text-[10px] flex items-end gap-1 pb-1"><input data-c-cloudy type="checkbox" ${initCloudy ? 'checked' : ''}> Cloudy</label>
+            </div>
+            <div data-c-out class="text-[11px] pt-1"></div>`;
+        const update = () => {
+            const l = Math.max(0.1, parseFloat(card.querySelector('[data-c-liters]').value || '2'));
+            const a = Math.max(0, parseFloat(card.querySelector('[data-c-alt]').value || '0'));
+            const c = card.querySelector('[data-c-cloudy]').checked;
+            const drops = Math.ceil(l * (c ? 4 : 2));
+            const boilC = Math.max(60, 100 - a / 300).toFixed(1);
+            card.querySelector('[data-c-out]').innerHTML = `<strong>${drops} drops</strong> unscented bleach (wait 30m) · Boil at ${a}m: <strong>${boilC}°C</strong> (${a >= 2000 ? 3 : 1} min rolling boil).`;
+        };
+        card.querySelectorAll('input').forEach(el => el.addEventListener('input', update));
+        update();
+        return card;
+    }
+
+    if (mode === 'temp') {
+        card.innerHTML = `
+            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-primary);">🌡️ A2UI WIND CHILL &amp; HYPOTHERMIA CALCULATOR</div>
+            <div class="grid grid-cols-2 gap-2">
+                <label class="text-[10px]">Temp (°C) <input data-c-t type="number" value="5" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+                <label class="text-[10px]">Wind (km/h) <input data-c-w type="number" min="0" value="25" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+            </div>
+            <div data-c-out class="text-[11px] pt-1"></div>`;
+        const update = () => {
+            const tc = parseFloat(card.querySelector('[data-c-t]').value || '5');
+            const wk = Math.max(0, parseFloat(card.querySelector('[data-c-w]').value || '25'));
+            const wc = (tc <= 10 && wk > 4.8) ? (13.12 + 0.6215 * tc - 11.37 * Math.pow(wk, 0.16) + 0.3965 * tc * Math.pow(wk, 0.16)).toFixed(1) : tc.toFixed(1);
+            card.querySelector('[data-c-out]').innerHTML = `Feels Like: <strong>${wc}°C</strong> · ${parseFloat(wc) <= -25 ? 'CRITICAL frostbite risk <10m' : parseFloat(wc) <= 0 ? 'Keep dry & block wind' : 'Standard outdoor layers'}.`;
+        };
+        card.querySelectorAll('input').forEach(el => el.addEventListener('input', update));
+        update();
+        return card;
+    }
+
+    if (mode === 'ph') {
+        card.innerHTML = `
+            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧪 A2UI pH POTABILITY CHECK</div>
+            <label class="text-[10px] block">Measured pH <input data-c-ph type="number" min="0" max="14" step="0.1" value="7.0" class="w-24 ml-2 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+            <div data-c-out class="text-[11px] pt-1"></div>`;
+        const update = () => {
+            const ph = Math.min(14, Math.max(0, parseFloat(card.querySelector('[data-c-ph]').value || '7.0')));
+            const msg = ph < 6.5 ? 'Acidic (prefer filtration/neutralization)' : ph > 8.5 ? 'Alkaline (prefer boiling over chlorine)' : 'Safe potable range (WHO 6.5–8.5)';
+            card.querySelector('[data-c-out]').innerHTML = `pH <strong>${ph.toFixed(1)}</strong>: ${msg}`;
+        };
+        card.querySelector('[data-c-ph]').addEventListener('input', update);
+        update();
+        return card;
+    }
+
+    card.innerHTML = `
+        <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧭 A2UI POLARIS LATITUDE CALCULATOR</div>
+        <label class="text-[10px] block">Polaris Altitude (°) <input data-c-alt type="number" min="0" max="90" step="0.5" value="35.7" class="w-24 ml-2 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
+        <div data-c-out class="text-[11px] pt-1"></div>`;
+    const update = () => {
+        const a = Math.min(90, Math.max(0, parseFloat(card.querySelector('[data-c-alt]').value || '35.7')));
+        card.querySelector('[data-c-out]').innerHTML = `Estimated Latitude: <strong>${a.toFixed(1)}° N</strong> (±0.7° True North).`;
     };
-
-    openBtn.addEventListener('click', () => { recalc(); modal.classList.remove('hidden'); });
-    closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
-    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) modal.classList.add('hidden'); });
-    ['calc-water-liters', 'calc-water-cloudy', 'calc-altitude-m', 'calc-temp-c', 'calc-wind-kmh', 'calc-ph-val', 'calc-polaris-alt']
-        .forEach(id => document.getElementById(id)?.addEventListener('input', recalc));
-    recalc();
+    card.querySelector('[data-c-alt]').addEventListener('input', update);
+    update();
+    return card;
 }
 
 let maplibreActive = false;
@@ -4490,6 +4622,28 @@ function applyLanguageUI() {
         if (t.ui && t.ui[key]) el.innerText = t.ui[key];
     });
 
+    if (t.kids) {
+        const lPill = document.querySelector('[data-kids-step="learn"]');
+        const cPill = document.querySelector('[data-kids-step="recall"]');
+        const qPill = document.querySelector('[data-kids-step="quiz"]');
+        if (lPill) lPill.textContent = t.kids.stepLearn;
+        if (cPill) cPill.textContent = t.kids.stepCards;
+        if (qPill) qPill.textContent = t.kids.stepQuiz;
+        const nextBtnSpan = document.querySelector('#kids-next-btn span:first-child');
+        if (nextBtnSpan) nextBtnSpan.textContent = t.kids.nextBtn;
+        const kInput = document.getElementById('kids-prompt-input');
+        if (kInput) kInput.placeholder = t.kids.askPlaceholder;
+    }
+    if (t.mapTools) {
+        const setTip = (id, txt) => { const el = document.getElementById(id); if (el && txt) el.title = txt; };
+        setTip('tool-map-zoom-in', t.mapTools.zoomIn);
+        setTip('tool-map-zoom-out', t.mapTools.zoomOut);
+        setTip('tool-map-graticule', t.mapTools.graticule);
+        setTip('tool-map-recenter', t.mapTools.recenter);
+        setTip('tool-map-download', t.mapTools.download);
+    }
+    populateTtsVoiceSelect();
+
     const titleEl = document.querySelector('#view-librarian h3');
     if (titleEl) titleEl.innerText = t.officeTitle;
     const subEl = document.getElementById('office-pipeline-status');
@@ -4758,6 +4912,7 @@ export function initLibrarian() {
     if (ecoBtn) {
         const syncEco = (on) => {
             librarianOffice.setEcoMode(on);
+            setGalaxyEcoMode(on);
             ecoBtn.innerText = on ? 'ECO: ON' : 'ECO: OFF';
             ecoBtn.style.borderColor = on ? '#22c55e' : 'var(--border-subtle)';
             ecoBtn.style.color = on ? '#22c55e' : 'var(--text-muted)';
@@ -4981,6 +5136,8 @@ export function initLibrarian() {
         });
     }
 
+    document.getElementById('btn-librarian-print')?.addEventListener('click', () => window.print());
+
     const checklistBtn = document.getElementById('btn-checklist-mode');
     if (checklistBtn) {
         checklistBtn.addEventListener('click', () => {
@@ -5116,6 +5273,17 @@ export function submitLibrarianQuery(rawQuestion, skipChecklist = false) {
             <div id="${citationContainerId}" class="flex flex-wrap gap-1.5 pt-2 hidden"></div>
         </div>
     `;
+    const inlineCalc = buildInlineCalculatorCard(question);
+    if (inlineCalc) {
+        aiMsg.querySelector('.space-y-2')?.appendChild(inlineCalc);
+    }
+    const qLow = question.toLowerCase();
+    const cogDomain = /bleed|triage|airway|medical|wound|shock|hypotherm|burn|医療|止血/.test(qLow) ? 'medical'
+        : /bible|genesis|john|psalm|scripture|verse|聖書|福音/.test(qLow) ? 'bible'
+        : /water|shelter|survival|purif|fire|knot|pathfinder|生存|浄水/.test(qLow) ? 'survival'
+        : /star|constellation|polaris|orion|sky|astro|星座|北極星/.test(qLow) ? 'literature'
+        : 'cognitive';
+    setBrainCognitiveState(cogDomain);
     chatLog.appendChild(aiMsg);
     chatLog.scrollTop = chatLog.scrollHeight;
 
@@ -5663,6 +5831,7 @@ export function playHarmonicChime(notes = [440, 554.37, 659.25]) {
 /* 7. KIDS ACADEMY (MARBLE OS-TAXONOMY + PROGRESS CHECK)                     */
 /* ========================================================================= */
 let kidsTopics = null;
+let kidsBySubject = null;
 let kidsActiveSubject = 'ALL';
 let kidsFilterMode = 'ALL'; // 'ALL' | 'WEAK'
 let kidsSearchQuery = '';
@@ -5729,10 +5898,12 @@ function getKidsRpg() {
             checkedSkills: (d.checkedSkills && typeof d.checkedSkills === 'object') ? d.checkedSkills : {},
             unlockedBadges: Array.isArray(d.unlockedBadges) ? d.unlockedBadges : [],
             equippedBadge: d.equippedBadge || '',
-            dailyBonusDay: d.dailyBonusDay || ''
+            dailyBonusDay: d.dailyBonusDay || '',
+            shields: Number.isInteger(d.shields) ? d.shields : 0,
+            reviewQueue: (d.reviewQueue && typeof d.reviewQueue === 'object') ? d.reviewQueue : {}
         };
     } catch (e) {
-        return { xp: 0, gold: 0, streak: 0, lastDay: '', weakIds: [], checkedSkills: {}, unlockedBadges: [], equippedBadge: '', dailyBonusDay: '' };
+        return { xp: 0, gold: 0, streak: 0, lastDay: '', weakIds: [], checkedSkills: {}, unlockedBadges: [], equippedBadge: '', dailyBonusDay: '', shields: 0, reviewQueue: {} };
     }
 }
 
@@ -5741,19 +5912,50 @@ function saveKidsRpg(rpg) {
     scheduleKidsServerSync();
 }
 
+function scheduleSm2Review(rpg, topicId, success) {
+    if (!topicId) return;
+    rpg.reviewQueue = rpg.reviewQueue || {};
+    const prev = rpg.reviewQueue[topicId] || { stage: 0 };
+    const intervals = [1, 3, 7, 14]; // days
+    const nextStage = success ? Math.min(intervals.length - 1, (prev.stage || 0) + 1) : 0;
+    const dueMs = Date.now() + intervals[nextStage] * 86400000;
+    rpg.reviewQueue[topicId] = { stage: nextStage, dueAt: dueMs };
+}
+
+function getDueReviewIds(rpg) {
+    const now = Date.now();
+    return Object.entries(rpg.reviewQueue || {})
+        .filter(([, meta]) => meta && meta.dueAt && meta.dueAt <= now)
+        .map(([id]) => id);
+}
+
 function awardKidsRpg(xpGain, goldGain, clearWeakId = null, markWeakId = null) {
     const rpg = getKidsRpg();
     const today = new Date().toISOString().slice(0, 10);
     if (rpg.lastDay !== today) {
         const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-        rpg.streak = (rpg.lastDay === yesterday) ? rpg.streak + 1 : 1;
+        if (rpg.lastDay === yesterday) {
+            rpg.streak += 1;
+            if (rpg.streak % 7 === 0) rpg.shields = (rpg.shields || 0) + 1;
+        } else if (rpg.lastDay && (rpg.shields || 0) > 0) {
+            rpg.shields -= 1;
+            rpg.streak += 1;
+        } else {
+            rpg.streak = 1;
+        }
         rpg.lastDay = today;
     }
     rpg.xp += xpGain;
     rpg.gold += goldGain;
     const weakSet = new Set(rpg.weakIds);
-    if (clearWeakId) weakSet.delete(clearWeakId);
-    if (markWeakId) weakSet.add(markWeakId);
+    if (clearWeakId) {
+        weakSet.delete(clearWeakId);
+        scheduleSm2Review(rpg, clearWeakId, true);
+    }
+    if (markWeakId) {
+        weakSet.add(markWeakId);
+        scheduleSm2Review(rpg, markWeakId, false);
+    }
     rpg.weakIds = [...weakSet];
     saveKidsRpg(rpg);
     return rpg;
@@ -5989,6 +6191,23 @@ export async function initKidsAcademy() {
                 ...t,
                 _searchStr: `${t.n} ${t.d} ${t.s} ${t.desc}`.toLowerCase()
             }));
+            kidsBySubject = new Map();
+            kidsTopics.forEach(t => {
+                if (!kidsBySubject.has(t.s)) kidsBySubject.set(t.s, []);
+                kidsBySubject.get(t.s).push(t);
+            });
+            window.__MAZZAROTH_KIDS_INDEX = kidsTopics;
+            window.__MAZZAROTH_OPEN_KIDS_TOPIC = (topicId) => {
+                const target = kidsTopics && kidsTopics.find(x => x.id === topicId);
+                if (!target) return;
+                kidsSelectedId = target.id;
+                kidsStudioMode = 'learn';
+                kidsTutorTurns = [];
+                updateKidsRailActive();
+                renderKidsTopics();
+                renderKidsTopicDetail(target);
+                renderZoneBlueBento('kids', null);
+            };
         } catch (e) {
             listEl.innerHTML = '<div class="text-xs font-mono text-rose-400 p-3">Failed to load kids-taxonomy.json</div>';
             return;
@@ -6026,6 +6245,7 @@ export async function initKidsAcademy() {
         document.querySelectorAll('.kids-step-pill').forEach(pill => {
             pill.addEventListener('click', () => setKidsStep(pill.dataset.kidsStep));
         });
+        document.getElementById('kids-print-btn')?.addEventListener('click', () => window.print());
         document.getElementById('kids-next-btn')?.addEventListener('click', () => {
             kidsStudioMode = 'learn';
             updateKidsRailActive();
@@ -6116,9 +6336,11 @@ function renderKidsTopics() {
         summaryEl.textContent = `LVL ${level} · ${rpg.xp} XP · 🪙 ${rpg.gold} · ${done.size}/${kidsTopics.length}`;
     }
 
-    const filtered = kidsTopics.filter(t => {
+    const basePool = (kidsFilterMode === 'ALL' && kidsActiveSubject !== 'ALL' && kidsBySubject)
+        ? (kidsBySubject.get(kidsActiveSubject) || [])
+        : kidsTopics;
+    const filtered = basePool.filter(t => {
         if (kidsFilterMode === 'WEAK' && !weakSet.has(t.id)) return false;
-        if (kidsFilterMode === 'ALL' && kidsActiveSubject !== 'ALL' && t.s !== kidsActiveSubject) return false;
         if (kidsSearchQuery) return t._searchStr.includes(kidsSearchQuery);
         return true;
     });
@@ -6224,8 +6446,17 @@ function renderKidsTopicDetail(t) {
     const activeCard = cards[kidsFcIndex] || cards[0];
     const defaultQuiz = parseA2uiSafe('', t);
 
+    const showTour = localStorage.getItem('mazzaroth_kids_tour_done') !== '1';
     streamEl.innerHTML = `
         <article class="animate-bento space-y-4">
+            ${showTour ? `
+                <div id="kids-onboarding-tour" class="rounded-[18px] border p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
+                     style="background: linear-gradient(90deg, rgba(56,189,248,0.14), rgba(245,158,11,0.10)); border-color: var(--accent-secondary);">
+                    <span>👋 <strong>Quick Tour:</strong> 1. Pick Subject (top-left) → 2. Tap Skills → 3. Win Gold!</span>
+                    <button id="kids-dismiss-tour" class="px-2.5 py-1 rounded-full border font-bold"
+                            style="background-color: var(--panel-bg); border-color: var(--border-subtle);">Got it ✓</button>
+                </div>
+            ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
                 <div class="text-xs font-mono opacity-80">${escapeHtml(t.s)} · ${escapeHtml(t.d)}</div>
                 <button id="kids-toggle-done" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all shrink-0"
@@ -6323,6 +6554,10 @@ function renderKidsTopicDetail(t) {
         </article>
     `;
 
+    streamEl.querySelector('#kids-dismiss-tour')?.addEventListener('click', () => {
+        localStorage.setItem('mazzaroth_kids_tour_done', '1');
+        streamEl.querySelector('#kids-onboarding-tour')?.remove();
+    });
     streamEl.querySelector('#kids-goto-recall')?.addEventListener('click', () => {
         kidsStudioMode = 'recall';
         updateKidsRailActive();
@@ -6573,11 +6808,11 @@ export function renderZoneBlueBento(section, openReaderFn) {
         const masteryPct = total > 0 ? Math.max(0, Math.min(100, Math.round((count / total) * 100))) : 0;
         const arcLen = 251.2;
         const arcOffset = (arcLen - (arcLen * masteryPct) / 100).toFixed(1);
-        const depthLabel = kidsDepthPct <= 35 ? 'Intuitive' : kidsDepthPct <= 70 ? 'Applied' : 'Formal';
+        const dueIds = getDueReviewIds(rpg);
 
         bento.innerHTML = `
             <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-subtle);">
-                <span class="font-bold text-xs tracking-wider">${emblemIcon} LVL ${level} ${rankName.toUpperCase()}</span>
+                <span class="font-bold text-xs tracking-wider">${emblemIcon} LVL ${level} ${rankName.toUpperCase()} · 🛡️ ${rpg.shields || 0}</span>
                 <div class="flex items-center gap-1.5">
                     <button id="btn-kids-shop-toggle" class="text-[10px] font-mono px-2 py-1 rounded-full border font-bold"
                             style="background-color: ${kidsShopOpen ? 'var(--accent-primary)' : 'var(--panel-bg-subtle)'}; color: ${kidsShopOpen ? '#03050a' : 'var(--text-main)'}; border-color: var(--border-subtle);">
@@ -6657,6 +6892,12 @@ export function renderZoneBlueBento(section, openReaderFn) {
                             🎯 Review Weak Topic (${rpg.weakIds.length})
                         </button>
                     ` : ''}
+                    ${dueIds.length > 0 ? `
+                        <button id="bento-review-due" class="w-full py-1.5 px-3 rounded-full border text-[10px] font-mono font-bold transition-all"
+                                style="background-color: rgba(56,189,248,0.12); border-color: var(--accent-secondary); color: var(--accent-secondary);">
+                            🔁 SM-2 Due Review (${dueIds.length})
+                        </button>
+                    ` : ''}
                 </div>
             `}
         `;
@@ -6679,6 +6920,19 @@ export function renderZoneBlueBento(section, openReaderFn) {
                 updateKidsRailActive();
                 renderKidsTopics();
                 renderKidsTopicDetail(weakTopic);
+                renderZoneBlueBento('kids', openReaderFn);
+            }
+        });
+        bento.querySelector('#bento-review-due')?.addEventListener('click', () => {
+            const dueId = dueIds[0];
+            const dueTopic = kidsTopics && kidsTopics.find(t => t.id === dueId);
+            if (dueTopic) {
+                kidsSelectedId = dueTopic.id;
+                kidsStudioMode = 'recall';
+                kidsTutorTurns = [];
+                updateKidsRailActive();
+                renderKidsTopics();
+                renderKidsTopicDetail(dueTopic);
                 renderZoneBlueBento('kids', openReaderFn);
             }
         });
@@ -6707,12 +6961,13 @@ export function renderZoneBlueBento(section, openReaderFn) {
             document.querySelectorAll('.nav-deck-item').forEach(c => {
                 if (c.getAttribute('data-view') !== 'kids') c.classList.toggle('hidden', kidsLockActive);
             });
-            document.getElementById('calc-drawer-btn')?.classList.toggle('hidden', kidsLockActive);
             document.getElementById('kiosk-lock-btn')?.classList.toggle('hidden', kidsLockActive);
             renderZoneBlueBento('kids', openReaderFn);
         });
     }
 }
+
+window.__MAZZAROTH_CONSTELLATIONS = CONSTELLATIONS_CATALOG;
 
 
 

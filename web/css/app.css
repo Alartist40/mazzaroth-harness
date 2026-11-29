@@ -447,4 +447,17 @@ body.kiosk-locked .kiosk-hide {
     animation: bentoRise 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* =========================================================================
+ * UNIFIED GLASS PILL CHROME (NEPHRON-INSPIRED FLOATING HUDs)
+ * ========================================================================= */
+#sky-hud,
+#map-hud,
+#map-legend-panel,
+#map-downloads-panel,
+#toast-pill {
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 

@@ -1048,4 +1048,66 @@ impl LibrarianDb {
         )?;
         Ok(())
     }
+
+    pub fn load_all_embeddings(&self) -> Result<Vec<(i64, String, String, Vec<f32>)>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT v.chunk_id, d.category, d.language, v.embedding
+             FROM chunks_vec v
+             JOIN chunks c ON v.chunk_id = c.id
+             JOIN documents d ON c.doc_id = d.id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            let cid: i64 = r.get(0)?;
+            let cat: String = r.get(1)?;
+            let lang: String = r.get(2)?;
+            let blob: Vec<u8> = r.get(3)?;
+            let mut vec = Vec::with_capacity(blob.len() / 4);
+            for chunk in blob.chunks_exact(4) {
+                vec.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+            }
+            Ok((cid, cat, lang, vec))
+        })?;
+        let mut out = Vec::new();
+        for r in rows {
+            if let Ok(item) = r {
+                if !item.3.is_empty() {
+                    out.push(item);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn fetch_hits_by_ids(&self, scored: &[(i64, f32)]) -> Result<Vec<SearchHit>> {
+        let conn = self.conn.lock().unwrap();
+        let mut out = Vec::new();
+        let mut fetch_stmt = conn.prepare(
+            "SELECT c.id, c.doc_id, d.title, d.category, d.license, d.retrieved_date, c.section_id, c.title_path, c.text
+             FROM chunks c JOIN documents d ON c.doc_id = d.id WHERE c.id = ?1",
+        )?;
+        for (cid, score) in scored {
+            if let Ok(mut hit) = fetch_stmt.query_row([cid], |row| {
+                let text: String = row.get(8)?;
+                let snippet: String = text.chars().take(180).collect();
+                Ok(SearchHit {
+                    chunk_id: row.get(0)?,
+                    doc_id: row.get(1)?,
+                    doc_title: row.get(2)?,
+                    category: row.get(3)?,
+                    license: row.get(4)?,
+                    retrieved_date: row.get(5)?,
+                    section_id: row.get(6)?,
+                    title_path: row.get(7)?,
+                    text,
+                    snippet,
+                    rank: -(*score as f64),
+                })
+            }) {
+                hit.rank = -(*score as f64);
+                out.push(hit);
+            }
+        }
+        Ok(out)
+    }
 }

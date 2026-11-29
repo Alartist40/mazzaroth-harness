@@ -347,4 +347,20 @@ export async function saveKidsProgress(state) {
     return await res.json();
 }
 
+export async function getTtsVoices() {
+    const res = await fetchWithTimeout('/api/tts/voices');
+    if (!res.ok) throw new Error(`getTtsVoices failed: ${res.status}`);
+    return await res.json();
+}
+
+export async function synthesizeTts(text, voice, lang = 'en') {
+    const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice, lang })
+    });
+    if (!res.ok) throw new Error(`TTS failed: ${res.status}`);
+    return await res.blob();
+}
+
 

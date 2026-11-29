@@ -96,7 +96,27 @@ export const I18N = {
             'lunch-room': 'Break Lounge',
             corridor: 'Corridor'
         },
-        workers: {}
+        workers: {},
+        kids: {
+            stepLearn: '1 Learn',
+            stepCards: '2 Cards',
+            stepQuiz: '3 Quiz',
+            nextBtn: 'Next',
+            askPlaceholder: 'Stuck? Ask a question about this lesson...',
+            askBtn: 'Ask ↑',
+            browseLessons: 'Browse All Lessons',
+            progressLabel: 'Progress',
+            reviewWeak: 'Review Weak Topic',
+            dueReview: 'Due Review',
+            streakShield: 'Shields'
+        },
+        mapTools: {
+            zoomIn: 'Zoom In (+)',
+            zoomOut: 'Zoom Out (-)',
+            graticule: 'Toggle Lat/Long Graticule Grid',
+            recenter: 'Center Coordinates (0°, 0°)',
+            download: 'Download a Region Pack (countries)'
+        }
     },
     ja: {
         ui: {
@@ -224,6 +244,26 @@ export const I18N = {
                 specialty: 'FTS5全文検索・記憶ノード・横断統合',
                 prompts: ['防災と医療の重要プロトコルを検索して', '天文航法に関する記録をまとめて']
             }
+        },
+        kids: {
+            stepLearn: '1 学ぶ',
+            stepCards: '2 カード',
+            stepQuiz: '3 クイズ',
+            nextBtn: '次へ',
+            askPlaceholder: 'わからないことがあれば質問しよう...',
+            askBtn: '質問 ↑',
+            browseLessons: 'すべてのレッスンを見る',
+            progressLabel: '学習の進み具合',
+            reviewWeak: '苦手なトピックを復習',
+            dueReview: '復習予定',
+            streakShield: '連続シールド'
+        },
+        mapTools: {
+            zoomIn: '拡大 (+)',
+            zoomOut: '縮小 (-)',
+            graticule: '緯度・経度グリッド切替',
+            recenter: '座標を中央に戻す (0°, 0°)',
+            download: '地域オフライン地図をダウンロード'
         }
     }
 };

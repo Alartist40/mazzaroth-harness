@@ -180,12 +180,15 @@
                     </div>
                 </div>
 
-                <!-- Field Calculators & Kiosk Lock & UI Scale -->
-                <button id="calc-drawer-btn" class="flex items-center space-x-1 px-2.5 py-1 rounded-full border text-[11px] font-mono transition-all hover:opacity-80 active:scale-95"
-                        style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-secondary);"
-                        title="Open Offline Field & Survival Calculators (Water, Boiling, Temp, pH, Solar)">
-                    <span>🧮</span><span>CALC</span>
-                </button>
+                <!-- Offline Voice Picker (pocket-tts / ja-JP) & Kiosk Lock & UI Scale -->
+                <div class="flex items-center rounded-full border px-2 py-0.5 gap-1 text-[11px] font-mono"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"
+                     title="Select Offline Voice (Kyutai pocket-tts for EN, local system voice for 日本語)">
+                    <button id="btn-tts-speak" class="hover:opacity-80 active:scale-95" style="color: var(--accent-secondary);" title="Read active lesson or reply aloud">🔊</button>
+                    <select id="tts-voice-select" class="bg-transparent outline-none text-[10px] font-mono max-w-[96px] cursor-pointer" style="color: var(--text-main);">
+                        <option value="fantine">fantine</option>
+                    </select>
+                </div>
                 <button id="ui-scale-btn" class="flex items-center space-x-1 px-2.5 py-1 rounded-full border text-[11px] font-mono transition-all hover:opacity-80 active:scale-95"
                         style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"
                         title="Cycle Global UI Font Scale (Comfortable / Large / Compact)">
@@ -809,6 +812,11 @@
                                 title="Checklist / Multi-Step Research Mode (splits complex prompt into 3 focused SLM steps)">
                             CHECKLIST
                         </button>
+                        <button id="btn-librarian-print" class="px-2.5 py-2 rounded-xl border font-mono text-[10px] font-bold uppercase transition-all hover:opacity-90 shrink-0"
+                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-muted);"
+                                title="Export / Print Field Card">
+                            🖨
+                        </button>
                         <button id="btn-librarian-send" class="px-5 py-2 rounded-xl border font-mono text-xs font-bold uppercase transition-all hover:opacity-90 active:scale-95 shadow-sm"
                                 style="background-color: var(--contrast-ink); border-color: var(--panel-border); color: var(--contrast-paper);">
                             QUERY
@@ -1051,6 +1059,9 @@
                                 <button data-kids-step="quiz" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
                                         style="background-color: transparent; color: var(--text-secondary);">3 Quiz</button>
                             </div>
+                            <button id="kids-print-btn" title="Print / Export Lesson Card"
+                                    class="px-2.5 py-1.5 rounded-full border text-xs font-mono transition-all shrink-0"
+                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);">🖨</button>
                             <button id="kids-next-btn"
                                     class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all shrink-0"
                                     style="background-color: var(--accent-secondary); color: #03050a;">
@@ -1730,93 +1741,6 @@
                         <span>💾</span>
                         <span>SAVE & PROJECT TO HEX MATRIX</span>
                     </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Minimalist Tabbed Survival Field Tool -->
-        <div id="modal-field-calc" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-            <div class="w-full max-w-lg rounded-2xl mono-card p-5 shadow-2xl border flex flex-col gap-4"
-                 style="background-color: var(--panel-bg); border-color: var(--panel-border); color: var(--text-main);">
-                <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-subtle);">
-                    <div class="font-bold text-sm tracking-wider">FIELD SURVIVAL TOOLKIT</div>
-                    <button id="btn-close-calc" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono hover:opacity-80"
-                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">ESC</button>
-                </div>
-                <div class="grid grid-cols-4 gap-1.5 font-mono text-[11px] font-bold">
-                    <button data-calc-tab="water" class="calc-tab-btn py-1.5 rounded-lg border transition-all"
-                            style="background-color: var(--contrast-ink); border-color: var(--panel-border); color: var(--contrast-paper);">💧 WATER</button>
-                    <button data-calc-tab="temp" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
-                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🌡️ TEMP</button>
-                    <button data-calc-tab="ph" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
-                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🧪 pH</button>
-                    <button data-calc-tab="nav" class="calc-tab-btn py-1.5 rounded-lg border transition-all opacity-75 hover:opacity-100"
-                            style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary);">🧭 NAV</button>
-                </div>
-
-                <!-- Tab 1: Water Purification -->
-                <div id="calc-panel-water" class="calc-panel space-y-3 font-mono text-xs">
-                    <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">LITERS</label>
-                            <input id="calc-water-liters" type="number" min="0.5" step="0.5" value="2"
-                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">ALTITUDE (M)</label>
-                            <input id="calc-altitude-m" type="number" min="0" step="100" value="0"
-                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">CLARITY</label>
-                            <select id="calc-water-cloudy" class="w-full px-2 py-2 rounded-lg border text-xs font-bold outline-none"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--panel-border); color: var(--text-main);">
-                                <option value="0">Clear</option>
-                                <option value="1">Cloudy / Silt</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="calc-water-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);"></div>
-                </div>
-
-                <!-- Tab 2: Temperature & Exposure -->
-                <div id="calc-panel-temp" class="calc-panel hidden space-y-3 font-mono text-xs">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">AIR TEMP (°C)</label>
-                            <input id="calc-temp-c" type="number" step="1" value="5"
-                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">WIND SPEED (KM/H)</label>
-                            <input id="calc-wind-kmh" type="number" min="0" step="2" value="25"
-                                   class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
-                        </div>
-                    </div>
-                    <div id="calc-temp-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--accent-primary);"></div>
-                </div>
-
-                <!-- Tab 3: pH Potability -->
-                <div id="calc-panel-ph" class="calc-panel hidden space-y-3 font-mono text-xs">
-                    <div>
-                        <div class="flex justify-between text-[10px] mb-1" style="color: var(--text-muted);">
-                            <span>MEASURED pH (0 ACID — 7 NEUTRAL — 14 BASE)</span>
-                            <strong id="calc-ph-badge" style="color: var(--text-main);">7.0</strong>
-                        </div>
-                        <input id="calc-ph-val" type="range" min="0" max="14" step="0.1" value="7.0" class="w-full accent-emerald-400">
-                        <div class="h-2 w-full rounded-full mt-1.5" style="background: linear-gradient(90deg, #ef4444 0%, #f59e0b 30%, #10b981 50%, #3b82f6 75%, #8b5cf6 100%);"></div>
-                    </div>
-                    <div id="calc-ph-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"></div>
-                </div>
-
-                <!-- Tab 4: Celestial / Field Navigation -->
-                <div id="calc-panel-nav" class="calc-panel hidden space-y-3 font-mono text-xs">
-                    <div>
-                        <label class="block text-[10px] mb-1" style="color: var(--text-muted);">POLARIS ALTITUDE ABOVE HORIZON (°)</label>
-                        <input id="calc-polaris-alt" type="number" min="0" max="90" step="0.5" value="35.7"
-                               class="w-full px-3 py-2 rounded-lg border bg-transparent text-sm font-bold outline-none" style="border-color: var(--panel-border);">
-                    </div>
-                    <div id="calc-nav-out" class="p-3.5 rounded-xl border space-y-1.5" style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);"></div>
                 </div>
             </div>
         </div>
