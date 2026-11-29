@@ -246,4 +246,7 @@
 - **Kids Academy UX Simplification & Outer Left Dock Integration (`web/index.html`, `web/js/app.js`, `web/js/sections.js`)**:
   - Removed the duplicate inner left rail, raw `{}` JSON dump, and developer jargon (`Memory Synced`, `Socratic`, `Depth 65%`), moving Kids Academy tools (`📚`, `📖`, `🃏`, `🎯`, `🛒`) cleanly into Mazzaroth's outer left dock (`#tools-kids` inside `#zone-yellow`).
   - Added a clear 3-step guided progress bar (`1. Learn & Check` → `2. Flip Cards` → `3. Quick Quiz`) showing one focused, kid-friendly activity at a time with clear `Step 2 →` / `Step 3 →` continuation buttons.
+- **Nephron Neural Expansion, Section Color Palettes & Minimal Kids Pill Bar (`web/js/galaxy.js`, `web/index.html`, `web/js/sections.js`)**:
+  - Upgraded `NEURONS` mode in `galaxy.js` with `nephron_kinetic_neural_canvas_1.html`-inspired 2,400-node cortical glitter shell, volumetric core bioluminescent aura, 340 section-colored Bezier synaptic pathways, and distinct vibrant data-section palettes (`bible` Gold `#facc15`, `medical` Coral `#fb7185`, `survival` Emerald `#4ade80`, `literature` Cyan `#22d3ee`, `cognitive` Violet `#c084fc`).
+  - Minimized `05 KIDS ACADEMY` further by merging the header and `[1 Learn | 2 Cards | 3 Quiz]` magnetic pill bar into one top strip, unifying Step 1 into a single calm card, and adding a 1-click `🎯 Review Weak Topic` DeepTutor shortcut in Zone Blue.
 

@@ -1027,60 +1027,48 @@
                     <div id="map-regions" class="absolute bottom-12 right-5 z-20 flex flex-col items-end gap-1.5 font-mono text-[10px]"></div>
                 </div>
 
-                <!-- VIEW E: KIDS ACADEMY (GUIDED 3-STEP BENTO LEARNING STUDIO) -->
+                <!-- VIEW E: KIDS ACADEMY (MINIMAL 3-STEP BENTO STUDIO) -->
                 <div id="view-kids" class="view-panel relative w-full h-full hidden flex flex-col p-3 sm:p-4 gap-2.5 overflow-hidden"
                      style="background-color: var(--bg-canvas); color: var(--text-main);">
 
-                    <!-- 1. FRIENDLY HEADER: Subject Picker + Lesson Title + Next Lesson -->
-                    <header class="rounded-[20px] border px-4 py-2.5 flex items-center justify-between gap-3 shrink-0 min-w-0"
+                    <!-- 1. WHISPER-CLEAN TOP BAR: Subject/Lesson + Compact 1-2-3 Pill Stepper + Next -->
+                    <header class="rounded-[20px] border px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 min-w-0"
                             style="background-color: var(--panel-bg); border-color: var(--panel-border);">
                         <button id="kids-header-subject-btn" title="Choose a Subject or Lesson"
                                 class="flex items-center gap-2 min-w-0 text-left group">
                             <span id="kids-subject-kicker" class="px-2.5 py-1 rounded-full font-mono text-[10px] font-bold border shrink-0"
                                   style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary); color: var(--accent-secondary);">Computing ⌄</span>
-                            <h2 id="kids-subject-title" class="text-sm sm:text-base font-semibold truncate" style="color: var(--text-main);">Loading Lesson...</h2>
+                            <h2 id="kids-subject-title" class="text-sm font-semibold truncate" style="color: var(--text-main);">Loading Lesson...</h2>
                         </button>
 
                         <div class="flex items-center gap-2 shrink-0">
-                            <button id="kids-daily-quest-pill" title="Today's 3-Lesson Goal"
-                                    class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[10px] font-bold transition-all"
-                                    style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-primary);">
-                                🎯 Goal: 0/3
-                            </button>
+                            <div id="kids-step-bar" class="flex items-center gap-1 p-1 rounded-full border font-mono text-[10px]"
+                                 style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                                <button data-kids-step="learn" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
+                                        style="background-color: var(--accent-secondary); color: #03050a;">1 Learn</button>
+                                <button data-kids-step="recall" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
+                                        style="background-color: transparent; color: var(--text-secondary);">2 Cards</button>
+                                <button data-kids-step="quiz" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
+                                        style="background-color: transparent; color: var(--text-secondary);">3 Quiz</button>
+                            </div>
                             <button id="kids-next-btn"
-                                    class="px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all shrink-0"
+                                    class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all shrink-0"
                                     style="background-color: var(--accent-secondary); color: #03050a;">
-                                <span>Next Lesson</span><span>→</span>
+                                <span>Next</span><span>→</span>
                             </button>
                         </div>
                     </header>
 
-                    <!-- 2. CLEAR 1-2-3 STEP PROGRESS BAR (Always know what to do next!) -->
-                    <div id="kids-step-bar" class="grid grid-cols-3 gap-2 shrink-0 font-mono text-[11px]">
-                        <button data-kids-step="learn" class="kids-step-pill py-2 px-3 rounded-2xl border font-bold flex items-center justify-center gap-1.5 transition-all"
-                                style="background-color: var(--accent-secondary); border-color: var(--panel-border); color: #03050a;">
-                            <span>1. Learn &amp; Check</span>
-                        </button>
-                        <button data-kids-step="recall" class="kids-step-pill py-2 px-3 rounded-2xl border font-bold flex items-center justify-center gap-1.5 transition-all"
-                                style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);">
-                            <span>2. Flip Cards</span>
-                        </button>
-                        <button data-kids-step="quiz" class="kids-step-pill py-2 px-3 rounded-2xl border font-bold flex items-center justify-center gap-1.5 transition-all"
-                                style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-secondary);">
-                            <span>3. Quick Quiz</span>
-                        </button>
-                    </div>
-
-                    <!-- 3. SINGLE-FOCUS STAGE (One clear activity at a time, zero clutter) -->
+                    <!-- 2. SINGLE-FOCUS STAGE (Calm, spacious, zero nested clutter) -->
                     <div id="kids-bento-stream"
                          class="flex-1 min-h-0 rounded-[22px] border p-4 sm:p-5 overflow-y-auto space-y-4"
                          style="background-color: var(--panel-bg); border-color: var(--panel-border);">
                     </div>
 
-                    <!-- 4. SIMPLE ASK HELPER + FRIENDLY STATS STRIP -->
+                    <!-- 3. SIMPLE ASK HELPER + FRIENDLY STATS PILL -->
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                         <form id="kids-prompt-form"
-                              class="flex-1 rounded-[18px] border px-3.5 py-1.5 flex items-center gap-2 transition-colors"
+                              class="flex-1 rounded-full border px-4 py-1.5 flex items-center gap-2 transition-colors"
                               style="background-color: var(--panel-bg); border-color: var(--panel-border);">
                             <input id="kids-prompt-input" type="text" autocomplete="off"
                                    placeholder="Stuck? Ask a question about this lesson..."
@@ -1090,7 +1078,7 @@
                                     class="px-3 py-1 rounded-full text-xs font-bold transition-all shrink-0"
                                     style="background-color: var(--accent-secondary); color: #03050a;">Ask ↑</button>
                         </form>
-                        <div class="rounded-[18px] border px-3.5 py-2 flex items-center justify-center gap-3 font-mono text-xs shrink-0"
+                        <div class="rounded-full border px-3.5 py-2 flex items-center justify-center gap-3 font-mono text-xs shrink-0"
                              style="background-color: var(--panel-bg); border-color: var(--panel-border);">
                             <span>🔥 <strong id="kids-dock-streak">0d</strong></span>
                             <span>⚡ <strong id="kids-dock-xp">0</strong> XP</span>
