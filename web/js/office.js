@@ -12,9 +12,9 @@ export const OFFICE_ROOMS = [
         dayImg: '/assets/office/rooms/office-day.png',
         nightImg: '/assets/office/rooms/office-night.png',
         hotspots: [
-            { id: 'door_corridor', label: 'Corridor', nx: 0.16, ny: 0.42, r: 0.06, targetRoom: 'corridor' },
-            { id: 'bookshelf', label: 'Scripture Stacks', nx: 0.34, ny: 0.36, r: 0.07, workerId: 'archivist', msg: '66 languages · 226 translations indexed!' },
-            { id: 'coffee', label: 'Coffee Station', nx: 0.78, ny: 0.44, r: 0.06, action: 'coffee' }
+            { id: 'door_corridor', label: 'Corridor', nx: 0.68, ny: 0.44, r: 0.06, targetRoom: 'corridor' },
+            { id: 'bookshelf', label: 'Archive Credenza', nx: 0.80, ny: 0.52, r: 0.07, workerId: 'archivist', msg: '66 languages · 226 translations indexed!' },
+            { id: 'coffee', label: 'Water Cooler', nx: 0.56, ny: 0.41, r: 0.055, action: 'coffee' }
         ]
     },
     {
@@ -23,9 +23,9 @@ export const OFFICE_ROOMS = [
         dayImg: '/assets/office/rooms/meeting-room-day.webp',
         nightImg: '/assets/office/rooms/meeting-room-night.webp',
         hotspots: [
-            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.14, ny: 0.45, r: 0.07, targetRoom: 'corridor' },
-            { id: 'orrery', label: 'Star Charts', nx: 0.52, ny: 0.48, r: 0.08, workerId: 'astronomer', msg: '88 constellations & Polaris sight reduction!' },
-            { id: 'map_table', label: 'Medical & Field Table', nx: 0.68, ny: 0.56, r: 0.08, workerId: 'medic', msg: 'Clinical & FM 21-76 protocols ready!' }
+            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.67, ny: 0.45, r: 0.065, targetRoom: 'corridor' },
+            { id: 'orrery', label: 'Star Charts', nx: 0.44, ny: 0.54, r: 0.08, workerId: 'astronomer', msg: '88 constellations & Polaris sight reduction!' },
+            { id: 'map_table', label: 'Medical & Field Table', nx: 0.58, ny: 0.62, r: 0.08, workerId: 'medic', msg: 'Clinical & FM 21-76 protocols ready!' }
         ]
     },
     {
@@ -34,8 +34,8 @@ export const OFFICE_ROOMS = [
         dayImg: '/assets/office/rooms/server-room-day.webp',
         nightImg: '/assets/office/rooms/server-room-night.webp',
         hotspots: [
-            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.16, ny: 0.46, r: 0.07, targetRoom: 'corridor' },
-            { id: 'terminal', label: 'FTS5 Index Rack', nx: 0.52, ny: 0.44, r: 0.09, workerId: 'chronicler', msg: 'SQLite FTS5 & QuoteGuard online!' }
+            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.67, ny: 0.46, r: 0.065, targetRoom: 'corridor' },
+            { id: 'terminal', label: 'FTS5 Index Rack', nx: 0.45, ny: 0.54, r: 0.09, workerId: 'chronicler', msg: 'SQLite FTS5 & QuoteGuard online!' }
         ]
     },
     {
@@ -44,8 +44,8 @@ export const OFFICE_ROOMS = [
         dayImg: '/assets/office/rooms/lunch-room-day.webp',
         nightImg: '/assets/office/rooms/lunch-room-night.webp',
         hotspots: [
-            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.15, ny: 0.46, r: 0.07, targetRoom: 'corridor' },
-            { id: 'coffee', label: 'Espresso Bar', nx: 0.66, ny: 0.44, r: 0.08, action: 'coffee' }
+            { id: 'door_corridor', label: 'Back to Corridor', nx: 0.67, ny: 0.45, r: 0.065, targetRoom: 'corridor' },
+            { id: 'coffee', label: 'Espresso Bar', nx: 0.48, ny: 0.56, r: 0.08, action: 'coffee' }
         ]
     },
     {
@@ -54,10 +54,10 @@ export const OFFICE_ROOMS = [
         dayImg: '/assets/office/rooms/corridor-day.webp',
         nightImg: '/assets/office/rooms/corridor-night.webp',
         hotspots: [
-            { id: 'to_office', label: 'Archive Hall', nx: 0.22, ny: 0.50, r: 0.07, targetRoom: 'office' },
-            { id: 'to_meeting', label: 'Study & Maps', nx: 0.42, ny: 0.46, r: 0.07, targetRoom: 'meeting-room' },
-            { id: 'to_server', label: 'Vault Servers', nx: 0.62, ny: 0.46, r: 0.07, targetRoom: 'server-room' },
-            { id: 'to_lunch', label: 'Break Lounge', nx: 0.80, ny: 0.50, r: 0.07, targetRoom: 'lunch-room' }
+            { id: 'to_meeting', label: 'Study & Maps', nx: 0.30, ny: 0.45, r: 0.065, targetRoom: 'meeting-room' },
+            { id: 'to_server', label: 'Vault Servers', nx: 0.62, ny: 0.46, r: 0.065, targetRoom: 'server-room' },
+            { id: 'to_lunch', label: 'Break Lounge', nx: 0.74, ny: 0.52, r: 0.065, targetRoom: 'lunch-room' },
+            { id: 'to_office', label: 'Archive Hall', nx: 0.85, ny: 0.58, r: 0.065, targetRoom: 'office' }
         ]
     }
 ];
@@ -236,11 +236,24 @@ class OfficeAudio {
 export const officeAudio = new OfficeAudio();
 
 const CORRIDOR_DOORS = {
-    office: { nx: 0.22, ny: 0.50 },
-    'meeting-room': { nx: 0.42, ny: 0.46 },
-    'server-room': { nx: 0.62, ny: 0.46 },
-    'lunch-room': { nx: 0.80, ny: 0.50 }
+    office: { nx: 0.84, ny: 0.59 },
+    'meeting-room': { nx: 0.31, ny: 0.46 },
+    'server-room': { nx: 0.61, ny: 0.48 },
+    'lunch-room': { nx: 0.73, ny: 0.54 }
 };
+
+// Keep agents & props strictly inside the walkable isometric floor area (away from left glass windows & back walls)
+function clampToRoomFloor(nx, ny) {
+    const cx = Math.max(0.18, Math.min(0.84, nx));
+    const minY = cx < 0.44
+        ? 0.56 - (cx - 0.14) * 0.62
+        : 0.37 + (cx - 0.44) * 0.56;
+    const maxY = cx < 0.54
+        ? 0.64 + (cx - 0.14) * 0.60
+        : 0.88 - (cx - 0.54) * 0.58;
+    const cy = Math.max(minY + 0.04, Math.min(maxY - 0.03, ny));
+    return { nx: cx, ny: cy };
+}
 
 const OFFICE_PROPS_KEY = 'mazzaroth_office_props_v1';
 
@@ -573,11 +586,11 @@ class LibrarianOffice {
             return;
         }
         const curRoom = OFFICE_ROOMS.find(r => r.id === worker.room);
-        const curDoor = curRoom?.hotspots.find(h => h.targetRoom === 'corridor') || { nx: 0.16, ny: 0.46 };
-        const corrStart = CORRIDOR_DOORS[worker.room] || { nx: 0.22, ny: 0.50 };
-        const corrEnd = CORRIDOR_DOORS[targetRoomId] || { nx: 0.80, ny: 0.50 };
+        const curDoor = curRoom?.hotspots.find(h => h.targetRoom === 'corridor') || { nx: 0.67, ny: 0.45 };
+        const corrStart = CORRIDOR_DOORS[worker.room] || { nx: 0.84, ny: 0.59 };
+        const corrEnd = CORRIDOR_DOORS[targetRoomId] || { nx: 0.73, ny: 0.54 };
         const destRoom = OFFICE_ROOMS.find(r => r.id === targetRoomId);
-        const destDoor = destRoom?.hotspots.find(h => h.targetRoom === 'corridor') || { nx: 0.16, ny: 0.46 };
+        const destDoor = destRoom?.hotspots.find(h => h.targetRoom === 'corridor') || { nx: 0.67, ny: 0.45 };
 
         worker.waypoints = [];
         if (worker.room !== 'corridor') {
@@ -754,10 +767,12 @@ class LibrarianOffice {
                     w.lastAction = 'Walking to Break Lounge';
                     w.bubble = { text: '☕ Coffee break', ttl: 2.2, kind: 'info' };
                 } else {
-                    // Stroll to a nearby spot in their own room
-                    const jx = Math.max(0.22, Math.min(0.78, w.homeNx + (Math.random() - 0.5) * 0.20));
-                    const jy = Math.max(0.38, Math.min(0.74, w.homeNy + (Math.random() - 0.5) * 0.14));
-                    this.moveWorkerTo(w, jx, jy, 'idle');
+                    // Stroll to a nearby spot strictly inside the room's walkable isometric floor
+                    const clamped = clampToRoomFloor(
+                        w.homeNx + (Math.random() - 0.5) * 0.18,
+                        w.homeNy + (Math.random() - 0.5) * 0.12
+                    );
+                    this.moveWorkerTo(w, clamped.nx, clamped.ny, 'idle');
                 }
             }
         }

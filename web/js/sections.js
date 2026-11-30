@@ -2430,106 +2430,21 @@ async function setupTtsVoiceBar() {
 }
 
 function buildInlineCalculatorCard(query) {
-    const q = String(query || '').toLowerCase();
-    let mode = null;
-    if (/bleach|chlorin|water|purif|boil|飲|浄水|煮沸|漂白/.test(q)) mode = 'water';
-    else if (/hypotherm|wind chill|frostbite|temp|fever|低体温|風速/.test(q)) mode = 'temp';
-    else if (/\bph\b|acid|alkalin|酸性|アルカリ/.test(q)) mode = 'ph';
-    else if (/polaris|latitud|north star|北極星|緯度/.test(q)) mode = 'nav';
-    else {
-        const mathMatch = query.match(/^\s*([\d.\s+\-*/()^]+)\s*\??\s*$/);
-        if (mathMatch && /[+\-*/]/.test(mathMatch[1])) mode = 'math';
-    }
-    if (!mode) return null;
-
+    const mathMatch = String(query || '').match(/^\s*([\d.\s+\-*/()^%]+)\s*\??\s*$/);
+    if (!mathMatch || !/[+\-*/^%]/.test(mathMatch[1])) return null;
+    let resultText = null;
+    try {
+        const expr = mathMatch[1].replace(/\^/g, '**').trim();
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (typeof val === 'number' && Number.isFinite(val)) resultText = String(Math.round(val * 100000) / 100000);
+    } catch (e) {}
+    if (resultText === null) return null;
     const card = document.createElement('div');
-    card.className = 'mt-2 p-3 rounded-xl border font-mono text-xs space-y-2';
+    card.className = 'mt-2 p-3 rounded-xl border font-mono text-xs flex items-center justify-between gap-3';
     card.style.backgroundColor = 'var(--panel-bg)';
     card.style.borderColor = 'var(--accent-secondary)';
-
-    if (mode === 'math') {
-        let resultText = 'Invalid expression';
-        try {
-            const expr = query.replace(/\?/g, '').replace(/\^/g, '**').trim();
-            if (/^[\d.\s+\-*/()%*]+$/.test(expr)) {
-                const val = Function(`"use strict"; return (${expr});`)();
-                if (typeof val === 'number' && Number.isFinite(val)) resultText = String(Math.round(val * 100000) / 100000);
-            }
-        } catch (e) {}
-        card.innerHTML = `<div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧮 A2UI MATH SKILL</div>
-            <div class="text-sm font-bold">${escapeHtml(query.replace(/\?/g, '').trim())} = <span style="color:#10b981;">${escapeHtml(resultText)}</span></div>`;
-        return card;
-    }
-
-    if (mode === 'water') {
-        const numMatch = q.match(/(\d+(?:\.\d+)?)\s*(?:l|liter|litre|リットル)/i);
-        const initL = numMatch ? Math.max(0.5, parseFloat(numMatch[1])) : 2;
-        const initCloudy = /cloud|silt|mud|turbid|濁/.test(q);
-        card.innerHTML = `
-            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">💧 A2UI WATER PURIFICATION CALCULATOR</div>
-            <div class="grid grid-cols-3 gap-2">
-                <label class="text-[10px]">Liters <input data-c-liters type="number" min="0.5" step="0.5" value="${initL}" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-                <label class="text-[10px]">Alt (m) <input data-c-alt type="number" min="0" step="100" value="0" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-                <label class="text-[10px] flex items-end gap-1 pb-1"><input data-c-cloudy type="checkbox" ${initCloudy ? 'checked' : ''}> Cloudy</label>
-            </div>
-            <div data-c-out class="text-[11px] pt-1"></div>`;
-        const update = () => {
-            const l = Math.max(0.1, parseFloat(card.querySelector('[data-c-liters]').value || '2'));
-            const a = Math.max(0, parseFloat(card.querySelector('[data-c-alt]').value || '0'));
-            const c = card.querySelector('[data-c-cloudy]').checked;
-            const drops = Math.ceil(l * (c ? 4 : 2));
-            const boilC = Math.max(60, 100 - a / 300).toFixed(1);
-            card.querySelector('[data-c-out]').innerHTML = `<strong>${drops} drops</strong> unscented bleach (wait 30m) · Boil at ${a}m: <strong>${boilC}°C</strong> (${a >= 2000 ? 3 : 1} min rolling boil).`;
-        };
-        card.querySelectorAll('input').forEach(el => el.addEventListener('input', update));
-        update();
-        return card;
-    }
-
-    if (mode === 'temp') {
-        card.innerHTML = `
-            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-primary);">🌡️ A2UI WIND CHILL &amp; HYPOTHERMIA CALCULATOR</div>
-            <div class="grid grid-cols-2 gap-2">
-                <label class="text-[10px]">Temp (°C) <input data-c-t type="number" value="5" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-                <label class="text-[10px]">Wind (km/h) <input data-c-w type="number" min="0" value="25" class="w-full mt-0.5 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-            </div>
-            <div data-c-out class="text-[11px] pt-1"></div>`;
-        const update = () => {
-            const tc = parseFloat(card.querySelector('[data-c-t]').value || '5');
-            const wk = Math.max(0, parseFloat(card.querySelector('[data-c-w]').value || '25'));
-            const wc = (tc <= 10 && wk > 4.8) ? (13.12 + 0.6215 * tc - 11.37 * Math.pow(wk, 0.16) + 0.3965 * tc * Math.pow(wk, 0.16)).toFixed(1) : tc.toFixed(1);
-            card.querySelector('[data-c-out]').innerHTML = `Feels Like: <strong>${wc}°C</strong> · ${parseFloat(wc) <= -25 ? 'CRITICAL frostbite risk <10m' : parseFloat(wc) <= 0 ? 'Keep dry & block wind' : 'Standard outdoor layers'}.`;
-        };
-        card.querySelectorAll('input').forEach(el => el.addEventListener('input', update));
-        update();
-        return card;
-    }
-
-    if (mode === 'ph') {
-        card.innerHTML = `
-            <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧪 A2UI pH POTABILITY CHECK</div>
-            <label class="text-[10px] block">Measured pH <input data-c-ph type="number" min="0" max="14" step="0.1" value="7.0" class="w-24 ml-2 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-            <div data-c-out class="text-[11px] pt-1"></div>`;
-        const update = () => {
-            const ph = Math.min(14, Math.max(0, parseFloat(card.querySelector('[data-c-ph]').value || '7.0')));
-            const msg = ph < 6.5 ? 'Acidic (prefer filtration/neutralization)' : ph > 8.5 ? 'Alkaline (prefer boiling over chlorine)' : 'Safe potable range (WHO 6.5–8.5)';
-            card.querySelector('[data-c-out]').innerHTML = `pH <strong>${ph.toFixed(1)}</strong>: ${msg}`;
-        };
-        card.querySelector('[data-c-ph]').addEventListener('input', update);
-        update();
-        return card;
-    }
-
-    card.innerHTML = `
-        <div class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧭 A2UI POLARIS LATITUDE CALCULATOR</div>
-        <label class="text-[10px] block">Polaris Altitude (°) <input data-c-alt type="number" min="0" max="90" step="0.5" value="35.7" class="w-24 ml-2 px-2 py-1 rounded border bg-transparent" style="border-color:var(--border-subtle);"></label>
-        <div data-c-out class="text-[11px] pt-1"></div>`;
-    const update = () => {
-        const a = Math.min(90, Math.max(0, parseFloat(card.querySelector('[data-c-alt]').value || '35.7')));
-        card.querySelector('[data-c-out]').innerHTML = `Estimated Latitude: <strong>${a.toFixed(1)}° N</strong> (±0.7° True North).`;
-    };
-    card.querySelector('[data-c-alt]').addEventListener('input', update);
-    update();
+    card.innerHTML = `<span class="text-[10px] font-bold uppercase" style="color:var(--accent-secondary);">🧮 A2UI MATH SKILL</span>
+        <span class="font-bold">${escapeHtml(mathMatch[1].trim())} = <strong style="color:#10b981;">${escapeHtml(resultText)}</strong></span>`;
     return card;
 }
 
@@ -5063,8 +4978,10 @@ export function initLibrarian() {
     }
 
     const formatModelLabel = (name) => {
-        if (!name) return 'LFM3';
+        if (!name) return 'ECLIP2B';
         const lower = name.toLowerCase();
+        if (lower.includes('ecliptic-2b')) return 'ECLIP2B';
+        if (lower.includes('ecliptic-1b')) return 'ECLIP1B';
         if (lower.includes('lfm3')) return 'LFM3';
         if (lower.includes('spark-x2.6-4b')) return 'SPARK4B';
         if (lower.includes('spark-x2.6-1.7b')) return 'SPARK1.7';
@@ -5081,7 +4998,7 @@ export function initLibrarian() {
             if (modelBtn && status.llm_model) {
                 if (!currentLlmModel) currentLlmModel = status.llm_model;
                 modelBtn.innerText = formatModelLabel(currentLlmModel);
-                modelBtn.title = `Active Model: ${currentLlmModel} (click to toggle LFM3 / Spark-4B)`;
+                modelBtn.title = `Active Model: ${currentLlmModel} (click to cycle Ecliptic-2B / Ecliptic-1B / LFM3)`;
                 warmModel(currentLlmModel);
             }
         } else {
@@ -5094,18 +5011,20 @@ export function initLibrarian() {
             const rawNames = models.map(m => m.name || m.model).filter(n => !n.includes('embed'));
             const priority = (n) => {
                 const l = n.toLowerCase();
-                if (l.includes('lfm3')) return 0;
-                if (l.includes('spark-x2.6-4b')) return 1;
-                if (l.includes('spark-x2.6-1.7b')) return 2;
-                return 3;
+                if (l.includes('ecliptic-2b')) return 0;
+                if (l.includes('ecliptic-1b')) return 1;
+                if (l.includes('lfm3')) return 2;
+                if (l.includes('spark-x2.6-4b')) return 3;
+                if (l.includes('spark-x2.6-1.7b')) return 4;
+                return 5;
             };
             installedLlmModels = rawNames.sort((a, b) => priority(a) - priority(b));
-            if (!currentLlmModel && installedLlmModels.length > 0) {
+            if (installedLlmModels.length > 0 && (!currentLlmModel || installedLlmModels[0].toLowerCase().includes('ecliptic-2b'))) {
                 currentLlmModel = installedLlmModels[0];
             }
             if (modelBtn && currentLlmModel) {
                 modelBtn.innerText = formatModelLabel(currentLlmModel);
-                modelBtn.title = `Active Model: ${currentLlmModel} (click to toggle LFM3 / Spark-4B)`;
+                modelBtn.title = `Active Model: ${currentLlmModel} (click to cycle Ecliptic-2B / Ecliptic-1B / LFM3)`;
             }
         }
     }).catch(() => {});
@@ -5890,14 +5809,10 @@ let kidsActiveSubject = 'ALL';
 let kidsFilterMode = 'ALL'; // 'ALL' | 'WEAK'
 let kidsSearchQuery = '';
 let kidsSelectedId = null;
-let kidsStudioMode = 'learn'; // 'learn' | 'flashcards' | 'quiz'
+let kidsStudioMode = 'learn'; // 'learn' | 'recall' | 'quiz'
 let kidsFcIndex = 0;
 let kidsFcFlipped = false;
 let kidsSyncPending = false;
-let kidsMemoryEnabled = true;
-let kidsSocraticHints = true;
-let kidsDepthPct = 65; // 30 Intuitive | 65 Applied | 95 Formal
-let kidsShowRawJson = false;
 let kidsShopOpen = false;
 let kidsTutorTurns = [];
 let kidsUiWired = false;
@@ -5922,7 +5837,7 @@ function getKidsProgressSet() {
 }
 
 function scheduleKidsServerSync() {
-    if (!kidsMemoryEnabled || kidsSyncPending) return;
+    if (kidsSyncPending) return;
     kidsSyncPending = true;
     setTimeout(async () => {
         kidsSyncPending = false;
@@ -6121,36 +6036,12 @@ function closeKidsCurriculumModal() {
 
 function updateKidsBottomDock() {
     const rpg = getKidsRpg();
-    const done = getKidsProgressSet();
-    const total = kidsTopics ? kidsTopics.length : 1912;
-    const pct = total > 0 ? Math.round((done.size / total) * 100) : 0;
-
     const streakEl = document.getElementById('kids-dock-streak');
     const xpEl = document.getElementById('kids-dock-xp');
     const goldEl = document.getElementById('kids-dock-gold');
-    const orbEl = document.getElementById('kids-rail-mastery-orb');
     if (streakEl) streakEl.textContent = `${rpg.streak}d`;
     if (xpEl) xpEl.textContent = rpg.xp.toLocaleString();
     if (goldEl) goldEl.textContent = rpg.gold;
-    if (orbEl) orbEl.textContent = `${pct}%`;
-
-    const memBtn = document.getElementById('kids-memory-btn');
-    const memLbl = document.getElementById('kids-sync-label');
-    if (memBtn && memLbl) {
-        memBtn.style.backgroundColor = kidsMemoryEnabled ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
-        memBtn.style.color = kidsMemoryEnabled ? '#03050a' : 'var(--text-muted)';
-        memBtn.textContent = kidsMemoryEnabled ? '✓' : '⏸';
-        memLbl.textContent = kidsMemoryEnabled ? 'Synced' : 'Paused';
-    }
-
-    const socBtn = document.getElementById('kids-socratic-btn');
-    const socLbl = document.getElementById('kids-hints-label');
-    if (socBtn && socLbl) {
-        socBtn.style.backgroundColor = kidsSocraticHints ? 'var(--accent-secondary)' : 'var(--panel-bg-subtle)';
-        socBtn.classList.toggle('justify-end', kidsSocraticHints);
-        socBtn.classList.toggle('justify-start', !kidsSocraticHints);
-        socLbl.textContent = kidsSocraticHints ? 'On' : 'Direct';
-    }
 }
 
 function updateKidsRailActive() {
@@ -6200,8 +6091,6 @@ async function handleKidsTutorPrompt(promptText) {
     if (!topic) return;
 
     const turnId = `kt-${Date.now()}`;
-    const depthLabel = kidsDepthPct <= 35 ? 'Intuitive (explain like I am 8 with an everyday analogy)' : kidsDepthPct <= 70 ? 'Applied (clear steps + real-world example)' : 'Formal (structured reasoning + key terms)';
-    const socraticRule = kidsSocraticHints ? 'End with 1 gentle guiding question to check understanding.' : 'Give a direct, concise answer.';
     const turn = { id: turnId, prompt: promptText, answer: '', loading: true };
     kidsTutorTurns.push(turn);
     renderKidsTopicDetail(topic);
@@ -6209,7 +6098,7 @@ async function handleKidsTutorPrompt(promptText) {
     const streamEl = document.getElementById('kids-bento-stream');
     if (streamEl) streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: 'smooth' });
 
-    const sysPrompt = `You are Aetheris, a friendly offline tutor for "${topic.n}" (${topic.s}: ${topic.desc}). Depth: ${depthLabel}. ${socraticRule} Student asks: ${promptText}`;
+    const sysPrompt = `You are a friendly offline tutor for "${topic.n}" (${topic.s}: ${topic.desc}). Explain clearly with an everyday example and end with 1 gentle guiding question. Student asks: ${promptText}`;
     let acc = '';
     try {
         await askStream(sysPrompt, {
@@ -6304,15 +6193,6 @@ export async function initKidsAcademy() {
             kidsStudioMode = 'learn';
             updateKidsRailActive();
             cycleKidsTopic(1);
-        });
-
-        document.getElementById('kids-memory-btn')?.addEventListener('click', () => {
-            kidsMemoryEnabled = !kidsMemoryEnabled;
-            updateKidsBottomDock();
-        });
-        document.getElementById('kids-socratic-btn')?.addEventListener('click', () => {
-            kidsSocraticHints = !kidsSocraticHints;
-            updateKidsBottomDock();
         });
         document.getElementById('kids-prompt-form')?.addEventListener('submit', (e) => {
             e.preventDefault();

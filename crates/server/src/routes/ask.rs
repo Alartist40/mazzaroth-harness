@@ -168,7 +168,12 @@ async fn resolve_ollama_model(client: &reqwest::Client, endpoint: &str, requeste
                             return name.clone();
                         }
                     }
-                    // 3. First non-embed completion model
+                    // 3. Prefer Ecliptic-2B / Ecliptic-1B if installed, then first non-embed model
+                    for pref in ["ecliptic-2b", "ecliptic-1b", "lfm3"] {
+                        if let Some(found) = available_names.iter().find(|n| n.to_lowercase().starts_with(pref)) {
+                            return found.clone();
+                        }
+                    }
                     for name in &available_names {
                         if !name.contains("embed") {
                             return name.clone();
@@ -183,7 +188,7 @@ async fn resolve_ollama_model(client: &reqwest::Client, endpoint: &str, requeste
 
 fn is_small_model(model: &str) -> bool {
     let m = model.to_lowercase();
-    [":0.5b", ":1b", ":1.5b", ":1.7b", ":2b", ":3b", "1b-", "3b-", "mini", "tiny", "nano", "phi3"]
+    [":0.5b", ":1b", ":1.5b", ":1.7b", ":2b", ":3b", "1b-", "2b-", "3b-", "ecliptic", "mini", "tiny", "nano", "phi3"]
         .iter()
         .any(|pat| m.contains(pat))
 }
@@ -326,6 +331,21 @@ pub async fn handle_ask(
                     if h.len() >= top_k {
                         break;
                     }
+                }
+            }
+        }
+        if h.len() < 3 && !active_categories.is_empty() {
+            // Cross-category accuracy guarantee: ensure no specialist agent misses vault records outside its primary category
+            let global_hits = state
+                .db
+                .search_by_categories_and_lang(&q, &[], pref_lang, top_k)
+                .unwrap_or_default();
+            for gh in global_hits {
+                if !h.iter().any(|x| x.chunk_id == gh.chunk_id) {
+                    h.push(gh);
+                }
+                if h.len() >= top_k {
+                    break;
                 }
             }
         }
@@ -502,12 +522,26 @@ pub async fn handle_ask(
             yield Ok(ev);
         }
 
-        // If LLM is offline and no passages found -> return standard refusal
-        if !is_reachable && hits.is_empty() {
-            if let Ok(tok) = serde_json::to_string("I don't have that in the library.") {
+        let q_trimmed = q.trim().to_lowercase();
+        let is_greeting = matches!(
+            q_trimmed.as_str(),
+            "hi" | "hello" | "hey" | "help" | "who are you" | "who are you?"
+        );
+
+        // Zero-Hallucination Grounding Gate: if no vault passages matched a factual/medical/survival query, refuse cleanly instead of letting Ollama invent facts.
+        if hits.is_empty() && !is_greeting {
+            if let Ok(tok) = serde_json::to_string(
+                "I don't have that in the library. Please refine your keywords or select a grounded document."
+            ) {
                 yield Ok(Event::default().event("token").data(tok));
             }
-            if let Some(ev) = make_office_event("done", worker.id, Some("desk"), "Task complete (offline)", serde_json::json!({})) {
+            if let Some(ev) = make_office_event(
+                "done",
+                worker.id,
+                Some("desk"),
+                "No grounded vault passages found",
+                serde_json::json!({"grounded": false}),
+            ) {
                 yield Ok(ev);
             }
             yield Ok(Event::default().event("done").data("[DONE]"));
@@ -572,7 +606,8 @@ pub async fn handle_ask(
             for (i, h) in hits.iter().take(max_passages).enumerate() {
                 let text_slice: String = h.text.chars().take(max_snippet_chars).collect();
                 let passage = format!(
-                    "[{}] ({}, Date: {}, License: {}) {}:\n\"{}\"\n\n",
+                    "[DOC: {}] [{}] ({}, Date: {}, License: {}) {}:\n\"{}\"\n\n",
+                    h.doc_title,
                     i + 1,
                     h.doc_title,
                     h.retrieved_date,
@@ -619,9 +654,10 @@ pub async fn handle_ask(
 You reside in Mazzaroth, a private offline knowledge vault.\n\n\
 RULES:\n\
 - Be direct, natural, and concise. No AI clichés or filler.\n\
-- Lead with verified facts and cite retrieved passages using [1], [2], etc.\n\
-- Quote passages verbatim; do not invent quotes or facts outside the passages/catalog.{lang_rule}\n\
-- If nothing relevant exists in the vault, say: \"I don't have that in the library.\"\n\n\
+- STRICT GROUNDING: Only state facts, steps, dosages, or quotes that appear in RETRIEVED DOCUMENT PASSAGES below, and cite them with [1], [2], etc.\n\
+- SAFETY GUARD: NEVER recommend ingesting household bleach, laundry bleach, or unverified chemical cleaners. For water purification, prioritize settling/filtration, rolling boil, and certified potable-water tablets/filters per manufacturer label.\n\
+- Quote passages verbatim; NEVER invent quotes, dosages, or facts outside the retrieved passages.{lang_rule}\n\
+- If the retrieved passages do not answer the question, say: \"I don't have verified instructions for that in the library.\"\n\n\
 {context}",
             persona = worker.persona,
             lang_rule = lang_rule,
@@ -654,14 +690,22 @@ RULES:\n\
         }));
 
         let ollama_chat_url = format!("{}/api/chat", endpoint.trim_end_matches('/'));
+        let req_lower = q.to_lowercase();
+        let is_a2ui = req_lower.contains("checklist")
+            || req_lower.contains("a2ui")
+            || req_lower.contains("quiz")
+            || req_lower.contains("flashcard")
+            || req_lower.contains("json");
         let req_body = serde_json::json!({
             "model": resolved_model,
             "messages": messages,
             "stream": true,
             "think": false,
+            "reasoning_budget_tokens": if is_a2ui { 0 } else { 256 },
             "keep_alive": "10m",
             "options": {
-                "temperature": if slm_mode { 0.4 } else { 0.6 },
+                "temperature": if is_a2ui { 0.1 } else { 0.15 },
+                "repeat_penalty": 1.15,
                 "num_ctx": effective_ctx
             }
         });

@@ -11,8 +11,6 @@ let gCanvas = null;
 let allGalaxyNodes = [];
 let interactiveStars = [];
 let galaxyLinks = [];
-let neuralEdges = [];
-let neuralPulses = [];
 let travelingPaths = [];
 let dbVizMode = 'galaxy'; // 'galaxy' | 'neurons'
 let activeNeuronSpace = null; // null | 'bible' | 'medical' | 'survival' | 'literature' | 'cognitive'
@@ -259,26 +257,6 @@ function createRingTexture() {
     ctx.arc(32, 32, 5.5, 0, Math.PI * 2);
     ctx.fill();
     return new THREE.CanvasTexture(canvas);
-}
-
-const NEURON_PALETTE = [
-    0xfb7185, // Coral Rose
-    0xfb923c, // Warm Amber
-    0xfacc15, // Golden Yellow
-    0x34d399, // Emerald Mint
-    0x22d3ee, // Electric Cyan
-    0x60a5fa, // Sky Azure
-    0xc084fc  // Orchid Violet
-];
-
-function getNeuronColorObj(node, isDark) {
-    if (!isDark) return getDomainColorObj(node.domain, false);
-    const key = String(node.doc_id || node.category || node.id || '');
-    let h = 0;
-    for (let i = 0; i < key.length; i++) {
-        h = ((h << 5) - h + key.charCodeAt(i)) | 0;
-    }
-    return new THREE.Color(NEURON_PALETTE[Math.abs(h) % NEURON_PALETTE.length]);
 }
 
 function disposeMesh(obj) {
@@ -595,20 +573,12 @@ function updateStarsGeometry() {
         positions[i * 3 + 1] = s.y;
         positions[i * 3 + 2] = s.z;
 
-        const c = isNeurons ? getNeuronColorObj(s, themeInfo.isDark) : getDomainColorObj(s.domain, themeInfo.isDark);
-        let dim = 1.0;
-        if (isNeurons) {
-            if (focusSet) {
-                dim = focusSet.has(s.id) ? 1.25 : 0.14;
-            } else if (activeNeuronSpace) {
-                dim = (s.domain === activeNeuronSpace) ? 1.15 : 0.14;
-            } else {
-                dim = s.isCore ? 0.9 : 0.52;
-            }
+        if (!isNeurons) {
+            const c = getDomainColorObj(s.domain, themeInfo.isDark);
+            colors[i * 3] = c.r;
+            colors[i * 3 + 1] = c.g;
+            colors[i * 3 + 2] = c.b;
         }
-        colors[i * 3] = Math.min(1.0, c.r * dim);
-        colors[i * 3 + 1] = Math.min(1.0, c.g * dim);
-        colors[i * 3 + 2] = Math.min(1.0, c.b * dim);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -887,23 +857,6 @@ function renderNeuronSpacesMenu() {
         rebuildSynapseLines();
     });
     panel.appendChild(resetRow);
-}
-
-const NEPHRON_STRATA_STOPS = [
-    new THREE.Color('#fb7185'), // medical / coral
-    new THREE.Color('#fb923c'), // amber
-    new THREE.Color('#facc15'), // scripture / gold
-    new THREE.Color('#4ade80'), // survival / emerald
-    new THREE.Color('#22d3ee'), // astronomy / cyan
-    new THREE.Color('#60a5fa'), // cobalt
-    new THREE.Color('#c084fc')  // cognitive / violet
-];
-
-function sampleStrataColor(t) {
-    const clamped = Math.max(0, Math.min(0.9999, t));
-    const scaled = clamped * (NEPHRON_STRATA_STOPS.length - 1);
-    const idx = Math.floor(scaled);
-    return NEPHRON_STRATA_STOPS[idx].clone().lerp(NEPHRON_STRATA_STOPS[idx + 1], scaled - idx);
 }
 
 function getNeuronSectionColor(domain) {

@@ -268,4 +268,10 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-11-29 — `cargo test --workspace` 22/22 tests pass; release binary rebuilt and installed.
 
+- [x] L27_DB_DECORRUPTION_DEBLOAT_AND_ECLIPTIC_2B_INTEGRATION: Sanitized 1,060 corrupted chunks + 762 orphan chunks and compacted `data/mazzaroth.db` (`334 MB → 174 MB`, `PRAGMA integrity_check = ok`); eliminated unprompted bleach calculator card; removed 200+ lines of JS bloat and 2.5 GB of `target/` build bloat; integrated `ecliptic-2b:latest` & `ecliptic-1b:latest` (`docs/ECLIPTIC_1.7B_MODEL_CARD.md`) and verified live EN/JA RAG + abstention on `/api/ask`
+  CHECK: node --check web/js/sections.js && node --check web/js/galaxy.js && node --check web/js/office.js && cargo test --workspace && sqlite3 data/mazzaroth.db "PRAGMA integrity_check;" | grep -q "^ok$"
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-12-01 — `PRAGMA integrity_check` returns `ok` (`174 MB`, 0 orphan/corrupt chunks); all JS modules pass `node --check`; all 22 workspace unit/integration tests pass; live `/api/ask` benchmark with `ecliptic-2b:latest` and `ecliptic-1b:latest` passed EN Adventurers, EN FM 21-76 water boiling (3 min >2000m, 0 bleach hallucinations), JA RAG (`3分間`), and unindexed abstention.
+
+
 

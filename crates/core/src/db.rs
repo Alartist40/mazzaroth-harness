@@ -213,7 +213,9 @@ impl LibrarianDb {
                 DELETE FROM chunks_fts WHERE rowid = old.id;
             END;
 
-            CREATE TRIGGER IF NOT EXISTS chunks_ai_ja AFTER INSERT ON chunks BEGIN
+            CREATE TRIGGER IF NOT EXISTS chunks_ai_ja AFTER INSERT ON chunks
+            WHEN new.text GLOB '*[一-龯ぁ-んァ-ヶ]*' OR new.title_path GLOB '*[一-龯ぁ-んァ-ヶ]*'
+            BEGIN
                 INSERT INTO chunks_fts_ja(rowid, text, title_path, doc_title)
                 VALUES (new.id, new.text, new.title_path, (SELECT title FROM documents WHERE id = new.doc_id));
             END;
@@ -224,7 +226,7 @@ impl LibrarianDb {
             "#,
         )?;
 
-        // Backfill Japanese trigram index once for pre-existing databases
+        // Backfill Japanese trigram index once for pre-existing databases (CJK chunks only)
         let chunk_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM chunks", [], |r| r.get(0))
             .unwrap_or(0);
@@ -234,8 +236,9 @@ impl LibrarianDb {
         if chunk_count > 0 && ja_count == 0 {
             let _ = conn.execute(
                 "INSERT INTO chunks_fts_ja(rowid, text, title_path, doc_title)
-                 SELECT c.id, c.text, c.title_path, d.title
-                 FROM chunks c JOIN documents d ON c.doc_id = d.id",
+                 SELECT c.id, c.text, c.title_path, COALESCE(d.title, '')
+                 FROM chunks c JOIN documents d ON c.doc_id = d.id
+                 WHERE d.language = 'ja' OR c.text GLOB '*[一-龯ぁ-んァ-ヶ]*' OR c.title_path GLOB '*[一-龯ぁ-んァ-ヶ]*'",
                 [],
             );
         }
@@ -374,7 +377,12 @@ impl LibrarianDb {
                 "INSERT INTO chunks (doc_id, section_id, title_path, text) VALUES (?1, ?2, ?3, ?4)"
             )?;
             for chunk in &chunks {
-                chunk_stmt.execute(params![chunk.doc_id, chunk.section_id, chunk.title_path, chunk.text])?;
+                chunk_stmt.execute(params![
+                    chunk.doc_id,
+                    chunk.section_id,
+                    Self::sanitize_db_text(&chunk.title_path),
+                    Self::sanitize_db_text(&chunk.text)
+                ])?;
             }
         }
 
@@ -423,6 +431,25 @@ impl LibrarianDb {
         })
     }
 
+    pub fn sanitize_db_text(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        for c in s.chars() {
+            match c {
+                '\u{f0b7}' | '\u{f0a7}' | '\u{f076}' | '\u{f0d8}' => out.push_str("• "),
+                '\u{f0fc}' => out.push_str("✓ "),
+                '\u{0000}'..='\u{0008}'
+                | '\u{000b}'
+                | '\u{000c}'
+                | '\u{000e}'..='\u{001f}'
+                | '\u{007f}'
+                | '\u{fffd}'
+                | '\u{e000}'..='\u{f8ff}' => {}
+                _ => out.push(c),
+            }
+        }
+        out
+    }
+
     pub fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchHit>> {
         self.search_by_categories_and_lang(query, &[], None, limit)
     }
@@ -451,7 +478,7 @@ impl LibrarianDb {
             SELECT c.id, c.doc_id, d.title, d.category, d.license, d.retrieved_date,
                    c.section_id, c.title_path, c.text,
                    snippet({fts_table}, 0, '<b>', '</b>', '...', 24) as snippet,
-                   bm25({fts_table}) as rank
+                   bm25({fts_table}, 1.0, 8.0, 5.0) as rank
             FROM {fts_table}
             JOIN chunks c ON {fts_table}.rowid = c.id
             JOIN documents d ON c.doc_id = d.id
@@ -518,21 +545,47 @@ impl LibrarianDb {
                 .filter(|s| !s.is_empty())
                 .collect();
 
-            let tri_terms: Vec<String> = tokens
-                .iter()
-                .filter(|t| t.chars().count() >= 3)
-                .map(|t| format!("\"{}\"", t))
-                .collect();
+            let mut tri_terms: Vec<String> = Vec::new();
+            for t in &tokens {
+                if t.chars().count() >= 3 {
+                    tri_terms.push(format!("\"{}\"", t));
+                }
+                // Extract contiguous CJK-only runs >= 3 chars (e.g. "標高2000m以上" -> "煮沸時間")
+                for sub in t.split(|c: char| !Self::contains_cjk(&c.to_string())) {
+                    if sub.chars().count() >= 3 {
+                        let q_sub = format!("\"{}\"", sub);
+                        if !tri_terms.contains(&q_sub) {
+                            tri_terms.push(q_sub);
+                        }
+                    } else if sub.chars().count() == 2 {
+                        let q_sub = sub.to_string();
+                        if !tri_terms.contains(&q_sub) {
+                            tri_terms.push(q_sub);
+                        }
+                    }
+                }
+            }
 
-            if !tri_terms.is_empty() {
-                let fts_q = tri_terms.join(" OR ");
+            let fts_terms: Vec<String> = tri_terms
+                .iter()
+                .filter(|t| t.starts_with('"'))
+                .cloned()
+                .collect();
+            if !fts_terms.is_empty() {
+                let fts_q = fts_terms.join(" OR ");
                 let hits = Self::execute_fts_query(&conn, "chunks_fts_ja", &fts_q, categories, lang, limit)?;
                 if !hits.is_empty() {
                     return Ok(hits);
                 }
             }
 
-            // Fallback for 1-2 char CJK terms (trigram requires >= 3 chars)
+            // Fallback for 2-char CJK terms (e.g. "標高", "煮沸")
+            for tok in tri_terms.iter().filter(|t| !t.starts_with('"')) {
+                let hits = Self::execute_like_query(&conn, tok, categories, lang, limit)?;
+                if !hits.is_empty() {
+                    return Ok(hits);
+                }
+            }
             if let Some(tok) = tokens.iter().max_by_key(|t| t.chars().count()) {
                 return Self::execute_like_query(&conn, tok, categories, lang, limit);
             }
@@ -579,14 +632,23 @@ impl LibrarianDb {
 
         // Try strict AND query first for highest relevance
         let and_query = terms.join(" AND ");
-        let and_hits = Self::execute_fts_query(&conn, "chunks_fts", &and_query, categories, lang, limit)?;
-        if !and_hits.is_empty() || terms.len() <= 1 {
-            return Ok(and_hits);
+        let mut hits = Self::execute_fts_query(&conn, "chunks_fts", &and_query, categories, lang, limit)?;
+        if terms.len() <= 1 || hits.len() >= limit {
+            return Ok(hits);
         }
 
-        // Fallback to OR query if AND returns no results
+        // Supplement with OR query when multi-term AND is too restrictive (< limit hits)
         let or_query = terms.join(" OR ");
-        Self::execute_fts_query(&conn, "chunks_fts", &or_query, categories, lang, limit)
+        let or_hits = Self::execute_fts_query(&conn, "chunks_fts", &or_query, categories, lang, limit)?;
+        for oh in or_hits {
+            if !hits.iter().any(|h| h.chunk_id == oh.chunk_id) {
+                hits.push(oh);
+            }
+            if hits.len() >= limit {
+                break;
+            }
+        }
+        Ok(hits)
     }
 
     fn execute_fts_query(
@@ -630,7 +692,7 @@ impl LibrarianDb {
                 c.id, c.doc_id, d.title, d.category, d.license, d.retrieved_date,
                 c.section_id, c.title_path, c.text,
                 snippet({fts_table}, 0, '<b>', '</b>', '...', 24) as snippet,
-                bm25({fts_table}) as rank
+                bm25({fts_table}, 1.0, 8.0, 5.0) as rank
             FROM {fts_table}
             JOIN chunks c ON {fts_table}.rowid = c.id
             JOIN documents d ON c.doc_id = d.id

@@ -65,7 +65,7 @@ async fn test_grounded_librarian_prompt_and_refusal() {
         .uri("/api/ask")
         .method("POST")
         .header("Content-Type", "application/json")
-        .body(Body::from(r#"{"question": "How to replace an automotive transmission fluid gasket?"}"#))
+        .body(Body::from(r#"{"question": "How to replace an automotive transmission carburetor gasket?"}"#))
         .unwrap();
 
     let zero_res = app.oneshot(zero_req).await.unwrap();
