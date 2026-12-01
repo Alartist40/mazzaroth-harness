@@ -876,6 +876,23 @@ let ecoBudgetMode = false;
 const MAX_BEZIER_PATHWAYS = 340;
 const BEZIER_SEGMENTS = 22;
 
+const NEPHRON_STRATA_STOPS = [
+    new THREE.Color('#fb7185'), // medical / coral
+    new THREE.Color('#fb923c'), // amber
+    new THREE.Color('#facc15'), // scripture / gold
+    new THREE.Color('#4ade80'), // survival / emerald
+    new THREE.Color('#22d3ee'), // astronomy / cyan
+    new THREE.Color('#60a5fa'), // cobalt
+    new THREE.Color('#c084fc')  // cognitive / violet
+];
+
+function sampleStrataColor(t) {
+    const clamped = Math.max(0, Math.min(0.9999, t));
+    const scaled = clamped * (NEPHRON_STRATA_STOPS.length - 1);
+    const idx = Math.floor(scaled);
+    return NEPHRON_STRATA_STOPS[idx].clone().lerp(NEPHRON_STRATA_STOPS[idx + 1], scaled - idx);
+}
+
 function buildNeuralAxonWeb() {
     [axonMesh, pulseMesh, zigzagMesh, ringMesh].forEach(m => {
         if (m) {
@@ -891,8 +908,6 @@ function buildNeuralAxonWeb() {
     corticalShellMat = null;
     neuronSynapseMat = null;
     neuronPulseMat = null;
-    neuralEdges = [];
-    neuralPulses = [];
     travelingPaths = [];
     if (dbVizMode !== 'neurons' || allGalaxyNodes.length < 10) return;
 

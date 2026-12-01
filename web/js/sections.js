@@ -18,6 +18,67 @@ import {
     getPlagueForHex
 } from './hex_layers.js';
 
+/**
+ * Sovereign Glass-Pill Modal Dialog replacing native browser alert/confirm/prompt.
+ * mode: 'confirm' | 'prompt' | 'alert'
+ */
+function showMazzarothDialog({ title = 'MAZZAROTH', message = '', mode = 'confirm', defaultValue = '', confirmLabel = 'CONFIRM', danger = false } = {}) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-[120] flex items-center justify-center p-4 backdrop-blur-md transition-opacity duration-150';
+        overlay.style.backgroundColor = 'rgba(2, 6, 23, 0.72)';
+
+        const card = document.createElement('div');
+        card.className = 'w-full max-w-sm rounded-2xl border p-5 shadow-2xl font-mono';
+        card.style.backgroundColor = 'var(--panel-bg)';
+        card.style.borderColor = danger ? '#fb7185' : 'var(--border-subtle)';
+        card.style.color = 'var(--text-primary)';
+
+        card.innerHTML = `
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] tracking-widest uppercase font-semibold" style="color:${danger ? '#fb7185' : 'var(--accent-primary)'};">◆ ${escapeHtml(title)}</span>
+                <button type="button" data-dlg-close class="text-xs px-1.5 py-0.5 rounded opacity-60 hover:opacity-100">✕</button>
+            </div>
+            <p class="text-[11px] leading-relaxed mb-3" style="color:var(--text-secondary);">${escapeHtml(message)}</p>
+            ${mode === 'prompt' ? `<input type="text" data-dlg-input class="w-full px-3 py-2 rounded-lg border text-[11px] mb-4 outline-none" style="background:rgba(15,23,42,0.45); border-color:var(--border-subtle); color:var(--text-primary);" />` : ''}
+            <div class="flex items-center justify-end gap-2 mt-2">
+                ${mode !== 'alert' ? `<button type="button" data-dlg-cancel class="px-3 py-1.5 rounded-lg border text-[10px] tracking-wider uppercase opacity-80 hover:opacity-100" style="border-color:var(--border-subtle); color:var(--text-secondary);">Cancel</button>` : ''}
+                <button type="button" data-dlg-ok class="px-3.5 py-1.5 rounded-lg text-[10px] font-semibold tracking-wider uppercase transition-all" style="background-color:${danger ? '#fb7185' : 'var(--accent-primary)'}; color:#090d16;">${escapeHtml(confirmLabel)}</button>
+            </div>
+        `;
+
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+
+        const input = card.querySelector('[data-dlg-input]');
+        if (input) {
+            input.value = defaultValue || '';
+            setTimeout(() => { input.focus(); input.select(); }, 10);
+        } else {
+            setTimeout(() => card.querySelector('[data-dlg-ok]')?.focus(), 10);
+        }
+
+        const close = (val) => {
+            window.removeEventListener('keydown', onKey);
+            overlay.remove();
+            resolve(val);
+        };
+        const submit = () => close(mode === 'prompt' ? (input ? input.value : '') : true);
+        const cancel = () => close(mode === 'prompt' ? null : false);
+
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+            else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        };
+        window.addEventListener('keydown', onKey);
+
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) cancel(); });
+        card.querySelector('[data-dlg-close]')?.addEventListener('click', cancel);
+        card.querySelector('[data-dlg-cancel]')?.addEventListener('click', cancel);
+        card.querySelector('[data-dlg-ok]')?.addEventListener('click', submit);
+    });
+}
+
 
 /* ========================================================================= */
 /* 1. AUTHORITATIVE CONSTELLATIONS DATASET (Copy-Exact from Reference)       */
@@ -2111,7 +2172,13 @@ function setupVectorMapHudTools() {
         const e = Math.min(180, b.getEast()).toFixed(3);
         const n = Math.min(85, b.getNorth()).toFixed(3);
         const defaultName = `area-${Math.round(parseFloat(s))}-${Math.round(parseFloat(w))}`;
-        const rawName = window.prompt(`Name this offline map area (${w},${s} → ${e},${n}):`, defaultName);
+        const rawName = await showMazzarothDialog({
+            title: 'OFFLINE MAP CAPTURE',
+            message: `Name this offline map area (${w},${s} → ${e},${n}):`,
+            mode: 'prompt',
+            defaultValue: defaultName,
+            confirmLabel: 'DOWNLOAD'
+        });
         if (!rawName) return;
         const name = slugifyRegion(rawName) || defaultName;
         lastFetchState = 'running';
@@ -2815,7 +2882,14 @@ function renderRegionList() {
 
 async function deleteRegionPack(filename) {
     const label = filename.replace(/\.pmtiles$/, '');
-    if (!window.confirm(`Delete the "${label}" region pack?`)) return;
+    const ok = await showMazzarothDialog({
+        title: 'DELETE OFFLINE MAP',
+        message: `Remove the "${label}" offline region pack from local storage?`,
+        mode: 'confirm',
+        confirmLabel: 'DELETE',
+        danger: true
+    });
+    if (!ok) return;
     try {
         await deleteMapRegion(filename);
     } catch (e) {
@@ -3238,7 +3312,13 @@ async function mountMapLibre(file) {
         maplibreInstance.on('click', async (ev) => {
             const out = document.getElementById('map-ruler-readout');
             if (pinDropActive) {
-                const name = window.prompt(`Name this waypoint (${ev.lngLat.lat.toFixed(4)}°, ${ev.lngLat.lng.toFixed(4)}°):`, 'Water / Camp');
+                const name = await showMazzarothDialog({
+                    title: 'SAVE WAYPOINT PIN',
+                    message: `Name this waypoint (${ev.lngLat.lat.toFixed(4)}°, ${ev.lngLat.lng.toFixed(4)}°):`,
+                    mode: 'prompt',
+                    defaultValue: 'Water / Camp',
+                    confirmLabel: 'SAVE PIN'
+                });
                 if (name) {
                     const pins = getSavedMapPins();
                     pins.push({ name: name.trim(), lat: ev.lngLat.lat, lon: ev.lngLat.lng });
@@ -3261,7 +3341,13 @@ async function mountMapLibre(file) {
                     const e = Math.max(boxDrawPts[0].lng, boxDrawPts[1].lng).toFixed(3);
                     const s = Math.min(boxDrawPts[0].lat, boxDrawPts[1].lat).toFixed(3);
                     const n = Math.max(boxDrawPts[0].lat, boxDrawPts[1].lat).toFixed(3);
-                    const areaName = window.prompt(`Download custom box (${w},${s} → ${e},${n}) as:`, `box-${Math.round(parseFloat(s))}-${Math.round(parseFloat(w))}`);
+                    const areaName = await showMazzarothDialog({
+                        title: 'CUSTOM BOX DOWNLOAD',
+                        message: `Download custom box (${w},${s} → ${e},${n}) as:`,
+                        mode: 'prompt',
+                        defaultValue: `box-${Math.round(parseFloat(s))}-${Math.round(parseFloat(w))}`,
+                        confirmLabel: 'FETCH PACK'
+                    });
                     if (areaName) {
                         openDownloadPanel();
                         const clean = slugifyRegion(areaName) || 'custom-area';
@@ -4889,9 +4975,15 @@ export function initLibrarian() {
             }
         };
         syncHostBtn();
-        hostBtn.addEventListener('click', () => {
+        hostBtn.addEventListener('click', async () => {
             const cur = getCustomLlmEndpoint() || '';
-            const val = window.prompt('Ollama Endpoint URL (leave empty for local 127.0.0.1:11434):', cur);
+            const val = await showMazzarothDialog({
+                title: 'OLLAMA HOST ENDPOINT',
+                message: 'Enter Ollama Endpoint URL (leave empty for local 127.0.0.1:11434):',
+                mode: 'prompt',
+                defaultValue: cur,
+                confirmLabel: 'APPLY'
+            });
             if (val === null) return;
             const trimmed = val.trim();
             if (!trimmed) {
@@ -5667,7 +5759,13 @@ export function setupDataMatrixModal() {
                     }
                     closeDataMatrixModal();
                 } catch (err) {
-                    alert('Invalid .mazz bundle: ' + err.message);
+                    showMazzarothDialog({
+                        title: 'IMPORT ERROR',
+                        message: 'Invalid .mazz bundle: ' + err.message,
+                        mode: 'alert',
+                        confirmLabel: 'OK',
+                        danger: true
+                    });
                 }
             };
             reader.readAsText(file);
