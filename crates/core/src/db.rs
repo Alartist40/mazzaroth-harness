@@ -203,6 +203,12 @@ impl LibrarianDb {
                 updated_at INTEGER NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS academy_packs (
+                doc_id TEXT PRIMARY KEY,
+                pack_json TEXT NOT NULL,
+                updated_at INTEGER NOT NULL DEFAULT 0
+            );
+
             -- Triggers to keep FTS5 in sync with chunks table
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
                 INSERT INTO chunks_fts(rowid, text, title_path, doc_title)
@@ -632,23 +638,14 @@ impl LibrarianDb {
 
         // Try strict AND query first for highest relevance
         let and_query = terms.join(" AND ");
-        let mut hits = Self::execute_fts_query(&conn, "chunks_fts", &and_query, categories, lang, limit)?;
-        if terms.len() <= 1 || hits.len() >= limit {
+        let hits = Self::execute_fts_query(&conn, "chunks_fts", &and_query, categories, lang, limit)?;
+        if !hits.is_empty() || terms.len() <= 1 {
             return Ok(hits);
         }
 
-        // Supplement with OR query when multi-term AND is too restrictive (< limit hits)
+        // Fallback to OR query if AND returns no results
         let or_query = terms.join(" OR ");
-        let or_hits = Self::execute_fts_query(&conn, "chunks_fts", &or_query, categories, lang, limit)?;
-        for oh in or_hits {
-            if !hits.iter().any(|h| h.chunk_id == oh.chunk_id) {
-                hits.push(oh);
-            }
-            if hits.len() >= limit {
-                break;
-            }
-        }
-        Ok(hits)
+        Self::execute_fts_query(&conn, "chunks_fts", &or_query, categories, lang, limit)
     }
 
     fn execute_fts_query(
@@ -1113,6 +1110,104 @@ impl LibrarianDb {
             [state_json],
         )?;
         Ok(())
+    }
+
+    pub fn get_academy_pack(&self, doc_id: &str) -> Result<Option<String>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("SELECT pack_json FROM academy_packs WHERE doc_id = ?1")?;
+        let mut rows = stmt.query([doc_id])?;
+        if let Some(row) = rows.next()? {
+            Ok(Some(row.get(0)?))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn save_academy_pack(&self, doc_id: &str, pack_json: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO academy_packs (doc_id, pack_json, updated_at) VALUES (?1, ?2, unixepoch())
+             ON CONFLICT(doc_id) DO UPDATE SET pack_json = excluded.pack_json, updated_at = excluded.updated_at",
+            params![doc_id, pack_json],
+        )?;
+        Ok(())
+    }
+
+    pub fn ingest_document_struct(&self, doc: &ContentDocument) -> Result<usize> {
+        doc.validate_provenance()?;
+        let raw = serde_json::to_string(doc)?;
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction()?;
+        tx.execute(
+            r#"
+            INSERT OR REPLACE INTO documents (
+                id, title, category, language, license, source, publisher, license_url, retrieved_date, notes, personal_use_only, raw_json
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+            "#,
+            params![
+                doc.id,
+                Self::sanitize_db_text(&doc.title),
+                doc.category,
+                doc.language,
+                doc.provenance.license,
+                doc.provenance.source,
+                doc.provenance.publisher,
+                doc.provenance.license_url,
+                doc.provenance.retrieved_date,
+                doc.provenance.notes,
+                if doc.provenance.personal_use_only { 1 } else { 0 },
+                raw
+            ],
+        )?;
+        tx.execute("DELETE FROM chunks WHERE doc_id = ?1", params![doc.id])?;
+        let chunks = doc.to_chunks();
+        {
+            let mut chunk_stmt = tx.prepare_cached(
+                "INSERT INTO chunks (doc_id, section_id, title_path, text) VALUES (?1, ?2, ?3, ?4)",
+            )?;
+            for chunk in &chunks {
+                chunk_stmt.execute(params![
+                    chunk.doc_id,
+                    chunk.section_id,
+                    Self::sanitize_db_text(&chunk.title_path),
+                    Self::sanitize_db_text(&chunk.text)
+                ])?;
+            }
+        }
+        tx.commit()?;
+        Ok(chunks.len())
+    }
+
+    pub fn list_academy_sources(&self) -> Result<Vec<serde_json::Value>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT d.id, d.title, d.category, d.language, COUNT(c.id) as chunk_count,
+                    EXISTS(SELECT 1 FROM academy_packs p WHERE p.doc_id = d.id) as has_pack
+             FROM documents d
+             LEFT JOIN chunks c ON c.doc_id = d.id
+             WHERE d.category IN ('academy', 'survival', 'astronomy', 'medical', 'pathfinders', 'youth')
+             GROUP BY d.id
+             HAVING chunk_count > 0
+             ORDER BY CASE WHEN d.category = 'academy' THEN 0 ELSE 1 END, d.title ASC
+             LIMIT 120",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(serde_json::json!({
+                "id": r.get::<_, String>(0)?,
+                "title": r.get::<_, String>(1)?,
+                "category": r.get::<_, String>(2)?,
+                "language": r.get::<_, String>(3)?,
+                "chunks": r.get::<_, i64>(4)?,
+                "has_pack": r.get::<_, i64>(5)? != 0
+            }))
+        })?;
+        let mut out = Vec::new();
+        for r in rows {
+            if let Ok(v) = r {
+                out.push(v);
+            }
+        }
+        Ok(out)
     }
 
     pub fn load_all_embeddings(&self) -> Result<Vec<(i64, String, String, Vec<f32>)>> {

@@ -273,5 +273,11 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-12-01 — `PRAGMA integrity_check` returns `ok` (`174 MB`, 0 orphan/corrupt chunks); all JS modules pass `node --check`; all 22 workspace unit/integration tests pass; live `/api/ask` benchmark with `ecliptic-2b:latest` and `ecliptic-1b:latest` passed EN Adventurers, EN FM 21-76 water boiling (3 min >2000m, 0 bleach hallucinations), JA RAG (`3分間`), and unindexed abstention.
 
+- [x] L28_SOURCEBOOK_LITE_ACADEMY_PHASES_1_TO_3: Built SourceBook-Lite in `05 KIDS ACADEMY`: Phase 1 (`POST /api/academy/import`, `GET /api/academy/sources`, `#kids-source-modal`), Phase 2 (`academy_packs` SQLite cache, `✨ Study Pack` with `Ecliptic-2B` + `pinned_doc_id`, `[SRC §N]` evidence pills), and Phase 3 (`4 Podcast` 6-turn 2-voice `pocket-tts` playback)
+  CHECK: node --check web/js/api.js && node --check web/js/sections.js && cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-12-02 — JS checks clean, 22/22 workspace tests pass, release binary rebuilt and installed to `/home/xander/.local/bin/mazzaroth`, and live E2E test verified `/api/academy/import`, `/api/academy/sources`, `/api/academy/pack`, `/api/read/{doc_id}`, and fence-free grounded podcast JSON from `ecliptic-2b:latest`.
+
+
 
 

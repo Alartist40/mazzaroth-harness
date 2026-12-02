@@ -363,4 +363,36 @@ export async function synthesizeTts(text, voice, lang = 'en') {
     return await res.blob();
 }
 
+export async function getAcademySources() {
+    const res = await fetchWithTimeout('/api/academy/sources');
+    if (!res.ok) throw new Error(`getAcademySources failed: ${res.status}`);
+    return await res.json();
+}
+
+export async function importAcademySource({ title, content, lang = 'en' }) {
+    const res = await fetchWithTimeout('/api/academy/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, lang })
+    });
+    if (!res.ok) throw new Error(`importAcademySource failed: ${res.status}`);
+    return await res.json();
+}
+
+export async function getAcademyPack(docId) {
+    const res = await fetchWithTimeout(`/api/academy/pack/${encodeURIComponent(docId)}`);
+    if (!res.ok) throw new Error(`getAcademyPack failed: ${res.status}`);
+    return await res.json();
+}
+
+export async function saveAcademyPack(docId, pack) {
+    const res = await fetchWithTimeout('/api/academy/pack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doc_id: docId, pack })
+    });
+    if (!res.ok) throw new Error(`saveAcademyPack failed: ${res.status}`);
+    return await res.json();
+}
+
 

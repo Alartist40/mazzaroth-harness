@@ -540,6 +540,12 @@
                         <button id="kids-rail-quiz" class="w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-all"
                                 style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"
                                 title="Step 3: Take Quiz">🎯</button>
+                        <button id="kids-rail-podcast" class="w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-all"
+                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"
+                                title="Step 4: 2-Voice Micro-Podcast">🎙</button>
+                        <button id="kids-rail-source" class="w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-all"
+                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-primary);"
+                                title="Add Source / Open Vault Notebook">📥</button>
                         <button id="kids-rail-shop" class="w-9 h-9 rounded-xl border flex items-center justify-center text-sm transition-all"
                                 style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);"
                                 title="Reward Shop">🛒</button>
@@ -1073,7 +1079,12 @@
                                         style="background-color: transparent; color: var(--text-secondary);">2 Cards</button>
                                 <button data-kids-step="quiz" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
                                         style="background-color: transparent; color: var(--text-secondary);">3 Quiz</button>
+                                <button data-kids-step="podcast" class="kids-step-pill px-2.5 py-1 rounded-full font-bold transition-all"
+                                        style="background-color: transparent; color: var(--text-secondary);">4 Podcast</button>
                             </div>
+                            <button id="kids-add-source-btn" title="Add Source Document or Open Vault Notebook"
+                                    class="px-2.5 py-1.5 rounded-full border text-[10px] font-mono font-bold transition-all shrink-0"
+                                    style="background-color: var(--panel-bg-subtle); border-color: var(--accent-primary); color: var(--accent-primary);">+ SOURCE</button>
                             <button id="kids-print-btn" title="Print / Export Lesson Card"
                                     class="px-2.5 py-1.5 rounded-full border text-xs font-mono transition-all shrink-0"
                                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--text-main);">🖨</button>
@@ -1135,6 +1146,57 @@
                                  style="background: linear-gradient(90deg, rgba(245,158,11,0.10), rgba(56,189,248,0.06)); border-color: var(--border-subtle);"></div>
                             <div id="kids-subject-tabs" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]"></div>
                             <div id="kids-topic-list" class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- 6. SOURCEBOOK-LITE NOTEBOOK & IMPORT MODAL -->
+                    <div id="kids-source-modal" class="absolute inset-0 z-40 hidden items-center justify-center p-3 sm:p-5"
+                         style="background-color: rgba(3, 5, 10, 0.78); backdrop-filter: blur(8px);">
+                        <div class="w-full max-w-3xl max-h-full rounded-[24px] border p-4 sm:p-5 flex flex-col gap-3 overflow-hidden"
+                             style="background-color: var(--panel-bg); border-color: var(--panel-border);">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
+                                <div>
+                                    <h3 class="text-sm font-bold tracking-wide">📥 SOURCEBOOK-LITE · ADD OR OPEN SOURCE</h3>
+                                    <p class="text-[10px] font-mono opacity-75">Pin 1 document at a time for zero-hallucination Study Packs &amp; 2-Voice Podcasts</p>
+                                </div>
+                                <button id="kids-close-source" type="button"
+                                        class="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold"
+                                        style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">✕</button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-0 overflow-y-auto pr-1">
+                                <form id="kids-import-form" class="rounded-2xl border p-3.5 space-y-2.5 flex flex-col"
+                                      style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-primary);">1. IMPORT NEW NOTE / FILE</span>
+                                        <label class="px-2.5 py-1 rounded-full border text-[10px] font-mono cursor-pointer hover:opacity-90"
+                                               style="background-color: var(--panel-bg); border-color: var(--border-subtle);">
+                                            📄 .TXT / .MD / .JSON
+                                            <input id="kids-import-file" type="file" accept=".txt,.md,.json,.csv" class="hidden">
+                                        </label>
+                                    </div>
+                                    <input id="kids-import-title" type="text" required placeholder="Source title (e.g. Solar System Notes)"
+                                           class="w-full px-3 py-1.5 rounded-xl border text-xs font-mono outline-none"
+                                           style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-main);">
+                                    <textarea id="kids-import-content" rows="7" required placeholder="Paste study text, article, or notes here..."
+                                              class="w-full flex-1 px-3 py-2 rounded-xl border text-xs outline-none resize-none"
+                                              style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-main);"></textarea>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span id="kids-import-status" class="text-[10px] font-mono opacity-75">Auto-chunked to 600 chars</span>
+                                        <button type="submit" class="px-3.5 py-1.5 rounded-full text-xs font-bold"
+                                                style="background-color: var(--accent-primary); color: #03050a;">Save &amp; Open →</button>
+                                    </div>
+                                </form>
+                                <div class="rounded-2xl border p-3.5 flex flex-col gap-2 min-h-[260px]"
+                                     style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[10px] font-mono font-bold uppercase" style="color: var(--accent-secondary);">2. OPEN VAULT DOCUMENT</span>
+                                        <input id="kids-source-filter" type="text" placeholder="Filter..."
+                                               class="w-28 px-2.5 py-1 rounded-full border text-[10px] font-mono outline-none"
+                                               style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--text-main);">
+                                    </div>
+                                    <div id="kids-source-list" class="flex-1 min-h-0 max-h-[240px] overflow-y-auto space-y-1.5 pr-1"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

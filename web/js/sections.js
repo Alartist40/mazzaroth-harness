@@ -1,5 +1,5 @@
 // MAZZAROTH Sections: Constellations, Sovereign Vector Cartography Map, Librarian AI, and Sky Deck
-import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels, getKidsProgress, saveKidsProgress, getTtsVoices, synthesizeTts } from './api.js';
+import { askStream, saveVaultNote, warmModel, getPacks, getCustomLlmEndpoint, getStatus, getMaps, startMapFetch, getMapFetchStatus, deleteMapRegion, getSkyProjection, getModels, getKidsProgress, saveKidsProgress, getTtsVoices, synthesizeTts, getDocument, getAcademySources, importAcademySource, getAcademyPack, saveAcademyPack } from './api.js';
 import { setGalaxyEcoMode, setBrainCognitiveState } from './galaxy.js';
 import { librarianOffice, officeAudio, OFFICE_WORKERS, OFFICE_ROOMS, PLACEABLE_PROPS } from './office.js';
 import { PixelStudioModal } from './sprite_studio.js';
@@ -2395,7 +2395,7 @@ export function populateTtsVoiceSelect() {
     });
 }
 
-export async function speakOfflineText(text) {
+export async function speakOfflineText(text, voiceOverride = null) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return;
     if (ttsActiveAudio) {
@@ -2407,26 +2407,32 @@ export async function speakOfflineText(text) {
     }
 
     const lang = getActiveLang();
-    const voice = ttsSelectedVoice || (lang === 'ja' ? 'ja-JP' : 'fantine');
+    const voice = voiceOverride || ttsSelectedVoice || (lang === 'ja' ? 'ja-JP' : 'fantine');
 
     if (lang !== 'ja') {
         try {
             const blob = await synthesizeTts(clean.slice(0, 600), voice, 'en');
             const url = URL.createObjectURL(blob);
-            ttsActiveAudio = new Audio(url);
-            ttsActiveAudio.onended = () => URL.revokeObjectURL(url);
-            await ttsActiveAudio.play();
-            return;
+            return await new Promise((resolve) => {
+                ttsActiveAudio = new Audio(url);
+                ttsActiveAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+                ttsActiveAudio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+                ttsActiveAudio.play().catch(() => resolve());
+            });
         } catch (e) {}
     }
 
     if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
-        const utt = new SpeechSynthesisUtterance(clean.slice(0, 600));
-        utt.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
-        const voices = window.speechSynthesis.getVoices();
-        const match = voices.find(v => v.name === voice) || (lang === 'ja' ? voices.find(v => v.lang?.toLowerCase().startsWith('ja')) : null);
-        if (match) utt.voice = match;
-        window.speechSynthesis.speak(utt);
+        return await new Promise((resolve) => {
+            const utt = new SpeechSynthesisUtterance(clean.slice(0, 600));
+            utt.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+            const voices = window.speechSynthesis.getVoices();
+            const match = voices.find(v => v.name === voice) || (lang === 'ja' ? voices.find(v => v.lang?.toLowerCase().startsWith('ja')) : null);
+            if (match) utt.voice = match;
+            utt.onend = () => resolve();
+            utt.onerror = () => resolve();
+            window.speechSynthesis.speak(utt);
+        });
     }
 }
 window.__MAZZAROTH_SPEAK = speakOfflineText;
@@ -5914,6 +5920,12 @@ let kidsSyncPending = false;
 let kidsShopOpen = false;
 let kidsTutorTurns = [];
 let kidsUiWired = false;
+let kidsActiveSource = null; // When non-null, a SourceBook-Lite document topic is active
+let kidsAcademyPacks = new Map(); // doc_id/topic_id -> { checkpoints, cards, quiz, podcast }
+let kidsPodcastPlaying = false;
+let kidsPodcastIdx = -1;
+let kidsPodcastStop = false;
+let kidsSourcesCache = [];
 const KIDS_PROGRESS_KEY = 'mazzaroth_kids_mastered_v1';
 const KIDS_RPG_KEY = 'mazzaroth_kids_rpg_v1';
 
@@ -6142,11 +6154,275 @@ function updateKidsBottomDock() {
     if (goldEl) goldEl.textContent = rpg.gold;
 }
 
+function getActiveKidsEntity() {
+    if (kidsActiveSource) return kidsActiveSource;
+    return kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0] || null;
+}
+
+async function openKidsSourceModal() {
+    const modal = document.getElementById('kids-source-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    const listEl = document.getElementById('kids-source-list');
+    if (listEl) listEl.innerHTML = '<div class="text-[11px] font-mono opacity-60 p-2">Loading vault sources...</div>';
+    try {
+        const res = await getAcademySources();
+        kidsSourcesCache = Array.isArray(res?.sources) ? res.sources : [];
+    } catch (e) {
+        kidsSourcesCache = [];
+    }
+    renderAcademySourceList(document.getElementById('kids-source-filter')?.value?.trim().toLowerCase() || '');
+}
+
+function closeKidsSourceModal() {
+    const modal = document.getElementById('kids-source-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+function renderAcademySourceList(filterQ = '') {
+    const listEl = document.getElementById('kids-source-list');
+    if (!listEl) return;
+    const rows = kidsSourcesCache.filter(s =>
+        !filterQ || (s.title || '').toLowerCase().includes(filterQ) || (s.category || '').toLowerCase().includes(filterQ)
+    );
+    if (!rows.length) {
+        listEl.innerHTML = '<div class="text-[11px] font-mono opacity-60 p-2">No matching sources.</div>';
+        return;
+    }
+    listEl.innerHTML = rows.slice(0, 50).map(s => `
+        <button data-open-src="${escapeHtml(s.id)}" class="w-full p-2 rounded-xl border text-left transition-all hover:opacity-90 flex items-center justify-between gap-2"
+                style="background-color: var(--panel-bg); border-color: ${kidsActiveSource?.id === s.id ? 'var(--accent-primary)' : 'var(--border-subtle)'};">
+            <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${escapeHtml(s.title)}</div>
+                <div class="text-[9px] font-mono opacity-70">${escapeHtml(s.category)} · ${escapeHtml(s.language)} · ${s.chunks} chunks</div>
+            </div>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded border shrink-0"
+                  style="border-color: ${s.has_pack ? '#10b981' : 'var(--border-subtle)'}; color: ${s.has_pack ? '#10b981' : 'var(--text-muted)'};">
+                ${s.has_pack ? '✓ PACK' : 'OPEN'}
+            </span>
+        </button>
+    `).join('');
+    listEl.querySelectorAll('[data-open-src]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            closeKidsSourceModal();
+            await openAcademySourceDoc(btn.dataset.openSrc);
+        });
+    });
+}
+
+async function openAcademySourceDoc(docId) {
+    try {
+        const doc = await getDocument(docId);
+        const sections = [];
+        for (const ch of (doc.structure || [])) {
+            for (const sec of (ch.sections || [])) {
+                if (sec.text && sec.text.trim()) {
+                    sections.push({
+                        id: sec.id,
+                        title: `${ch.title} › ${sec.title}`,
+                        text: sec.text.trim()
+                    });
+                }
+            }
+        }
+        let cachedPack = {};
+        try { cachedPack = await getAcademyPack(doc.id); } catch (e) {}
+        if (cachedPack && Object.keys(cachedPack).length > 0) {
+            kidsAcademyPacks.set(doc.id, cachedPack);
+        }
+        const topSecs = sections.slice(0, 4);
+        const pack = kidsAcademyPacks.get(doc.id) || {};
+        kidsActiveSource = {
+            id: doc.id,
+            isSourceDoc: true,
+            n: doc.title,
+            s: 'SourceBook',
+            d: `${doc.category} (${doc.language})`,
+            desc: topSecs.map((s, i) => `[${i + 1}] ${s.text.slice(0, 220)}`).join('\n\n') || doc.title,
+            ev: Array.isArray(pack.checkpoints) && pack.checkpoints.length
+                ? pack.checkpoints.map(c => typeof c === 'string' ? c : c.text)
+                : topSecs.map(s => s.title),
+            sections: topSecs,
+            q: `Summarize the key facts from "${doc.title}" using the retrieved sections.`
+        };
+        kidsStudioMode = 'learn';
+        kidsFcIndex = 0;
+        kidsFcFlipped = false;
+        kidsTutorTurns = [];
+        stopKidsPodcast();
+        updateKidsRailActive();
+        renderKidsTopicDetail(kidsActiveSource);
+        renderZoneBlueBento('kids', null);
+    } catch (e) {
+        showMazzarothDialog({ title: 'SOURCE ERROR', message: `Could not open source: ${e.message}`, mode: 'alert', confirmLabel: 'OK', danger: true });
+    }
+}
+
+function parseJsonObjectSafe(raw) {
+    const cleaned = String(raw || '').replace(/```json|```/gi, '').trim();
+    const s = cleaned.indexOf('{');
+    const e = cleaned.lastIndexOf('}');
+    if (s >= 0 && e > s) {
+        try { return JSON.parse(cleaned.slice(s, e + 1)); } catch (_) {}
+    }
+    return null;
+}
+
+async function generateAcademyStudyPack(entity) {
+    if (!entity) return;
+    const secs = entity.sections || [{ title: entity.n, text: entity.desc }];
+    const contextText = secs.slice(0, 4).map((s, i) => `[${i + 1}] ${s.title}: ${s.text.slice(0, 520)}`).join('\n');
+    const prompt = `Using ONLY the numbered passages below, generate a grounded study pack JSON with NO markdown fences:
+{"checkpoints":[{"text":"I can...","cite":1},{"text":"I can...","cite":2},{"text":"I can...","cite":1}],"cards":[{"front":"short question","back":"grounded answer","cite":1},{"front":"short question","back":"grounded answer","cite":2},{"front":"short question","back":"grounded answer","cite":3}],"quiz":{"explanation":"1 grounded sentence","question":"1 clear question","choices":["correct option","distractor 1","distractor 2"],"answer_index":0,"hint":"1 short hint","cite":1}}
+
+PASSAGES:
+${contextText}`;
+
+    let raw = '';
+    try {
+        await askStream(prompt, {
+            worker: 'coordinator',
+            lang: getActiveLang(),
+            pinnedDocId: entity.isSourceDoc ? entity.id : null,
+            onToken: (tok) => { raw += tok; },
+            onDone: () => {}
+        });
+    } catch (e) {}
+
+    const parsed = parseJsonObjectSafe(raw);
+    const existing = kidsAcademyPacks.get(entity.id) || {};
+    const pack = {
+        ...existing,
+        checkpoints: Array.isArray(parsed?.checkpoints) && parsed.checkpoints.length
+            ? parsed.checkpoints.slice(0, 4)
+            : secs.slice(0, 3).map((s, i) => ({ text: `Explain key idea from ${s.title}`, cite: i + 1 })),
+        cards: Array.isArray(parsed?.cards) && parsed.cards.length
+            ? parsed.cards.slice(0, 5).map((c, i) => ({ tag: `CARD ${i + 1}`, front: c.front, back: c.back, cite: c.cite || 1 }))
+            : secs.slice(0, 3).map((s, i) => ({ tag: `CARD ${i + 1}`, front: `What does "${s.title}" teach?`, back: s.text.slice(0, 260), cite: i + 1 })),
+        quiz: parsed?.quiz || null
+    };
+    kidsAcademyPacks.set(entity.id, pack);
+    if (entity.isSourceDoc) {
+        entity.ev = pack.checkpoints.map(c => c.text || String(c));
+        saveAcademyPack(entity.id, pack).catch(() => {});
+    }
+    awardKidsRpg(15, 5);
+    updateKidsBottomDock();
+    renderKidsTopicDetail(entity);
+}
+
+async function generateKidsPodcast(entity) {
+    if (!entity) return;
+    const secs = entity.sections || [{ title: entity.n, text: entity.desc }];
+    const contextText = secs.slice(0, 4).map((s, i) => `[${i + 1}] ${s.title}: ${s.text.slice(0, 450)}`).join('\n');
+    const isJa = getActiveLang() === 'ja';
+    const prompt = isJa
+        ? `以下の出典のみを使い、2人の会話形式の短いポッドキャスト(6ターン・各35文字〜60文字以内)をJSONのみで出力してください(マークダウン不要):
+{"turns":[{"speaker":"Host","text":"質問","cite":1},{"speaker":"Guide","text":"解説","cite":1}]}
+
+出典:
+${contextText}`
+        : `Using ONLY the numbered passages below, write a lively 6-turn 2-speaker study podcast (each turn under 32 words) as raw JSON with NO markdown fences:
+{"turns":[{"speaker":"Host","text":"short curious question [1]","cite":1},{"speaker":"Guide","text":"grounded clear answer [1]","cite":1}]}
+
+PASSAGES:
+${contextText}`;
+
+    let raw = '';
+    try {
+        await askStream(prompt, {
+            worker: 'coordinator',
+            lang: getActiveLang(),
+            pinnedDocId: entity.isSourceDoc ? entity.id : null,
+            onToken: (tok) => { raw += tok; },
+            onDone: () => {}
+        });
+    } catch (e) {}
+
+    const parsed = parseJsonObjectSafe(raw);
+    let turns = Array.isArray(parsed?.turns) && parsed.turns.length
+        ? parsed.turns.slice(0, 6).map((tr, i) => ({
+            speaker: tr.speaker || (i % 2 === 0 ? 'Host' : 'Guide'),
+            text: String(tr.text || '').trim(),
+            cite: Number(tr.cite) || 1
+        })).filter(tr => tr.text)
+        : [];
+
+    if (!turns.length) {
+        turns = [
+            { speaker: 'Host', text: `Today we are exploring ${entity.n}. What is the most important thing to know?`, cite: 1 },
+            { speaker: 'Guide', text: `${(secs[0]?.text || entity.desc).slice(0, 180)}`, cite: 1 }
+        ];
+        if (secs[1]) {
+            turns.push({ speaker: 'Host', text: `And what about ${secs[1].title}?`, cite: 2 });
+            turns.push({ speaker: 'Guide', text: `${secs[1].text.slice(0, 180)}`, cite: 2 });
+        }
+    }
+
+    const existing = kidsAcademyPacks.get(entity.id) || {};
+    const pack = { ...existing, podcast: turns };
+    kidsAcademyPacks.set(entity.id, pack);
+    if (entity.isSourceDoc) {
+        saveAcademyPack(entity.id, pack).catch(() => {});
+    }
+    awardKidsRpg(20, 10);
+    updateKidsBottomDock();
+    renderKidsTopicDetail(entity);
+}
+
+function stopKidsPodcast() {
+    kidsPodcastStop = true;
+    kidsPodcastPlaying = false;
+    kidsPodcastIdx = -1;
+    if (ttsActiveAudio) {
+        try { ttsActiveAudio.pause(); } catch (e) {}
+        ttsActiveAudio = null;
+    }
+    if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+}
+
+async function playKidsPodcast(turns, entity) {
+    if (!Array.isArray(turns) || !turns.length) return;
+    stopKidsPodcast();
+    kidsPodcastStop = false;
+    kidsPodcastPlaying = true;
+    for (let i = 0; i < turns.length; i++) {
+        if (kidsPodcastStop) break;
+        kidsPodcastIdx = i;
+        renderKidsTopicDetail(entity);
+        const turn = turns[i];
+        const voice = turn.speaker === 'Guide' ? 'marius' : 'fantine';
+        await speakOfflineText(turn.text, getActiveLang() === 'ja' ? null : voice);
+    }
+    kidsPodcastPlaying = false;
+    kidsPodcastIdx = -1;
+    if (getActiveKidsEntity()?.id === entity.id) renderKidsTopicDetail(entity);
+}
+
+function showAcademyEvidence(entity, citeIdx) {
+    const secs = entity?.sections || [{ title: entity?.n || 'Lesson', text: entity?.desc || '' }];
+    const sec = secs[Math.max(0, (Number(citeIdx) || 1) - 1)] || secs[0];
+    if (!sec) return;
+    showMazzarothDialog({
+        title: `SOURCE EVIDENCE [SRC §${citeIdx || 1}] — ${sec.title}`,
+        message: sec.text,
+        mode: 'alert',
+        confirmLabel: 'CLOSE'
+    });
+}
+
 function updateKidsRailActive() {
     const map = {
         learn: 'kids-rail-learn',
         recall: 'kids-rail-recall',
-        quiz: 'kids-rail-quiz'
+        quiz: 'kids-rail-quiz',
+        podcast: 'kids-rail-podcast'
     };
     Object.entries(map).forEach(([mode, id]) => {
         const btn = document.getElementById(id);
@@ -6168,6 +6444,8 @@ function updateKidsRailActive() {
 }
 
 function cycleKidsTopic(dir) {
+    kidsActiveSource = null;
+    stopKidsPodcast();
     if (!kidsTopics || !kidsTopics.length) return;
     const idx = kidsTopics.findIndex(t => t.id === kidsSelectedId);
     const nextIdx = idx < 0 ? 0 : (idx + dir + kidsTopics.length) % kidsTopics.length;
@@ -6184,8 +6462,8 @@ function cycleKidsTopic(dir) {
 }
 
 async function handleKidsTutorPrompt(promptText) {
-    if (!promptText || !kidsTopics) return;
-    const topic = kidsTopics.find(t => t.id === kidsSelectedId) || kidsTopics[0];
+    if (!promptText) return;
+    const topic = getActiveKidsEntity();
     if (!topic) return;
 
     const turnId = `kt-${Date.now()}`;
@@ -6202,6 +6480,7 @@ async function handleKidsTutorPrompt(promptText) {
         await askStream(sysPrompt, {
             worker: 'coordinator',
             lang: getActiveLang(),
+            pinnedDocId: topic.isSourceDoc ? topic.id : null,
             onToken: (tok) => {
                 acc += tok;
                 turn.answer = acc;
@@ -6272,12 +6551,54 @@ export async function initKidsAcademy() {
         const setKidsStep = (step) => {
             kidsStudioMode = step;
             updateKidsRailActive();
-            const t = kidsTopics?.find(x => x.id === kidsSelectedId) || kidsTopics?.[0];
+            const t = getActiveKidsEntity();
             if (t) renderKidsTopicDetail(t);
         };
         document.getElementById('kids-rail-learn')?.addEventListener('click', () => setKidsStep('learn'));
         document.getElementById('kids-rail-recall')?.addEventListener('click', () => setKidsStep('recall'));
         document.getElementById('kids-rail-quiz')?.addEventListener('click', () => setKidsStep('quiz'));
+        document.getElementById('kids-rail-podcast')?.addEventListener('click', () => setKidsStep('podcast'));
+        document.getElementById('kids-rail-source')?.addEventListener('click', openKidsSourceModal);
+        document.getElementById('kids-add-source-btn')?.addEventListener('click', openKidsSourceModal);
+        document.getElementById('kids-close-source')?.addEventListener('click', closeKidsSourceModal);
+        document.getElementById('kids-source-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'kids-source-modal') closeKidsSourceModal();
+        });
+        document.getElementById('kids-source-filter')?.addEventListener('input', (e) => {
+            renderAcademySourceList(e.target.value.trim().toLowerCase());
+        });
+        document.getElementById('kids-import-file')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const titleEl = document.getElementById('kids-import-title');
+                const contentEl = document.getElementById('kids-import-content');
+                if (titleEl && !titleEl.value.trim()) titleEl.value = file.name.replace(/\.[^.]+$/, '');
+                if (contentEl) contentEl.value = String(reader.result || '');
+            };
+            reader.readAsText(file);
+        });
+        document.getElementById('kids-import-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const titleEl = document.getElementById('kids-import-title');
+            const contentEl = document.getElementById('kids-import-content');
+            const statusEl = document.getElementById('kids-import-status');
+            const title = titleEl?.value.trim();
+            const content = contentEl?.value.trim();
+            if (!title || !content) return;
+            if (statusEl) statusEl.textContent = 'Indexing & sanitizing...';
+            try {
+                const res = await importAcademySource({ title, content, lang: getActiveLang() });
+                if (statusEl) statusEl.textContent = `Saved (${res.chunks} chunks)!`;
+                if (titleEl) titleEl.value = '';
+                if (contentEl) contentEl.value = '';
+                closeKidsSourceModal();
+                await openAcademySourceDoc(res.doc_id);
+            } catch (err) {
+                if (statusEl) statusEl.textContent = `Import failed: ${err.message}`;
+            }
+        });
         document.getElementById('kids-rail-shop')?.addEventListener('click', () => {
             kidsShopOpen = !kidsShopOpen;
             updateKidsRailActive();
@@ -6461,22 +6782,34 @@ function renderKidsTopicDetail(t) {
     const isDone = done.has(t.id);
     const rpg = getKidsRpg();
     const checkedArr = Array.isArray(rpg.checkedSkills?.[t.id]) ? rpg.checkedSkills[t.id] : [];
-    const evList = Array.isArray(t.ev) ? t.ev : [];
-    const cards = [
-        ...evList.map((ev, i) => ({
-            tag: `CARD ${i + 1}`,
-            front: `Can you show or explain: "${ev}"?`,
-            back: `${t.desc} — Tip: Try explaining "${ev}" in your own words!`
-        })),
-        {
-            tag: 'CHALLENGE',
-            front: t.q || `How would you teach "${t.n}" to a friend?`,
-            back: `${t.desc}`
-        }
-    ];
+    const pack = kidsAcademyPacks.get(t.id) || {};
+    const packCheckpoints = Array.isArray(pack.checkpoints) && pack.checkpoints.length ? pack.checkpoints : null;
+    const evList = packCheckpoints
+        ? packCheckpoints.map(c => (typeof c === 'string' ? c : c.text))
+        : (Array.isArray(t.ev) ? t.ev : []);
+    const evCites = packCheckpoints
+        ? packCheckpoints.map(c => (typeof c === 'object' && c.cite ? c.cite : 1))
+        : evList.map((_, i) => i + 1);
+    const cards = Array.isArray(pack.cards) && pack.cards.length
+        ? pack.cards
+        : [
+            ...evList.map((ev, i) => ({
+                tag: `CARD ${i + 1}`,
+                front: `Can you show or explain: "${ev}"?`,
+                back: `${t.desc} — Tip: Try explaining "${ev}" in your own words!`,
+                cite: evCites[i] || 1
+            })),
+            {
+                tag: 'CHALLENGE',
+                front: t.q || `How would you teach "${t.n}" to a friend?`,
+                back: `${t.desc}`,
+                cite: 1
+            }
+        ];
     if (kidsFcIndex >= cards.length) kidsFcIndex = 0;
     const activeCard = cards[kidsFcIndex] || cards[0];
-    const defaultQuiz = parseA2uiSafe('', t);
+    const defaultQuiz = pack.quiz || parseA2uiSafe('', t);
+    const podcastTurns = Array.isArray(pack.podcast) ? pack.podcast : [];
 
     const showTour = localStorage.getItem('mazzaroth_kids_tour_done') !== '1';
     streamEl.innerHTML = `
@@ -6492,6 +6825,11 @@ function renderKidsTopicDetail(t) {
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-subtle);">
                 <div class="text-xs font-mono opacity-80">${escapeHtml(t.s)} · ${escapeHtml(t.d)}</div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                    ${t.isSourceDoc ? `<button id="kids-gen-pack-btn" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all"
+                            style="background-color: var(--panel-bg-subtle); border-color: var(--accent-primary); color: var(--accent-primary);"
+                            title="Generate grounded checkpoints, flashcards &amp; quiz with Ecliptic-2B">
+                        ✨ Study Pack
+                    </button>` : ''}
                     <button id="kids-speak-lesson" class="px-3 py-1 rounded-full border text-xs font-mono font-bold transition-all"
                             style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary); color: var(--accent-secondary);"
                             title="Listen to this lesson aloud">
@@ -6518,11 +6856,16 @@ function renderKidsTopicDetail(t) {
                         </div>
                         ${evList.map((ev, idx) => {
                             const isChk = checkedArr.includes(idx);
-                            return `<button data-skill-idx="${idx}" class="w-full p-3 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 text-left transition-all"
-                                style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
-                                <span class="font-bold shrink-0 text-sm" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '☑' : '☐'}</span>
-                                <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
-                            </button>`;
+                            const citeN = evCites[idx] || 1;
+                            return `<div class="flex items-center gap-1.5">
+                                <button data-skill-idx="${idx}" class="flex-1 p-3 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 text-left transition-all"
+                                    style="background-color: ${isChk ? 'rgba(16,185,129,0.14)' : 'var(--panel-bg)'}; border-color: ${isChk ? '#10b981' : 'var(--border-subtle)'};">
+                                    <span class="font-bold shrink-0 text-sm" style="color: ${isChk ? '#10b981' : 'var(--accent-primary)'};">${isChk ? '☑' : '☐'}</span>
+                                    <span class="${isChk ? 'line-through opacity-80' : ''}">${escapeHtml(ev)}</span>
+                                </button>
+                                ${t.isSourceDoc ? `<button data-cite-idx="${citeN}" class="px-2 py-1 rounded-lg border text-[9px] font-mono shrink-0 hover:opacity-100 opacity-80"
+                                    style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--accent-secondary);">SRC §${citeN}</button>` : ''}
+                            </div>`;
                         }).join('')}
                     </div>
                     <div class="flex justify-end pt-1">
@@ -6556,6 +6899,7 @@ function renderKidsTopicDetail(t) {
                     </div>
                     <div class="flex items-center justify-between font-mono text-xs">
                         <button id="kids-fc-prev" class="px-4 py-1.5 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">← Previous</button>
+                        ${t.isSourceDoc ? `<button data-cite-idx="${activeCard.cite || 1}" class="px-2.5 py-1 rounded-full border text-[10px]" style="background-color: var(--panel-bg); border-color: var(--border-subtle); color: var(--accent-secondary);">SRC §${activeCard.cite || 1}</button>` : ''}
                         <button id="kids-fc-next" class="px-4 py-1.5 rounded-full border" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">Next Card →</button>
                     </div>
                 </div>
@@ -6580,6 +6924,52 @@ function renderKidsTopicDetail(t) {
                 </div>
             ` : ''}
 
+            ${kidsStudioMode === 'podcast' ? `
+                <div class="rounded-[20px] border p-4 sm:p-5 space-y-3"
+                     style="background-color: var(--panel-bg-subtle); border-color: var(--accent-primary);">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-mono font-bold uppercase" style="color: var(--accent-primary);">STEP 4 · 2-VOICE MICRO-PODCAST (POCKET-TTS)</div>
+                            <div class="text-[10px] font-mono opacity-75">Host (Fantine) &amp; Guide (Marius) · Grounded to ${t.isSourceDoc ? 'pinned source' : 'lesson'}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="kids-gen-podcast" class="px-3 py-1.5 rounded-full border text-[10px] font-mono font-bold transition-all"
+                                    style="background-color: var(--panel-bg); border-color: var(--accent-primary); color: var(--accent-primary);">
+                                ${podcastTurns.length ? '↻ Regenerate' : '🎙 Generate Podcast'}
+                            </button>
+                            ${podcastTurns.length ? `<button id="kids-play-podcast" class="px-3.5 py-1.5 rounded-full text-[10px] font-mono font-bold transition-all"
+                                    style="background-color: ${kidsPodcastPlaying ? '#fb7185' : 'var(--accent-secondary)'}; color: #03050a;">
+                                ${kidsPodcastPlaying ? '⏹ Stop' : '▶ Play All'}
+                            </button>` : ''}
+                        </div>
+                    </div>
+                    <div id="kids-podcast-transcript" class="space-y-2">
+                        ${!podcastTurns.length
+                            ? `<div class="p-4 rounded-2xl border text-xs font-mono opacity-75 text-center" style="background-color: var(--panel-bg); border-color: var(--border-subtle);">Click <strong>🎙 Generate Podcast</strong> to create a grounded 6-turn 2-speaker audio overview using Ecliptic-2B + Pocket-TTS.</div>`
+                            : podcastTurns.map((tr, i) => {
+                                const isActive = kidsPodcastPlaying && kidsPodcastIdx === i;
+                                const isHost = tr.speaker !== 'Guide';
+                                return `<div class="p-3 rounded-2xl border flex items-start justify-between gap-2 transition-all"
+                                             style="background-color: ${isActive ? 'rgba(56,189,248,0.16)' : 'var(--panel-bg)'}; border-color: ${isActive ? 'var(--accent-secondary)' : 'var(--border-subtle)'};">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex items-center gap-2 text-[10px] font-mono font-bold">
+                                            <span style="color: ${isHost ? 'var(--accent-secondary)' : 'var(--accent-primary)'};">${isHost ? '🎤 HOST' : '🧭 GUIDE'}</span>
+                                            ${isActive ? '<span class="animate-pulse text-emerald-400">● SPEAKING</span>' : ''}
+                                        </div>
+                                        <p class="text-xs sm:text-sm leading-relaxed">${escapeHtml(tr.text)}</p>
+                                    </div>
+                                    <div class="flex flex-col items-end gap-1 shrink-0">
+                                        <button data-pod-turn="${i}" class="px-2 py-0.5 rounded-full border text-[10px] font-mono hover:opacity-100 opacity-80"
+                                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle);">🔊</button>
+                                        <button data-cite-idx="${tr.cite || 1}" class="px-2 py-0.5 rounded-full border text-[9px] font-mono hover:opacity-100 opacity-80"
+                                                style="background-color: var(--panel-bg-subtle); border-color: var(--border-subtle); color: var(--accent-secondary);">SRC §${tr.cite || 1}</button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
             ${kidsTutorTurns.map(turn => `
                 <div class="rounded-[20px] border p-4 space-y-2 animate-bento"
                      style="background-color: var(--panel-bg-subtle); border-color: var(--accent-secondary);">
@@ -6593,6 +6983,37 @@ function renderKidsTopicDetail(t) {
         </article>
     `;
 
+    streamEl.querySelector('#kids-gen-pack-btn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '⏳ Building Pack...';
+        await generateAcademyStudyPack(t);
+    });
+    streamEl.querySelector('#kids-gen-podcast')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '⏳ Scripting...';
+        await generateKidsPodcast(t);
+    });
+    streamEl.querySelector('#kids-play-podcast')?.addEventListener('click', () => {
+        if (kidsPodcastPlaying) {
+            stopKidsPodcast();
+            renderKidsTopicDetail(t);
+        } else {
+            playKidsPodcast(podcastTurns, t);
+        }
+    });
+    streamEl.querySelectorAll('[data-pod-turn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tr = podcastTurns[parseInt(btn.dataset.podTurn, 10)];
+            if (!tr) return;
+            const voice = tr.speaker === 'Guide' ? 'marius' : 'fantine';
+            speakOfflineText(tr.text, getActiveLang() === 'ja' ? null : voice);
+        });
+    });
+    streamEl.querySelectorAll('[data-cite-idx]').forEach(btn => {
+        btn.addEventListener('click', () => showAcademyEvidence(t, btn.dataset.citeIdx));
+    });
     streamEl.querySelector('#kids-speak-lesson')?.addEventListener('click', () => {
         speakOfflineText(`${t.n}. ${t.desc}`);
     });
