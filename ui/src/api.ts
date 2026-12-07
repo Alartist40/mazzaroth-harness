@@ -104,9 +104,9 @@ export const saveBibleState = (state: any) =>
     body: JSON.stringify(state),
   });
 
-// Sky & Constellations
+// Sky & Constellations (radius=1.0 returns normalized [-1, 1] dome coordinates)
 export const getSkyProjection = (lat = 35.6762, lon = 139.6503) =>
-  fetchJson<any>(`/api/sky?lat=${lat}&lon=${lon}`);
+  fetchJson<any>(`/api/sky?lat=${lat}&lon=${lon}&radius=1.0`);
 
 // Maps
 export const getMaps = () => fetchJson<MapRegion[]>('/api/maps');

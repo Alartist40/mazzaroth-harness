@@ -301,6 +301,53 @@ const I18N: Record<
   }
 };
 
+const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tagline: string; description: string }>>> = {
+  ja: {
+    database: { name: 'データベース', tagline: 'オフライン銀河＆ニューロンRAG知識エンジン', description: 'ローカルアーカイブを3D渦巻銀河と大脳皮質ニューロンで可視化・検索。' },
+    constellations: { name: '星座・天体ドーム', tagline: '全天ドーム・星系チャート・3D惑星観測', description: 'リアルタイム経緯度投影の星座早見盤、星系マップ、精密惑星フォーカス。' },
+    librarian: { name: '司書室 AI', tagline: '超軽量ローカルAIエージェントによる出典付き検索', description: 'Ecliptic-2Bがローカル蔵書を横断検索し、正確な出典付きで回答。' },
+    maps: { name: 'オフライン地図', tagline: 'オフライン地球儀＆高コントラスト街路マップ', description: 'PMTilesによる完全オフライン地図、地域パック管理、距離計測。' },
+    datascience: { name: 'データサイエンス', tagline: 'ローカルSQLite統計・可視化ノートブック', description: 'オフライン蔵書のカテゴリ・言語統計をリアルタイム集計・グラフ化。' },
+    academy: { name: 'アカデミー学習', tagline: 'SourceBook式アクティブ学習・単語帳・ポッドキャスト', description: '資料から要点・フラッシュカード・確認クイズ・2音声ポッドキャストを生成。' },
+    bible: { name: '聖書スタディ', tagline: '66言語・226翻訳の並列比較リーダー＆AI解説', description: '多言語の並列比較、ハイライト・メモ保存、ディボーション、ポスター作成。' },
+    research: { name: 'ローカル検索', tagline: '全文FTS5検索＆出典付きオフラインリサーチ', description: 'ローカルモデルとSQLite FTS5で高速・根拠付きの調査を実行。' },
+    habits: { name: '習慣トラッカー', tagline: 'RPG風XP・ゴールド・ステップ目標管理', description: '日課・単発タスク・ステップ目標をローカルSQLiteに自動保存。' },
+  },
+  es: {
+    database: { name: 'Base de Datos', tagline: 'Motor RAG Galaxia y Neuronas sin conexión', description: 'Explora archivos locales como galaxia 3D y corteza neuronal.' },
+    constellations: { name: 'Constelaciones', tagline: 'Domo celeste, sistemas estelares y planetas 3D', description: 'Cartas estelares interactivas, navegación y vista planetaria.' },
+    librarian: { name: 'Bibliotecario IA', tagline: 'Agentes locales con citas verificadas', description: 'Consulta libros locales con Ecliptic-2B sin conexión.' },
+    maps: { name: 'Mapas Offline', tagline: 'Globo 3D y mapas vectoriales PMTiles', description: 'Mapas callejeros sin conexión y gestión de regiones.' },
+    datascience: { name: 'Ciencia de Datos', tagline: 'Cuadernos locales y gráficos SVG', description: 'Estadísticas en vivo de la bóveda SQLite.' },
+    academy: { name: 'Academia', tagline: 'Estudio activo, tarjetas y pódcast', description: 'Genera guías, tarjetas y cuestionarios desde tus documentos.' },
+    bible: { name: 'Biblia', tagline: 'Lector paralelo en 66 idiomas y 226 versiones', description: 'Comparación paralela, notas, resaltados y consulta IA.' },
+    research: { name: 'Investigación', tagline: 'Búsqueda local FTS5 y síntesis citada', description: 'Investiga tu bóveda offline con fuentes numeradas.' },
+    habits: { name: 'Hábitos', tagline: 'Progreso RPG con XP, oro y metas', description: 'Rutinas diarias y objetivos guardados en SQLite.' },
+  },
+  fr: {
+    database: { name: 'Base de Données', tagline: 'Moteur RAG Galaxie & Neurones hors-ligne', description: 'Visualisez vos archives locales en galaxie 3D et cortex neuronal.' },
+    constellations: { name: 'Constellations', tagline: 'Dôme céleste, systèmes stellaires et planètes 3D', description: 'Cartes du ciel interactives et exploration planétaire.' },
+    librarian: { name: 'Bibliothécaire IA', tagline: 'Agents locaux avec citations vérifiées', description: 'Interrogez vos livres locaux hors-ligne avec Ecliptic-2B.' },
+    maps: { name: 'Cartes Hors-Ligne', tagline: 'Globe 3D et cartes vectorielles PMTiles', description: 'Cartes de rues hors-ligne et packs régionaux.' },
+    datascience: { name: 'Science des Données', tagline: 'Carnets locaux et graphiques SVG', description: 'Analytique en direct de votre base SQLite.' },
+    academy: { name: 'Académie', tagline: 'Étude active, cartes mémoire et podcast', description: 'Créez des fiches, quiz et synthèses depuis vos sources.' },
+    bible: { name: 'Bible', tagline: 'Lecteur parallèle 66 langues / 226 versions', description: 'Comparaison côte à côte, notes, surlignages et IA.' },
+    research: { name: 'Recherche', tagline: 'Recherche locale FTS5 et synthèse citée', description: 'Explorez vos documents hors-ligne avec citations.' },
+    habits: { name: 'Habitudes', tagline: 'Progression RPG avec XP, or et objectifs', description: 'Habitudes quotidiennes et étapes sauvegardées en SQLite.' },
+  },
+  ar: {
+    database: { name: 'قاعدة البيانات', tagline: 'محرك المعرفة المجري والعصبي دون إنترنت', description: 'استكشف الأرشيف المحلي كمجرة ثلاثية الأبعاد وقشرة عصبية.' },
+    constellations: { name: 'الأبراج والنجوم', tagline: 'القبة السماوية والأنظمة النجمية والكواكب', description: 'خرائط نجمية تفاعلية وتفاصيل الكواكب والأقمار.' },
+    librarian: { name: 'أمين المكتبة الذكي', tagline: 'وكلاء ذكاء محليون بمصادر موثقة', description: 'استعلم من الكتب المحلية عبر Ecliptic-2B دون إنترنت.' },
+    maps: { name: 'الخرائط المحلية', tagline: 'خرائط PMTiles دون إنترنت', description: 'تصفح الخرائط وحزم المناطق محلياً.' },
+    datascience: { name: 'علم البيانات', tagline: 'دفاتر تحليل وإحصاءات محلية', description: 'إحصاءات فورية لقاعدة بيانات SQLite.' },
+    academy: { name: 'الأكاديمية', tagline: 'دراسة تفاعلية وبطاقات واختبارات', description: 'حوّل مستنداتك إلى ملخصات وبطاقات مراجعة.' },
+    bible: { name: 'الكتاب المقدس', tagline: 'قارئ متوازٍ بـ 66 لغة و226 ترجمة', description: 'مقارنة فورية، ملاحظات، تظليل، وأسئلة للذكاء المحلي.' },
+    research: { name: 'البحث المحلي', tagline: 'بحث نصي كامل وتوليف موثق', description: 'ابحث في خزينتك المحلية مع مصادر مرقمة.' },
+    habits: { name: 'العادات', tagline: 'تقدم بأسلوب الألعاب ونقاط خبرة', description: 'مهام يومية وأهداف محفوظة في SQLite.' },
+  },
+};
+
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
     id: 'database',
@@ -1910,90 +1957,193 @@ const ConstellationsWorkspace: React.FC = () => {
         const body = sys.bodies.find((b) => b.id === selectedBodyId) || sys.bodies[0];
         const cx = w * 0.50;
         const cy = h * 0.50;
-        const pr = Math.min(w, h) * 0.23;
+        const pr = Math.min(w, h) * 0.24;
+        const tiltRad = body.id === 'uranus' ? 1.15 : -0.24;
+        const spin = phaseRef.current * 0.35;
 
-        // Atmospheric glow
-        const atmo = ctx.createRadialGradient(cx, cy, pr * 0.85, cx, cy, pr * 1.25);
+        // Soft outer atmospheric scattering halo
+        const atmo = ctx.createRadialGradient(cx - pr * 0.15, cy - pr * 0.15, pr * 0.86, cx, cy, pr * 1.34);
         atmo.addColorStop(0, body.color);
-        atmo.addColorStop(0.55, 'rgba(250, 204, 21, 0.14)');
+        atmo.addColorStop(0.45, body.id === 'earth' ? 'rgba(56, 189, 248, 0.24)' : 'rgba(250, 204, 21, 0.14)');
         atmo.addColorStop(1, 'rgba(5, 3, 9, 0)');
         ctx.fillStyle = atmo;
         ctx.beginPath();
-        ctx.arc(cx, cy, pr * 1.25, 0, Math.PI * 2);
+        ctx.arc(cx, cy, pr * 1.34, 0, Math.PI * 2);
         ctx.fill();
 
-        // Back half of Saturn/Uranus ring stones
-        if (body.hasRings) {
-          ringStones.forEach((st) => {
-            const a = st.ang + phaseRef.current * st.speed * 15;
-            if (Math.sin(a) < 0) {
-              const rx = Math.cos(a) * pr * st.band;
-              const ry = Math.sin(a) * pr * st.band * 0.28;
-              const rot = -0.22;
-              const sx = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
-              const sy = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
-              ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
-              ctx.beginPath();
-              ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
-              ctx.fill();
-            }
+        const drawRingArc = (frontHalf: boolean) => {
+          const startA = frontHalf ? 0 : Math.PI;
+          const endA = frontHalf ? Math.PI : Math.PI * 2;
+          const bands = body.id === 'uranus'
+            ? [
+                { r: 1.48, w: 3, col: 'rgba(103, 232, 249, 0.35)' },
+                { r: 1.68, w: 2, col: 'rgba(165, 243, 252, 0.25)' }
+              ]
+            : [
+                { r: 1.32, w: pr * 0.12, col: 'rgba(203, 182, 138, 0.22)' }, // C-ring (crepe)
+                { r: 1.56, w: pr * 0.26, col: 'rgba(246, 224, 158, 0.62)' }, // B-ring (dense bright)
+                { r: 1.75, w: pr * 0.055, col: 'rgba(6, 4, 12, 0.88)' },     // Cassini Division gap
+                { r: 1.94, w: pr * 0.20, col: 'rgba(226, 204, 150, 0.46)' }, // A-ring
+                { r: 2.08, w: pr * 0.025, col: 'rgba(254, 240, 138, 0.35)' } // F-ring outer edge
+              ];
+          ctx.save();
+          bands.forEach((b) => {
+            ctx.strokeStyle = b.col;
+            ctx.lineWidth = b.w;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, pr * b.r, pr * b.r * 0.29, tiltRad, startA, endA);
+            ctx.stroke();
           });
-        }
+          // Planet shadow cast across the rear rings
+          if (!frontHalf) {
+            ctx.fillStyle = 'rgba(4, 2, 10, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(cx + pr * 0.15, cy - pr * 0.2);
+            ctx.lineTo(cx + pr * 2.25, cy - pr * 0.78);
+            ctx.lineTo(cx + pr * 2.15, cy + pr * 0.12);
+            ctx.lineTo(cx + pr * 0.25, cy + pr * 0.18);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
 
-        // Sculpted 3D Planet Sphere
+          // Orbiting backlit ice & stone ring particles
+          ringStones.forEach((st) => {
+            const a = st.ang + phaseRef.current * st.speed * 14;
+            const isFront = Math.sin(a) >= 0;
+            if (isFront !== frontHalf) return;
+            const rx = Math.cos(a) * pr * (1.28 + (st.band - 1.2) * 1.15);
+            const ry = Math.sin(a) * pr * (1.28 + (st.band - 1.2) * 1.15) * 0.29;
+            const sx = cx + rx * Math.cos(tiltRad) - ry * Math.sin(tiltRad);
+            const sy = cy + rx * Math.sin(tiltRad) + ry * Math.cos(tiltRad);
+            ctx.fillStyle = frontHalf ? 'rgba(254, 249, 195, 0.85)' : 'rgba(226, 204, 150, 0.48)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, st.size * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        };
+
+        if (body.hasRings) drawRingArc(false);
+
+        // Detailed Procedural 3D Planet Sphere
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, pr, 0, Math.PI * 2);
         ctx.clip();
 
-        const sphereGrad = ctx.createRadialGradient(
-          cx - pr * 0.36,
-          cy - pr * 0.34,
-          pr * 0.08,
-          cx + pr * 0.14,
-          cy + pr * 0.14,
-          pr * 1.25
+        // Base sunlit sphere gradient
+        const baseGrad = ctx.createRadialGradient(
+          cx - pr * 0.42, cy - pr * 0.36, pr * 0.06,
+          cx + pr * 0.12, cy + pr * 0.14, pr * 1.28
         );
-        sphereGrad.addColorStop(0, '#ffffff');
-        sphereGrad.addColorStop(0.24, body.color);
-        sphereGrad.addColorStop(0.68, '#1e1633');
-        sphereGrad.addColorStop(1, '#040208');
-        ctx.fillStyle = sphereGrad;
+        if (body.id === 'saturn') {
+          baseGrad.addColorStop(0, '#fef3c7');
+          baseGrad.addColorStop(0.28, '#e7c67c');
+          baseGrad.addColorStop(0.65, '#9f7a3d');
+          baseGrad.addColorStop(1, '#1c1308');
+        } else if (body.id === 'jupiter') {
+          baseGrad.addColorStop(0, '#ffedd5');
+          baseGrad.addColorStop(0.3, '#d99b66');
+          baseGrad.addColorStop(0.68, '#7c3f23');
+          baseGrad.addColorStop(1, '#1a0c08');
+        } else if (body.id === 'earth') {
+          baseGrad.addColorStop(0, '#7dd3fc');
+          baseGrad.addColorStop(0.32, '#1d4ed8');
+          baseGrad.addColorStop(0.7, '#0f2557');
+          baseGrad.addColorStop(1, '#040814');
+        } else if (body.id === 'mars') {
+          baseGrad.addColorStop(0, '#fdba74');
+          baseGrad.addColorStop(0.32, '#c2410c');
+          baseGrad.addColorStop(0.7, '#5c1d0c');
+          baseGrad.addColorStop(1, '#140604');
+        } else {
+          baseGrad.addColorStop(0, '#ffffff');
+          baseGrad.addColorStop(0.28, body.color);
+          baseGrad.addColorStop(0.7, '#1e1633');
+          baseGrad.addColorStop(1, '#040208');
+        }
+        ctx.fillStyle = baseGrad;
         ctx.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
 
-        // Zonal atmospheric bands
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = '#090611';
-        for (let b = -4; b <= 4; b++) {
-          ctx.fillRect(cx - pr, cy + b * (pr * 0.2), pr * 2, pr * 0.08);
+        // Curved spherical atmospheric belts & surface features
+        if (body.id === 'saturn' || body.id === 'jupiter' || body.id === 'uranus' || body.id === 'neptune') {
+          const bandColors = body.id === 'saturn'
+            ? ['rgba(254,243,199,0.34)', 'rgba(180,132,68,0.32)', 'rgba(234,199,130,0.28)', 'rgba(120,86,40,0.30)', 'rgba(217,178,108,0.25)']
+            : body.id === 'jupiter'
+            ? ['rgba(255,247,237,0.38)', 'rgba(154,52,18,0.42)', 'rgba(251,191,136,0.32)', 'rgba(124,45,18,0.38)', 'rgba(254,215,170,0.30)']
+            : ['rgba(165,243,252,0.26)', 'rgba(14,116,144,0.28)', 'rgba(224,242,254,0.22)'];
+          for (let b = -6; b <= 6; b++) {
+            const by = cy + b * (pr * 0.145);
+            const wave = Math.sin(spin + b * 0.9) * pr * 0.03;
+            ctx.strokeStyle = bandColors[Math.abs(b) % bandColors.length];
+            ctx.lineWidth = pr * (0.075 + (Math.abs(b) % 3) * 0.025);
+            ctx.beginPath();
+            ctx.moveTo(cx - pr * 1.1, by + wave);
+            ctx.quadraticCurveTo(cx, by - pr * 0.09 - wave, cx + pr * 1.1, by + wave);
+            ctx.stroke();
+          }
+          // Jupiter Great Red Spot
+          if (body.id === 'jupiter') {
+            const spotX = cx + Math.sin(spin * 0.7) * pr * 0.48;
+            const spotY = cy + pr * 0.28;
+            ctx.fillStyle = 'rgba(185, 58, 28, 0.72)';
+            ctx.beginPath();
+            ctx.ellipse(spotX, spotY, pr * 0.19, pr * 0.11, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(254, 215, 170, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          // Saturn subtle polar hexagon tint
+          if (body.id === 'saturn') {
+            ctx.fillStyle = 'rgba(96, 125, 139, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - pr * 0.84, pr * 0.36, pr * 0.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (body.id === 'earth') {
+          // Drifting continents & clouds
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.52)';
+          const drift = ((spin * 32) % (pr * 2)) - pr;
+          ctx.beginPath();
+          ctx.ellipse(cx - pr * 0.25 + drift * 0.35, cy - pr * 0.18, pr * 0.34, pr * 0.22, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(cx + pr * 0.32 + drift * 0.35, cy + pr * 0.15, pr * 0.26, pr * 0.32, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(cx + drift * 0.5, cy - pr * 0.35, pr * 0.52, pr * 0.08, 0.1, 0, Math.PI * 2);
+          ctx.ellipse(cx - drift * 0.4, cy + pr * 0.38, pr * 0.44, pr * 0.07, -0.1, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy - pr * 0.92, pr * 0.45, pr * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (body.id === 'mars' || body.id === 'mercury') {
+          // Surface craters & polar cap
+          ctx.fillStyle = 'rgba(24, 12, 8, 0.28)';
+          [[-0.3, -0.1, 0.14], [0.22, 0.24, 0.18], [-0.12, 0.42, 0.11], [0.35, -0.28, 0.10]].forEach(([ox, oy, rr]) => {
+            ctx.beginPath();
+            ctx.arc(cx + ox * pr, cy + oy * pr, rr * pr, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          if (body.id === 'mars') {
+            ctx.fillStyle = 'rgba(255, 247, 237, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - pr * 0.92, pr * 0.32, pr * 0.09, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
+
+        // Crisp terminator night-side shadow & sunlit Fresnel rim
+        const shadowGrad = ctx.createRadialGradient(
+          cx - pr * 0.38, cy - pr * 0.32, pr * 0.45,
+          cx + pr * 0.35, cy + pr * 0.30, pr * 1.15
+        );
+        shadowGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        shadowGrad.addColorStop(0.62, 'rgba(5,3,12,0.18)');
+        shadowGrad.addColorStop(1, 'rgba(3,2,8,0.88)');
+        ctx.fillStyle = shadowGrad;
+        ctx.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
         ctx.restore();
 
-        // Front half of ring bands & orbiting individual stones
-        if (body.hasRings) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
-          ctx.lineWidth = 10;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, pr * 1.85, pr * 0.52, -0.22, 0, Math.PI);
-          ctx.stroke();
-          ctx.restore();
-
-          ringStones.forEach((st) => {
-            const a = st.ang + phaseRef.current * st.speed * 15;
-            if (Math.sin(a) >= 0) {
-              const rx = Math.cos(a) * pr * st.band;
-              const ry = Math.sin(a) * pr * st.band * 0.28;
-              const rot = -0.22;
-              const sx = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
-              const sy = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
-              ctx.fillStyle = '#fef08a';
-              ctx.beginPath();
-              ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          });
-        }
+        if (body.hasRings) drawRingArc(true);
 
         // Orbiting Named Moons
         const moons = body.moonNames.length ? body.moonNames : ['Survey Probe'];
@@ -2629,6 +2779,7 @@ const MapsWorkspace: React.FC = () => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const [activePmtiles, setActivePmtiles] = useState<string>('world.pmtiles');
+  const [mapReady, setMapReady] = useState(false);
   const rotRef = useRef({ lon: 25, lat: 22, dragging: false, lastX: 0, lastY: 0 });
 
   const filteredPlaces = useMemo(() => {
@@ -2949,30 +3100,55 @@ const MapsWorkspace: React.FC = () => {
       mapInstanceRef.current = null;
     }
 
-    const map = new ml.Map({
-      container,
-      style,
-      center: isWorld ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
-      zoom: isWorld ? 2.1 : 10.5,
-      attributionControl: false
-    });
-    map.on('style.load', () => {
-      if (mapMode === 'globe' && typeof map.setProjection === 'function') {
-        try { map.setProjection({ type: 'globe' }); } catch {}
-      }
-    });
-    mapInstanceRef.current = map;
+    setMapReady(false);
+    let map: any = null;
+    try {
+      map = new ml.Map({
+        container,
+        style,
+        center: isWorld ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
+        zoom: isWorld ? 2.1 : 10.5,
+        attributionControl: false
+      });
+      map.on('load', () => {
+        setMapReady(true);
+        if (mapMode === 'globe' && typeof map.setProjection === 'function') {
+          try { map.setProjection({ type: 'globe' }); } catch {}
+        }
+      });
+      map.on('error', () => {});
+      mapInstanceRef.current = map;
+    } catch {
+      setMapReady(false);
+    }
 
     return () => {
-      map.remove();
+      if (map) map.remove();
       mapInstanceRef.current = null;
     };
   }, [mapMode, streetHue, activePmtiles]);
 
   return (
     <div className="flex-1 relative min-h-0 overflow-hidden bg-[#06040a] text-[#f6f3ff]">
-      <div ref={mapContainerRef} className="w-full h-full block" />
-      <canvas ref={canvasRef} className="hidden" />
+      <div ref={mapContainerRef} className={`w-full h-full block ${mapReady ? '' : 'opacity-0 pointer-events-none'}`} />
+      <canvas
+        ref={canvasRef}
+        onMouseDown={(e) => {
+          rotRef.current.dragging = true;
+          rotRef.current.lastX = e.clientX;
+          rotRef.current.lastY = e.clientY;
+        }}
+        onMouseUp={() => { rotRef.current.dragging = false; }}
+        onMouseLeave={() => { rotRef.current.dragging = false; }}
+        onMouseMove={(e) => {
+          if (!rotRef.current.dragging) return;
+          rotRef.current.lon -= (e.clientX - rotRef.current.lastX) * 0.35;
+          rotRef.current.lat = Math.max(-75, Math.min(75, rotRef.current.lat + (e.clientY - rotRef.current.lastY) * 0.35));
+          rotRef.current.lastX = e.clientX;
+          rotRef.current.lastY = e.clientY;
+        }}
+        className={`absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing ${mapReady ? 'hidden' : ''}`}
+      />
 
       {/* Top-Left Google-Maps-Style Floating Search Bar */}
       <div className="absolute top-4 left-4 w-72 sm:w-80 space-y-1.5 z-10">
@@ -4973,9 +5149,15 @@ export default function App() {
 
   const updatingCount = modules.filter((m) => m.updating).length;
 
+  const localizedModules = useMemo(() => {
+    const loc = MODULE_I18N[lang];
+    if (!loc) return modules;
+    return modules.map((m) => (loc[m.id] ? { ...m, ...loc[m.id] } : m));
+  }, [modules, lang]);
+
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = modules.filter(
+    const list = localizedModules.filter(
       (m) =>
         !q ||
         m.name.toLowerCase().includes(q) ||
@@ -4985,16 +5167,16 @@ export default function App() {
     if (sortBy === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'recent') return [...list].sort((a, b) => b.updated.localeCompare(a.updated));
     return list;
-  }, [modules, searchQuery, sortBy]);
+  }, [localizedModules, searchQuery, sortBy]);
 
   const activeModule = useMemo(
-    () => modules.find((m) => m.id === activeModuleId) || null,
-    [modules, activeModuleId]
+    () => localizedModules.find((m) => m.id === activeModuleId) || null,
+    [localizedModules, activeModuleId]
   );
 
   const modalModule = useMemo(
-    () => modules.find((m) => m.id === modalModuleId) || null,
-    [modules, modalModuleId]
+    () => localizedModules.find((m) => m.id === modalModuleId) || null,
+    [localizedModules, modalModuleId]
   );
 
   const cycleModalModule = (dir: number) => {
