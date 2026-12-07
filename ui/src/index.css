@@ -21,3 +21,43 @@ select option {
   color: #f8fafc;
 }
 
+/* Warm Editorial Cream Launcher Theme (Image 4) */
+[data-launcher-theme="cream"] .launcher-shell-bar,
+[data-launcher-theme="cream"] footer {
+  background-color: #f4ebd9 !important;
+  border-color: #1e1b18 !important;
+  color: #1e1b18 !important;
+}
+[data-launcher-theme="cream"] main article,
+[data-launcher-theme="cream"] main > div {
+  background-color: #fdf9f0 !important;
+  border-color: #1e1b18 !important;
+  color: #1e1b18 !important;
+}
+[data-launcher-theme="cream"] main article:hover,
+[data-launcher-theme="cream"] main > div:hover {
+  background-color: #f5ebd6 !important;
+}
+[data-launcher-theme="cream"] main h3,
+[data-launcher-theme="cream"] main .text-white {
+  color: #1e1b18 !important;
+}
+[data-launcher-theme="cream"] main p,
+[data-launcher-theme="cream"] main span {
+  color: #4a443c;
+}
+[data-launcher-theme="cream"] main button.flex-1 {
+  background-color: #f97316 !important;
+  border-color: #1e1b18 !important;
+  color: #ffffff !important;
+}
+[data-launcher-theme="cream"] main button.flex-1:hover {
+  background-color: #ea580c !important;
+}
+[data-launcher-theme="cream"] input[type="text"] {
+  background-color: #ffffff !important;
+  border-color: #1e1b18 !important;
+  color: #1e1b18 !important;
+}
+
+

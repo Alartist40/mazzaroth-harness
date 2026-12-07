@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { awardHabitsXp } from '../utils/habitsReward';
+import { EditorialShell } from '../components/EditorialShell';
 
 interface JymClass {
   id: string;
@@ -136,120 +137,132 @@ const JymWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
-      {/* Left Rail: Classes */}
-      <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-xs font-bold text-[#38bdf8]">JUNIOR YOUTH MINISTRY</span>
-          <span className="font-mono text-[10px] text-[#8f84ab]">{JYM_CLASSES.length} CLASSES</span>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1 text-[10px] font-mono shrink-0">
-          {([['all', 'ALL'], ['pathfinder', 'PATHFINDER'], ['adventurer', 'ADVENTURER']] as const).map(([k, lbl]) => (
-            <button
-              key={k}
-              onClick={() => setDivision(k)}
-              className={`py-1 border transition-colors ${
-                division === k ? 'border-[#38bdf8] bg-[#38bdf8] text-[#0b0812] font-bold' : 'border-[#241b38] text-[#988eb0]'
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
-          {filteredClasses.map((c) => {
-            const doneCount = c.requirements.filter((_, i) => checkedReqs[`${c.id}-${i}`]).length;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setSelectedId(c.id)}
-                className={`w-full text-left p-2.5 border transition-colors flex items-center justify-between gap-2 ${
-                  c.id === activeClass.id ? 'border-[#38bdf8] bg-[#131829]' : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white flex items-center gap-2">
-                    <span>{c.name}</span>
-                    <span className="font-mono text-[10px] opacity-65">{c.age}</span>
-                  </div>
-                  <div className="font-mono text-[10px] text-[#8f84ab] mt-0.5 uppercase">
-                    {c.division} · {doneCount}/{c.requirements.length} DONE
-                  </div>
-                </div>
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-
-      {/* Center: Class Curriculum & Interactive Checklist */}
-      <main className="lg:col-span-5 p-5 flex flex-col gap-4 min-h-0 overflow-y-auto">
-        <div
-          className="rounded-2xl border border-[#2c2244] p-5 shrink-0"
-          style={{ background: `linear-gradient(135deg, ${activeClass.color}24 0%, #110d1b 75%)` }}
-        >
-          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
-            <span style={{ color: activeClass.color }}>{activeClass.division} CLASS</span>
-            <span className="text-[#988eb0]">{activeClass.age}</span>
+    <EditorialShell
+      brandTitle="JYM"
+      brandAccent="#38bdf8"
+      activeNav={division}
+      onSelectNav={(id) => setDivision(id as typeof division)}
+      aiContextPrefix={`JYM (${activeClass.name})`}
+      aiPlaceholder="Ask about Pathfinder honors, knots, camping..."
+      navItems={[
+        {
+          id: 'all',
+          label: 'All',
+          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
+        },
+        {
+          id: 'pathfinder',
+          label: 'Pathfinder',
+          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 3 21 20 3 20"/><line x1="12" y1="10" x2="12" y2="17"/></svg>,
+        },
+        {
+          id: 'adventurer',
+          label: 'Adventurer',
+          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>,
+        },
+      ]}
+    >
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+        {/* Left: Classes */}
+        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs font-bold text-[#38bdf8]">JYM CLASSES</span>
+            <span className="font-mono text-[10px] text-[#8f84ab]">{filteredClasses.length}</span>
           </div>
-          <h2 className="text-2xl font-extrabold text-white mt-1.5">{activeClass.name} Curriculum</h2>
-          <p className="text-xs text-[#c4b8e0] mt-2 leading-relaxed">{activeClass.focus}</p>
-        </div>
 
-        <div className="space-y-2">
-          <div className="font-mono text-[10px] text-[#facc15] uppercase tracking-wider">
-            REQUIREMENTS CHECKLIST (+25 XP EACH TO HABITS)
-          </div>
-          {activeClass.requirements.map((req, idx) => {
-            const done = Boolean(checkedReqs[`${activeClass.id}-${idx}`]);
-            return (
-              <button
-                key={idx}
-                onClick={() => toggleReq(idx, req)}
-                className={`w-full text-left p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
-                  done ? 'border-[#34d399]/60 bg-[#34d399]/10' : 'border-[#241b38] bg-[#100c1a] hover:border-[#38bdf8]/50'
-                }`}
-              >
-                <span className={`text-xs font-medium ${done ? 'line-through text-[#988eb0]' : 'text-white'}`}>{req}</span>
-                <span
-                  className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
-                    done ? 'border-[#34d399] bg-[#34d399] text-[#0b0812]' : 'border-[#3d2f5e] text-transparent'
+          <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
+            {filteredClasses.map((c) => {
+              const doneCount = c.requirements.filter((_, i) => checkedReqs[`${c.id}-${i}`]).length;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedId(c.id)}
+                  className={`w-full text-left p-2.5 border transition-colors flex items-center justify-between gap-2 ${
+                    c.id === activeClass.id ? 'border-[#38bdf8] bg-[#131829]' : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
                   }`}
                 >
-                  ✓
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </main>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white flex items-center gap-2">
+                      <span>{c.name}</span>
+                      <span className="font-mono text-[10px] opacity-65">{c.age}</span>
+                    </div>
+                    <div className="font-mono text-[10px] text-[#8f84ab] mt-0.5 uppercase">
+                      {c.division} · {doneCount}/{c.requirements.length} DONE
+                    </div>
+                  </div>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                </button>
+              );
+            })}
+          </div>
+        </aside>
 
-      {/* Right Rail: Live Pathfinder & Honors Vault */}
-      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <div className="flex items-center justify-between shrink-0">
-          <span className="font-mono text-xs font-bold text-[#34d399]">HONORS &amp; JYM ARCHIVE</span>
-          <span className="font-mono text-[10px] text-[#8f84ab]">{vaultDocs.length} HITS</span>
-        </div>
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search Pathfinder honors, knots, camping, stars..."
-          className="h-8 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#34d399] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
-        />
-        <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
-          {vaultDocs.map((hit) => (
-            <div key={hit.chunk_id} className="p-3 border border-[#241b38] bg-[#100c1a] space-y-1">
-              <div className="font-mono text-[10px] text-[#facc15] truncate">{hit.doc_title} · {hit.title_path}</div>
-              <p className="text-[11px] text-[#d4cceb] line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
+        {/* Center: Class Curriculum & Interactive Checklist */}
+        <main className="lg:col-span-5 p-5 flex flex-col gap-4 min-h-0 overflow-y-auto">
+          <div
+            className="rounded-2xl border border-[#2c2244] p-5 shrink-0"
+            style={{ background: `linear-gradient(135deg, ${activeClass.color}24 0%, #110d1b 75%)` }}
+          >
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+              <span style={{ color: activeClass.color }}>{activeClass.division} CLASS</span>
+              <span className="text-[#988eb0]">{activeClass.age}</span>
             </div>
-          ))}
-        </div>
-      </aside>
-    </div>
+            <h2 className="text-2xl font-extrabold text-white mt-1.5">{activeClass.name} Curriculum</h2>
+            <p className="text-xs text-[#c4b8e0] mt-2 leading-relaxed">{activeClass.focus}</p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="font-mono text-[10px] text-[#facc15] uppercase tracking-wider">
+              REQUIREMENTS CHECKLIST (+25 XP EACH TO HABITS)
+            </div>
+            {activeClass.requirements.map((req, idx) => {
+              const done = Boolean(checkedReqs[`${activeClass.id}-${idx}`]);
+              return (
+                <button
+                  key={idx}
+                  onClick={() => toggleReq(idx, req)}
+                  className={`w-full text-left p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                    done ? 'border-[#34d399]/60 bg-[#34d399]/10' : 'border-[#241b38] bg-[#100c1a] hover:border-[#38bdf8]/50'
+                  }`}
+                >
+                  <span className={`text-xs font-medium ${done ? 'line-through text-[#988eb0]' : 'text-white'}`}>{req}</span>
+                  <span
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
+                      done ? 'border-[#34d399] bg-[#34d399] text-[#0b0812]' : 'border-[#3d2f5e] text-transparent'
+                    }`}
+                  >
+                    ✓
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </main>
+
+        {/* Right: Live Pathfinder & Honors Vault */}
+        <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+          <div className="flex items-center justify-between shrink-0">
+            <span className="font-mono text-xs font-bold text-[#34d399]">HONORS &amp; JYM ARCHIVE</span>
+            <span className="font-mono text-[10px] text-[#8f84ab]">{vaultDocs.length} HITS</span>
+          </div>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search Pathfinder honors, knots, camping, stars..."
+            className="h-8 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#34d399] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
+          />
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+            {vaultDocs.map((hit) => (
+              <div key={hit.chunk_id} className="p-3 border border-[#241b38] bg-[#100c1a] space-y-1">
+                <div className="font-mono text-[10px] text-[#facc15] truncate">{hit.doc_title} · {hit.title_path}</div>
+                <p className="text-[11px] text-[#d4cceb] line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
+    </EditorialShell>
   );
 };
 

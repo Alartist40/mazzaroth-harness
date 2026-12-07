@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { EditorialShell } from '../components/EditorialShell';
 import { awardHabitsXp } from '../utils/habitsReward';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -474,30 +475,27 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const versionKeys = Object.keys(currentVerse.versions);
 
   return (
+    <EditorialShell
+      brandTitle="BIBLE"
+      brandAccent="#facc15"
+      tone={isDarkTheme ? 'dark' : 'cream'}
+      activeNav={tab}
+      onSelectNav={(id) => setTab(id as typeof tab)}
+      aiContextPrefix={`Scripture (${book} ${chapter}:${verseNum})`}
+      aiPlaceholder={`Ask AI about ${book} ${chapter}...`}
+      navItems={[
+        { id: 'read', label: 'Reader', icon: <BibleIcon name="book" className="w-4 h-4" /> },
+        { id: 'devotionals', label: 'Devotion', icon: <BibleIcon name="spark" className="w-4 h-4" /> },
+        { id: 'poster', label: 'Poster', icon: <BibleIcon name="poster" className="w-4 h-4" /> },
+        { id: 'saved', label: `Saved (${Object.keys(highlights).length})`, icon: <BibleIcon name="bookmark" className="w-4 h-4" /> },
+      ]}
+    >
     <div className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-colors ${shellClasses}`}>
-      {/* Rounded Top Navigation Pill Bar */}
-      <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className={`inline-flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
-          {(
-            [
-              ['read', 'Reader', 'book'],
-              ['devotionals', 'Devotionals', 'spark'],
-              ['poster', 'Poster', 'poster'],
-              ['saved', `Saved (${Object.keys(highlights).length})`, 'bookmark']
-            ] as const
-          ).map(([id, label, icon]) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                tab === id ? accentBtnClass : 'opacity-75 hover:opacity-100'
-              }`}
-            >
-              <BibleIcon name={icon} className="w-3.5 h-3.5" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+      {/* Theme Pill Bar */}
+      <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span className="text-xs font-bold uppercase tracking-wider opacity-65">
+          {book} {chapter}:{verseNum} · {tab.toUpperCase()}
+        </span>
 
         <div className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
           {(
@@ -1551,6 +1549,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         </div>
       )}
     </div>
+    </EditorialShell>
   );
 };
 

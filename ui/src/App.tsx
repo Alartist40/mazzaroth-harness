@@ -642,6 +642,20 @@ export default function App() {
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxOn, setSfxOn] = useState<boolean>(isSfxEnabled());
+  const [launcherTheme, setLauncherTheme] = useState<'royal' | 'cream'>(() => {
+    try {
+      return localStorage.getItem('mazzaroth_launcher_theme') === 'cream' ? 'cream' : 'royal';
+    } catch {
+      return 'royal';
+    }
+  });
+  const toggleLauncherTheme = () => {
+    const next = launcherTheme === 'royal' ? 'cream' : 'royal';
+    setLauncherTheme(next);
+    playToggle();
+    try { localStorage.setItem('mazzaroth_launcher_theme', next); } catch {}
+  };
+  const isCream = launcherTheme === 'cream';
   const [dataPacks, setDataPacks] = useState<DataPackItem[]>(() => {
     try {
       const saved = localStorage.getItem('mazzaroth_datapacks');
@@ -760,16 +774,27 @@ export default function App() {
   return (
     <div
       dir={t.dir}
+      data-launcher-theme={launcherTheme}
       className={`${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
-      } flex flex-col bg-[#0b0812] text-[#f6f3ff] font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
+      } flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812] ${
+        isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'
+      }`}
     >
-      {/* TOP BAR: MAZZAROTH BRANDING + LANGUAGE DROPDOWN + READABILITY SCALE */}
-      <header className="h-12 border-b border-[#281f3d] bg-[#0e0a17] flex items-center justify-between shrink-0">
+      {/* TOP BAR: MAZZAROTH BRANDING + THEME + LANGUAGE + READABILITY SCALE */}
+      <header
+        className={`h-12 border-b flex items-center justify-between shrink-0 ${
+          isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
+        }`}
+      >
         <div className="flex items-center h-full">
           <button
             onClick={() => setActiveModuleId(null)}
-            className="h-full px-5 border-r border-[#281f3d] flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm text-[#facc15] hover:bg-[#161026] transition-colors"
+            className={`h-full px-5 border-r flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm transition-colors ${
+              isCream
+                ? 'border-[#1e1b18] text-[#1e1b18] hover:bg-[#eab308]'
+                : 'border-[#281f3d] text-[#facc15] hover:bg-[#161026]'
+            }`}
           >
             MAZZAROTH
           </button>
@@ -809,14 +834,25 @@ export default function App() {
             />
           </div>
 
-          {/* Readability Font Scaling + Tactile SFX Toggle */}
-          <div className="h-full px-3 border-l border-[#281f3d] hidden md:flex items-center gap-2 font-mono text-[0.65rem] text-[#988eb0]">
-            <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:text-[#facc15]">
+          {/* Readability Font Scaling + Tactile SFX + Launcher Theme Toggle */}
+          <div className={`h-full px-3 border-l hidden md:flex items-center gap-2 font-mono text-[0.65rem] ${isCream ? 'border-[#1e1b18] text-[#1e1b18]' : 'border-[#281f3d] text-[#988eb0]'}`}>
+            <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:opacity-70">
               A-
             </button>
             <span>{fontScale}%</span>
-            <button onClick={() => setFontScale((s) => Math.min(125, s + 5))} className="hover:text-[#facc15]">
+            <button onClick={() => setFontScale((s) => Math.min(125, s + 5))} className="hover:opacity-70">
               A+
+            </button>
+            <button
+              onClick={toggleLauncherTheme}
+              title="Switch Launcher Theme (Royal Dark / Editorial Cream)"
+              className={`ml-1 px-2 py-0.5 border rounded text-[0.58rem] font-bold transition-colors ${
+                isCream
+                  ? 'border-[#1e1b18] bg-[#f97316] text-white'
+                  : 'border-[#34284f] bg-[#161026] text-[#facc15] hover:border-[#facc15]'
+              }`}
+            >
+              {isCream ? '☀ CREAM' : '🌙 NIGHT'}
             </button>
             <button
               onClick={() => {
@@ -826,8 +862,12 @@ export default function App() {
                 if (next) playToggle();
               }}
               title="Toggle Tactile Sound Effects"
-              className={`ml-2 px-2 py-0.5 border rounded text-[0.58rem] transition-colors ${
-                sfxOn ? 'border-[#34d399]/60 text-[#34d399] bg-[#34d399]/10' : 'border-[#2c2244] text-[#7c7099]'
+              className={`px-2 py-0.5 border rounded text-[0.58rem] transition-colors ${
+                sfxOn
+                  ? isCream
+                    ? 'border-[#1e1b18] bg-[#1e1b18] text-[#facc15]'
+                    : 'border-[#34d399]/60 text-[#34d399] bg-[#34d399]/10'
+                  : 'border-current/30 opacity-60'
               }`}
             >
               {sfxOn ? '🔊 SFX' : '🔇 MUTE'}
@@ -1196,8 +1236,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 5-Column Compact Data Pack Cards (Matching App Card Design) */}
-              <main className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 border-l border-[#281f3d]">
+              {/* 5-Column Compact Data Pack Cards (Matching Image 3 App Card Density) */}
+              <main className={`flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 content-start border-l ${isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
                 {dataPacks
                   .filter((pk) => {
                     const q = searchQuery.trim().toLowerCase();
@@ -1206,35 +1246,38 @@ export default function App() {
                   .map((pk) => (
                     <article
                       key={pk.id}
-                      style={{ ['--card-hover' as any]: '#161124' }}
-                      className="p-4 border-r border-b border-[#281f3d] bg-[#110d1b] hover:bg-[var(--card-hover)] transition-colors flex flex-col justify-between gap-3"
+                      className={`p-3.5 border-r border-b transition-colors flex flex-col justify-between gap-2.5 ${
+                        isCream
+                          ? 'border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6]'
+                          : 'border-[#281f3d] bg-[#110d1b] hover:bg-[#171226]'
+                      }`}
                     >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between font-mono text-[0.6rem] tracking-wider">
-                          <span style={{ color: pk.accent }}>{pk.format} · {pk.theme}</span>
-                          <span className="text-[#8f84ab]">{pk.size}</span>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between font-mono text-[0.58rem] tracking-wider">
+                          <span style={{ color: isCream ? '#c2410c' : pk.accent }}>{pk.format} · {pk.theme}</span>
+                          <span className={isCream ? 'text-[#57534e]' : 'text-[#8f84ab]'}>{pk.size}</span>
                         </div>
 
-                        <div className="flex items-start gap-3">
+                        <div className="flex items-start gap-2.5">
                           <div
                             style={{ backgroundColor: pk.accent }}
-                            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-inner font-mono text-xs font-extrabold text-[#0b0812]"
+                            className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-inner font-mono text-[10px] font-extrabold text-[#0b0812]"
                           >
                             {pk.format === 'PMTILES' ? 'MAP' : pk.format === 'JSON' ? 'JSN' : 'DB'}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h3 className="text-sm font-bold text-white leading-tight truncate">{pk.name}</h3>
-                              <span className="px-1.5 py-0.5 bg-[#1b142b] border border-[#2f2447] font-mono text-[0.52rem] text-[#facc15] uppercase">
+                              <h3 className={`text-xs font-bold leading-tight truncate ${isCream ? 'text-[#1e1b18]' : 'text-white'}`}>{pk.name}</h3>
+                              <span className={`px-1 py-0.5 border font-mono text-[0.5rem] uppercase ${isCream ? 'bg-[#f5ebd6] border-[#1e1b18]/30 text-[#1e1b18]' : 'bg-[#1b142b] border-[#2f2447] text-[#facc15]'}`}>
                                 {pk.source}
                               </span>
                             </div>
-                            <p className="text-[0.7rem] text-[#988eb0] line-clamp-2 mt-0.5">{pk.desc}</p>
+                            <p className={`text-[0.68rem] line-clamp-2 mt-0.5 leading-snug ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>{pk.desc}</p>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 pt-2">
+                      <div className="flex items-center gap-1.5 pt-1">
                         <button
                           onClick={() => {
                             playToggle();
@@ -1242,9 +1285,13 @@ export default function App() {
                               prev.map((x) => (x.id === pk.id ? { ...x, installed: !x.installed } : x))
                             );
                           }}
-                          className={`flex-1 h-8 border font-mono text-[0.62rem] font-bold tracking-[0.12em] uppercase transition-colors ${
+                          className={`flex-1 h-7 border font-mono text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors ${
                             pk.installed
-                              ? 'border-[#34d399]/60 bg-[#34d399]/10 text-[#34d399] hover:bg-[#ef4444]/15 hover:text-[#f87171] hover:border-[#f87171]/60'
+                              ? isCream
+                                ? 'border-[#1e1b18] bg-[#e7decb] text-[#1e1b18] hover:bg-[#ef4444] hover:text-white'
+                                : 'border-[#34d399]/60 bg-[#34d399]/10 text-[#34d399] hover:bg-[#ef4444]/15 hover:text-[#f87171] hover:border-[#f87171]/60'
+                              : isCream
+                              ? 'border-[#1e1b18] bg-[#f97316] text-white hover:bg-[#ea580c]'
                               : 'border-[#facc15] bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
                           }`}
                         >

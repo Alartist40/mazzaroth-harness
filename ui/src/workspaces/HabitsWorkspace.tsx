@@ -6,7 +6,29 @@ import type {
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
 } from '../types';
 
+interface SquareHabit {
+  id: string;
+  title: string;
+  color: string;
+  streak: number;
+  steps: number;
+  days: number[]; // 28-day grid: 0 = empty, 1 = light, 2 = full
+}
+
+const DEFAULT_SQUARE_HABITS: SquareHabit[] = [
+  { id: 'sq-read', title: 'Read 20 Pages', color: '#3b82f6', streak: 21, steps: 51, days: Array.from({ length: 28 }, (_, i) => (i < 21 ? 2 : 0)) },
+  { id: 'sq-water', title: 'Drink 2.5L Water', color: '#14b8a6', streak: 21, steps: 91, days: Array.from({ length: 28 }, (_, i) => (i < 21 ? (i % 5 === 4 ? 1 : 2) : 0)) },
+  { id: 'sq-gym', title: 'Gym Workout', color: '#ef4444', streak: 0, steps: 19, days: Array.from({ length: 28 }, (_, i) => (i < 19 && i % 2 === 0 ? 2 : 0)) },
+  { id: 'sq-prayer', title: 'Scripture & Prayer', color: '#a855f7', streak: 12, steps: 12, days: Array.from({ length: 28 }, (_, i) => (i >= 9 && i < 21 ? 2 : 0)) },
+  { id: 'sq-code', title: 'Study / Build', color: '#22c55e', streak: 2, steps: 16, days: Array.from({ length: 28 }, (_, i) => (i % 7 >= 5 && i < 21 ? 2 : 0)) },
+  { id: 'sq-sugar', title: 'No Sugar', color: '#ec4899', streak: 14, steps: 18, days: Array.from({ length: 28 }, (_, i) => (i < 18 ? 2 : 0)) },
+];
+
 const HabitsWorkspace: React.FC = () => {
+  const [habitsView, setHabitsView] = useState<'squares' | 'rpg'>('squares');
+  const [squareHabits, setSquareHabits] = useState<SquareHabit[]>(DEFAULT_SQUARE_HABITS);
+  const [newSquareTitle, setNewSquareTitle] = useState('');
+  const [newSquareColor, setNewSquareColor] = useState('#3b82f6');
   const [xp, setXp] = useState(340);
   const [gp, setGp] = useState(125);
   const [queueTab, setQueueTab] = useState<'active' | 'completed' | 'trash'>('active');
@@ -46,6 +68,7 @@ const HabitsWorkspace: React.FC = () => {
       if (st && typeof st.gp === 'number') setGp(st.gp);
       if (Array.isArray(st?.tasks) && st.tasks.length) setTasks(st.tasks);
       if (Array.isArray(st?.goals) && st.goals.length) setGoals(st.goals);
+      if (Array.isArray(st?.squareHabits) && st.squareHabits.length) setSquareHabits(st.squareHabits);
       habitsLoadedRef.current = true;
     }).catch(() => { habitsLoadedRef.current = true; });
   }, []);
@@ -53,10 +76,28 @@ const HabitsWorkspace: React.FC = () => {
   useEffect(() => {
     if (!habitsLoadedRef.current) return;
     const t = setTimeout(() => {
-      api.saveHabitsState({ xp, gp, tasks, goals }).catch(() => {});
+      api.saveHabitsState({ xp, gp, tasks, goals, squareHabits }).catch(() => {});
     }, 400);
     return () => clearTimeout(t);
-  }, [xp, gp, tasks, goals]);
+  }, [xp, gp, tasks, goals, squareHabits]);
+
+  const toggleSquareDay = (habitId: string, dayIdx: number) => {
+    setSquareHabits((prev) =>
+      prev.map((h) => {
+        if (h.id !== habitId) return h;
+        const nextDays = [...h.days];
+        const cur = nextDays[dayIdx] || 0;
+        const nextVal = cur === 0 ? 2 : cur === 2 ? 1 : 0;
+        nextDays[dayIdx] = nextVal;
+        const activeCount = nextDays.filter((v) => v > 0).length;
+        if (nextVal > cur) {
+          setXp((x) => x + 10);
+          setGp((g) => g + 4);
+        }
+        return { ...h, days: nextDays, steps: Math.max(0, h.steps + (nextVal > 0 ? 1 : -1)), streak: activeCount };
+      })
+    );
+  };
 
   const diffReward = { trivial: 10, easy: 20, medium: 35, hard: 60 };
 
@@ -113,7 +154,133 @@ const HabitsWorkspace: React.FC = () => {
   const level = Math.floor(xp / 200) + 1;
 
   return (
-    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Top Habit Mode Switcher */}
+      <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+          <button
+            onClick={() => setHabitsView('squares')}
+            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
+              habitsView === 'squares' ? 'bg-[#a78bfa] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+            }`}
+          >
+            HABIT MATRIX (SQUARES)
+          </button>
+          <button
+            onClick={() => setHabitsView('rpg')}
+            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
+              habitsView === 'rpg' ? 'bg-[#a78bfa] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+            }`}
+          >
+            RPG QUEUE &amp; GOALS
+          </button>
+        </div>
+        <div className="flex items-center gap-3 font-mono text-[0.62rem]">
+          <span className="text-[#a78bfa]">LVL {level}</span>
+          <span className="text-[#facc15] font-bold">{gp} GP</span>
+          <span className="text-[#34d399]">{xp} XP</span>
+        </div>
+      </div>
+
+      {habitsView === 'squares' ? (
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 bg-[#0b0b0e]">
+          <div className="max-w-6xl mx-auto space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {squareHabits.map((h) => {
+                const activeDays = h.days.filter((v) => v > 0).length;
+                return (
+                  <div
+                    key={h.id}
+                    className="rounded-2xl border border-[#242429] bg-[#16161a] p-4 flex flex-col gap-3 shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-bold text-white flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: h.color }} />
+                          <span>{h.title}</span>
+                        </div>
+                        <div className="text-[11px] text-[#8e8e98] mt-0.5 font-mono">
+                          {h.streak} streak · {h.steps} steps · {activeDays} days
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => toggleSquareDay(h.id, 20)}
+                        className="px-2 py-1 rounded-lg border border-[#2c2c34] hover:border-white/40 text-[10px] font-mono text-white"
+                      >
+                        +1 DAY
+                      </button>
+                    </div>
+
+                    {/* 7x4 GitHub-Style Activity Squares */}
+                    <div className="grid grid-cols-7 gap-1.5">
+                      {h.days.map((val, dIdx) => (
+                        <button
+                          key={dIdx}
+                          onClick={() => toggleSquareDay(h.id, dIdx)}
+                          title={`Day ${dIdx + 1}: click to toggle`}
+                          style={{
+                            backgroundColor:
+                              val === 2 ? h.color : val === 1 ? `${h.color}66` : '#25252b',
+                            outline: dIdx === 20 && val === 0 ? `1.5px solid ${h.color}` : 'none',
+                          }}
+                          className="aspect-square rounded-[5px] transition-transform hover:scale-110"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Add New Square Habit Card */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newSquareTitle.trim()) return;
+                  setSquareHabits((prev) => [
+                    ...prev,
+                    {
+                      id: `sq-${Date.now()}`,
+                      title: newSquareTitle.trim(),
+                      color: newSquareColor,
+                      streak: 0,
+                      steps: 0,
+                      days: Array(28).fill(0),
+                    },
+                  ]);
+                  setNewSquareTitle('');
+                }}
+                className="rounded-2xl border border-dashed border-[#34343d] bg-[#121216] p-4 flex flex-col justify-center gap-2.5"
+              >
+                <div className="text-xs font-bold text-[#9ca3af] uppercase font-mono">+ New Habit Matrix</div>
+                <input
+                  type="text"
+                  value={newSquareTitle}
+                  onChange={(e) => setNewSquareTitle(e.target.value)}
+                  placeholder="Habit name (e.g. Memorize Verse)..."
+                  className="h-8 px-3 rounded-lg bg-[#1c1c22] border border-[#2e2e38] text-xs text-white focus:outline-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {['#3b82f6', '#14b8a6', '#ef4444', '#a855f7', '#22c55e', '#ec4899'].map((col) => (
+                      <button
+                        type="button"
+                        key={col}
+                        onClick={() => setNewSquareColor(col)}
+                        className={`w-4 h-4 rounded-full border ${newSquareColor === col ? 'border-white scale-115' : 'border-transparent'}`}
+                        style={{ backgroundColor: col }}
+                      />
+                    ))}
+                  </div>
+                  <button type="submit" className="px-3 py-1 rounded-lg bg-[#facc15] text-[#0b0812] font-mono text-[11px] font-bold">
+                    ADD
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
       {/* Left: RPG Character Sheet */}
       <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-4 flex flex-col justify-between min-h-0 overflow-hidden">
         <div className="space-y-4">
@@ -370,6 +537,8 @@ const HabitsWorkspace: React.FC = () => {
           })}
         </div>
       </aside>
+        </div>
+      )}
     </div>
   );
 };
