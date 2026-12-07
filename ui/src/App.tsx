@@ -889,97 +889,10 @@ const DatabaseWorkspace: React.FC = () => {
     if (liveNodes && liveNodes.length > 0) return liveNodes;
     // Wait for /api/galaxy without flashing placeholder positions
     return [];
-    const snippets: Record<string, [string, string][]> = {
-      celestial: [
-        ['Polaris Latitude Sighting', 'Altitude of Alpha Ursae Minoris above horizon yields observer northern latitude within 0.4°.'],
-        ['Lunar Distance Table', 'Angular separation between Moon limb and bright ecliptic stars for chronometer-free longitude.']
-      ],
-      botany: [
-        ['Salix Bark Extraction', 'Inner willow cambium decoction protocol for field analgesic preparation and storage.'],
-        ['Edible Boreal Lichens', 'Identification keys and leaching steps for Cetraria islandica in sub-arctic terrain.']
-      ],
-      radio: [
-        ['Half-Wave Dipole Cut', 'Wire length L(m) = 143 / f(MHz) with balun impedance matching for 40m NVIS propagation.'],
-        ['Lead-Acid Desulfation', 'Controlled pulse-charging cycle to recover deep-cycle solar storage banks.']
-      ],
-      topo: [
-        ['Great-Circle Bearing', 'Spherical law of cosines azimuth solver for overland navigation without GNSS satellites.'],
-        ['Watershed Ridge Tracing', 'Reading contour saddles and spur lines to locate perennial spring seepage.']
-      ],
-      water: [
-        ['Biosand Column Layering', 'Graded silica sand and activated charcoal filtration bed removing 99.4% turbidity.'],
-        ['Seed Vault Desiccation', 'Silica-gel equilibrium target of 15% RH doubles orthodox seed viability per 5°C drop.']
-      ]
-    };
-
-    const list: DbNode[] = [];
-    const total = 1350;
-    for (let i = 0; i < total; i++) {
-      const f = DB_FOLDERS[i % DB_FOLDERS.length];
-      const pair = snippets[f.id][i % 2];
-
-      // Organic 4-arm logarithmic spiral galaxy with central bulge & natural dispersion
-      const isBulge = i < 240;
-      let gx = 0;
-      let gy = 0;
-      let gz = 0;
-      if (isBulge) {
-        const u = Math.random() * Math.PI * 2;
-        const v = Math.acos(2 * Math.random() - 1);
-        const rB = Math.pow(Math.random(), 0.72) * 0.25;
-        gx = Math.sin(v) * Math.cos(u) * rB * 1.25;
-        gy = Math.sin(v) * Math.sin(u) * rB * 0.48;
-        gz = Math.cos(v) * rB * 1.25;
-      } else {
-        const arm = i % 4;
-        const dist = 0.14 + Math.pow(Math.random(), 0.85) * 0.88;
-        const scatter = (Math.random() - 0.5) * (0.34 + dist * 0.28);
-        const spin = dist * 4.5 + arm * (Math.PI * 0.5) + scatter;
-        gx = Math.cos(spin) * dist + (Math.random() - 0.5) * 0.06;
-        gz = Math.sin(spin) * dist + (Math.random() - 0.5) * 0.06;
-        gy = (Math.random() - 0.5) * (0.16 * (1 - dist * 0.55));
-      }
-
-      // Folded two-hemisphere cerebral neuron cortex
-      const hemi = i % 2 === 0 ? 1 : -1;
-      const u = Math.random() * Math.PI * 2;
-      const v = Math.acos(2 * Math.random() - 1);
-      const rad = 0.26 + Math.random() * 0.7;
-      const fold = 1 + 0.08 * Math.sin(u * 5) * Math.cos(v * 4);
-      const nx = Math.sin(v) * Math.cos(u) * rad * 1.22 * fold;
-      const ny = Math.sin(v) * Math.sin(u) * rad * 0.72 * fold - 0.04;
-      const nz = (Math.abs(Math.cos(v)) * rad * 0.74 + 0.07) * hemi;
-
-      const links = [
-        (i + 37) % total,
-        (i + 113) % total,
-        (i + 251) % total,
-        (i + 419) % total,
-        (i + 617) % total
-      ];
-
-      list.push({
-        id: i,
-        title: `${pair[0]} [REC-${1000 + i}]`,
-        snippet: pair[1],
-        folderId: f.id,
-        folderName: f.name,
-        color: f.color,
-        date: `2026-0${(i % 9) + 1}-${String((i % 27) + 1).padStart(2, '0')}`,
-        gx,
-        gy,
-        gz,
-        nx,
-        ny,
-        nz,
-        links
-      });
-    }
-    return list;
   }, [liveNodes]);
 
   const selectedNode = useMemo(
-    () => nodes.find((n) => n.id === selectedNodeId) || nodes[0],
+    () => nodes.find((n) => n.id === selectedNodeId) || nodes[0] || null,
     [nodes, selectedNodeId]
   );
 
@@ -1296,31 +1209,38 @@ const DatabaseWorkspace: React.FC = () => {
         />
 
         {/* Minimal Floating Node Data Card at Bottom */}
-        <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#facc15]/60 p-3.5 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 font-mono text-[0.6rem] uppercase">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedNode.color }} />
-              <span className="text-[#facc15]">{selectedNode.folderName}</span>
-              <span className="text-[#7c7099]">· {selectedNode.date}</span>
+        {selectedNode ? (
+          <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#facc15]/60 p-3.5 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 font-mono text-[0.6rem] uppercase">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedNode.color }} />
+                <span className="text-[#facc15]">{selectedNode.folderName}</span>
+                <span className="text-[#7c7099]">· {selectedNode.date}</span>
+              </div>
+              <div className="text-sm font-bold text-white truncate">{selectedNode.title}</div>
+              <p className="text-xs text-[#c4b8e0] line-clamp-2">{selectedNode.snippet}</p>
             </div>
-            <div className="text-sm font-bold text-white truncate">{selectedNode.title}</div>
-            <p className="text-xs text-[#c4b8e0] line-clamp-2">{selectedNode.snippet}</p>
-          </div>
-          <div className="flex flex-wrap sm:flex-col gap-1 shrink-0">
-            <span className="font-mono text-[0.58rem] text-[#8f84ab] uppercase">LINKED NODES</span>
-            <div className="flex gap-1">
-              {selectedNode.links.slice(0, 3).map((lid) => (
-                <button
-                  key={lid}
-                  onClick={() => setSelectedNodeId(lid)}
-                  className="px-2 py-0.5 bg-[#161026] hover:bg-[#facc15] hover:text-[#0b0812] border border-[#2c2244] font-mono text-[0.6rem] text-[#e5def7] transition-colors"
-                >
-                  #{1000 + lid}
-                </button>
-              ))}
+            <div className="flex flex-wrap sm:flex-col gap-1 shrink-0">
+              <span className="font-mono text-[0.58rem] text-[#8f84ab] uppercase">LINKED NODES</span>
+              <div className="flex gap-1">
+                {selectedNode.links.slice(0, 3).map((lid) => (
+                  <button
+                    key={lid}
+                    onClick={() => setSelectedNodeId(lid)}
+                    className="px-2 py-0.5 bg-[#161026] hover:bg-[#facc15] hover:text-[#0b0812] border border-[#2c2244] font-mono text-[0.6rem] text-[#e5def7] transition-colors"
+                  >
+                    #{1000 + lid}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#2c2244] p-3.5 backdrop-blur-sm flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#facc15] animate-pulse" />
+            <span className="font-mono text-xs text-[#988eb0]">Loading sovereign galaxy nodes...</span>
+          </div>
+        )}
       </main>
 
       {/* Right Rail: Google-Style Local Search Engine */}
