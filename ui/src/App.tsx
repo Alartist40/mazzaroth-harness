@@ -3,6 +3,7 @@ import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
+import { playClick, playOpen, playBack, playSuccess, playToggle, isSfxEnabled, setSfxEnabled } from './utils/sfx';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded sovereign workspaces (cuts initial bundle from ~413 kB to <100 kB)
@@ -464,11 +465,29 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   }
 ];
 
-const DATA_PACKS = [
-  { id: 'pack-wiki', name: 'Offline Encyclopedia Core', size: '1.8 GB', status: 'INSTALLED', desc: 'Compressed 120,000-article reference index for Librarian & Research.' },
-  { id: 'pack-stars', name: 'Hipparcos & Gaia Star Catalog', size: '340 MB', status: 'INSTALLED', desc: 'High-precision stellar coordinates and ephemeris tables for Constellations.' },
-  { id: 'pack-osm', name: 'Global Vector Terrain & Roads', size: '2.4 GB', status: 'INSTALLED', desc: 'Offline coastlines, elevation contours, and urban road networks for Maps.' },
-  { id: 'pack-lex', name: 'Multilingual Interlinear Lexicon', size: '195 MB', status: 'INSTALLED', desc: 'Hebrew, Greek, English, Spanish, and Japanese morphological roots for Bible.' }
+interface DataPackItem {
+  id: string;
+  name: string;
+  theme: string;
+  format: 'SQLITE' | 'JSON' | 'PMTILES';
+  size: string;
+  accent: string;
+  source: 'LOCAL' | 'REPO' | 'CUSTOM';
+  installed: boolean;
+  desc: string;
+}
+
+const INITIAL_DATA_PACKS: DataPackItem[] = [
+  { id: 'pack-bible', name: 'Bible Core (66 Languages)', theme: 'SCRIPTURE', format: 'JSON', size: '142 MB', accent: '#facc15', source: 'LOCAL', installed: true, desc: '226 offline Bible translations across 66 languages for Bible & Datascience.' },
+  { id: 'pack-jym', name: 'Pathfinder & Adventurer JYM', theme: 'YOUTH MINISTRY', format: 'SQLITE', size: '48 MB', accent: '#38bdf8', source: 'LOCAL', installed: true, desc: 'Multilingual Pathfinder honors, class guides & Adventurer curriculum.' },
+  { id: 'pack-survival', name: 'US Army Survival & Fieldcraft', theme: 'SURVIVAL', format: 'SQLITE', size: '36 MB', accent: '#34d399', source: 'LOCAL', installed: true, desc: 'FM 21-76 wilderness survival, water purification, shelter & navigation.' },
+  { id: 'pack-astro', name: 'Astronomy & Hipparcos Sky', theme: 'ASTRONOMY', format: 'JSON', size: '64 MB', accent: '#60a5fa', source: 'LOCAL', installed: true, desc: '88 IAU constellations, Stellarium lore & Hipparcos bright star catalog.' },
+  { id: 'pack-med', name: 'Medical & Clinical Notes', theme: 'HEALTH', format: 'SQLITE', size: '54 MB', accent: '#f87171', source: 'LOCAL', installed: true, desc: 'Armando Hasudungan anatomy, physiology & field clinical reference.' },
+  { id: 'pack-ted', name: 'TED Youth & Honors Corpus', theme: 'EDUCATION', format: 'SQLITE', size: '29 MB', accent: '#a78bfa', source: 'LOCAL', installed: true, desc: 'Curated youth science, leadership & educational study briefings.' },
+  { id: 'pack-egw', name: 'EGW Conflict & Health Pack', theme: 'EGW LIBRARY', format: 'SQLITE', size: '42 MB', accent: '#f59e0b', source: 'REPO', installed: true, desc: 'Conflict of the Ages, Steps to Christ, Education & Ministry of Healing.' },
+  { id: 'pack-world-map', name: 'World Vector Globe', theme: 'MAPS', format: 'PMTILES', size: '68 MB', accent: '#2dd4bf', source: 'LOCAL', installed: true, desc: 'Offline 3D globe coastlines, borders & 195-country vector overview.' },
+  { id: 'pack-japan-map', name: 'Japan Street Pack (z14)', theme: 'MAPS', format: 'PMTILES', size: '1.59 GB', accent: '#ec4899', source: 'LOCAL', installed: true, desc: 'Detailed offline street-level vector tiles for Tokyo, Kyoto, Osaka & Japan.' },
+  { id: 'pack-lex', name: 'Multilingual Interlinear Lexicon', theme: 'LEXICON', format: 'SQLITE', size: '195 MB', accent: '#c084fc', source: 'REPO', installed: false, desc: 'Optional Hebrew, Greek & Japanese morphological root dictionary.' },
 ];
 
 // ============================================================================
@@ -622,21 +641,47 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
+  const [sfxOn, setSfxOn] = useState<boolean>(isSfxEnabled());
+  const [dataPacks, setDataPacks] = useState<DataPackItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('mazzaroth_datapacks');
+      return saved ? JSON.parse(saved) : INITIAL_DATA_PACKS;
+    } catch {
+      return INITIAL_DATA_PACKS;
+    }
+  });
+  const customPackInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('mazzaroth_datapacks', JSON.stringify(dataPacks));
+    } catch {}
+  }, [dataPacks]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        playToggle();
         setCmdOpen((o) => !o);
       }
     };
+    const onGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('button, [role="button"], label')) {
+        playClick();
+      }
+    };
     window.addEventListener('keydown', onKey);
+    document.addEventListener('click', onGlobalClick, true);
     const offReward = onHabitsReward((ev) => {
+      playSuccess();
       setRewardToast(ev);
       setTimeout(() => setRewardToast((cur) => (cur === ev ? null : cur)), 3600);
     });
     return () => {
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onGlobalClick, true);
       offReward();
     };
   }, []);
@@ -764,7 +809,7 @@ export default function App() {
             />
           </div>
 
-          {/* Readability Font Scaling */}
+          {/* Readability Font Scaling + Tactile SFX Toggle */}
           <div className="h-full px-3 border-l border-[#281f3d] hidden md:flex items-center gap-2 font-mono text-[0.65rem] text-[#988eb0]">
             <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:text-[#facc15]">
               A-
@@ -772,6 +817,20 @@ export default function App() {
             <span>{fontScale}%</span>
             <button onClick={() => setFontScale((s) => Math.min(125, s + 5))} className="hover:text-[#facc15]">
               A+
+            </button>
+            <button
+              onClick={() => {
+                const next = !sfxOn;
+                setSfxOn(next);
+                setSfxEnabled(next);
+                if (next) playToggle();
+              }}
+              title="Toggle Tactile Sound Effects"
+              className={`ml-2 px-2 py-0.5 border rounded text-[0.58rem] transition-colors ${
+                sfxOn ? 'border-[#34d399]/60 text-[#34d399] bg-[#34d399]/10' : 'border-[#2c2244] text-[#7c7099]'
+              }`}
+            >
+              {sfxOn ? '🔊 SFX' : '🔇 MUTE'}
             </button>
           </div>
         </div>
@@ -783,7 +842,10 @@ export default function App() {
           <div className="h-11 px-4 border-b border-[#281f3d] bg-[#110d1b] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setActiveModuleId(null)}
+                onClick={() => {
+                  playBack();
+                  setActiveModuleId(null);
+                }}
                 className="px-3 py-1 border border-[#34284f] hover:border-[#facc15] font-mono text-[0.65rem] tracking-wider text-[#e5def7] hover:text-[#facc15] transition-colors"
               >
                 {t.backLauncher}
@@ -1009,7 +1071,10 @@ export default function App() {
                         ) : (
                           <div className="flex items-center gap-1.5">
                             <button
-                              onClick={() => setActiveModuleId(mod.id)}
+                              onClick={() => {
+                        playOpen();
+                        setActiveModuleId(mod.id);
+                      }}
                               className="flex-1 h-8 border border-[#34284f] group-hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#0b0812] font-mono text-[0.65rem] font-bold tracking-[0.16em] uppercase transition-colors"
                             >
                               {t.openBtn}
@@ -1087,26 +1152,115 @@ export default function App() {
               </main>
             )
           ) : (
-            <main className="flex-1 grid grid-cols-1 md:grid-cols-2 border-l border-[#281f3d]">
-              {DATA_PACKS.map((pk) => (
-                <div key={pk.id} className="p-5 border-r border-b border-[#281f3d] bg-[#110d1b] flex flex-col justify-between gap-3">
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[0.62rem]">
-                      <span className="text-[#34d399]">{pk.status}</span>
-                      <span className="text-[#facc15]">{pk.size}</span>
-                    </div>
-                    <h3 className="text-base font-bold text-white mt-2">{pk.name}</h3>
-                    <p className="text-xs text-[#b8add1] mt-1">{pk.desc}</p>
-                  </div>
+            <div className="flex-1 flex flex-col">
+              {/* Modular Data Packs Toolbar */}
+              <div className="px-4 py-2.5 border-b border-[#281f3d] bg-[#0e0a17] flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[0.62rem] text-[#988eb0]">
+                  MODULAR OFFLINE PACKS · PICK ONLY THE DATABASES YOU NEED OR IMPORT CUSTOM SQLITE (.DB / .PMTILES)
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={customPackInputRef}
+                    type="file"
+                    accept=".db,.sqlite,.sqlite3,.pmtiles,.json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const sizeMb = Math.max(1, Math.round(f.size / (1024 * 1024)));
+                      const fmt = f.name.endsWith('.pmtiles') ? 'PMTILES' : f.name.endsWith('.json') ? 'JSON' : 'SQLITE';
+                      setDataPacks((prev) => [
+                        {
+                          id: `custom-${Date.now()}`,
+                          name: f.name.replace(/\.[^.]+$/, ''),
+                          theme: 'USER CUSTOM',
+                          format: fmt,
+                          size: `${sizeMb} MB`,
+                          accent: '#34d399',
+                          source: 'CUSTOM',
+                          installed: true,
+                          desc: `User-imported local pack (${f.name}). Ready for offline queries.`,
+                        },
+                        ...prev,
+                      ]);
+                      playSuccess();
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    onClick={() => customPackInputRef.current?.click()}
+                    className="px-3 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.62rem] font-bold uppercase hover:bg-[#fde047]"
+                  >
+                    + IMPORT SQLITE / PACK
+                  </button>
                 </div>
-              ))}
-            </main>
+              </div>
+
+              {/* 5-Column Compact Data Pack Cards (Matching App Card Design) */}
+              <main className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 border-l border-[#281f3d]">
+                {dataPacks
+                  .filter((pk) => {
+                    const q = searchQuery.trim().toLowerCase();
+                    return !q || pk.name.toLowerCase().includes(q) || pk.theme.toLowerCase().includes(q) || pk.desc.toLowerCase().includes(q);
+                  })
+                  .map((pk) => (
+                    <article
+                      key={pk.id}
+                      style={{ ['--card-hover' as any]: '#161124' }}
+                      className="p-4 border-r border-b border-[#281f3d] bg-[#110d1b] hover:bg-[var(--card-hover)] transition-colors flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between font-mono text-[0.6rem] tracking-wider">
+                          <span style={{ color: pk.accent }}>{pk.format} · {pk.theme}</span>
+                          <span className="text-[#8f84ab]">{pk.size}</span>
+                        </div>
+
+                        <div className="flex items-start gap-3">
+                          <div
+                            style={{ backgroundColor: pk.accent }}
+                            className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-inner font-mono text-xs font-extrabold text-[#0b0812]"
+                          >
+                            {pk.format === 'PMTILES' ? 'MAP' : pk.format === 'JSON' ? 'JSN' : 'DB'}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h3 className="text-sm font-bold text-white leading-tight truncate">{pk.name}</h3>
+                              <span className="px-1.5 py-0.5 bg-[#1b142b] border border-[#2f2447] font-mono text-[0.52rem] text-[#facc15] uppercase">
+                                {pk.source}
+                              </span>
+                            </div>
+                            <p className="text-[0.7rem] text-[#988eb0] line-clamp-2 mt-0.5">{pk.desc}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-2">
+                        <button
+                          onClick={() => {
+                            playToggle();
+                            setDataPacks((prev) =>
+                              prev.map((x) => (x.id === pk.id ? { ...x, installed: !x.installed } : x))
+                            );
+                          }}
+                          className={`flex-1 h-8 border font-mono text-[0.62rem] font-bold tracking-[0.12em] uppercase transition-colors ${
+                            pk.installed
+                              ? 'border-[#34d399]/60 bg-[#34d399]/10 text-[#34d399] hover:bg-[#ef4444]/15 hover:text-[#f87171] hover:border-[#f87171]/60'
+                              : 'border-[#facc15] bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
+                          }`}
+                        >
+                          {pk.installed ? 'INSTALLED ✓' : 'DOWNLOAD'}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+              </main>
+            </div>
           )}
 
           {/* LAUNCHER FOOTER */}
           <footer className="h-8 px-4 border-t border-[#281f3d] bg-[#0e0a17] flex items-center justify-between font-mono text-[0.6rem] tracking-widest text-[#7c7099] shrink-0">
             <span>{t.statusReady}</span>
-            <span className="hidden sm:inline">9 OFFLINE MODULES · ZERO TELEMETRY</span>
+            <span className="hidden sm:inline">{modules.length} OFFLINE MODULES · {dataPacks.filter((p) => p.installed).length} ACTIVE PACKS · ZERO TELEMETRY</span>
           </footer>
         </>
       )}

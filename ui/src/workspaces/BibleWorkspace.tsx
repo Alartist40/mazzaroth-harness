@@ -1014,126 +1014,141 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         </div>
       )}
 
-      {/* TAB 2: DEVOTIONAL CARDS (16:9 closed -> 1:1 square expanded hero, Images 2 & 3) */}
+      {/* TAB 2: DEVOTIONAL CARDS (Wide Multi-Column 16:9 Grid -> Balanced 2-Column 1:1 Expanded View) */}
       {tab === 'devotionals' && (
-        <div className="flex-1 flex flex-col items-center p-4 sm:p-6 min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col p-5 sm:p-7 min-h-0 overflow-hidden">
           {!selectedDevotional ? (
-            <div className="w-full max-w-md flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
-              <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
-                {DEVOTIONALS_LIST.map((dev) => (
-                  <button
-                    key={dev.id}
-                    onClick={() => setSelectedDevotional(dev)}
-                    style={{ background: dev.gradient }}
-                    className="w-full aspect-[16/9] rounded-[28px] p-6 flex items-center justify-between text-left text-[#1e293b] shadow-md hover:scale-[1.01] transition-transform relative overflow-hidden"
-                  >
-                    <div className="space-y-2 pr-4 max-w-[60%] z-10">
-                      <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold text-[#475569] shadow-xs">
-                        {dev.tag} {completedDevs[dev.id] ? '✓' : ''}
-                      </span>
-                      <h3 className="text-xl sm:text-2xl font-bold leading-snug tracking-tight">{dev.title}</h3>
-                      <div className="text-xs font-medium opacity-70">{dev.verseRef}</div>
-                    </div>
-                    <div className="scale-125 sm:scale-150 shrink-0 pr-3 z-10">
-                      <DevotionalIllustration kind={dev.illustration} />
-                    </div>
-                  </button>
-                ))}
+            <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+              <div className="flex-1 overflow-y-auto pr-1 min-h-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pb-4">
+                  {DEVOTIONALS_LIST.map((dev) => (
+                    <button
+                      key={dev.id}
+                      onClick={() => setSelectedDevotional(dev)}
+                      style={{ background: dev.gradient }}
+                      className="w-full aspect-[16/9] rounded-[28px] p-6 flex items-center justify-between text-left text-[#1e293b] shadow-md hover:scale-[1.015] transition-transform relative overflow-hidden"
+                    >
+                      <div className="space-y-2 pr-3 max-w-[62%] z-10">
+                        <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold text-[#475569] shadow-xs">
+                          {dev.tag} {completedDevs[dev.id] ? '✓' : ''}
+                        </span>
+                        <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight">{dev.title}</h3>
+                        <div className="text-xs font-medium opacity-70">{dev.verseRef}</div>
+                      </div>
+                      <div className="scale-110 sm:scale-125 shrink-0 pr-2 z-10">
+                        <DevotionalIllustration kind={dev.illustration} />
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="pt-4 flex items-center gap-3 shrink-0">
-                <button
-                  onClick={() => setTab('read')}
-                  className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
-                >
-                  Back
-                </button>
-                <button
-                  onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
-                  className={`flex-1 py-3 rounded-full text-sm font-semibold ${accentBtnClass}`}
-                >
-                  Okay
-                </button>
+              <div className="pt-4 flex items-center justify-between gap-4 border-t border-current/10 shrink-0">
+                <span className="text-xs font-semibold opacity-65">
+                  {Object.keys(completedDevs).length} / {DEVOTIONALS_LIST.length} Devotionals Completed
+                </span>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setTab('read')}
+                    className={`px-6 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
+                  >
+                    Back to Reader
+                  </button>
+                  <button
+                    onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
+                    className={`px-6 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
+                  >
+                    Start Today’s Study
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
-            <div className="w-full max-w-md flex-1 flex flex-col gap-3.5 min-h-0 overflow-y-auto pr-1">
-              {/* Expanded 1:1 Square Hero Artwork (Image 3) */}
-              <div
-                style={{ background: selectedDevotional.gradient }}
-                className="w-full aspect-square max-h-[340px] mx-auto rounded-[32px] p-6 flex flex-col justify-between text-[#1e293b] shadow-md shrink-0 relative overflow-hidden"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold shadow-xs">
-                    {selectedDevotional.tag}
-                  </span>
-                  <span className="text-xs font-bold opacity-75">{selectedDevotional.verseRef}</span>
+            <div className="w-full max-w-6xl mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0 overflow-y-auto items-start">
+              {/* Left Column: 1:1 Square Hero Artwork + Controls */}
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                <div
+                  style={{ background: selectedDevotional.gradient }}
+                  className="w-full aspect-square rounded-[32px] p-7 flex flex-col justify-between text-[#1e293b] shadow-md relative overflow-hidden"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold shadow-xs">
+                      {selectedDevotional.tag}
+                    </span>
+                    <span className="text-xs font-bold opacity-75">{selectedDevotional.verseRef}</span>
+                  </div>
+                  <div className="flex items-center justify-center my-auto scale-[1.9]">
+                    <DevotionalIllustration kind={selectedDevotional.illustration} />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => {
+                        if (!completedDevs[selectedDevotional.id]) {
+                          setCompletedDevs((p) => ({ ...p, [selectedDevotional.id]: true }));
+                          awardHabitsXp(25, 10, `Devotional: ${selectedDevotional.title}`);
+                        }
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold shadow-xs transition-all ${
+                        completedDevs[selectedDevotional.id]
+                          ? 'bg-[#10b981] text-white'
+                          : 'bg-white/90 text-[#1e293b] hover:bg-white'
+                      }`}
+                    >
+                      {completedDevs[selectedDevotional.id] ? '✓ Completed (+25 XP)' : 'Mark Complete (+25 XP)'}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center justify-center my-auto scale-[1.8]">
-                  <DevotionalIllustration kind={selectedDevotional.illustration} />
-                </div>
-                <div className="flex justify-end">
+
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedDevotional(null)}
+                    className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
+                  >
+                    ← All Devotionals
+                  </button>
                   <button
                     onClick={() => {
-                      if (!completedDevs[selectedDevotional.id]) {
-                        setCompletedDevs((p) => ({ ...p, [selectedDevotional.id]: true }));
-                        awardHabitsXp(25, 10, `Devotional: ${selectedDevotional.title}`);
-                      }
+                      const txt = devSubTab === 'Prayer' ? selectedDevotional.prayer : devSubTab === 'Wisdom' ? selectedDevotional.wisdom : selectedDevotional.reflection;
+                      api.speakOffline(`${selectedDevotional.title}. ${txt}`);
                     }}
-                    className={`px-3 py-1 rounded-full text-xs font-bold shadow-xs transition-all ${
-                      completedDevs[selectedDevotional.id]
-                        ? 'bg-[#10b981] text-white'
-                        : 'bg-white/90 text-[#1e293b] hover:bg-white'
-                    }`}
+                    className={`flex-1 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 ${accentBtnClass}`}
                   >
-                    {completedDevs[selectedDevotional.id] ? '✓ Completed (+25 XP)' : 'Mark Complete (+25 XP)'}
+                    <span>Listen</span><span>🎧</span>
                   </button>
                 </div>
               </div>
 
-              <div className={`p-1.5 rounded-full border flex items-center justify-around shadow-xs shrink-0 ${cardClasses}`}>
-                {(['Prayer', 'Wisdom', 'Quiz', 'Reflection'] as const).map((sub) => (
-                  <button
-                    key={sub}
-                    onClick={() => setDevSubTab(sub)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                      devSubTab === sub ? accentBtnClass : 'opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
-              </div>
+              {/* Right Column: Sub-Tabs & Full Reading Card */}
+              <div className="lg:col-span-7 flex flex-col gap-4 h-full">
+                <div className={`p-1.5 rounded-full border flex items-center justify-around shadow-xs shrink-0 ${cardClasses}`}>
+                  {(['Prayer', 'Wisdom', 'Quiz', 'Reflection'] as const).map((sub) => (
+                    <button
+                      key={sub}
+                      onClick={() => setDevSubTab(sub)}
+                      className={`flex-1 py-2 rounded-full text-xs font-semibold transition-all ${
+                        devSubTab === sub ? accentBtnClass : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </div>
 
-              <div className={`rounded-[28px] border p-6 space-y-3 shadow-xs ${cardClasses}`}>
-                <h3 className="text-2xl font-bold leading-snug">{selectedDevotional.title}</h3>
-                <p className="text-base leading-relaxed opacity-90">
-                  {devSubTab === 'Prayer'
-                    ? selectedDevotional.prayer
-                    : devSubTab === 'Wisdom'
-                    ? selectedDevotional.wisdom
-                    : devSubTab === 'Reflection'
-                    ? selectedDevotional.reflection
-                    : `Quick Check: Reflect on ${selectedDevotional.verseRef} and summarize its core promise in one sentence.`}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 pb-2 shrink-0">
-                <button
-                  onClick={() => setSelectedDevotional(null)}
-                  className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
-                >
-                  Back
-                </button>
-                <button
-                  onClick={() => {
-                    const txt = devSubTab === 'Prayer' ? selectedDevotional.prayer : devSubTab === 'Wisdom' ? selectedDevotional.wisdom : selectedDevotional.reflection;
-                    api.speakOffline(`${selectedDevotional.title}. ${txt}`);
-                  }}
-                  className={`flex-1 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 ${accentBtnClass}`}
-                >
-                  <span>Listen</span><span>🎧</span>
-                </button>
+                <div className={`flex-1 rounded-[28px] border p-7 space-y-4 shadow-xs ${cardClasses}`}>
+                  <div className="text-xs font-bold uppercase tracking-widest opacity-55">
+                    {selectedDevotional.tag} · {devSubTab}
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl font-bold leading-snug">{selectedDevotional.title}</h3>
+                  <p className="text-base sm:text-lg leading-relaxed opacity-90">
+                    {devSubTab === 'Prayer'
+                      ? selectedDevotional.prayer
+                      : devSubTab === 'Wisdom'
+                      ? selectedDevotional.wisdom
+                      : devSubTab === 'Reflection'
+                      ? selectedDevotional.reflection
+                      : `Quick Check: Reflect on ${selectedDevotional.verseRef} and summarize its core promise in one sentence.`}
+                  </p>
+                </div>
               </div>
             </div>
           )}
@@ -1517,19 +1532,21 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         );
       })()}
 
-      {/* TAB 4: SAVED HIGHLIGHTS & STUDY NOTES */}
+      {/* TAB 4: SAVED HIGHLIGHTS & STUDY NOTES (Full-Width Multi-Column Grid) */}
       {tab === 'saved' && (
-        <div className="flex-1 flex flex-col items-center p-4 min-h-0 overflow-hidden">
-          <div className="w-full max-w-2xl flex-1 overflow-y-auto space-y-2.5 min-h-0">
-            {Object.entries(highlights).map(([k, color]) => (
-              <div key={k} className={`p-4 rounded-3xl border flex items-center justify-between ${cardClasses}`}>
-                <div>
-                  <div className="text-xs font-bold uppercase opacity-65">{k}</div>
-                  <div className="text-sm font-medium mt-1">{notes[k] || 'Highlighted passage saved to vault.'}</div>
+        <div className="flex-1 flex flex-col p-5 sm:p-7 min-h-0 overflow-hidden">
+          <div className="w-full max-w-7xl mx-auto flex-1 overflow-y-auto min-h-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pb-4">
+              {Object.entries(highlights).map(([k, color]) => (
+                <div key={k} className={`p-5 rounded-3xl border flex items-start justify-between gap-3 ${cardClasses}`}>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold uppercase opacity-65">{k}</div>
+                    <div className="text-sm font-medium mt-1.5 leading-relaxed">{notes[k] || 'Highlighted passage saved to vault.'}</div>
+                  </div>
+                  <span className="w-5 h-5 rounded-full shrink-0 border border-black/15" style={{ backgroundColor: color }} />
                 </div>
-                <span className="w-5 h-5 rounded-full" style={{ backgroundColor: color }} />
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       )}
