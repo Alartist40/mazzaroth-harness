@@ -356,8 +356,8 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
     id: 'librarian',
     name: 'Librarian',
     author: 'ALARTIST40',
-    version: '0.11.0',
-    nextVersion: '0.12.0',
+    version: '0.12.0',
+    nextVersion: null,
     updated: 'Dec 6, 2026',
     accent: '#c084fc',
     hoverBg: '#1b1229',
@@ -367,8 +367,8 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       'Deploys lightweight local AI agents across massive offline book collections to cross-reference volumes and return cited answers.',
     bundleSize: '184 MB',
     releaseNote: 'Added live Claude-Office tiny pixel agent floor for multi-book synthesis.',
-    updating: true,
-    downloadedMb: 92,
+    updating: false,
+    downloadedMb: 184,
     totalMb: 184,
     slides: ['Claude-Office Tiny Agent Floor', 'Multi-Book Citation Recall', 'Conversation Vault History'],
     features: [
@@ -658,11 +658,11 @@ const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({
 // ============================================================================
 
 const DB_FOLDERS = [
-  { id: 'celestial', name: 'Celestial & Star Lore', color: '#facc15', count: 320 },
-  { id: 'botany', name: 'Field Botany & Medicine', color: '#34d399', count: 240 },
-  { id: 'radio', name: 'Mechanical & Radio', color: '#c084fc', count: 290 },
-  { id: 'topo', name: 'Regional Topography', color: '#38bdf8', count: 260 },
-  { id: 'water', name: 'Water & Soil Systems', color: '#fb923c', count: 240 }
+  { id: 'celestial', name: 'Scripture & Astronomy', color: '#facc15', count: 270 },
+  { id: 'botany', name: 'Medical & Clinical', color: '#34d399', count: 270 },
+  { id: 'radio', name: 'Cognitive & Notes', color: '#c084fc', count: 270 },
+  { id: 'topo', name: 'Pathfinders & Youth', color: '#38bdf8', count: 270 },
+  { id: 'water', name: 'Survival & Fieldcraft', color: '#fb923c', count: 270 }
 ];
 
 const DatabaseWorkspace: React.FC = () => {
@@ -678,40 +678,58 @@ const DatabaseWorkspace: React.FC = () => {
     let alive = true;
     api.getGalaxy().then((data) => {
       if (!alive || !Array.isArray(data?.nodes) || data.nodes.length === 0) return;
-      const sample = data.nodes.slice(0, 1400);
-      const total = sample.length;
-      const catToFolder = (cat: string) => {
-        const c = (cat || '').toLowerCase();
-        if (c.includes('bible') || c.includes('scripture') || c.includes('astro') || c.includes('constell')) return DB_FOLDERS[0];
-        if (c.includes('med') || c.includes('botany') || c.includes('health')) return DB_FOLDERS[1];
-        if (c.includes('cog') || c.includes('note') || c.includes('radio') || c.includes('tech')) return DB_FOLDERS[2];
-        if (c.includes('map') || c.includes('topo') || c.includes('geo')) return DB_FOLDERS[3];
-        return DB_FOLDERS[4];
+      const catToFolder = (raw: any, idx: number) => {
+        const c = `${raw.category || ''} ${raw.domain || ''} ${raw.tier || ''} ${raw.label || ''}`.toLowerCase();
+        if (c.includes('bible') || c.includes('scripture') || c.includes('astro') || c.includes('constell') || c.includes('star')) return DB_FOLDERS[0];
+        if (c.includes('med') || c.includes('clin') || c.includes('health') || c.includes('botany') || c.includes('armandoh')) return DB_FOLDERS[1];
+        if (c.includes('cog') || c.includes('note') || c.includes('memory') || c.includes('academy')) return DB_FOLDERS[2];
+        if (c.includes('pathfinder') || c.includes('youth') || c.includes('adventur') || c.includes('honor') || c.includes('ted')) return DB_FOLDERS[3];
+        if (c.includes('surviv') || c.includes('water') || c.includes('fm ') || c.includes('disaster')) return DB_FOLDERS[4];
+        return DB_FOLDERS[idx % DB_FOLDERS.length];
       };
-      const mapped: DbNode[] = sample.map((raw: any, i: number) => {
-        const f = catToFolder(raw.category || raw.domain || raw.tier || '');
-        const isBulge = i < Math.min(200, total * 0.2);
+      // Stratified sampling across all 5 vault domains so every color palette shines evenly
+      const buckets: Record<string, any[]> = { celestial: [], botany: [], radio: [], topo: [], water: [] };
+      data.nodes.forEach((raw: any, idx: number) => {
+        const f = catToFolder(raw, idx);
+        buckets[f.id].push({ raw, f });
+      });
+      const sampled: { raw: any; f: typeof DB_FOLDERS[number] }[] = [];
+      const perBucket = 270;
+      for (const f of DB_FOLDERS) {
+        const arr = buckets[f.id];
+        if (arr.length <= perBucket) {
+          sampled.push(...arr);
+        } else {
+          const step = arr.length / perBucket;
+          for (let k = 0; k < perBucket; k++) sampled.push(arr[Math.floor(k * step)]);
+        }
+      }
+      // Interleave domains across spiral arms (matching the rich multi-colored galaxy aesthetic)
+      sampled.sort((a, b) => (a.raw.id || '').localeCompare(b.raw.id || ''));
+      const total = sampled.length;
+      const mapped: DbNode[] = sampled.map(({ raw, f }, i) => {
+        const isBulge = i < Math.min(240, Math.floor(total * 0.18));
         let gx = 0, gy = 0, gz = 0;
         if (isBulge) {
-          const u = ((i * 2.39996) % (Math.PI * 2));
-          const v = Math.acos(1 - 2 * ((i + 0.5) / Math.max(1, Math.min(200, total * 0.2))));
-          const rB = Math.pow((i % 97) / 97, 0.72) * 0.25;
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.acos(2 * Math.random() - 1);
+          const rB = Math.pow(Math.random(), 0.72) * 0.25;
           gx = Math.sin(v) * Math.cos(u) * rB * 1.25;
           gy = Math.sin(v) * Math.sin(u) * rB * 0.48;
           gz = Math.cos(v) * rB * 1.25;
         } else {
           const arm = i % 4;
-          const dist = 0.14 + Math.pow(((i * 37) % total) / total, 0.85) * 0.88;
-          const scatter = (((i * 17) % 100) / 100 - 0.5) * (0.34 + dist * 0.28);
+          const dist = 0.14 + Math.pow(Math.random(), 0.85) * 0.88;
+          const scatter = (Math.random() - 0.5) * (0.34 + dist * 0.28);
           const spin = dist * 4.5 + arm * (Math.PI * 0.5) + scatter;
-          gx = Math.cos(spin) * dist;
-          gz = Math.sin(spin) * dist;
-          gy = (((i * 29) % 100) / 100 - 0.5) * (0.16 * (1 - dist * 0.55));
+          gx = Math.cos(spin) * dist + (Math.random() - 0.5) * 0.06;
+          gz = Math.sin(spin) * dist + (Math.random() - 0.5) * 0.06;
+          gy = (Math.random() - 0.5) * (0.16 * (1 - dist * 0.55));
         }
         const hemi = i % 2 === 0 ? 1 : -1;
-        const u = ((i * 1.6180339) % 1) * Math.PI * 2;
-        const v = Math.acos(1 - 2 * (((i * 13) % total) / total));
-        const rad = 0.26 + (((i * 53) % 100) / 100) * 0.7;
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const rad = 0.26 + Math.random() * 0.7;
         const fold = 1 + 0.08 * Math.sin(u * 5) * Math.cos(v * 4);
         const nx = Math.sin(v) * Math.cos(u) * rad * 1.22 * fold;
         const ny = Math.sin(v) * Math.sin(u) * rad * 0.72 * fold - 0.04;
@@ -725,11 +743,11 @@ const DatabaseWorkspace: React.FC = () => {
           color: f.color,
           date: '2026-12-07',
           gx, gy, gz, nx, ny, nz,
-          links: [(i + 37) % total, (i + 113) % total, (i + 251) % total],
+          links: [(i + 37) % total, (i + 113) % total, (i + 251) % total, (i + 419) % total],
         };
       });
       setLiveNodes(mapped);
-      setSelectedNodeId(0);
+      setSelectedNodeId(Math.min(42, Math.max(0, total - 1)));
     }).catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -1207,6 +1225,26 @@ const DatabaseWorkspace: React.FC = () => {
         />
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+          {ftsHits.length > 0 && (
+            <div className="space-y-1.5 pb-2 border-b border-[#241b38]">
+              <div className="font-mono text-[0.58rem] text-[#34d399] uppercase">
+                LIVE SQLITE FTS5 VAULT HITS ({ftsHits.length})
+              </div>
+              {ftsHits.map((hit) => (
+                <div
+                  key={hit.chunk_id}
+                  className="p-2.5 border border-[#241b38] bg-[#100c1a] space-y-1"
+                >
+                  <div className="font-mono text-[0.58rem] text-[#facc15] truncate">
+                    {hit.doc_title} · {hit.title_path}
+                  </div>
+                  <p className="text-[0.7rem] text-[#d4cceb] line-clamp-3 leading-relaxed">
+                    {hit.text.slice(0, 220)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
           {searchResults.map((item) => {
             const active = item.id === selectedNodeId;
             return (
@@ -1483,6 +1521,12 @@ const ConstellationsWorkspace: React.FC = () => {
   const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
   const [selectedBodyId, setSelectedBodyId] = useState<string>('saturn');
   const [hoveredBodyId, setHoveredBodyId] = useState<string | null>(null);
+  const [liveSky, setLiveSky] = useState<any>(null);
+
+  useEffect(() => {
+    const lat = hemisphere === 'north' ? 35.6762 : -33.8688;
+    api.getSkyProjection(lat, 139.6503).then(setLiveSky).catch(() => {});
+  }, [hemisphere]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef(0);
@@ -1596,6 +1640,54 @@ const ConstellationsWorkspace: React.FC = () => {
 
         const coordsMap: Record<string, { x: number; y: number }[]> = {};
         const focusId = hoveredConstId || selectedConstId;
+
+        // Layer full offline astrometry catalog from Rust /api/sky (800+ background stars, 30+ constellations, 115+ navigational stars)
+        if (liveSky) {
+          (liveSky.background_stars || []).forEach((bs: any) => {
+            if (!bs.is_visible) return;
+            const bx = cx + bs.x * maxR;
+            const by = cy + bs.y * maxR;
+            ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+            ctx.fillRect(bx, by, bs.magnitude < 4.5 ? 1.6 : 1.1, bs.magnitude < 4.5 ? 1.6 : 1.1);
+          });
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+          ctx.lineWidth = 0.9;
+          (liveSky.lines || []).forEach((seg: any) => {
+            const p1 = seg[0];
+            const p2 = seg[1];
+            if (!p1 || !p2) return;
+            ctx.beginPath();
+            ctx.moveTo(cx + p1[0] * maxR, cy + p1[1] * maxR);
+            ctx.lineTo(cx + p2[0] * maxR, cy + p2[1] * maxR);
+            ctx.stroke();
+          });
+          ctx.restore();
+          (liveSky.visible_stars || []).forEach((st: any) => {
+            if (!st.is_visible) return;
+            const sx = cx + st.x * maxR;
+            const sy = cy + st.y * maxR;
+            const rad = st.magnitude < 1.5 ? 2.6 : 1.5;
+            ctx.fillStyle = st.color || '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+            ctx.fill();
+            if (st.magnitude < 1.2) {
+              ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          });
+          ctx.font = '500 8.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.58)';
+          (liveSky.constellation_labels || []).forEach((lbl: any) => {
+            if (!lbl.is_visible) return;
+            ctx.fillText(lbl.name, cx + lbl.x * maxR + 4, cy + lbl.y * maxR);
+          });
+        }
 
         visibleConstellations.forEach((c) => {
           const isPotent = c.id === focusId;
@@ -1938,7 +2030,7 @@ const ConstellationsWorkspace: React.FC = () => {
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId]);
+  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -2534,6 +2626,9 @@ const MapsWorkspace: React.FC = () => {
   ]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<any>(null);
+  const [activePmtiles, setActivePmtiles] = useState<string>('world.pmtiles');
   const rotRef = useRef({ lon: 25, lat: 22, dragging: false, lastX: 0, lastY: 0 });
 
   const filteredPlaces = useMemo(() => {
@@ -2561,6 +2656,9 @@ const MapsWorkspace: React.FC = () => {
     rotRef.current.lon = p.lon;
     rotRef.current.lat = p.lat;
     setPins((prev) => [prev[1], p]);
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.flyTo({ center: [p.lon, p.lat], zoom: mapMode === 'streets' ? 11 : 4.2, duration: 900 });
+    }
   };
 
   useEffect(() => {
@@ -2798,30 +2896,83 @@ const MapsWorkspace: React.FC = () => {
     };
   }, [mapMode, streetHue, pins, selectedPlace]);
 
+  useEffect(() => {
+    const ml = (window as any).maplibregl;
+    const pm = (window as any).pmtiles;
+    const container = mapContainerRef.current;
+    if (!ml || !pm || !container) return;
+
+    if (!(window as any).__MAZZ_PMTILES_PROTO__) {
+      const protocol = new pm.Protocol();
+      ml.addProtocol('pmtiles', protocol.tile);
+      (window as any).__MAZZ_PMTILES_PROTO__ = protocol;
+    }
+
+    const file = mapMode === 'streets'
+      ? (packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))?.id
+          ? `${packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))!.id}.pmtiles`
+          : activePmtiles)
+      : activePmtiles;
+    const isWorld = file === 'world.pmtiles';
+    const roadColor = streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
+    const tileUrl = `pmtiles://${window.location.origin}/maps/${file}`;
+
+    const style: any = isWorld
+      ? {
+          version: 8,
+          glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
+          sources: { world: { type: 'vector', url: tileUrl } },
+          layers: [
+            { id: 'bg', type: 'background', paint: { 'background-color': '#060812' } },
+            { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': '#131a2d', 'fill-opacity': 0.95 } },
+            { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': roadColor, 'line-opacity': 0.38, 'line-width': 0.8 } },
+            { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': '#e2e8f0', 'text-halo-color': '#060812', 'text-halo-width': 1.5 } }
+          ]
+        }
+      : {
+          version: 8,
+          glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
+          sources: { protomaps: { type: 'vector', url: tileUrl } },
+          layers: [
+            { id: 'bg', type: 'background', paint: { 'background-color': '#070913' } },
+            { id: 'earth', type: 'fill', source: 'protomaps', 'source-layer': 'earth', paint: { 'fill-color': '#111626' } },
+            { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', paint: { 'fill-color': '#081224' } },
+            { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', paint: { 'fill-color': '#13241f', 'fill-opacity': 0.45 } },
+            { id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': '#1e293b', 'fill-opacity': 0.72 } },
+            { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', paint: { 'line-color': roadColor, 'line-opacity': 0.65, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 14, 2.2] } },
+            { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#070913', 'text-halo-width': 2 } }
+          ]
+        };
+
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.remove();
+      mapInstanceRef.current = null;
+    }
+
+    const map = new ml.Map({
+      container,
+      style,
+      center: isWorld ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
+      zoom: isWorld ? 2.1 : 10.5,
+      attributionControl: false
+    });
+    map.on('style.load', () => {
+      if (mapMode === 'globe' && typeof map.setProjection === 'function') {
+        try { map.setProjection({ type: 'globe' }); } catch {}
+      }
+    });
+    mapInstanceRef.current = map;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, [mapMode, streetHue, activePmtiles]);
+
   return (
     <div className="flex-1 relative min-h-0 overflow-hidden bg-[#06040a] text-[#f6f3ff]">
-      <canvas
-        ref={canvasRef}
-        onMouseDown={(e) => {
-          rotRef.current.dragging = true;
-          rotRef.current.lastX = e.clientX;
-          rotRef.current.lastY = e.clientY;
-        }}
-        onMouseUp={() => {
-          rotRef.current.dragging = false;
-        }}
-        onMouseLeave={() => {
-          rotRef.current.dragging = false;
-        }}
-        onMouseMove={(e) => {
-          if (!rotRef.current.dragging) return;
-          rotRef.current.lon -= (e.clientX - rotRef.current.lastX) * 0.35;
-          rotRef.current.lat = Math.max(-75, Math.min(75, rotRef.current.lat + (e.clientY - rotRef.current.lastY) * 0.35));
-          rotRef.current.lastX = e.clientX;
-          rotRef.current.lastY = e.clientY;
-        }}
-        className="w-full h-full block cursor-grab active:cursor-grabbing"
-      />
+      <div ref={mapContainerRef} className="w-full h-full block" />
+      <canvas ref={canvasRef} className="hidden" />
 
       {/* Top-Left Google-Maps-Style Floating Search Bar */}
       <div className="absolute top-4 left-4 w-72 sm:w-80 space-y-1.5 z-10">
@@ -2919,7 +3070,16 @@ const MapsWorkspace: React.FC = () => {
                   <div className="font-mono text-[0.55rem] text-[#8f84ab]">{pk.sizeMb} MB</div>
                 </div>
                 {pk.downloaded ? (
-                  <span className="font-mono text-[0.58rem] text-[#34d399] font-bold">CACHED</span>
+                  <button
+                    onClick={() => {
+                      const fname = pk.name.includes('.pmtiles') ? `${pk.id}.pmtiles` : 'world.pmtiles';
+                      setActivePmtiles(fname);
+                      if (fname !== 'world.pmtiles') setMapMode('streets');
+                    }}
+                    className="px-2 py-1 border border-[#34d399] font-mono text-[0.58rem] text-[#34d399] font-bold hover:bg-[#34d399] hover:text-[#0b0812]"
+                  >
+                    OPEN
+                  </button>
                 ) : (
                   <button
                     onClick={() => downloadPack(pk.id)}

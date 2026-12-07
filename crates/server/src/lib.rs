@@ -32,6 +32,7 @@ pub fn create_app(state: ServerState) -> Router {
     // "Unimplemented type: 4" garbage errors.
     let fonts_dir = dev_ui.join("fonts");
     let assets_dir = dev_ui.join("assets");
+    let vendor_dir = dev_ui.join("vendor");
 
     let api_router = Router::new()
         .route("/status", get(routes::status::handle_status))
@@ -102,6 +103,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/maps/{filename}", get(routes::maps::handle_serve_pmtiles))
         .nest("/fonts", fonts_router)
         .nest_service("/assets", ServeDir::new(assets_dir))
+        .nest_service("/vendor", ServeDir::new(vendor_dir))
         .fallback_service(static_service)
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,
