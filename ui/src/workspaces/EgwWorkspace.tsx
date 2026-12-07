@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { EditorialShell } from '../components/EditorialShell';
+import { useSuite } from '../context/SuiteContext';
 
 interface EgwBook {
   id: string;
@@ -150,6 +151,8 @@ const EGW_LIBRARY: EgwBook[] = [
 ];
 
 const EgwWorkspace: React.FC = () => {
+  const { theme, tr } = useSuite();
+  const isCream = theme === 'cream';
   const [egwView, setEgwView] = useState<'library' | 'reader'>('library');
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'conflict' | 'devotional' | 'education'>('all');
   const [selectedId, setSelectedId] = useState<string>('da');
@@ -204,7 +207,6 @@ const EgwWorkspace: React.FC = () => {
     <EditorialShell
       brandTitle="EGW"
       brandAccent="#f59e0b"
-      tone="cream"
       activeNav={egwView === 'reader' ? 'reader' : seriesFilter}
       onSelectNav={(id) => {
         if (id === 'reader') {
@@ -245,12 +247,12 @@ const EgwWorkspace: React.FC = () => {
       ]}
     >
       {egwView === 'library' ? (
-        <div className="flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-hidden bg-[#fbf5e9] text-[#1e1b18]">
+        <div className={`flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-hidden ${isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#07050c] text-[#f6f3ff]'}`}>
           {/* Editorial Category Pills & Search */}
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap items-center gap-1.5">
               {([
-                ['all', `Everything (${EGW_LIBRARY.length})`],
+                ['all', `${tr('everything')} (${EGW_LIBRARY.length})`],
                 ['conflict', 'Conflict Series'],
                 ['devotional', 'Devotional'],
                 ['education', 'Education & Health'],
@@ -260,8 +262,8 @@ const EgwWorkspace: React.FC = () => {
                   onClick={() => setSeriesFilter(k)}
                   className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
                     seriesFilter === k
-                      ? 'bg-[#f97316] text-white border-[#1e1b18]'
-                      : 'bg-white/80 border-[#1e1b18]/30 hover:border-[#1e1b18]'
+                      ? isCream ? 'bg-[#f97316] text-white border-[#1e1b18]' : 'bg-[#f59e0b] text-[#0b0812] border-[#f59e0b]'
+                      : isCream ? 'bg-white/80 border-[#1e1b18]/30 hover:border-[#1e1b18]' : 'bg-[#110d1b] border-[#2c2244] text-[#988eb0] hover:text-white'
                   }`}
                 >
                   {lbl}
@@ -272,8 +274,12 @@ const EgwWorkspace: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search EGW books or vault..."
-              className="h-9 w-56 sm:w-64 px-3.5 rounded-xl border border-[#1e1b18]/30 bg-white text-xs text-[#1e1b18] placeholder-[#6b7280] focus:outline-none focus:border-[#1e1b18]"
+              placeholder={`${tr('search')} EGW...`}
+              className={`h-9 w-56 sm:w-64 px-3.5 rounded-xl border text-xs focus:outline-none ${
+                isCream
+                  ? 'border-[#1e1b18]/30 bg-white text-[#1e1b18] placeholder-[#6b7280]'
+                  : 'border-[#2c2244] bg-[#130e20] text-white placeholder-[#7c7099]'
+              }`}
             />
           </div>
 
@@ -283,7 +289,9 @@ const EgwWorkspace: React.FC = () => {
               {visibleBooks.map((b) => (
                 <article
                   key={b.id}
-                  className="rounded-2xl border border-[#1e1b18]/25 hover:border-[#1e1b18] bg-[#fdf9f0] p-2.5 flex flex-col gap-2.5 shadow-xs transition-all"
+                  className={`rounded-2xl border p-2.5 flex flex-col gap-2.5 shadow-xs transition-all ${
+                    isCream ? 'border-[#1e1b18]/25 hover:border-[#1e1b18] bg-[#fdf9f0]' : 'border-[#241b38] hover:border-[#f59e0b] bg-[#100c1a]'
+                  }`}
                 >
                   <button
                     onClick={() => {
@@ -311,16 +319,18 @@ const EgwWorkspace: React.FC = () => {
                     </div>
                   </button>
 
-                  <p className="text-[11px] text-[#4a443c] line-clamp-2 leading-snug px-0.5">{b.summary}</p>
+                  <p className={`text-[11px] line-clamp-2 leading-snug px-0.5 ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>{b.summary}</p>
 
                   <button
                     onClick={() => {
                       setSelectedId(b.id);
                       setEgwView('reader');
                     }}
-                    className="mt-auto w-full py-1.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white border border-[#1e1b18] text-xs font-bold transition-colors"
+                    className={`mt-auto w-full py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                      isCream ? 'bg-[#f97316] hover:bg-[#ea580c] text-white border-[#1e1b18]' : 'bg-[#f59e0b] hover:bg-[#fbbf24] text-[#0b0812] border-[#f59e0b]'
+                    }`}
                   >
-                    Read Book
+                    {tr('readBook')}
                   </button>
                 </article>
               ))}
@@ -328,13 +338,15 @@ const EgwWorkspace: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-y-auto bg-[#fbf5e9] text-[#1e1b18]">
+        <div className={`flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-y-auto ${isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#07050c] text-[#f6f3ff]'}`}>
           <div className="flex items-center justify-between gap-3 shrink-0">
             <button
               onClick={() => setEgwView('library')}
-              className="px-3.5 py-1.5 rounded-xl border border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6] text-xs font-bold"
+              className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold ${
+                isCream ? 'border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6]' : 'border-[#2c2244] bg-[#110d1b] hover:border-[#f59e0b] text-white'
+              }`}
             >
-              ← Back to Library
+              ← {tr('back')}
             </button>
             <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] font-mono text-[10px] font-bold">
               Scripture Anchor: {activeBook.bibleRef}

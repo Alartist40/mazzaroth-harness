@@ -67,6 +67,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/habits", get(routes::kids::handle_get_habits).post(routes::kids::handle_save_habits))
         .route("/bible/state", get(routes::kids::handle_get_bible_state).post(routes::kids::handle_save_bible_state))
         .route("/datascience/stats", get(routes::kids::handle_datascience_stats))
+        .route("/packs/mount", post(routes::kids::handle_mount_pack))
         .route("/tts/voices", get(routes::tts::handle_tts_voices))
         .route("/tts", post(routes::tts::handle_tts_synthesize))
         .route("/maps", get(routes::maps::handle_list_maps))

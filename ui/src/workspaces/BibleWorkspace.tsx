@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
+import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -259,8 +260,14 @@ const DEVOTIONALS_LIST: DevotionalItem[] = [
 ];
 
 const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; verse?: number } }> = ({ initialRef }) => {
+  const suite = useSuite();
   const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved'>(initialRef ? 'read' : 'library');
-  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>('sandstone');
+  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>(
+    suite.theme === 'cream' ? 'sandstone' : 'obsidian'
+  );
+  useEffect(() => {
+    setTheme(suite.theme === 'cream' ? 'sandstone' : 'obsidian');
+  }, [suite.theme]);
   const [book, setBook] = useState(initialRef?.book || 'Psalms');
   const [chapter, setChapter] = useState(initialRef?.chapter || 23);
   const [verseNum, setVerseNum] = useState(initialRef?.verse || 1);
@@ -783,8 +790,30 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 const bookSlug = slugifyBook(book);
                 return (
                   <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1 min-h-0">
-                    {/* Immersive Chapter Artwork / Animation Header Slot (/assets/bible/chapters/{slug}-{ch}.jpg) */}
-                    <div className="relative rounded-3xl overflow-hidden border border-current/10 min-h-[132px] bg-gradient-to-br from-black/25 via-black/10 to-black/30 flex flex-col justify-end p-5">
+                    {/* Immersive Chapter Artwork / Video / Animated SVG Loop (/assets/bible/chapters/{slug}-{ch}.mp4 | .jpg) */}
+                    <div className="relative rounded-3xl overflow-hidden border border-current/10 min-h-[144px] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f2922] flex flex-col justify-end p-5">
+                      {/* Built-in Animated Atmospheric SVG Loop (drifting stars + water ripples) */}
+                      <svg viewBox="0 0 600 160" className="absolute inset-0 w-full h-full opacity-45 pointer-events-none" preserveAspectRatio="xMidYMid slice">
+                        <circle cx="80" cy="34" r="1.6" fill="#fde047"><animate attributeName="opacity" values="0.2;1;0.2" dur="3.4s" repeatCount="indefinite" /></circle>
+                        <circle cx="190" cy="22" r="1.2" fill="#ffffff"><animate attributeName="opacity" values="0.9;0.2;0.9" dur="4.2s" repeatCount="indefinite" /></circle>
+                        <circle cx="340" cy="40" r="1.8" fill="#38bdf8"><animate attributeName="opacity" values="0.3;1;0.3" dur="2.9s" repeatCount="indefinite" /></circle>
+                        <circle cx="480" cy="28" r="1.5" fill="#fde047"><animate attributeName="opacity" values="1;0.3;1" dur="3.8s" repeatCount="indefinite" /></circle>
+                        <path d="M0 118 Q 150 96 300 118 T 600 118" fill="none" stroke="#38bdf8" strokeOpacity="0.28" strokeWidth="1.5">
+                          <animate attributeName="d" values="M0 118 Q 150 96 300 118 T 600 118;M0 118 Q 150 136 300 118 T 600 118;M0 118 Q 150 96 300 118 T 600 118" dur="7s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M0 134 Q 150 148 300 134 T 600 134" fill="none" stroke="#34d399" strokeOpacity="0.22" strokeWidth="1.2">
+                          <animate attributeName="d" values="M0 134 Q 150 148 300 134 T 600 134;M0 134 Q 150 120 300 134 T 600 134;M0 134 Q 150 148 300 134 T 600 134" dur="9s" repeatCount="indefinite" />
+                        </path>
+                      </svg>
+                      <video
+                        src={`/assets/bible/chapters/${bookSlug}-${chapter}.mp4`}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = 'none'; }}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
                       {!chapterMediaFailed && (
                         <img
                           src={`/assets/bible/chapters/${bookSlug}-${chapter}.jpg`}
@@ -793,7 +822,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           className="absolute inset-0 w-full h-full object-cover"
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
                       <div className="relative z-10 flex items-end justify-between gap-3 text-white">
                         <div>
                           <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">

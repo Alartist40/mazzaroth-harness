@@ -1362,4 +1362,34 @@ impl LibrarianDb {
         }
         Ok(out)
     }
+
+    pub fn attach_database_pack(&self, path: &str, alias: &str) -> Result<Vec<String>> {
+        let safe_alias: String = alias
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .take(32)
+            .collect();
+        if safe_alias.is_empty() || safe_alias == "main" || safe_alias == "temp" {
+            anyhow::bail!("invalid pack alias");
+        }
+        let conn = self.conn.lock().unwrap();
+        let sql = format!("ATTACH DATABASE ?1 AS \"{}\"", safe_alias);
+        conn.execute(&sql, [path])?;
+        let mut stmt = conn.prepare("PRAGMA database_list")?;
+        let names = stmt
+            .query_map([], |r| r.get::<_, String>(1))?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(names)
+    }
+
+    pub fn list_attached_databases(&self) -> Result<Vec<String>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare("PRAGMA database_list")?;
+        let names = stmt
+            .query_map([], |r| r.get::<_, String>(1))?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(names)
+    }
 }

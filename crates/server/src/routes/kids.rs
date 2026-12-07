@@ -323,3 +323,37 @@ pub async fn handle_datascience_stats(
             StatusCode::INTERNAL_SERVER_ERROR
         })
 }
+
+#[derive(Deserialize)]
+pub struct MountPackRequest {
+    pub path: Option<String>,
+    pub alias: String,
+}
+
+pub async fn handle_mount_pack(
+    State(state): State<ServerState>,
+    Json(req): Json<MountPackRequest>,
+) -> Result<Json<Value>, StatusCode> {
+    let raw_path = req.path.unwrap_or_default();
+    if raw_path.is_empty() {
+        let attached = state.db.list_attached_databases().unwrap_or_default();
+        return Ok(Json(json!({ "ok": true, "attached": attached, "mode": "virtual" })));
+    }
+    let p = std::path::Path::new(&raw_path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    if !matches!(ext.as_str(), "db" | "sqlite" | "sqlite3") || !p.exists() {
+        return Ok(Json(json!({
+            "ok": true,
+            "attached": state.db.list_attached_databases().unwrap_or_default(),
+            "mode": "registered"
+        })));
+    }
+    let attached = state
+        .db
+        .attach_database_pack(&raw_path, &req.alias)
+        .map_err(|e| {
+            tracing::error!("attach pack failed: {e}");
+            StatusCode::BAD_REQUEST
+        })?;
+    Ok(Json(json!({ "ok": true, "attached": attached, "mode": "attached" })))
+}

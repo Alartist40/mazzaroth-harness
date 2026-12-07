@@ -163,6 +163,12 @@ export const saveHabitsState = (state: any) =>
     body: JSON.stringify(state),
   });
 export const getDatascienceStats = () => fetchJson<DatascienceStats>('/api/datascience/stats');
+export const mountPack = (alias: string, path?: string) =>
+  fetchJson<{ ok: boolean; attached: string[]; mode: string }>('/api/packs/mount', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alias, path }),
+  });
 
 // Librarian AI SSE Stream
 export async function askVaultStream(

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import * as api from '../api';
+import { useSuite } from '../context/SuiteContext';
 
 export interface RailNavItem {
   id: string;
@@ -28,14 +29,16 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
   onSelectNav,
   aiContextPrefix,
   aiPlaceholder = 'Ask local AI...',
-  tone = 'dark',
+  tone,
   children,
 }) => {
+  const suite = useSuite();
+  const effectiveTone = tone ?? suite.theme;
   const [aiOpen, setAiOpen] = useState(true);
   const [aiInput, setAiInput] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
-    { role: 'ai', text: `Ready for offline ${brandTitle} study. Ask any question or search your vault.` },
+    { role: 'ai', text: `${suite.tr('aiAssistant')}: ${brandTitle}` },
   ]);
 
   const sendAi = async (e: React.FormEvent) => {
@@ -75,7 +78,7 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
     }
   };
 
-  const isCream = tone === 'cream';
+  const isCream = effectiveTone === 'cream';
   const railCls = isCream
     ? 'bg-[#f8f0df] border-[#1e1b18] text-[#1e1b18]'
     : 'bg-[#0b0812] border-[#241b38] text-[#e5def7]';
@@ -138,7 +141,7 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 3l2.2 5.3L19.5 10l-5.3 1.7L12 17l-2.2-5.3L4.5 10l5.3-1.7z" />
           </svg>
-          <span className="text-[9px] font-bold leading-none">AI Chat</span>
+          <span className="text-[9px] font-bold leading-none">{suite.tr('askAi')}</span>
         </button>
       </nav>
 
@@ -151,7 +154,7 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
           <div className={`px-3.5 py-2.5 border-b flex items-center justify-between shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: brandAccent }} />
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider">AI Assistant</span>
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider">{suite.tr('aiAssistant')}</span>
             </div>
             <button
               onClick={() => setAiOpen(false)}

@@ -1,16 +1,21 @@
-// 100% Offline Web Audio API Tactile Sound Engine (zero external audio files)
+// 100% Offline Web Audio API Tactile Sound Engine with 4 Sound Profiles
+
+export type SoundProfile = 'crystal' | 'mechanical' | 'wood' | 'muted';
 
 let audioCtx: AudioContext | null = null;
-let sfxEnabled = (() => {
+let currentProfile: SoundProfile = (() => {
   try {
-    return localStorage.getItem('mazzaroth_sfx') !== 'off';
+    const saved = localStorage.getItem('mazzaroth_sfx_profile') as SoundProfile | null;
+    if (saved && ['crystal', 'mechanical', 'wood', 'muted'].includes(saved)) return saved;
+    if (localStorage.getItem('mazzaroth_sfx') === 'off') return 'muted';
+    return 'crystal';
   } catch {
-    return true;
+    return 'crystal';
   }
 })();
 
 function getCtx(): AudioContext | null {
-  if (!sfxEnabled || typeof window === 'undefined') return null;
+  if (currentProfile === 'muted' || typeof window === 'undefined') return null;
   if (!audioCtx) {
     const Ctx = window.AudioContext || (window as any).webkitAudioContext;
     if (Ctx) audioCtx = new Ctx();
@@ -21,15 +26,24 @@ function getCtx(): AudioContext | null {
   return audioCtx;
 }
 
+export function getSoundProfile(): SoundProfile {
+  return currentProfile;
+}
+
+export function setSoundProfile(profile: SoundProfile): void {
+  currentProfile = profile;
+  try {
+    localStorage.setItem('mazzaroth_sfx_profile', profile);
+    localStorage.setItem('mazzaroth_sfx', profile === 'muted' ? 'off' : 'on');
+  } catch {}
+}
+
 export function isSfxEnabled(): boolean {
-  return sfxEnabled;
+  return currentProfile !== 'muted';
 }
 
 export function setSfxEnabled(on: boolean): void {
-  sfxEnabled = on;
-  try {
-    localStorage.setItem('mazzaroth_sfx', on ? 'on' : 'off');
-  } catch {}
+  setSoundProfile(on ? 'crystal' : 'muted');
 }
 
 function tone(freq: number, duration: number, type: OscillatorType = 'sine', gainVal = 0.045, delay = 0) {
@@ -41,7 +55,7 @@ function tone(freq: number, duration: number, type: OscillatorType = 'sine', gai
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.006);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -51,30 +65,67 @@ function tone(freq: number, duration: number, type: OscillatorType = 'sine', gai
 
 /** Crisp tactile tap for buttons, tabs, and dropdowns */
 export function playClick(): void {
-  tone(620, 0.045, 'triangle', 0.032);
+  if (currentProfile === 'mechanical') {
+    tone(190, 0.024, 'square', 0.032);
+    tone(1100, 0.015, 'triangle', 0.018, 0.005);
+  } else if (currentProfile === 'wood') {
+    tone(320, 0.045, 'sine', 0.055);
+  } else {
+    tone(620, 0.045, 'triangle', 0.032);
+  }
 }
 
 /** Subtle pop for toggles, highlights, and theme switches */
 export function playToggle(): void {
-  tone(520, 0.05, 'sine', 0.035);
-  tone(780, 0.055, 'sine', 0.025, 0.025);
+  if (currentProfile === 'mechanical') {
+    tone(260, 0.028, 'square', 0.03);
+    tone(440, 0.03, 'triangle', 0.024, 0.018);
+  } else if (currentProfile === 'wood') {
+    tone(392, 0.05, 'sine', 0.05);
+    tone(523, 0.055, 'sine', 0.04, 0.025);
+  } else {
+    tone(520, 0.05, 'sine', 0.035);
+    tone(780, 0.055, 'sine', 0.025, 0.025);
+  }
 }
 
 /** Warm ascending chime when launching an app */
 export function playOpen(): void {
-  tone(440, 0.09, 'sine', 0.038, 0);
-  tone(659.25, 0.12, 'sine', 0.035, 0.05);
+  if (currentProfile === 'mechanical') {
+    tone(300, 0.035, 'triangle', 0.035, 0);
+    tone(520, 0.055, 'triangle', 0.035, 0.035);
+  } else if (currentProfile === 'wood') {
+    tone(330, 0.08, 'sine', 0.05, 0);
+    tone(494, 0.1, 'sine', 0.045, 0.05);
+  } else {
+    tone(440, 0.09, 'sine', 0.038, 0);
+    tone(659.25, 0.12, 'sine', 0.035, 0.05);
+  }
 }
 
 /** Gentle descending tone when returning to launcher */
 export function playBack(): void {
-  tone(587.33, 0.07, 'sine', 0.03, 0);
-  tone(392.0, 0.1, 'sine', 0.028, 0.045);
+  if (currentProfile === 'mechanical') {
+    tone(480, 0.035, 'triangle', 0.03, 0);
+    tone(260, 0.045, 'triangle', 0.028, 0.03);
+  } else if (currentProfile === 'wood') {
+    tone(440, 0.06, 'sine', 0.045, 0);
+    tone(294, 0.09, 'sine', 0.04, 0.04);
+  } else {
+    tone(587.33, 0.07, 'sine', 0.03, 0);
+    tone(392.0, 0.1, 'sine', 0.028, 0.045);
+  }
 }
 
 /** Bright harmonic triad for completing tasks, quizzes, devotionals, or exports */
 export function playSuccess(): void {
-  tone(523.25, 0.1, 'sine', 0.04, 0);
-  tone(659.25, 0.1, 'sine', 0.038, 0.06);
-  tone(783.99, 0.16, 'sine', 0.042, 0.12);
+  if (currentProfile === 'wood') {
+    tone(392, 0.09, 'sine', 0.05, 0);
+    tone(494, 0.09, 'sine', 0.045, 0.055);
+    tone(587, 0.14, 'sine', 0.05, 0.11);
+  } else {
+    tone(523.25, 0.1, 'sine', 0.04, 0);
+    tone(659.25, 0.1, 'sine', 0.038, 0.06);
+    tone(783.99, 0.16, 'sine', 0.042, 0.12);
+  }
 }

@@ -3,7 +3,8 @@ import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
-import { playClick, playOpen, playBack, playSuccess, playToggle, isSfxEnabled, setSfxEnabled } from './utils/sfx';
+import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, type SoundProfile } from './utils/sfx';
+import { SuiteProvider } from './context/SuiteContext';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded sovereign workspaces (cuts initial bundle from ~413 kB to <100 kB)
@@ -629,19 +630,46 @@ const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({
 
 
 export default function App() {
-  const [lang, setLang] = useState<LangCode>('en');
+  const [lang, setLang] = useState<LangCode>(() => {
+    try {
+      const saved = localStorage.getItem('mazzaroth_lang') as LangCode | null;
+      return saved && ['en', 'es', 'fr', 'ja', 'ar'].includes(saved) ? saved : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('mazzaroth_lang', lang); } catch {}
+  }, [lang]);
   const [activeTab, setActiveTab] = useState<'apps' | 'packs'>('apps');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
   const [fontScale, setFontScale] = useState(100);
-  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>({ database: true, constellations: true });
+  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('mazzaroth_bookmarks');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('mazzaroth_bookmarks', JSON.stringify(bookmarked)); } catch {}
+  }, [bookmarked]);
   const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
-  const [sfxOn, setSfxOn] = useState<boolean>(isSfxEnabled());
+  const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
+  const cycleSfxProfile = () => {
+    const order: SoundProfile[] = ['crystal', 'mechanical', 'wood', 'muted'];
+    const next = order[(order.indexOf(sfxProfile) + 1) % order.length];
+    setSfxProfile(next);
+    setSoundProfile(next);
+    if (next !== 'muted') playToggle();
+  };
   const [launcherTheme, setLauncherTheme] = useState<'royal' | 'cream'>(() => {
     try {
       return localStorage.getItem('mazzaroth_launcher_theme') === 'cream' ? 'cream' : 'royal';
@@ -772,23 +800,24 @@ export default function App() {
   };
 
   return (
+    <SuiteProvider theme={launcherTheme} lang={lang}>
     <div
       dir={t.dir}
       className={`${
-        activeModule ? 'h-screen overflow-hidden bg-[#0b0812] text-[#f6f3ff]' : `min-h-screen ${isCream ? 'launcher-cream bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'}`
-      } flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
+        activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
+      } ${isCream ? 'suite-cream bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'} flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
     >
       {/* TOP BAR: MAZZAROTH BRANDING + THEME + LANGUAGE + READABILITY SCALE */}
       <header
         className={`h-12 border-b flex items-center justify-between shrink-0 ${
-          !activeModule && isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
+          isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
         }`}
       >
         <div className="flex items-center h-full">
           <button
             onClick={() => setActiveModuleId(null)}
             className={`h-full px-5 border-r flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm transition-colors ${
-              !activeModule && isCream
+              isCream
                 ? 'border-[#1e1b18] text-[#1e1b18] hover:bg-[#eab308]'
                 : 'border-[#281f3d] text-[#facc15] hover:bg-[#161026]'
             }`}
@@ -858,22 +887,17 @@ export default function App() {
               {isCream ? '☀ CREAM' : '🌙 NIGHT'}
             </button>
             <button
-              onClick={() => {
-                const next = !sfxOn;
-                setSfxOn(next);
-                setSfxEnabled(next);
-                if (next) playToggle();
-              }}
-              title="Toggle Tactile Sound Effects"
+              onClick={cycleSfxProfile}
+              title="Cycle Sound Theme (Crystal / Mechanical / Soft Wood / Muted)"
               className={`px-2 py-0.5 border rounded text-[0.58rem] transition-colors ${
-                sfxOn
+                sfxProfile !== 'muted'
                   ? isCream
                     ? 'border-[#1e1b18] bg-[#1e1b18] text-[#facc15]'
                     : 'border-[#34d399]/60 text-[#34d399] bg-[#34d399]/10'
                   : 'border-current/30 opacity-60'
               }`}
             >
-              {sfxOn ? '🔊 SFX' : '🔇 MUTE'}
+              {sfxProfile === 'crystal' ? '🔊 CRYSTAL' : sfxProfile === 'mechanical' ? '⌨ MECH' : sfxProfile === 'wood' ? '🪵 WOOD' : '🔇 MUTE'}
             </button>
           </div>
         </div>
@@ -881,20 +905,22 @@ export default function App() {
 
       {/* ACTIVE MODULE WORKSPACE OR LAUNCHER GRID */}
       {activeModule ? (
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="h-11 px-4 border-b border-[#281f3d] bg-[#110d1b] flex items-center justify-between shrink-0">
+        <div key={activeModule.id} className="mazzaroth-enter flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div className={`h-11 px-4 border-b flex items-center justify-between shrink-0 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#110d1b]'}`}>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => {
                   playBack();
                   setActiveModuleId(null);
                 }}
-                className="px-3 py-1 border border-[#34284f] hover:border-[#facc15] font-mono text-[0.65rem] tracking-wider text-[#e5def7] hover:text-[#facc15] transition-colors"
+                className={`px-3 py-1 border font-mono text-[0.65rem] tracking-wider transition-colors ${
+                  isCream ? 'border-[#1e1b18] bg-[#fdf9f0] text-[#1e1b18] hover:bg-[#f97316] hover:text-white' : 'border-[#34284f] hover:border-[#facc15] text-[#e5def7] hover:text-[#facc15]'
+                }`}
               >
                 {t.backLauncher}
               </button>
-              <span className="text-sm font-bold text-[#facc15]">{activeModule.name}</span>
-              <span className="font-mono text-[0.65rem] text-[#8f84ab]">V{activeModule.version}</span>
+              <span className={`text-sm font-bold ${isCream ? 'text-[#c2410c]' : 'text-[#facc15]'}`}>{activeModule.name}</span>
+              <span className={`font-mono text-[0.65rem] ${isCream ? 'text-[#57534e]' : 'text-[#8f84ab]'}`}>V{activeModule.version}</span>
             </div>
             <span className="font-mono text-[0.6rem] tracking-widest text-[#34d399] hidden sm:inline">
               OFFLINE NODE ACTIVE
@@ -916,7 +942,14 @@ export default function App() {
             {activeModule.id === 'academy' && <AcademyWorkspace />}
             {activeModule.id === 'research' && <ResearchWorkspace />}
             {activeModule.id === 'habits' && <HabitsWorkspace />}
-            {activeModule.id === 'datascience' && <DatascienceWorkspace />}
+            {activeModule.id === 'datascience' && (
+              <DatascienceWorkspace
+                onOpenBibleRef={(b, c, v) => {
+                  setNavTarget({ moduleId: 'bible', bibleRef: { book: b, chapter: c, verse: v } });
+                  setActiveModuleId('bible');
+                }}
+              />
+            )}
             {activeModule.id === 'bible' && <BibleWorkspace initialRef={navTarget?.bibleRef} />}
             {activeModule.id === 'egw' && <EgwWorkspace />}
             {activeModule.id === 'jym' && <JymWorkspace />}
@@ -1218,6 +1251,8 @@ export default function App() {
                       if (!f) return;
                       const sizeMb = Math.max(1, Math.round(f.size / (1024 * 1024)));
                       const fmt = f.name.endsWith('.pmtiles') ? 'PMTILES' : f.name.endsWith('.json') ? 'JSON' : 'SQLITE';
+                      const alias = f.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_]/g, '_');
+                      api.mountPack(alias, `data/${f.name}`).catch(() => {});
                       setDataPacks((prev) => [
                         {
                           id: `custom-${Date.now()}`,
@@ -1527,5 +1562,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </SuiteProvider>
   );
 }
