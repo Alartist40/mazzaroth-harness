@@ -19,7 +19,9 @@ const APPS = [
   { id: 'academy', name: 'Academy', desc: 'SourceBook Study Briefings & Flashcards' },
   { id: 'research', name: 'Research', desc: 'Grounded Local Synthesis Chat' },
   { id: 'habits', name: 'Habits', desc: 'RPG Progression, Streaks & XP' },
-  { id: 'datascience', name: 'Datascience', desc: 'Local Notebook Cells & Telemetry Charts' },
+  { id: 'datascience', name: 'Datascience', desc: 'Bible Cross-Reference Chord Graph & Telemetry' },
+  { id: 'egw', name: 'EGW', desc: 'Conflict of the Ages, Devotional & Health Library' },
+  { id: 'jym', name: 'JYM', desc: 'Junior Youth Ministry Classes, Honors & Curriculum' },
 ];
 
 const QUICK_CONSTELLATIONS = [

@@ -8,7 +8,9 @@ export type ModuleId =
   | 'academy'
   | 'bible'
   | 'research'
-  | 'habits';
+  | 'habits'
+  | 'egw'
+  | 'jym';
 
 export interface ModuleFeature {
   num: string;

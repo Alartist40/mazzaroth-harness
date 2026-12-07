@@ -15,6 +15,8 @@ const ResearchWorkspace = lazy(() => import('./workspaces/ResearchWorkspace'));
 const HabitsWorkspace = lazy(() => import('./workspaces/HabitsWorkspace'));
 const DatascienceWorkspace = lazy(() => import('./workspaces/DatascienceWorkspace'));
 const BibleWorkspace = lazy(() => import('./workspaces/BibleWorkspace'));
+const EgwWorkspace = lazy(() => import('./workspaces/EgwWorkspace'));
+const JymWorkspace = lazy(() => import('./workspaces/JymWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -140,6 +142,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     bible: { name: '聖書スタディ', tagline: '66言語・226翻訳の並列比較リーダー＆AI解説', description: '多言語の並列比較、ハイライト・メモ保存、ディボーション、ポスター作成。' },
     research: { name: 'ローカル検索', tagline: '全文FTS5検索＆出典付きオフラインリサーチ', description: 'ローカルモデルとSQLite FTS5で高速・根拠付きの調査を実行。' },
     habits: { name: '習慣トラッカー', tagline: 'RPG風XP・ゴールド・ステップ目標管理', description: '日課・単発タスク・ステップ目標をローカルSQLiteに自動保存。' },
+    egw: { name: 'EGWライブラリー', tagline: '各時代の争いシリーズ・教育・健康書籍コレクション', description: 'オフライン書籍閲覧、引用検索、個人メモ管理。' },
+    jym: { name: 'JYM 青年・パスファインダー', tagline: 'クラス別カリキュラム・技能章・教育アーカイブ', description: 'パスファインダー＆アドベンチャラーの学習進捗とアーカイブ。' },
   },
   es: {
     database: { name: 'Base de Datos', tagline: 'Motor RAG Galaxia y Neuronas sin conexión', description: 'Explora archivos locales como galaxia 3D y corteza neuronal.' },
@@ -151,6 +155,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     bible: { name: 'Biblia', tagline: 'Lector paralelo en 66 idiomas y 226 versiones', description: 'Comparación paralela, notas, resaltados y consulta IA.' },
     research: { name: 'Investigación', tagline: 'Búsqueda local FTS5 y síntesis citada', description: 'Investiga tu bóveda offline con fuentes numeradas.' },
     habits: { name: 'Hábitos', tagline: 'Progreso RPG con XP, oro y metas', description: 'Rutinas diarias y objetivos guardados en SQLite.' },
+    egw: { name: 'Biblioteca EGW', tagline: 'Colección de libros y escritos offline', description: 'Lectura sin conexión, citas y notas de estudio.' },
+    jym: { name: 'JYM Ministerio Juvenil', tagline: 'Clases, especialidades y currículo juvenil', description: 'Guías de Conquistadores, Aventureros y archivo local.' },
   },
   fr: {
     database: { name: 'Base de Données', tagline: 'Moteur RAG Galaxie & Neurones hors-ligne', description: 'Visualisez vos archives locales en galaxie 3D et cortex neuronal.' },
@@ -162,6 +168,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     bible: { name: 'Bible', tagline: 'Lecteur parallèle 66 langues / 226 versions', description: 'Comparaison côte à côte, notes, surlignages et IA.' },
     research: { name: 'Recherche', tagline: 'Recherche locale FTS5 et synthèse citée', description: 'Explorez vos documents hors-ligne avec citations.' },
     habits: { name: 'Habitudes', tagline: 'Progression RPG avec XP, or et objectifs', description: 'Habitudes quotidiennes et étapes sauvegardées en SQLite.' },
+    egw: { name: 'Bibliothèque EGW', tagline: 'Collection de livres hors-ligne', description: 'Lecture, recherche FTS5 et notes personnelles.' },
+    jym: { name: 'JYM Ministère Jeunesse', tagline: 'Classes, distinctions et programme éducatif', description: 'Suivi Explorateurs, Aventuriers et ressources locales.' },
   },
   ar: {
     database: { name: 'قاعدة البيانات', tagline: 'محرك المعرفة المجري والعصبي دون إنترنت', description: 'استكشف الأرشيف المحلي كمجرة ثلاثية الأبعاد وقشرة عصبية.' },
@@ -173,6 +181,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     bible: { name: 'الكتاب المقدس', tagline: 'قارئ متوازٍ بـ 66 لغة و226 ترجمة', description: 'مقارنة فورية، ملاحظات، تظليل، وأسئلة للذكاء المحلي.' },
     research: { name: 'البحث المحلي', tagline: 'بحث نصي كامل وتوليف موثق', description: 'ابحث في خزينتك المحلية مع مصادر مرقمة.' },
     habits: { name: 'العادات', tagline: 'تقدم بأسلوب الألعاب ونقاط خبرة', description: 'مهام يومية وأهداف محفوظة في SQLite.' },
+    egw: { name: 'مكتبة EGW', tagline: 'مجموعة كتب ومؤلفات دون إنترنت', description: 'قراءة محلية وبحث نصي وملاحظات دراسة.' },
+    jym: { name: 'خدمة الناشئة JYM', tagline: 'مناهج وفصول ومهارات كشفية وتعليمية', description: 'تقدم الفصول والأوسمة والمواد التعليمية المحلية.' },
   },
 };
 
@@ -401,6 +411,56 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Multi-Step Goals', desc: 'Create milestone goals with unlimited subtasks and bonus XP/GP rewards.' },
       { num: '03', title: 'Pending, Completed & Trash', desc: 'Keep your active queue clean with restoreable Trash and Completed logs.' }
     ]
+  },
+  {
+    id: 'egw',
+    name: 'EGW',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 7, 2026',
+    accent: '#f59e0b',
+    hoverBg: '#1c150e',
+    tagline: 'Conflict of the Ages, Devotional & Health Book Collection',
+    description: 'Offline EGW library with FTS5 archive recall, Scripture anchors, and study notes.',
+    overview:
+      'Dedicated offline reader and study workspace for the Conflict of the Ages series, Steps to Christ, Education, and Ministry of Healing.',
+    bundleSize: '42 MB',
+    releaseNote: 'Initial release with 10 core volumes, local FTS5 search, and personal study notes.',
+    updating: false,
+    downloadedMb: 42,
+    totalMb: 42,
+    slides: ['Conflict of the Ages Shelf', 'Scripture-Anchored Reading', 'Local FTS5 & AI Synthesis'],
+    features: [
+      { num: '01', title: 'Curated EGW Shelf', desc: 'Filter across Conflict, Devotional, and Education & Health series.' },
+      { num: '02', title: 'Vault FTS5 Search', desc: 'Cross-search your local SQLite archive for matching chapters and quotes.' },
+      { num: '03', title: 'Offline Study Notes', desc: 'Persist personal notes per volume locally without internet.' }
+    ]
+  },
+  {
+    id: 'jym',
+    name: 'JYM',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 7, 2026',
+    accent: '#38bdf8',
+    hoverBg: '#0f1926',
+    tagline: 'Junior Youth Ministry books, classes & educational curriculum',
+    description: 'Pathfinder & Adventurer classes, honors archive, and XP-linked checklists.',
+    overview:
+      'Interactive curriculum hub for Junior Youth Ministry—covering Friend through Guide and Adventurer classes, outdoor honors, and educational books.',
+    bundleSize: '36 MB',
+    releaseNote: 'Added 8 class tracks, live Pathfinder honors search, and Habits XP integration.',
+    updating: false,
+    downloadedMb: 36,
+    totalMb: 36,
+    slides: ['Pathfinder & Adventurer Classes', 'Interactive Requirement Checklists', 'Honors & Fieldcraft Archive'],
+    features: [
+      { num: '01', title: 'Class Curriculum Tracks', desc: 'Step-by-step checklists from Busy Bee & Friend through Guide.' },
+      { num: '02', title: 'Honors & Archive Search', desc: 'Query Pathfinder honors, knots, astronomy, and outdoor guides offline.' },
+      { num: '03', title: 'Habits XP Integration', desc: 'Completing class requirements awards XP & Gold in Habits.' }
+    ]
   }
 ];
 
@@ -484,6 +544,22 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <polygon points="18,7 21.5,14 29,15 23.5,20.5 25,28 18,24.5 11,28 12.5,20.5 7,15 14.5,14" />
+        </svg>
+      );
+    case 'egw':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <path d="M7 9h9a2 2 0 0 1 2 2v17a2 2 0 0 0-2-2H7V9z" />
+          <path d="M29 9h-9a2 2 0 0 0-2 2v17a2 2 0 0 1 2-2h9V9z" />
+          <path d="M12 14h2M22 14h2" />
+        </svg>
+      );
+    case 'jym':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polygon points="18,7 29,27 7,27" />
+          <line x1="18" y1="14" x2="18" y2="23" />
+          <line x1="14" y1="19" x2="22" y2="19" />
         </svg>
       );
   }
@@ -737,6 +813,8 @@ export default function App() {
             {activeModule.id === 'habits' && <HabitsWorkspace />}
             {activeModule.id === 'datascience' && <DatascienceWorkspace />}
             {activeModule.id === 'bible' && <BibleWorkspace initialRef={navTarget?.bibleRef} />}
+            {activeModule.id === 'egw' && <EgwWorkspace />}
+            {activeModule.id === 'jym' && <JymWorkspace />}
           </Suspense>
         </div>
       ) : (
