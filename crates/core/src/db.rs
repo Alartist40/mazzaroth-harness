@@ -209,6 +209,18 @@ impl LibrarianDb {
                 updated_at INTEGER NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS habits_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                state_json TEXT NOT NULL DEFAULT '{}',
+                updated_at INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS bible_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                state_json TEXT NOT NULL DEFAULT '{}',
+                updated_at INTEGER NOT NULL DEFAULT 0
+            );
+
             -- Triggers to keep FTS5 in sync with chunks table
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
                 INSERT INTO chunks_fts(rowid, text, title_path, doc_title)
@@ -1103,13 +1115,92 @@ impl LibrarianDb {
     }
 
     pub fn save_kids_progress(&self, state_json: &str) -> Result<()> {
+        self.save_singleton_state("kids_progress", state_json)
+    }
+
+    pub fn get_habits_state(&self) -> Result<Option<String>> {
+        self.get_singleton_state("habits_state")
+    }
+
+    pub fn save_habits_state(&self, state_json: &str) -> Result<()> {
+        self.save_singleton_state("habits_state", state_json)
+    }
+
+    pub fn get_bible_state(&self) -> Result<Option<String>> {
+        self.get_singleton_state("bible_state")
+    }
+
+    pub fn save_bible_state(&self, state_json: &str) -> Result<()> {
+        self.save_singleton_state("bible_state", state_json)
+    }
+
+    fn get_singleton_state(&self, table: &str) -> Result<Option<String>> {
         let conn = self.conn.lock().unwrap();
-        conn.execute(
-            "INSERT INTO kids_progress (id, state_json, updated_at) VALUES (1, ?1, unixepoch())
+        let sql = format!("SELECT state_json FROM {} WHERE id = 1", table);
+        let mut stmt = conn.prepare(&sql)?;
+        let mut rows = stmt.query([])?;
+        if let Some(row) = rows.next()? {
+            Ok(Some(row.get(0)?))
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn save_singleton_state(&self, table: &str, state_json: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        let sql = format!(
+            "INSERT INTO {} (id, state_json, updated_at) VALUES (1, ?1, unixepoch())
              ON CONFLICT(id) DO UPDATE SET state_json = excluded.state_json, updated_at = excluded.updated_at",
-            [state_json],
-        )?;
+            table
+        );
+        conn.execute(&sql, [state_json])?;
         Ok(())
+    }
+
+    pub fn get_datascience_stats(&self) -> Result<serde_json::Value> {
+        let conn = self.conn.lock().unwrap();
+        let mut cat_stmt = conn.prepare(
+            "SELECT d.category, COUNT(DISTINCT d.id), COUNT(c.id)
+             FROM documents d LEFT JOIN chunks c ON c.doc_id = d.id
+             GROUP BY d.category ORDER BY COUNT(c.id) DESC",
+        )?;
+        let categories: Vec<serde_json::Value> = cat_stmt
+            .query_map([], |r| {
+                Ok(serde_json::json!({
+                    "category": r.get::<_, String>(0)?,
+                    "docs": r.get::<_, i64>(1)?,
+                    "chunks": r.get::<_, i64>(2)?
+                }))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        let mut lang_stmt = conn.prepare(
+            "SELECT language, COUNT(*) FROM documents GROUP BY language ORDER BY COUNT(*) DESC LIMIT 12",
+        )?;
+        let languages: Vec<serde_json::Value> = lang_stmt
+            .query_map([], |r| {
+                Ok(serde_json::json!({
+                    "language": r.get::<_, String>(0)?,
+                    "docs": r.get::<_, i64>(1)?
+                }))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+
+        let total_docs: i64 = conn.query_row("SELECT COUNT(*) FROM documents", [], |r| r.get(0)).unwrap_or(0);
+        let total_chunks: i64 = conn.query_row("SELECT COUNT(*) FROM chunks", [], |r| r.get(0)).unwrap_or(0);
+        let total_nodes: i64 = conn.query_row("SELECT COUNT(*) FROM nodes", [], |r| r.get(0)).unwrap_or(0);
+        let total_notes: i64 = conn.query_row("SELECT COUNT(*) FROM notes", [], |r| r.get(0)).unwrap_or(0);
+
+        Ok(serde_json::json!({
+            "total_docs": total_docs,
+            "total_chunks": total_chunks,
+            "total_nodes": total_nodes,
+            "total_notes": total_notes,
+            "categories": categories,
+            "languages": languages
+        }))
     }
 
     pub fn get_academy_pack(&self, doc_id: &str) -> Result<Option<String>> {

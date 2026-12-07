@@ -1,0 +1,264 @@
+// Typed API Client for Mazzaroth Rust Axum Backend (100% offline/local)
+
+export interface SearchHit {
+  chunk_id: number;
+  doc_id: string;
+  doc_title: string;
+  category: string;
+  license: string;
+  retrieved_date: string;
+  section_id: string;
+  title_path: string;
+  text: string;
+  snippet: string;
+  rank: number;
+}
+
+export interface Citation {
+  doc_id: string;
+  title: string;
+  title_path: string;
+  license: string;
+  retrieved_date: string;
+  snippet: string;
+}
+
+export interface ScriptureLanguageInfo {
+  code: string;
+  name: string;
+  version_count: number;
+}
+
+export interface ScriptureChapter {
+  language: string;
+  version: string;
+  book: string;
+  chapter: number;
+  verses: string[];
+}
+
+export interface MapRegion {
+  filename: string;
+  name: string;
+  size_bytes: number;
+}
+
+export interface AcademySource {
+  id: string;
+  title: string;
+  category: string;
+  language: string;
+  chunks: number;
+  has_pack: boolean;
+}
+
+export interface DatascienceStats {
+  total_docs: number;
+  total_chunks: number;
+  total_nodes: number;
+  total_notes: number;
+  categories: { category: string; docs: number; chunks: number }[];
+  languages: { language: string; docs: number }[];
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export const getStatus = () => fetchJson<any>('/api/status');
+export const getPacks = () => fetchJson<any>('/api/packs');
+export const getModels = () => fetchJson<{ models?: { name: string }[] }>('/api/models');
+export const getGalaxy = () => fetchJson<{ nodes: any[]; links?: any[] }>('/api/galaxy');
+export const getDocuments = () => fetchJson<any[]>('/api/documents');
+export const getDocument = (docId: string) =>
+  fetchJson<any>(`/api/read/${encodeURIComponent(docId)}`);
+export const getKnowledgeTree = () => fetchJson<any>('/api/tree');
+export const searchVault = (q: string, limit = 20) =>
+  fetchJson<SearchHit[]>(`/api/search?q=${encodeURIComponent(q)}&limit=${limit}`);
+
+// Scripture (66 languages, 226 translations)
+export const getScriptureLanguages = () =>
+  fetchJson<ScriptureLanguageInfo[]>('/api/scripture/languages/detailed');
+export const getScriptureVersions = (lang: string) =>
+  fetchJson<string[]>(`/api/scripture/versions?lang=${encodeURIComponent(lang)}`);
+export const getScriptureMeta = (lang: string, version: string) =>
+  fetchJson<{ books: { name: string; chapters: number }[] }>(
+    `/api/scripture/meta?lang=${encodeURIComponent(lang)}&version=${encodeURIComponent(version)}`,
+  );
+export const getScriptureChapter = (
+  lang: string,
+  version: string,
+  book: string,
+  chapter: number,
+) =>
+  fetchJson<ScriptureChapter>(
+    `/api/scripture/chapter?lang=${encodeURIComponent(lang)}&version=${encodeURIComponent(version)}&book=${encodeURIComponent(book)}&chapter=${chapter}`,
+  );
+export const getBibleState = () => fetchJson<any>('/api/bible/state');
+export const saveBibleState = (state: any) =>
+  fetchJson<{ ok: boolean }>('/api/bible/state', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+
+// Sky & Constellations
+export const getSkyProjection = (lat = 35.6762, lon = 139.6503) =>
+  fetchJson<any>(`/api/sky?lat=${lat}&lon=${lon}`);
+
+// Maps
+export const getMaps = () => fetchJson<MapRegion[]>('/api/maps');
+export const startMapFetch = (bbox: string, name: string, maxzoom = 12) =>
+  fetchJson<any>('/api/maps/fetch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bbox, name, maxzoom }),
+  });
+export const getMapFetchStatus = () => fetchJson<any>('/api/maps/fetch');
+export const deleteMapRegion = async (filename: string) => {
+  const res = await fetch(`/api/maps/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`deleteMapRegion -> ${res.status}`);
+};
+
+// Academy (SourceBook-Lite)
+export const getAcademySources = () =>
+  fetchJson<{ sources: AcademySource[] }>('/api/academy/sources');
+export const importAcademySource = (title: string, content: string, lang = 'en') =>
+  fetchJson<{ ok: boolean; doc_id: string; title: string; chunks: number }>('/api/academy/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, content, lang }),
+  });
+export const getAcademyPack = (docId: string) =>
+  fetchJson<any>(`/api/academy/pack/${encodeURIComponent(docId)}`);
+export const saveAcademyPack = (docId: string, pack: any) =>
+  fetchJson<{ ok: boolean }>('/api/academy/pack', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ doc_id: docId, pack }),
+  });
+
+// Habits & Data Science
+export const getHabitsState = () => fetchJson<any>('/api/habits');
+export const saveHabitsState = (state: any) =>
+  fetchJson<{ ok: boolean }>('/api/habits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+export const getDatascienceStats = () => fetchJson<DatascienceStats>('/api/datascience/stats');
+
+// Librarian AI SSE Stream
+export async function askVaultStream(
+  question: string,
+  opts: {
+    model?: string;
+    worker?: string;
+    lang?: string;
+    pinnedDocId?: string | null;
+    onToken?: (tok: string) => void;
+    onCitations?: (cits: Citation[]) => void;
+    onDone?: () => void;
+    signal?: AbortSignal;
+  } = {},
+): Promise<{ text: string; citations: Citation[] }> {
+  const res = await fetch('/api/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: opts.signal,
+    body: JSON.stringify({
+      question,
+      model: opts.model || 'ecliptic-2b:latest',
+      worker: opts.worker || 'coordinator',
+      lang: opts.lang || 'en',
+      pinned_doc_id: opts.pinnedDocId || undefined,
+    }),
+  });
+  if (!res.ok || !res.body) throw new Error(`/api/ask -> ${res.status}`);
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let curEvent = '';
+  let fullText = '';
+  let citations: Citation[] = [];
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (line.startsWith('event:')) {
+        curEvent = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        const dataStr = line.slice(5).trim();
+        if (curEvent === 'token') {
+          try {
+            const tok = JSON.parse(dataStr);
+            fullText += tok;
+            opts.onToken?.(tok);
+          } catch {}
+        } else if (curEvent === 'citations') {
+          try {
+            citations = JSON.parse(dataStr);
+            opts.onCitations?.(citations);
+          } catch {}
+        } else if (curEvent === 'done') {
+          opts.onDone?.();
+        }
+      }
+    }
+  }
+  return { text: fullText, citations };
+}
+
+// Offline Pocket-TTS Playback
+let activeAudio: HTMLAudioElement | null = null;
+export async function speakOffline(text: string, voice = 'fantine', lang = 'en'): Promise<void> {
+  const clean = text.replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!clean) return;
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if (lang !== 'ja') {
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, voice, lang }),
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        return await new Promise((resolve) => {
+          activeAudio = new Audio(url);
+          activeAudio.onended = () => {
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          activeAudio.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          activeAudio.play().catch(() => resolve());
+        });
+      }
+    } catch {}
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    await new Promise<void>((resolve) => {
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      window.speechSynthesis.speak(u);
+    });
+  }
+}

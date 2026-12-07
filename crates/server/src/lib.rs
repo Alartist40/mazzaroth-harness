@@ -17,13 +17,21 @@ pub fn create_app(state: ServerState) -> Router {
         PathBuf::from("web")
     });
 
-    let index_file = dev_ui.join("index.html");
+    // Prefer compiled TypeScript suite (web/dist) when built; keep web/fonts & web/assets shared
+    let dist_dir = dev_ui.join("dist");
+    let static_root = if dist_dir.join("index.html").exists() {
+        dist_dir
+    } else {
+        dev_ui.clone()
+    };
+    let index_file = static_root.join("index.html");
 
     // Fonts get their own service WITHOUT the SPA fallback: a missing glyph
     // range must be a clean 404 (MapLibre just skips that label) — falling
     // back to index.html makes MapLibre parse HTML as a glyph PBF and throw
     // "Unimplemented type: 4" garbage errors.
     let fonts_dir = dev_ui.join("fonts");
+    let assets_dir = dev_ui.join("assets");
 
     let api_router = Router::new()
         .route("/status", get(routes::status::handle_status))
@@ -55,6 +63,9 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/academy/import", post(routes::kids::handle_import_academy_source))
         .route("/academy/pack", post(routes::kids::handle_save_academy_pack))
         .route("/academy/pack/{doc_id}", get(routes::kids::handle_get_academy_pack))
+        .route("/habits", get(routes::kids::handle_get_habits).post(routes::kids::handle_save_habits))
+        .route("/bible/state", get(routes::kids::handle_get_bible_state).post(routes::kids::handle_save_bible_state))
+        .route("/datascience/stats", get(routes::kids::handle_datascience_stats))
         .route("/tts/voices", get(routes::tts::handle_tts_voices))
         .route("/tts", post(routes::tts::handle_tts_synthesize))
         .route("/maps", get(routes::maps::handle_list_maps))
@@ -83,13 +94,14 @@ pub fn create_app(state: ServerState) -> Router {
         header::CACHE_CONTROL,
         HeaderValue::from_static("no-cache, no-store, must-revalidate"),
     )
-    .layer(ServeDir::new(&dev_ui).fallback(ServeFile::new(index_file)));
+    .layer(ServeDir::new(&static_root).fallback(ServeFile::new(index_file)));
 
     Router::new()
         .route("/health", get(|| async { "OK" }))
         .nest("/api", api_router)
         .route("/maps/{filename}", get(routes::maps::handle_serve_pmtiles))
         .nest("/fonts", fonts_router)
+        .nest_service("/assets", ServeDir::new(assets_dir))
         .fallback_service(static_service)
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,

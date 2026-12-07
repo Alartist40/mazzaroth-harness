@@ -10,3 +10,6 @@ data/*.db-shm
 maps/*.pmtiles
 data/bin/
 
+
+ui/node_modules/
+.myelin-graph.tsv

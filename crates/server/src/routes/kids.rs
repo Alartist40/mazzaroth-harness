@@ -248,3 +248,78 @@ pub async fn handle_save_kids_progress(
     })?;
     Ok(Json(json!({ "ok": true })))
 }
+
+pub async fn handle_get_habits(
+    State(state): State<ServerState>,
+) -> Result<Json<Value>, StatusCode> {
+    match state.db.get_habits_state() {
+        Ok(Some(raw)) => Ok(Json(serde_json::from_str(&raw).unwrap_or_else(|_| json!({})))),
+        Ok(None) => Ok(Json(json!({}))),
+        Err(e) => {
+            tracing::error!("habits get failed: {e}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
+pub async fn handle_save_habits(
+    State(state): State<ServerState>,
+    Json(payload): Json<Value>,
+) -> Result<Json<Value>, StatusCode> {
+    if !payload.is_object() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let raw = serde_json::to_string(&payload).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if raw.len() > 512 * 1024 {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    state.db.save_habits_state(&raw).map_err(|e| {
+        tracing::error!("habits save failed: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+pub async fn handle_get_bible_state(
+    State(state): State<ServerState>,
+) -> Result<Json<Value>, StatusCode> {
+    match state.db.get_bible_state() {
+        Ok(Some(raw)) => Ok(Json(serde_json::from_str(&raw).unwrap_or_else(|_| json!({})))),
+        Ok(None) => Ok(Json(json!({}))),
+        Err(e) => {
+            tracing::error!("bible_state get failed: {e}");
+            Err(StatusCode::INTERNAL_SERVER_ERROR)
+        }
+    }
+}
+
+pub async fn handle_save_bible_state(
+    State(state): State<ServerState>,
+    Json(payload): Json<Value>,
+) -> Result<Json<Value>, StatusCode> {
+    if !payload.is_object() {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let raw = serde_json::to_string(&payload).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if raw.len() > 512 * 1024 {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    state.db.save_bible_state(&raw).map_err(|e| {
+        tracing::error!("bible_state save failed: {e}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+pub async fn handle_datascience_stats(
+    State(state): State<ServerState>,
+) -> Result<Json<Value>, StatusCode> {
+    state
+        .db
+        .get_datascience_stats()
+        .map(Json)
+        .map_err(|e| {
+            tracing::error!("datascience stats failed: {e}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
+}

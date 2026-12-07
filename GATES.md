@@ -278,6 +278,12 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-12-02 — JS checks clean, 22/22 workspace tests pass, release binary rebuilt and installed to `/home/xander/.local/bin/mazzaroth`, and live E2E test verified `/api/academy/import`, `/api/academy/sources`, `/api/academy/pack`, `/api/read/{doc_id}`, and fence-free grounded podcast JSON from `ecliptic-2b:latest`.
 
+- [x] L29_TYPESCRIPT_SUITE_LAUNCHER_AND_BACKEND_WIRING: Compiled TypeScript Offline Suite (`ui/` → `web/dist/`), added `/api/habits`, `/api/bible/state`, `/api/datascience/stats`, and wired all workspaces (Database Galaxy/Neuron, 66-lang Bible Parallel Reader + Ask AI, Librarian Ecliptic-2B SSE, Research, Maps PMTiles, Academy SourceBook-Lite, Habits, Data Science) with zero data loss
+  CHECK: (cd ui && npm run build) && cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across all targets
+  EVIDENCE: 2026-12-07 — `tsc --noEmit && vite build` clean (`111.6 kB` gzipped), 22/22 Rust tests pass, live server probe verified `ALL_6_GATES_PASSED` (`438 docs, 21,501 chunks`, `66 languages`, `11,611 galaxy nodes`, `120 academy sources`, `japan.pmtiles + world.pmtiles`).
+
+
 
 
 

@@ -270,6 +270,11 @@
   - **Phase 1 — Drop-In Source Importer**: Added `POST /api/academy/import` (sanitizes via `LibrarianDb::sanitize_db_text`, splits into 600-char micro-chunks, ingests `.txt`/`.md`/`.json` notes), `GET /api/academy/sources` (lists `academy` + Vault notebooks), and `#kids-source-modal` (`+ SOURCE` / `📥`).
   - **Phase 2 — Grounded Study Pack Generator & Claim Ledger**: Added `academy_packs` SQLite table + `GET/POST /api/academy/pack` caching, 1-click `✨ Study Pack` (`Ecliptic-2B` + `pinnedDocId` generating grounded checkpoints, flashcards, and quiz JSON), and clickable `[SRC §N]` evidence pills (`showAcademyEvidence`).
   - **Phase 3 — 2-Voice Offline Micro-Podcast (`4 Podcast`)**: Added `4 Podcast` step pill + `#kids-rail-podcast`, `🎙 Generate Podcast` (`Ecliptic-2B` 6-turn dialogue JSON), and sequential `/api/tts` (`pocket-tts`) playback (`Host` = `fantine`, `Guide` = `marius`, or `ja-JP` fallback) with live highlighted transcript.
+- **TypeScript Offline Suite Launcher & Full Backend Integration (`ui/`, `web/dist/`, `crates/core/src/db.rs`, `crates/server/src/routes/kids.rs`, `crates/server/src/lib.rs`)**:
+  - Migrated the user's rewritten TypeScript suite (`mazzaroth_offline_suite_launcher_typescript (1).tsx`) into a Vite + React + TypeScript + Tailwind v4 project (`ui/`) compiling cleanly into `web/dist/` (`assetsDir: 'bundle'`, `111.6 kB` gzipped) with zero data loss and full preservation of `data/mazzaroth.db`, `galaxy/data/bibles/`, `maps/*.pmtiles`, `web/fonts/`, and `web/assets/`.
+  - Added backward-compatible SQLite tables `habits_state` and `bible_state` + live endpoints `GET/POST /api/habits`, `GET/POST /api/bible/state`, and `GET /api/datascience/stats`.
+  - Created typed client `ui/src/api.ts` and connected all suite workspaces (`DatabaseWorkspace`, `LibrarianWorkspace`, `ResearchWorkspace`, `MapsWorkspace`, `AcademyWorkspace`, `HabitsWorkspace`, `DatascienceWorkspace`, and `BibleWorkspace` with all 66 languages / 226 translations side-by-side + `✦ Ask AI`) to the live Rust Axum backend.
+
 
 
 
