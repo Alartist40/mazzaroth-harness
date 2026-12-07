@@ -104,9 +104,23 @@ export const saveBibleState = (state: any) =>
     body: JSON.stringify(state),
   });
 
-// Sky & Constellations (radius=1.0 returns normalized [-1, 1] dome coordinates)
-export const getSkyProjection = (lat = 35.6762, lon = 139.6503) =>
-  fetchJson<any>(`/api/sky?lat=${lat}&lon=${lon}&radius=1.0`);
+// Sky & Constellations (server clamps radius to 50..2000; default 300, frontend normalizes by data.radius)
+export const getSkyProjection = (
+  lat = 35.6762,
+  lon = 139.6503,
+  opts?: { year?: number; month?: number; day?: number; hour?: number },
+) => {
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+    radius: '300',
+  });
+  if (opts?.year !== undefined) params.set('year', String(opts.year));
+  if (opts?.month !== undefined) params.set('month', String(opts.month));
+  if (opts?.day !== undefined) params.set('day', String(opts.day));
+  if (opts?.hour !== undefined) params.set('hour', String(opts.hour));
+  return fetchJson<any>(`/api/sky?${params.toString()}`);
+};
 
 // Maps
 export const getMaps = () => fetchJson<MapRegion[]>('/api/maps');
