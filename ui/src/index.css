@@ -12,3 +12,12 @@
   background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
+
+select {
+  color-scheme: dark;
+}
+select option {
+  background-color: #141122;
+  color: #f8fafc;
+}
+

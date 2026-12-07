@@ -1,6 +1,71 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from './api';
 
+// Reusable Sovereign Theme-Matched Pill Dropdown (replaces ugly native OS <select>)
+const ThemedSelect: React.FC<{
+  value: string | number;
+  options: { value: string | number; label: string }[];
+  onChange: (val: string) => void;
+  btnClass?: string;
+  menuClass?: string;
+  activeClass?: string;
+  maxWidth?: string;
+  align?: 'left' | 'right';
+}> = ({ value, options, onChange, btnClass = '', menuClass = 'bg-[#1a1c20] border-[#2c2f36] text-[#f1efe9]', activeClass = 'bg-[#d9a441] text-[#121316]', maxWidth = '150px', align = 'left' }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  const current = options.find((o) => String(o.value) === String(value)) || options[0];
+  return (
+    <div ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        style={{ maxWidth }}
+        className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer truncate ${btnClass}`}
+      >
+        <span className="truncate">{current?.label ?? String(value)}</span>
+        <span className="text-[10px] opacity-70 shrink-0">▾</span>
+      </button>
+      {open && (
+        <div
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-1.5 z-50 min-w-[155px] max-h-60 overflow-y-auto rounded-2xl border p-1 shadow-2xl ${menuClass}`}
+        >
+          {options.map((opt) => {
+            const isSel = String(opt.value) === String(value);
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                onClick={() => { onChange(String(opt.value)); setOpen(false); }}
+                className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
+                  isSel ? `${activeClass} font-bold` : 'hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSel && <span className="text-[10px]">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+let cachedLiveGalaxyNodes: DbNode[] | null = null;
+
 // ============================================================================
 // 1. STRICT TYPESCRIPT INTERFACES & DOMAIN MODELS
 // ============================================================================
@@ -718,10 +783,11 @@ const DatabaseWorkspace: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedNodeId, setSelectedNodeId] = useState<number>(42);
   const [hoveredNodeId, setHoveredNodeId] = useState<number | null>(null);
-  const [liveNodes, setLiveNodes] = useState<DbNode[] | null>(null);
+  const [liveNodes, setLiveNodes] = useState<DbNode[] | null>(cachedLiveGalaxyNodes);
   const [ftsHits, setFtsHits] = useState<api.SearchHit[]>([]);
 
   useEffect(() => {
+    if (cachedLiveGalaxyNodes) return;
     let alive = true;
     api.getGalaxy().then((data) => {
       if (!alive || !Array.isArray(data?.nodes) || data.nodes.length === 0) return;
@@ -793,6 +859,7 @@ const DatabaseWorkspace: React.FC = () => {
           links: [(i + 37) % total, (i + 113) % total, (i + 251) % total, (i + 419) % total],
         };
       });
+      cachedLiveGalaxyNodes = mapped;
       setLiveNodes(mapped);
       setSelectedNodeId(Math.min(42, Math.max(0, total - 1)));
     }).catch(() => {});
@@ -820,6 +887,8 @@ const DatabaseWorkspace: React.FC = () => {
 
   const nodes = useMemo<DbNode[]>(() => {
     if (liveNodes && liveNodes.length > 0) return liveNodes;
+    // Wait for /api/galaxy without flashing placeholder positions
+    return [];
     const snippets: Record<string, [string, string][]> = {
       celestial: [
         ['Polaris Latitude Sighting', 'Altitude of Alpha Ursae Minoris above horizon yields observer northern latitude within 0.4°.'],
@@ -1459,7 +1528,29 @@ const CONSTELLATIONS_DATA: ConstellationDef[] = [
     ],
     lines: [[0, 1], [2, 3]],
     pointerTo: null
-  }
+  },
+  { id: 'pegasus', name: 'Pegasus', latin: 'Pegasus', hemisphere: 'north', season: 'autumn', seasonLabel: 'AUTUMN PEAK', latRange: '+90° N to -60° S', ra: '22h 41m', dec: '+19° 27′', guideRole: 'Great Square anchors autumn sky & points directly into Andromeda.', color: '#38bdf8', stars: [{ id: 'markab', label: 'Markab', r: 0.62, a: 5.75, primary: true }, { id: 'scheat', label: 'Scheat', r: 0.50, a: 5.82 }, { id: 'algenib', label: 'Algenib', r: 0.64, a: 6.02 }, { id: 'alpheratz', label: 'Alpheratz', r: 0.51, a: 6.05, primary: true }], lines: [[0, 1], [1, 3], [3, 2], [2, 0]], pointerTo: null },
+  { id: 'andromeda', name: 'Andromeda', latin: 'Andromeda', hemisphere: 'north', season: 'autumn', seasonLabel: 'AUTUMN PEAK', latRange: '+90° N to -40° S', ra: '00h 48m', dec: '+37° 25′', guideRole: 'Hosts M31 Andromeda Galaxy, the farthest naked-eye object (2.5M LY).', color: '#c084fc', stars: [{ id: 'and1', label: 'Alpheratz', r: 0.51, a: 6.05, primary: true }, { id: 'and2', label: 'Mirach', r: 0.48, a: 0.14, primary: true }, { id: 'and3', label: 'Almach', r: 0.44, a: 0.36 }], lines: [[0, 1], [1, 2]], pointerTo: null },
+  { id: 'perseus', name: 'Perseus', latin: 'Perseus', hemisphere: 'north', season: 'winter', seasonLabel: 'WINTER PEAK', latRange: '+90° N to -35° S', ra: '03h 10m', dec: '+45° 00′', guideRole: 'Follows Cassiopeia along the Milky Way; home to eclipsing binary Algol.', color: '#60a5fa', stars: [{ id: 'mirfak', label: 'Mirfak', r: 0.42, a: 0.68, primary: true }, { id: 'algol', label: 'Algol', r: 0.50, a: 0.60, primary: true }, { id: 'per3', label: 'Atik', r: 0.56, a: 0.78 }, { id: 'per4', label: 'Delta Per', r: 0.46, a: 0.76 }], lines: [[1, 0], [0, 3], [3, 2]], pointerTo: null },
+  { id: 'taurus', name: 'Taurus', latin: 'Taurus', hemisphere: 'north', season: 'winter', seasonLabel: 'WINTER PEAK', latRange: '+90° N to -65° S', ra: '04h 42m', dec: '+14° 52′', guideRole: 'Orion’s Belt points northwest to fiery Aldebaran and the Pleiades (M45).', color: '#fb923c', stars: [{ id: 'aldebaran', label: 'Aldebaran', r: 0.68, a: 1.05, primary: true }, { id: 'elnath', label: 'Elnath', r: 0.58, a: 1.22, primary: true }, { id: 'hyades', label: 'Hyades', r: 0.70, a: 0.98 }, { id: 'pleiades', label: 'Pleiades', r: 0.62, a: 0.85 }], lines: [[3, 2], [2, 0], [0, 1]], pointerTo: null },
+  { id: 'gemini', name: 'Gemini', latin: 'Gemini', hemisphere: 'north', season: 'winter', seasonLabel: 'WINTER PEAK', latRange: '+90° N to -60° S', ra: '07h 04m', dec: '+22° 36′', guideRole: 'Twin bright stars Castor & Pollux mark the winter ecliptic.', color: '#facc15', stars: [{ id: 'castor', label: 'Castor', r: 0.56, a: 1.72, primary: true }, { id: 'pollux', label: 'Pollux', r: 0.60, a: 1.80, primary: true }, { id: 'alhena', label: 'Alhena', r: 0.71, a: 1.62 }, { id: 'wasat', label: 'Wasat', r: 0.65, a: 1.74 }], lines: [[0, 1], [1, 3], [3, 2], [0, 2]], pointerTo: null },
+  { id: 'auriga', name: 'Auriga', latin: 'Auriga', hemisphere: 'north', season: 'winter', seasonLabel: 'WINTER PEAK', latRange: '+90° N to -40° S', ra: '06h 04m', dec: '+42° 01′', guideRole: 'Capella is the 6th brightest star in the night sky and near-circumpolar in the north.', color: '#fde047', stars: [{ id: 'capella', label: 'Capella', r: 0.42, a: 1.26, primary: true }, { id: 'menkalinan', label: 'Menkalinan', r: 0.45, a: 1.42 }, { id: 'mahasim', label: 'Mahasim', r: 0.53, a: 1.44 }, { id: 'hassaleh', label: 'Hassaleh', r: 0.52, a: 1.18 }], lines: [[0, 1], [1, 2], [2, 3], [3, 0]], pointerTo: null },
+  { id: 'canis_major', name: 'Canis Major', latin: 'Canis Major', hemisphere: 'both', season: 'winter', seasonLabel: 'WINTER PEAK', latRange: '+60° N to -90° S', ra: '06h 49m', dec: '-22° 08′', guideRole: 'Orion’s Belt points southeast directly to Sirius, the brightest star in Earth’s sky.', color: '#7dd3fc', stars: [{ id: 'sirius', label: 'Sirius', r: 0.85, a: 1.60, primary: true }, { id: 'adhara', label: 'Adhara', r: 0.91, a: 1.68 }, { id: 'wezen', label: 'Wezen', r: 0.89, a: 1.73 }, { id: 'mirzam', label: 'Mirzam', r: 0.86, a: 1.50 }], lines: [[3, 0], [0, 2], [2, 1]], pointerTo: null },
+  { id: 'leo', name: 'Leo', latin: 'Leo', hemisphere: 'north', season: 'spring', seasonLabel: 'SPRING PEAK', latRange: '+90° N to -65° S', ra: '10h 40m', dec: '+13° 08′', guideRole: 'The Sickle asterism & Regulus anchor spring ecliptic navigation.', color: '#fbbf24', stars: [{ id: 'regulus', label: 'Regulus', r: 0.72, a: 2.52, primary: true }, { id: 'algieba', label: 'Algieba', r: 0.66, a: 2.58 }, { id: 'zosma', label: 'Zosma', r: 0.67, a: 2.80 }, { id: 'denebola', label: 'Denebola', r: 0.73, a: 2.94, primary: true }], lines: [[0, 1], [1, 2], [2, 3], [3, 0]], pointerTo: null },
+  { id: 'bootes', name: 'Boötes', latin: 'Boötes', hemisphere: 'north', season: 'spring', seasonLabel: 'SPRING PEAK', latRange: '+90° N to -50° S', ra: '14h 42m', dec: '+31° 12′', guideRole: 'Follow the Big Dipper’s handle (“Arc to Arcturus”) to locate orange giant Arcturus.', color: '#fb923c', stars: [{ id: 'arcturus', label: 'Arcturus', r: 0.62, a: 3.62, primary: true }, { id: 'izar', label: 'Izar', r: 0.56, a: 3.70 }, { id: 'sgin', label: 'Seginus', r: 0.48, a: 3.66 }, { id: 'nekkar', label: 'Nekkar', r: 0.46, a: 3.82 }, { id: 'muphrid', label: 'Muphrid', r: 0.64, a: 3.52 }], lines: [[4, 0], [0, 1], [1, 3], [3, 2], [2, 0]], pointerTo: null },
+  { id: 'virgo', name: 'Virgo', latin: 'Virgo', hemisphere: 'both', season: 'spring', seasonLabel: 'SPRING PEAK', latRange: '+80° N to -80° S', ra: '13h 24m', dec: '-04° 09′', guideRole: 'Continue past Arcturus (“Speed on to Spica”) to find blue-white binary Spica.', color: '#a78bfa', stars: [{ id: 'spica', label: 'Spica', r: 0.84, a: 3.40, primary: true }, { id: 'porrima', label: 'Porrima', r: 0.78, a: 3.22 }, { id: 'vindemiatrix', label: 'Vindemiatrix', r: 0.72, a: 3.28 }, { id: 'heze', label: 'Heze', r: 0.80, a: 3.46 }], lines: [[2, 1], [1, 0], [0, 3]], pointerTo: null },
+  { id: 'hercules', name: 'Hercules', latin: 'Hercules', hemisphere: 'north', season: 'summer', seasonLabel: 'SUMMER PEAK', latRange: '+90° N to -50° S', ra: '17h 23m', dec: '+27° 29′', guideRole: 'The Keystone asterism holds M13 Great Globular Cluster between Boötes and Lyra.', color: '#34d399', stars: [{ id: 'kornephoros', label: 'Kornephoros', r: 0.56, a: 4.18 }, { id: 'zeta_her', label: 'Zeta Her', r: 0.50, a: 4.24 }, { id: 'eta_her', label: 'Eta Her', r: 0.45, a: 4.28 }, { id: 'pi_her', label: 'Pi Her', r: 0.47, a: 4.42, primary: true }, { id: 'rasalgethi', label: 'Rasalgethi', r: 0.62, a: 4.40 }], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], pointerTo: null },
+  { id: 'lyra', name: 'Lyra', latin: 'Lyra', hemisphere: 'north', season: 'summer', seasonLabel: 'SUMMER PEAK', latRange: '+90° N to -40° S', ra: '18h 51m', dec: '+36° 41′', guideRole: 'Vega is the brightest vertex of the Summer Triangle and primary zenith reference.', color: '#38bdf8', stars: [{ id: 'vega', label: 'Vega', r: 0.46, a: 4.76, primary: true }, { id: 'sheliak', label: 'Sheliak', r: 0.52, a: 4.82 }, { id: 'sulafat', label: 'Sulafat', r: 0.53, a: 4.89 }, { id: 'delta_lyr', label: 'Delta Lyr', r: 0.49, a: 4.88 }], lines: [[0, 1], [1, 2], [2, 3], [3, 0]], pointerTo: null },
+  { id: 'aquila', name: 'Aquila', latin: 'Aquila', hemisphere: 'both', season: 'summer', seasonLabel: 'SUMMER PEAK', latRange: '+85° N to -75° S', ra: '19h 40m', dec: '+03° 24′', guideRole: 'Altair forms the southern apex of the Summer Triangle straddling the celestial equator.', color: '#22d3ee', stars: [{ id: 'altair', label: 'Altair', r: 0.74, a: 5.08, primary: true }, { id: 'tarazed', label: 'Tarazed', r: 0.71, a: 5.05 }, { id: 'alshain', label: 'Alshain', r: 0.77, a: 5.10 }, { id: 'deneb_okab', label: 'Deneb Okab', r: 0.78, a: 4.94 }], lines: [[1, 0], [0, 2], [0, 3]], pointerTo: null },
+  { id: 'sagittarius', name: 'Sagittarius', latin: 'Sagittarius', hemisphere: 'both', season: 'summer', seasonLabel: 'SUMMER PEAK', latRange: '+55° N to -90° S', ra: '19h 05m', dec: '-28° 28′', guideRole: 'The Teapot spout points directly toward Sagittarius A*, the Galactic Center.', color: '#f472b6', stars: [{ id: 'kaus_aus', label: 'Kaus Australis', r: 0.90, a: 4.74, primary: true }, { id: 'nunki', label: 'Nunki', r: 0.87, a: 4.90, primary: true }, { id: 'ascella', label: 'Ascella', r: 0.91, a: 4.88 }, { id: 'kaus_bor', label: 'Kaus Borealis', r: 0.85, a: 4.76 }], lines: [[0, 3], [3, 1], [1, 2], [2, 0]], pointerTo: null },
+  { id: 'draco', name: 'Draco', latin: 'Draco', hemisphere: 'north', season: 'summer', seasonLabel: 'CIRCUMPOLAR', latRange: '+90° N to -15° S', ra: '15h 08m', dec: '+67° 00′', guideRole: 'Winds between Ursa Major and Ursa Minor; Thuban was the ancient Egyptian Pole Star.', color: '#10b981', stars: [{ id: 'eltanin', label: 'Eltanin', r: 0.34, a: 4.55, primary: true }, { id: 'rastaban', label: 'Rastaban', r: 0.36, a: 4.46 }, { id: 'thuban', label: 'Thuban', r: 0.25, a: 3.55, primary: true }, { id: 'giausar', label: 'Giausar', r: 0.22, a: 2.95 }], lines: [[1, 0], [0, 2], [2, 3]], pointerTo: null },
+  { id: 'cepheus', name: 'Cepheus', latin: 'Cepheus', hemisphere: 'north', season: 'autumn', seasonLabel: 'CIRCUMPOLAR', latRange: '+90° N to -10° S', ra: '22h 00m', dec: '+71° 00′', guideRole: 'House-shaped circumpolar constellation whose apex Errai points toward Polaris.', color: '#818cf8', stars: [{ id: 'alderamin', label: 'Alderamin', r: 0.28, a: 5.45, primary: true }, { id: 'alfirk', label: 'Alfirk', r: 0.21, a: 5.55 }, { id: 'errai', label: 'Errai', r: 0.14, a: 5.95, primary: true }, { id: 'zeta_cep', label: 'Zeta Cep', r: 0.31, a: 5.72 }], lines: [[0, 1], [1, 2], [2, 3], [3, 0]], pointerTo: null },
+  { id: 'aquarius', name: 'Aquarius', latin: 'Aquarius', hemisphere: 'both', season: 'autumn', seasonLabel: 'AUTUMN PEAK', latRange: '+65° N to -90° S', ra: '22h 17m', dec: '-10° 47′', guideRole: 'Ancient equatorial water-bearer constellation south of the Great Square of Pegasus.', color: '#38bdf8', stars: [{ id: 'sadalsuud', label: 'Sadalsuud', r: 0.80, a: 5.58, primary: true }, { id: 'sadalmelik', label: 'Sadalmelik', r: 0.77, a: 5.72, primary: true }, { id: 'skat', label: 'Skat', r: 0.85, a: 5.88 }], lines: [[0, 1], [1, 2]], pointerTo: null },
+  { id: 'pisces', name: 'Pisces', latin: 'Pisces', hemisphere: 'north', season: 'autumn', seasonLabel: 'AUTUMN PEAK', latRange: '+90° N to -65° S', ra: '00h 28m', dec: '+13° 41′', guideRole: 'Contains the Vernal Equinox (First Point of Aries) where RA = 0h 00m begins.', color: '#93c5fd', stars: [{ id: 'alrescha', label: 'Alrescha', r: 0.74, a: 0.45, primary: true }, { id: 'fumalsamakah', label: 'Circlet', r: 0.75, a: 6.08 }, { id: 'eta_psc', label: 'Kullat Nunu', r: 0.66, a: 0.32 }], lines: [[1, 0], [0, 2]], pointerTo: null },
+  { id: 'aries', name: 'Aries', latin: 'Aries', hemisphere: 'north', season: 'autumn', seasonLabel: 'AUTUMN PEAK', latRange: '+90° N to -60° S', ra: '02h 38m', dec: '+20° 47′', guideRole: 'Compact navigational arc led by Hamal between Pisces and Taurus.', color: '#fca5a5', stars: [{ id: 'hamal', label: 'Hamal', r: 0.62, a: 0.52, primary: true }, { id: 'sheratan', label: 'Sheratan', r: 0.64, a: 0.47 }, { id: 'mesarthim', label: 'Mesarthim', r: 0.67, a: 0.45 }], lines: [[0, 1], [1, 2]], pointerTo: null },
+  { id: 'libra', name: 'Libra', latin: 'Libra', hemisphere: 'both', season: 'spring', seasonLabel: 'SPRING PEAK', latRange: '+65° N to -90° S', ra: '15h 11m', dec: '-15° 14′', guideRole: 'The Balance scales bridge Virgo and Scorpius along the southern ecliptic.', color: '#a3e635', stars: [{ id: 'zubenelgenubi', label: 'Zubenelgenubi', r: 0.86, a: 3.82, primary: true }, { id: 'zubeneschamali', label: 'Zubeneschamali', r: 0.82, a: 3.92, primary: true }, { id: 'brachium', label: 'Brachium', r: 0.90, a: 3.90 }], lines: [[0, 1], [1, 2], [2, 0]], pointerTo: null },
+  { id: 'centaurus', name: 'Centaurus', latin: 'Centaurus', hemisphere: 'south', season: 'spring', seasonLabel: 'SOUTHERN PEAK', latRange: '+25° N to -90° S', ra: '13h 04m', dec: '-47° 20′', guideRole: 'Alpha & Beta Centauri serve as the Southern Pointers straight to Crux.', color: '#facc15', stars: [{ id: 'alpha_cen', label: 'Rigil Kentaurus', r: 0.34, a: 1.48, primary: true }, { id: 'hadar', label: 'Hadar', r: 0.31, a: 1.38, primary: true }, { id: 'menkent', label: 'Menkent', r: 0.52, a: 1.42 }], lines: [[0, 1], [1, 2]], pointerTo: null },
+  { id: 'carina', name: 'Carina', latin: 'Carina', hemisphere: 'south', season: 'winter', seasonLabel: 'SOUTHERN PEAK', latRange: '+20° N to -90° S', ra: '08h 41m', dec: '-63° 13′', guideRole: 'Canopus is the 2nd brightest star in the entire night sky — primary spacecraft attitude reference.', color: '#38bdf8', stars: [{ id: 'canopus', label: 'Canopus', r: 0.42, a: 0.42, primary: true }, { id: 'miaplacidus', label: 'Miaplacidus', r: 0.25, a: 0.78 }, { id: 'avior', label: 'Avior', r: 0.34, a: 0.62 }], lines: [[0, 2], [2, 1]], pointerTo: null }
 ];
 
 const STAR_SYSTEMS: StarSystemDef[] = [
@@ -1684,6 +1775,34 @@ const ConstellationsWorkspace: React.FC = () => {
           ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
           ctx.stroke();
         }
+        // Planisphere 12-Month & Cardinal Compass Rim (Image 3 style)
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR + 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        months.forEach((m, i) => {
+          const a = -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / 12);
+          ctx.fillText(m.toUpperCase().slice(0, 3), cx + Math.cos(a) * (maxR + 24), cy + Math.sin(a) * (maxR + 24));
+        });
+        [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]].forEach(([lbl, a]) => {
+          const x = cx + Math.cos(a as number) * (maxR + 12);
+          const y = cy + Math.sin(a as number) * (maxR + 12);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(x, y, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#06040a';
+          ctx.font = '800 9px "JetBrains Mono", monospace';
+          ctx.fillText(lbl as string, x, y + 0.5);
+        });
+        ctx.restore();
 
         const coordsMap: Record<string, { x: number; y: number }[]> = {};
         const focusId = hoveredConstId || selectedConstId;
@@ -2263,17 +2382,20 @@ const ConstellationsWorkspace: React.FC = () => {
                 SOUTH
               </button>
             </div>
-            <select
+            <ThemedSelect
               value={season}
-              onChange={(e) => setSeason(e.target.value as typeof season)}
-              className="h-7 px-2 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase focus:outline-none"
-            >
-              <option value="all">ALL SEASONS</option>
-              <option value="spring">SPRING</option>
-              <option value="summer">SUMMER</option>
-              <option value="autumn">AUTUMN</option>
-              <option value="winter">WINTER</option>
-            </select>
+              onChange={(v) => setSeason(v as typeof season)}
+              options={[
+                { value: 'all', label: 'ALL SEASONS' },
+                { value: 'spring', label: 'SPRING' },
+                { value: 'summer', label: 'SUMMER' },
+                { value: 'autumn', label: 'AUTUMN' },
+                { value: 'winter', label: 'WINTER' },
+              ]}
+              btnClass="h-7 px-2.5 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase rounded"
+              menuClass="bg-[#110d1b] border border-[#34284f] text-white font-mono text-[0.65rem] rounded-lg"
+              align="right"
+            />
           </div>
         )}
       </div>
@@ -2752,12 +2874,55 @@ const LibrarianWorkspace: React.FC = () => {
 // ============================================================================
 
 const MAP_PLACES: MapPlace[] = [
-  { id: 'dhaka', name: 'Dhaka', country: 'Bangladesh', lat: 23.81, lon: 90.41, regionId: 'south-asia', elevation: '4 m', roads: 14820 },
-  { id: 'bacolod', name: 'Bacolod', country: 'Philippines', lat: 10.67, lon: 122.95, regionId: 'se-asia', elevation: '10 m', roads: 8940 },
-  { id: 'tokyo', name: 'Tokyo', country: 'Japan', lat: 35.68, lon: 139.69, regionId: 'east-asia', elevation: '40 m', roads: 32400 },
-  { id: 'zurich', name: 'Zurich', country: 'Switzerland', lat: 47.37, lon: 8.54, regionId: 'europe', elevation: '408 m', roads: 11200 },
-  { id: 'casablanca', name: 'Casablanca', country: 'Morocco', lat: 33.57, lon: -7.59, regionId: 'north-africa', elevation: '27 m', roads: 9650 },
-  { id: 'nairobi', name: 'Nairobi', country: 'Kenya', lat: -1.29, lon: 36.82, regionId: 'east-africa', elevation: '1,795 m', roads: 7810 }
+  { id: 'japan', name: 'Tokyo', country: 'Japan', lat: 35.68, lon: 139.69, regionId: 'japan', elevation: '40 m', roads: 32400 },
+  { id: 'osaka', name: 'Osaka', country: 'Japan', lat: 34.69, lon: 135.50, regionId: 'japan', elevation: '12 m', roads: 21500 },
+  { id: 'dhaka', name: 'Dhaka', country: 'Bangladesh', lat: 23.81, lon: 90.41, regionId: 'world', elevation: '4 m', roads: 14820 },
+  { id: 'bacolod', name: 'Bacolod', country: 'Philippines', lat: 10.67, lon: 122.95, regionId: 'world', elevation: '10 m', roads: 8940 },
+  { id: 'manila', name: 'Manila', country: 'Philippines', lat: 14.60, lon: 120.98, regionId: 'world', elevation: '16 m', roads: 19400 },
+  { id: 'zurich', name: 'Zurich', country: 'Switzerland', lat: 47.37, lon: 8.54, regionId: 'world', elevation: '408 m', roads: 11200 },
+  { id: 'casablanca', name: 'Casablanca', country: 'Morocco', lat: 33.57, lon: -7.59, regionId: 'world', elevation: '27 m', roads: 9650 },
+  { id: 'nairobi', name: 'Nairobi', country: 'Kenya', lat: -1.29, lon: 36.82, regionId: 'world', elevation: '1,795 m', roads: 7810 },
+  { id: 'usa', name: 'Washington, D.C.', country: 'United States', lat: 38.90, lon: -77.04, regionId: 'world', elevation: '25 m', roads: 45200 },
+  { id: 'nyc', name: 'New York', country: 'United States', lat: 40.71, lon: -74.01, regionId: 'world', elevation: '10 m', roads: 52100 },
+  { id: 'uk', name: 'London', country: 'United Kingdom', lat: 51.51, lon: -0.13, regionId: 'world', elevation: '11 m', roads: 38900 },
+  { id: 'france', name: 'Paris', country: 'France', lat: 48.86, lon: 2.35, regionId: 'world', elevation: '35 m', roads: 31200 },
+  { id: 'germany', name: 'Berlin', country: 'Germany', lat: 52.52, lon: 13.40, regionId: 'world', elevation: '34 m', roads: 28400 },
+  { id: 'italy', name: 'Rome', country: 'Italy', lat: 41.90, lon: 12.50, regionId: 'world', elevation: '21 m', roads: 24300 },
+  { id: 'spain', name: 'Madrid', country: 'Spain', lat: 40.42, lon: -3.70, regionId: 'world', elevation: '667 m', roads: 22100 },
+  { id: 'norway', name: 'Oslo', country: 'Norway', lat: 59.91, lon: 10.75, regionId: 'world', elevation: '23 m', roads: 12400 },
+  { id: 'sweden', name: 'Stockholm', country: 'Sweden', lat: 59.33, lon: 18.07, regionId: 'world', elevation: '28 m', roads: 13900 },
+  { id: 'iceland', name: 'Reykjavik', country: 'Iceland', lat: 64.15, lon: -21.94, regionId: 'world', elevation: '14 m', roads: 4200 },
+  { id: 'canada', name: 'Ottawa', country: 'Canada', lat: 45.42, lon: -75.70, regionId: 'world', elevation: '70 m', roads: 18200 },
+  { id: 'mexico', name: 'Mexico City', country: 'Mexico', lat: 19.43, lon: -99.13, regionId: 'world', elevation: '2,240 m', roads: 34100 },
+  { id: 'brazil', name: 'Brasília', country: 'Brazil', lat: -15.79, lon: -47.88, regionId: 'world', elevation: '1,172 m', roads: 26800 },
+  { id: 'argentina', name: 'Buenos Aires', country: 'Argentina', lat: -34.60, lon: -58.38, regionId: 'world', elevation: '25 m', roads: 25400 },
+  { id: 'chile', name: 'Santiago', country: 'Chile', lat: -33.45, lon: -70.67, regionId: 'world', elevation: '570 m', roads: 17300 },
+  { id: 'peru', name: 'Lima', country: 'Peru', lat: -12.05, lon: -77.04, regionId: 'world', elevation: '154 m', roads: 16200 },
+  { id: 'colombia', name: 'Bogotá', country: 'Colombia', lat: 4.71, lon: -74.07, regionId: 'world', elevation: '2,640 m', roads: 18900 },
+  { id: 'south-africa', name: 'Cape Town', country: 'South Africa', lat: -33.92, lon: 18.42, regionId: 'world', elevation: '25 m', roads: 15800 },
+  { id: 'egypt', name: 'Cairo', country: 'Egypt', lat: 30.04, lon: 31.24, regionId: 'world', elevation: '23 m', roads: 24500 },
+  { id: 'nigeria', name: 'Lagos', country: 'Nigeria', lat: 6.52, lon: 3.38, regionId: 'world', elevation: '41 m', roads: 21400 },
+  { id: 'ethiopia', name: 'Addis Ababa', country: 'Ethiopia', lat: 9.03, lon: 38.74, regionId: 'world', elevation: '2,355 m', roads: 11200 },
+  { id: 'israel', name: 'Jerusalem', country: 'Israel', lat: 31.77, lon: 35.21, regionId: 'world', elevation: '754 m', roads: 10900 },
+  { id: 'turkey', name: 'Istanbul', country: 'Turkey', lat: 41.01, lon: 28.98, regionId: 'world', elevation: '40 m', roads: 29800 },
+  { id: 'greece', name: 'Athens', country: 'Greece', lat: 37.98, lon: 23.73, regionId: 'world', elevation: '70 m', roads: 16400 },
+  { id: 'india', name: 'New Delhi', country: 'India', lat: 28.61, lon: 77.21, regionId: 'world', elevation: '216 m', roads: 39400 },
+  { id: 'china', name: 'Beijing', country: 'China', lat: 39.90, lon: 116.41, regionId: 'world', elevation: '43 m', roads: 44800 },
+  { id: 'south-korea', name: 'Seoul', country: 'South Korea', lat: 37.57, lon: 126.98, regionId: 'world', elevation: '38 m', roads: 31200 },
+  { id: 'indonesia', name: 'Jakarta', country: 'Indonesia', lat: -6.21, lon: 106.85, regionId: 'world', elevation: '8 m', roads: 28700 },
+  { id: 'thailand', name: 'Bangkok', country: 'Thailand', lat: 13.76, lon: 100.50, regionId: 'world', elevation: '2 m', roads: 24900 },
+  { id: 'vietnam', name: 'Hanoi', country: 'Vietnam', lat: 21.03, lon: 105.85, regionId: 'world', elevation: '12 m', roads: 17600 },
+  { id: 'singapore', name: 'Singapore', country: 'Singapore', lat: 1.35, lon: 103.82, regionId: 'world', elevation: '15 m', roads: 14200 },
+  { id: 'australia', name: 'Sydney', country: 'Australia', lat: -33.87, lon: 151.21, regionId: 'world', elevation: '19 m', roads: 26300 },
+  { id: 'new-zealand', name: 'Auckland', country: 'New Zealand', lat: -36.85, lon: 174.76, regionId: 'world', elevation: '26 m', roads: 13400 },
+  { id: 'russia', name: 'Moscow', country: 'Russia', lat: 55.76, lon: 37.62, regionId: 'world', elevation: '156 m', roads: 36700 },
+  { id: 'poland', name: 'Warsaw', country: 'Poland', lat: 52.23, lon: 21.01, regionId: 'world', elevation: '113 m', roads: 18500 },
+  { id: 'netherlands', name: 'Amsterdam', country: 'Netherlands', lat: 52.37, lon: 4.90, regionId: 'world', elevation: '2 m', roads: 15200 },
+  { id: 'portugal', name: 'Lisbon', country: 'Portugal', lat: 38.72, lon: -9.14, regionId: 'world', elevation: '2 m', roads: 13800 },
+  { id: 'saudi-arabia', name: 'Riyadh', country: 'Saudi Arabia', lat: 24.71, lon: 46.68, regionId: 'world', elevation: '612 m', roads: 19400 },
+  { id: 'uae', name: 'Dubai', country: 'United Arab Emirates', lat: 25.20, lon: 55.27, regionId: 'world', elevation: '5 m', roads: 16900 },
+  { id: 'pakistan', name: 'Islamabad', country: 'Pakistan', lat: 33.68, lon: 73.05, regionId: 'world', elevation: '540 m', roads: 14500 },
+  { id: 'malaysia', name: 'Kuala Lumpur', country: 'Malaysia', lat: 3.14, lon: 101.69, regionId: 'world', elevation: '22 m', roads: 18100 }
 ];
 
 const MapsWorkspace: React.FC = () => {
@@ -2779,13 +2944,14 @@ const MapsWorkspace: React.FC = () => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const [activePmtiles, setActivePmtiles] = useState<string>('world.pmtiles');
-  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
   const rotRef = useRef({ lon: 25, lat: 22, dragging: false, lastX: 0, lastY: 0 });
 
   const filteredPlaces = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const hasWorld = packs.some((pk) => pk.id === 'world' && pk.downloaded);
     return MAP_PLACES.filter((p) => {
-      const isDl = packs.some((pk) => pk.id === p.regionId && pk.downloaded);
+      const isDl = hasWorld || packs.some((pk) => pk.id === p.regionId && pk.downloaded);
       if (offlineOnly && !isDl) return false;
       return !q || p.name.toLowerCase().includes(q) || p.country.toLowerCase().includes(q);
     });
@@ -3100,7 +3266,7 @@ const MapsWorkspace: React.FC = () => {
       mapInstanceRef.current = null;
     }
 
-    setMapReady(false);
+    setMapError(false);
     let map: any = null;
     try {
       map = new ml.Map({
@@ -3111,7 +3277,6 @@ const MapsWorkspace: React.FC = () => {
         attributionControl: false
       });
       map.on('load', () => {
-        setMapReady(true);
         if (mapMode === 'globe' && typeof map.setProjection === 'function') {
           try { map.setProjection({ type: 'globe' }); } catch {}
         }
@@ -3119,7 +3284,7 @@ const MapsWorkspace: React.FC = () => {
       map.on('error', () => {});
       mapInstanceRef.current = map;
     } catch {
-      setMapReady(false);
+      setMapError(true);
     }
 
     return () => {
@@ -3129,8 +3294,8 @@ const MapsWorkspace: React.FC = () => {
   }, [mapMode, streetHue, activePmtiles]);
 
   return (
-    <div className="flex-1 relative min-h-0 overflow-hidden bg-[#06040a] text-[#f6f3ff]">
-      <div ref={mapContainerRef} className={`w-full h-full block ${mapReady ? '' : 'opacity-0 pointer-events-none'}`} />
+    <div className="flex-1 relative min-h-0 overflow-hidden bg-[#060812] text-[#f6f3ff]">
+      <div ref={mapContainerRef} className={`w-full h-full block ${mapError ? 'hidden' : ''}`} />
       <canvas
         ref={canvasRef}
         onMouseDown={(e) => {
@@ -3147,7 +3312,7 @@ const MapsWorkspace: React.FC = () => {
           rotRef.current.lastX = e.clientX;
           rotRef.current.lastY = e.clientY;
         }}
-        className={`absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing ${mapReady ? 'hidden' : ''}`}
+        className={`absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing ${mapError ? '' : 'hidden'}`}
       />
 
       {/* Top-Left Google-Maps-Style Floating Search Bar */}
@@ -3636,15 +3801,14 @@ const ResearchWorkspace: React.FC = () => {
               PERPLEXICA LOCAL RESEARCH
             </span>
           </div>
-          <select
+          <ThemedSelect
             value={model}
-            onChange={(e) => setModel(e.target.value)}
-            className="h-7 px-2.5 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] focus:outline-none"
-          >
-            {models.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
+            onChange={(v) => setModel(v)}
+            options={models.map((m) => ({ value: m, label: m }))}
+            btnClass="h-7 px-2.5 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] rounded"
+            menuClass="bg-[#110d1b] border border-[#34284f] text-[#facc15] font-mono text-[0.65rem] rounded-lg"
+            align="right"
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto py-4 space-y-5 pr-1 min-h-0">
@@ -3863,26 +4027,30 @@ const HabitsWorkspace: React.FC = () => {
             className="w-full h-8 px-2.5 bg-[#130e20] border border-[#2c2244] text-xs text-white focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-1.5">
-            <select
+            <ThemedSelect
               value={newRecurrence}
-              onChange={(e) => setNewRecurrence(e.target.value as typeof newRecurrence)}
-              className="h-7 px-2 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase"
-            >
-              <option value="one-time">ONE-TIME TASK</option>
-              <option value="daily">DAILY HABIT</option>
-              <option value="weekly">WEEKLY HABIT</option>
-              <option value="monthly">MONTHLY HABIT</option>
-            </select>
-            <select
+              onChange={(v) => setNewRecurrence(v as typeof newRecurrence)}
+              options={[
+                { value: 'one-time', label: 'ONE-TIME TASK' },
+                { value: 'daily', label: 'DAILY HABIT' },
+                { value: 'weekly', label: 'WEEKLY HABIT' },
+                { value: 'monthly', label: 'MONTHLY HABIT' },
+              ]}
+              btnClass="h-7 px-2.5 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase rounded"
+              menuClass="bg-[#130e20] border border-[#34284f] text-white font-mono text-[0.65rem] rounded-lg"
+            />
+            <ThemedSelect
               value={newDifficulty}
-              onChange={(e) => setNewDifficulty(e.target.value as typeof newDifficulty)}
-              className="h-7 px-2 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] uppercase"
-            >
-              <option value="trivial">TRIVIAL (+10 XP)</option>
-              <option value="easy">EASY (+20 XP)</option>
-              <option value="medium">MEDIUM (+35 XP)</option>
-              <option value="hard">HARD (+60 XP)</option>
-            </select>
+              onChange={(v) => setNewDifficulty(v as typeof newDifficulty)}
+              options={[
+                { value: 'trivial', label: 'TRIVIAL (+10 XP)' },
+                { value: 'easy', label: 'EASY (+20 XP)' },
+                { value: 'medium', label: 'MEDIUM (+35 XP)' },
+                { value: 'hard', label: 'HARD (+60 XP)' },
+              ]}
+              btnClass="h-7 px-2.5 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] uppercase rounded"
+              menuClass="bg-[#130e20] border border-[#34284f] text-[#facc15] font-mono text-[0.65rem] rounded-lg"
+            />
             <input
               type="date"
               value={newDueDate}
@@ -4414,7 +4582,7 @@ const DEVOTIONALS_LIST: DevotionalItem[] = [
 
 const BibleWorkspace: React.FC = () => {
   const [tab, setTab] = useState<'read' | 'devotionals' | 'poster' | 'saved'>('read');
-  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'obsidian'>('sage');
+  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>('sage');
   const [book, setBook] = useState('Psalms');
   const [chapter, setChapter] = useState(23);
   const [verseNum, setVerseNum] = useState(1);
@@ -4431,7 +4599,17 @@ const BibleWorkspace: React.FC = () => {
   const [mobileReaderPane, setMobileReaderPane] = useState<'books' | 'reader' | 'study'>('reader');
   const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem | null>(null);
   const [devSubTab, setDevSubTab] = useState<'Prayer' | 'Wisdom' | 'Quiz' | 'Reflection'>('Wisdom');
+  // Rich Poster Studio State
   const [posterBg, setPosterBg] = useState('linear-gradient(135deg, #2d3a36 0%, #526860 100%)');
+  const [posterImg, setPosterImg] = useState<string | null>(null);
+  const [posterDim, setPosterDim] = useState(0.35);
+  const [posterRatio, setPosterRatio] = useState<'1:1' | '4:3' | '16:9' | '3:4' | '9:16'>('4:3');
+  const [posterFont, setPosterFont] = useState<'serif' | 'sans' | 'mono' | 'italic'>('serif');
+  const [posterAlign, setPosterAlign] = useState<'left' | 'center' | 'right'>('left');
+  const [posterTextColor, setPosterTextColor] = useState('#ffffff');
+  const [posterSize, setPosterSize] = useState<'sm' | 'md' | 'lg'>('md');
+  const [posterEndVerse, setPosterEndVerse] = useState(1);
+  const [posterCustomText, setPosterCustomText] = useState('');
 
   // Live 66-language / 226-translation Scripture Backend State
   const [liveLangs, setLiveLangs] = useState<api.ScriptureLanguageInfo[]>([]);
@@ -4523,7 +4701,7 @@ const BibleWorkspace: React.FC = () => {
     [book]
   );
 
-  const verseKey = `${currentVerse.book}-${chapter}-${verseNum}`;
+  const verseKey = `${book}-${chapter}-${verseNum}`;
 
   const recalledVerses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -4535,34 +4713,46 @@ const BibleWorkspace: React.FC = () => {
     );
   }, [searchQuery]);
 
-  // Harmonious Complementary Palettes (Sage + Terracotta | Sandstone + Slate | Obsidian + Amber)
+  // 6 Curated Complementary Palettes
+  const isDarkTheme = theme === 'obsidian' || theme === 'twilight' || theme === 'abyss';
   const shellClasses =
-    theme === 'sage'
-      ? 'bg-[#f2f4f1] text-[#1f2924]'
-      : theme === 'sandstone'
-      ? 'bg-[#f7f3eb] text-[#2b2620]'
-      : 'bg-[#121316] text-[#f1efe9]';
+    theme === 'sage' ? 'bg-[#f2f4f1] text-[#1f2924]'
+    : theme === 'sandstone' ? 'bg-[#f7f3eb] text-[#2b2620]'
+    : theme === 'parchment' ? 'bg-[#faf5ec] text-[#2c1a1d]'
+    : theme === 'twilight' ? 'bg-[#141624] text-[#ede9fe]'
+    : theme === 'abyss' ? 'bg-[#091520] text-[#e0f2fe]'
+    : 'bg-[#121316] text-[#f1efe9]';
 
   const cardClasses =
-    theme === 'sage'
-      ? 'bg-white border-[#dce3dd]'
-      : theme === 'sandstone'
-      ? 'bg-[#fffdf9] border-[#e6decb]'
-      : 'bg-[#1a1c20] border-[#2c2f36]';
+    theme === 'sage' ? 'bg-white border-[#dce3dd]'
+    : theme === 'sandstone' ? 'bg-[#fffdf9] border-[#e6decb]'
+    : theme === 'parchment' ? 'bg-[#fffdf8] border-[#e6d5d0]'
+    : theme === 'twilight' ? 'bg-[#1d2033] border-[#313654]'
+    : theme === 'abyss' ? 'bg-[#0f2233] border-[#1f3b54]'
+    : 'bg-[#1a1c20] border-[#2c2f36]';
 
   const accentBtnClass =
-    theme === 'sage'
-      ? 'bg-[#3d5a4c] text-white'
-      : theme === 'sandstone'
-      ? 'bg-[#8c583a] text-white'
-      : 'bg-[#d9a441] text-[#121316]';
+    theme === 'sage' ? 'bg-[#3d5a4c] text-white'
+    : theme === 'sandstone' ? 'bg-[#8c583a] text-white'
+    : theme === 'parchment' ? 'bg-[#7f1d1d] text-[#fef2f2]'
+    : theme === 'twilight' ? 'bg-[#a78bfa] text-[#141624]'
+    : theme === 'abyss' ? 'bg-[#2dd4bf] text-[#091520]'
+    : 'bg-[#d9a441] text-[#121316]';
 
   const accentTextClass =
-    theme === 'sage'
-      ? 'text-[#3d5a4c]'
-      : theme === 'sandstone'
-      ? 'text-[#8c583a]'
-      : 'text-[#d9a441]';
+    theme === 'sage' ? 'text-[#3d5a4c]'
+    : theme === 'sandstone' ? 'text-[#8c583a]'
+    : theme === 'parchment' ? 'text-[#7f1d1d]'
+    : theme === 'twilight' ? 'text-[#a78bfa]'
+    : theme === 'abyss' ? 'text-[#2dd4bf]'
+    : 'text-[#d9a441]';
+
+  const pillSelectBtn = isDarkTheme
+    ? 'bg-white/10 text-white hover:bg-white/15 border border-white/15'
+    : 'bg-black/[0.06] text-[#1f2924] hover:bg-black/10 border border-black/10';
+  const pillSelectMenu = isDarkTheme
+    ? `${cardClasses} text-white`
+    : `${cardClasses} text-[#1f2924]`;
 
   const versionKeys = Object.keys(currentVerse.versions);
 
@@ -4592,18 +4782,21 @@ const BibleWorkspace: React.FC = () => {
           ))}
         </div>
 
-        <div className={`inline-flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
+        <div className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
           {(
             [
-              ['sage', 'Sage Light'],
+              ['sage', 'Sage'],
               ['sandstone', 'Sandstone'],
-              ['obsidian', 'Obsidian']
+              ['parchment', 'Burgundy'],
+              ['obsidian', 'Obsidian'],
+              ['twilight', 'Twilight'],
+              ['abyss', 'Abyss']
             ] as const
           ).map(([th, lbl]) => (
             <button
               key={th}
               onClick={() => setTheme(th)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
                 theme === th ? accentBtnClass : 'opacity-70 hover:opacity-100'
               }`}
             >
@@ -4731,93 +4924,79 @@ const BibleWorkspace: React.FC = () => {
                 mobileReaderPane === 'reader' ? 'flex' : 'hidden'
               } lg:flex lg:col-span-6 rounded-3xl border p-4 sm:p-5 flex-col justify-between min-h-0 overflow-hidden ${cardClasses}`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/5 shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <select
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/10 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ThemedSelect
                     value={book}
-                    onChange={(e) => { setBook(e.target.value); setChapter(1); setVerseNum(1); }}
-                    className={`px-3 py-1 rounded-full text-xs font-bold focus:outline-none ${accentBtnClass}`}
-                  >
-                    {(liveBooks.length ? liveBooks.map((b) => b.name) : SAMPLE_VERSES.map((v) => v.book)).map((bn) => (
-                      <option key={bn} value={bn} className="text-black">{bn}</option>
-                    ))}
-                  </select>
-                  <select
+                    options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: b.name })) : SAMPLE_VERSES.map((v) => ({ value: v.book, label: v.book })))}
+                    onChange={(val) => { setBook(val); setChapter(1); setVerseNum(1); }}
+                    btnClass={accentBtnClass}
+                    menuClass={pillSelectMenu}
+                    activeClass={accentBtnClass}
+                  />
+                  <ThemedSelect
                     value={chapter}
-                    onChange={(e) => { setChapter(Number(e.target.value)); setVerseNum(1); }}
-                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
-                  >
-                    {Array.from(
-                      { length: liveBooks.find((b) => b.name === book)?.chapters || 23 },
-                      (_, i) => i + 1
-                    ).map((ch) => (
-                      <option key={ch} value={ch}>
-                        Ch {ch}
-                      </option>
-                    ))}
-                  </select>
-                  <select
+                    options={Array.from({ length: liveBooks.find((b) => b.name === book)?.chapters || 23 }, (_, i) => ({ value: i + 1, label: `Ch ${i + 1}` }))}
+                    onChange={(val) => { setChapter(Number(val)); setVerseNum(1); }}
+                    btnClass={pillSelectBtn}
+                    menuClass={pillSelectMenu}
+                    activeClass={accentBtnClass}
+                  />
+                  <ThemedSelect
                     value={verseNum}
-                    onChange={(e) => setVerseNum(Number(e.target.value))}
-                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
-                  >
-                    {Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => i + 1).map((vn) => (
-                      <option key={vn} value={vn}>
-                        v{vn}
-                      </option>
-                    ))}
-                  </select>
+                    options={Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => ({ value: i + 1, label: `v${i + 1}` }))}
+                    onChange={(val) => setVerseNum(Number(val))}
+                    btnClass={pillSelectBtn}
+                    menuClass={pillSelectMenu}
+                    activeClass={accentBtnClass}
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {liveLangs.length > 0 ? (
                     <>
-                      <select
+                      <ThemedSelect
                         value={selLangA}
-                        onChange={(e) => setSelLangA(e.target.value)}
-                        className="px-2 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none max-w-[110px]"
-                      >
-                        {liveLangs.map((l) => (
-                          <option key={l.code} value={l.code}>{l.name}</option>
-                        ))}
-                      </select>
-                      <select
+                        options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
+                        onChange={setSelLangA}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                        maxWidth="120px"
+                      />
+                      <ThemedSelect
                         value={selVerA}
-                        onChange={(e) => setSelVerA(e.target.value)}
-                        className="px-2 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none max-w-[85px]"
-                      >
-                        {versAOptions.map((v) => (
-                          <option key={v} value={v}>{v.toUpperCase()}</option>
-                        ))}
-                      </select>
-                      <span className="text-[10px] opacity-50">vs</span>
-                      <select
+                        options={versAOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
+                        onChange={setSelVerA}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                        maxWidth="95px"
+                      />
+                      <span className="text-[10px] opacity-60 font-semibold">vs</span>
+                      <ThemedSelect
                         value={selLangB}
-                        onChange={(e) => setSelLangB(e.target.value)}
-                        className="px-2 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none max-w-[110px]"
-                      >
-                        {liveLangs.map((l) => (
-                          <option key={l.code} value={l.code}>{l.name}</option>
-                        ))}
-                      </select>
-                      <select
+                        options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
+                        onChange={setSelLangB}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                        maxWidth="120px"
+                      />
+                      <ThemedSelect
                         value={selVerB}
-                        onChange={(e) => setSelVerB(e.target.value)}
-                        className="px-2 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none max-w-[85px]"
-                      >
-                        {versBOptions.map((v) => (
-                          <option key={v} value={v}>{v.toUpperCase()}</option>
-                        ))}
-                      </select>
+                        options={versBOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
+                        onChange={setSelVerB}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                        maxWidth="95px"
+                      />
                     </>
                   ) : (
                     <>
-                      <select value={langA} onChange={(e) => setLangA(e.target.value)} className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none">
-                        {versionKeys.map((k) => (<option key={k} value={k}>{k}</option>))}
-                      </select>
-                      <select value={langB} onChange={(e) => setLangB(e.target.value)} className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none">
-                        {versionKeys.map((k) => (<option key={k} value={k}>{k}</option>))}
-                      </select>
+                      <ThemedSelect value={langA} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangA} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                      <ThemedSelect value={langB} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangB} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
                     </>
                   )}
                 </div>
@@ -4863,16 +5042,25 @@ const BibleWorkspace: React.FC = () => {
               </div>
 
               <div className="pt-3 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs opacity-65 mr-1">Highlight:</span>
-                  {['#fef08a', '#bbf7d0', '#ddd6fe', '#fbcfe8'].map((col) => (
+                  {['#fef08a', '#bbf7d0', '#ddd6fe', '#fbcfe8', '#bae6fd', '#fed7aa', '#fecaca', '#d9f99d'].map((col) => (
                     <button
                       key={col}
                       onClick={() => setHighlights((prev) => ({ ...prev, [verseKey]: col }))}
-                      className="w-5 h-5 rounded-full border border-black/15"
+                      className="w-5 h-5 rounded-full border border-black/20 hover:scale-110 transition-transform"
                       style={{ backgroundColor: col }}
                     />
                   ))}
+                  {highlights[verseKey] && (
+                    <button
+                      onClick={() => setHighlights((prev) => { const next = { ...prev }; delete next[verseKey]; return next; })}
+                      className="px-1.5 py-0.5 rounded-full text-[10px] border border-current opacity-60 hover:opacity-100"
+                      title="Clear Highlight"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -4950,67 +5138,72 @@ const BibleWorkspace: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: COMPACT ILLUSTRATED DEVOTIONAL CARDS (Image 5 Style) */}
+      {/* TAB 2: LARGE ILLUSTRATED DEVOTIONAL CARDS (Image 4 & 5 Style) */}
       {tab === 'devotionals' && (
-        <div className="flex-1 flex flex-col items-center p-4 min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col items-center p-4 sm:p-6 min-h-0 overflow-hidden">
           {!selectedDevotional ? (
-            <div className="w-full max-w-lg flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
-              <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-0">
+            <div className="w-full max-w-xl flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+              <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
                 {DEVOTIONALS_LIST.map((dev) => (
                   <button
                     key={dev.id}
                     onClick={() => setSelectedDevotional(dev)}
                     style={{ background: dev.gradient }}
-                    className="w-full rounded-3xl p-4 flex items-center justify-between text-left text-[#1e293b] shadow-sm hover:scale-[1.01] transition-transform"
+                    className="w-full min-h-[154px] rounded-[28px] p-6 flex items-center justify-between text-left text-[#1e293b] shadow-md hover:scale-[1.01] transition-transform"
                   >
-                    <div className="space-y-2 pr-3">
-                      <span className="inline-block px-3 py-0.5 rounded-full bg-white/80 text-[0.68rem] font-semibold text-[#475569]">
+                    <div className="space-y-2.5 pr-4">
+                      <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold text-[#475569] shadow-xs">
                         {dev.tag}
                       </span>
-                      <h3 className="text-base sm:text-lg font-bold leading-snug">{dev.title}</h3>
+                      <h3 className="text-xl sm:text-2xl font-bold leading-snug tracking-tight">{dev.title}</h3>
+                      <div className="text-xs font-medium opacity-70">{dev.verseRef}</div>
                     </div>
-                    <DevotionalIllustration kind={dev.illustration} />
+                    <div className="scale-125 shrink-0 pr-2">
+                      <DevotionalIllustration kind={dev.illustration} />
+                    </div>
                   </button>
                 ))}
               </div>
 
-              <div className="pt-3 flex items-center gap-3 shrink-0">
+              <div className="pt-4 flex items-center gap-3 shrink-0">
                 <button
                   onClick={() => setTab('read')}
-                  className={`flex-1 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
+                  className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
                 >
                   Back
                 </button>
                 <button
                   onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
-                  className={`flex-1 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
+                  className={`flex-1 py-3 rounded-full text-sm font-semibold ${accentBtnClass}`}
                 >
                   Okay
                 </button>
               </div>
             </div>
           ) : (
-            <div className="w-full max-w-lg flex-1 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
+            <div className="w-full max-w-xl flex-1 flex flex-col justify-between gap-4 min-h-0 overflow-hidden">
               <div
                 style={{ background: selectedDevotional.gradient }}
-                className="rounded-3xl p-5 flex items-center justify-between text-[#1e293b] shrink-0"
+                className="min-h-[210px] rounded-[32px] p-6 flex flex-col justify-between text-[#1e293b] shadow-md shrink-0 relative overflow-hidden"
               >
-                <div className="space-y-1.5">
-                  <span className="inline-block px-3 py-0.5 rounded-full bg-white/80 text-xs font-semibold">
+                <div className="flex items-center justify-between">
+                  <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold shadow-xs">
                     {selectedDevotional.tag}
                   </span>
-                  <div className="text-xs font-semibold opacity-75">{selectedDevotional.verseRef}</div>
+                  <span className="text-xs font-bold opacity-75">{selectedDevotional.verseRef}</span>
                 </div>
-                <DevotionalIllustration kind={selectedDevotional.illustration} />
+                <div className="flex items-center justify-center py-3 scale-150">
+                  <DevotionalIllustration kind={selectedDevotional.illustration} />
+                </div>
               </div>
 
-              <div className={`p-1.5 rounded-full border flex items-center justify-around shrink-0 ${cardClasses}`}>
+              <div className={`p-1.5 rounded-full border flex items-center justify-around shadow-xs shrink-0 ${cardClasses}`}>
                 {(['Prayer', 'Wisdom', 'Quiz', 'Reflection'] as const).map((sub) => (
                   <button
                     key={sub}
                     onClick={() => setDevSubTab(sub)}
-                    className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                      devSubTab === sub ? accentBtnClass : 'opacity-70'
+                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      devSubTab === sub ? accentBtnClass : 'opacity-70 hover:opacity-100'
                     }`}
                   >
                     {sub}
@@ -5018,9 +5211,9 @@ const BibleWorkspace: React.FC = () => {
                 ))}
               </div>
 
-              <div className={`flex-1 rounded-3xl border p-5 overflow-y-auto space-y-2 min-h-0 ${cardClasses}`}>
-                <h3 className="text-lg font-bold">{selectedDevotional.title}</h3>
-                <p className="text-sm leading-relaxed opacity-90">
+              <div className={`flex-1 rounded-[28px] border p-6 overflow-y-auto space-y-3 min-h-0 shadow-xs ${cardClasses}`}>
+                <h3 className="text-2xl font-bold leading-snug">{selectedDevotional.title}</h3>
+                <p className="text-base leading-relaxed opacity-90">
                   {devSubTab === 'Prayer'
                     ? selectedDevotional.prayer
                     : devSubTab === 'Wisdom'
@@ -5034,15 +5227,18 @@ const BibleWorkspace: React.FC = () => {
               <div className="flex items-center gap-3 shrink-0">
                 <button
                   onClick={() => setSelectedDevotional(null)}
-                  className={`flex-1 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
+                  className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
                 >
                   Back
                 </button>
                 <button
-                  onClick={() => setDevSubTab(devSubTab === 'Wisdom' ? 'Prayer' : 'Wisdom')}
-                  className={`flex-1 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
+                  onClick={() => {
+                    const txt = devSubTab === 'Prayer' ? selectedDevotional.prayer : devSubTab === 'Wisdom' ? selectedDevotional.wisdom : selectedDevotional.reflection;
+                    api.speakOffline(`${selectedDevotional.title}. ${txt}`);
+                  }}
+                  className={`flex-1 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 ${accentBtnClass}`}
                 >
-                  Continue
+                  <span>Listen</span><span>🎧</span>
                 </button>
               </div>
             </div>
@@ -5050,36 +5246,239 @@ const BibleWorkspace: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: SHAREABLE VERSE POSTER DESIGNER */}
-      {tab === 'poster' && (
-        <div className="flex-1 flex flex-col items-center justify-center p-4 gap-4 min-h-0 overflow-hidden">
-          <div
-            style={{ background: posterBg }}
-            className="w-full max-w-md aspect-[4/3] rounded-3xl p-7 flex flex-col justify-between text-white shadow-lg"
-          >
-            <span className="text-xs font-semibold uppercase tracking-widest opacity-80">
-              {currentVerse.book} {chapter}:{verseNum}
-            </span>
-            <p className="text-lg sm:text-xl font-bold leading-relaxed">“{currentVerse.versions[langA]}”</p>
-            <span className="text-xs opacity-75">Mazzaroth Scripture Studio</span>
-          </div>
+      {/* TAB 3: FULL SCRIPTURE POSTER STUDIO (Aspect Ratios, Image Upload, Fonts, Palettes, PNG Export) */}
+      {tab === 'poster' && (() => {
+        const startIdx = Math.max(0, verseNum - 1);
+        const endIdx = Math.max(startIdx, Math.min((liveVersesA.length || 6) - 1, posterEndVerse - 1));
+        const liveRangeText = liveVersesA.length
+          ? liveVersesA.slice(startIdx, endIdx + 1).join(' ')
+          : currentVerse.versions[langA];
+        const finalPosterText = posterCustomText.trim() || liveRangeText;
+        const refLabel = `${book} ${chapter}:${verseNum}${endIdx > startIdx ? `–${endIdx + 1}` : ''}`;
+        const ratioMap: Record<typeof posterRatio, string> = {
+          '1:1': 'aspect-square max-w-[360px]',
+          '4:3': 'aspect-[4/3] max-w-[440px]',
+          '16:9': 'aspect-video max-w-[500px]',
+          '3:4': 'aspect-[3/4] max-w-[310px]',
+          '9:16': 'aspect-[9/16] max-w-[250px]'
+        };
+        const fontClass =
+          posterFont === 'serif' ? 'font-serif'
+          : posterFont === 'mono' ? 'font-mono'
+          : posterFont === 'italic' ? 'font-serif italic'
+          : 'font-sans';
+        const sizeClass =
+          posterSize === 'sm' ? 'text-sm sm:text-base'
+          : posterSize === 'lg' ? 'text-xl sm:text-2xl'
+          : 'text-base sm:text-lg';
+        const alignClass =
+          posterAlign === 'center' ? 'text-center items-center'
+          : posterAlign === 'right' ? 'text-right items-end'
+          : 'text-left items-start';
+        const gradients = [
+          'linear-gradient(135deg, #2d3a36 0%, #526860 100%)',
+          'linear-gradient(135deg, #6b442e 0%, #a36f50 100%)',
+          'linear-gradient(135deg, #3b3556 0%, #685f8c 100%)',
+          'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
+          'linear-gradient(135deg, #134e4a 0%, #0d9488 100%)',
+          'linear-gradient(135deg, #450a0a 0%, #991b1b 100%)',
+          'linear-gradient(135deg, #18181b 0%, #3f3f46 100%)',
+          'linear-gradient(135deg, #78350f 0%, #d97706 100%)',
+          'linear-gradient(135deg, #4c1d95 0%, #9333ea 100%)',
+          'linear-gradient(135deg, #831843 0%, #ec4899 100%)',
+          'linear-gradient(135deg, #f5f0e6 0%, #e5d8c0 100%)',
+          'linear-gradient(135deg, #0c4a6e 0%, #38bdf8 100%)'
+        ];
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {[
-              'linear-gradient(135deg, #2d3a36 0%, #526860 100%)',
-              'linear-gradient(135deg, #6b442e 0%, #a36f50 100%)',
-              'linear-gradient(135deg, #3b3556 0%, #685f8c 100%)'
-            ].map((bg, i) => (
-              <button
-                key={i}
-                onClick={() => setPosterBg(bg)}
-                className="w-8 h-8 rounded-full border-2 border-white shadow"
-                style={{ background: bg }}
-              />
-            ))}
+        const exportPosterPng = () => {
+          const dims: Record<typeof posterRatio, [number, number]> = {
+            '1:1': [1080, 1080], '4:3': [1200, 900], '16:9': [1280, 720], '3:4': [900, 1200], '9:16': [720, 1280]
+          };
+          const [cw, ch] = dims[posterRatio];
+          const canvas = document.createElement('canvas');
+          canvas.width = cw; canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          const drawContent = () => {
+            if (posterImg) {
+              ctx.fillStyle = `rgba(0,0,0,${posterDim})`;
+              ctx.fillRect(0, 0, cw, ch);
+            }
+            ctx.fillStyle = posterTextColor;
+            ctx.textAlign = posterAlign;
+            const x = posterAlign === 'center' ? cw / 2 : posterAlign === 'right' ? cw - 80 : 80;
+            ctx.font = '600 24px sans-serif';
+            ctx.globalAlpha = 0.8;
+            ctx.fillText(refLabel.toUpperCase(), x, 96);
+            ctx.globalAlpha = 1;
+            const fs = posterSize === 'sm' ? 36 : posterSize === 'lg' ? 54 : 44;
+            const ff = posterFont === 'serif' ? 'Georgia, serif' : posterFont === 'mono' ? 'monospace' : posterFont === 'italic' ? 'italic Georgia, serif' : 'sans-serif';
+            ctx.font = `700 ${fs}px ${ff}`;
+            const words = `“${finalPosterText}”`.split(' ');
+            const lines: string[] = [];
+            let cur = '';
+            for (const w of words) {
+              const test = cur ? `${cur} ${w}` : w;
+              if (ctx.measureText(test).width > cw - 160 && cur) { lines.push(cur); cur = w; }
+              else cur = test;
+            }
+            if (cur) lines.push(cur);
+            const startY = ch / 2 - ((lines.length - 1) * (fs * 1.38)) / 2;
+            lines.forEach((ln, idx) => ctx.fillText(ln, x, startY + idx * fs * 1.38));
+            ctx.font = '500 22px sans-serif';
+            ctx.globalAlpha = 0.72;
+            ctx.fillText('Mazzaroth Scripture Studio', x, ch - 72);
+            const a = document.createElement('a');
+            a.download = `mazzaroth-${book.toLowerCase()}-${chapter}-${verseNum}.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+          };
+          if (posterImg) {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.max(cw / img.width, ch / img.height);
+              ctx.drawImage(img, (cw - img.width * scale) / 2, (ch - img.height * scale) / 2, img.width * scale, img.height * scale);
+              drawContent();
+            };
+            img.src = posterImg;
+          } else {
+            const grad = ctx.createLinearGradient(0, 0, cw, ch);
+            const cols = posterBg.match(/#[0-9a-fA-F]{6}/g) || ['#2d3a36', '#526860'];
+            grad.addColorStop(0, cols[0]);
+            grad.addColorStop(1, cols[1] || cols[0]);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, cw, ch);
+            drawContent();
+          }
+        };
+
+        return (
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 min-h-0 overflow-hidden">
+            {/* Live Poster Canvas Preview */}
+            <div className="lg:col-span-7 flex items-center justify-center min-h-0 overflow-auto p-2">
+              <div
+                style={{
+                  background: posterImg ? `url(${posterImg}) center/cover no-repeat` : posterBg,
+                  color: posterTextColor
+                }}
+                className={`relative w-full ${ratioMap[posterRatio]} rounded-3xl p-7 flex flex-col justify-between shadow-2xl overflow-hidden transition-all ${alignClass}`}
+              >
+                {posterImg && (
+                  <div className="absolute inset-0 pointer-events-none" style={{ backgroundColor: `rgba(0,0,0,${posterDim})` }} />
+                )}
+                <span className="relative z-10 text-xs font-semibold uppercase tracking-widest opacity-80">
+                  {refLabel}
+                </span>
+                <p className={`relative z-10 font-bold leading-relaxed ${fontClass} ${sizeClass}`}>
+                  “{finalPosterText}”
+                </p>
+                <span className="relative z-10 text-xs opacity-75">Mazzaroth Scripture Studio</span>
+              </div>
+            </div>
+
+            {/* Poster Editor Controls */}
+            <aside className={`lg:col-span-5 rounded-3xl border p-4 flex flex-col gap-3.5 overflow-y-auto min-h-0 ${cardClasses}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider opacity-75">Poster Studio</span>
+                <button onClick={exportPosterPng} className={`px-3.5 py-1.5 rounded-full text-xs font-bold ${accentBtnClass}`}>
+                  ⬇ Export PNG
+                </button>
+              </div>
+
+              {/* Aspect Ratio */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase opacity-65">Aspect Ratio</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['1:1', '4:3', '16:9', '3:4', '9:16'] as const).map((r) => (
+                    <button key={r} onClick={() => setPosterRatio(r)} className={`px-3 py-1 rounded-full text-xs font-semibold ${posterRatio === r ? accentBtnClass : pillSelectBtn}`}>
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Verse Range & Custom Text */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase opacity-65">Scripture Passage</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ThemedSelect value={book} options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: b.name })) : SAMPLE_VERSES.map((v) => ({ value: v.book, label: v.book })))} onChange={(val) => { setBook(val); setChapter(1); setVerseNum(1); setPosterEndVerse(1); setPosterCustomText(''); }} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                  <ThemedSelect value={chapter} options={Array.from({ length: liveBooks.find((b) => b.name === book)?.chapters || 23 }, (_, i) => ({ value: i + 1, label: `Ch ${i + 1}` }))} onChange={(val) => { setChapter(Number(val)); setVerseNum(1); setPosterEndVerse(1); setPosterCustomText(''); }} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                  <ThemedSelect value={verseNum} options={Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => ({ value: i + 1, label: `v${i + 1}` }))} onChange={(val) => { const n = Number(val); setVerseNum(n); if (posterEndVerse < n) setPosterEndVerse(n); setPosterCustomText(''); }} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                  <span className="text-xs opacity-60">to</span>
+                  <ThemedSelect value={posterEndVerse} options={Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => ({ value: i + 1, label: `v${i + 1}` }))} onChange={(val) => { setPosterEndVerse(Number(val)); setPosterCustomText(''); }} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                </div>
+                <textarea
+                  rows={2}
+                  value={posterCustomText}
+                  onChange={(e) => setPosterCustomText(e.target.value)}
+                  placeholder="Optional: override or edit verse caption..."
+                  className="w-full px-3 py-2 rounded-2xl bg-black/5 border border-current/15 text-xs outline-none resize-none"
+                />
+              </div>
+
+              {/* Background Palettes + Image Import */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase opacity-65">Background &amp; Image</span>
+                  <div className="flex items-center gap-1.5">
+                    <label className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${pillSelectBtn}`}>
+                      🖼 Upload Image
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const r = new FileReader();
+                        r.onload = () => setPosterImg(String(r.result || ''));
+                        r.readAsDataURL(f);
+                      }} />
+                    </label>
+                    {posterImg && (
+                      <button onClick={() => setPosterImg(null)} className="px-2 py-1 rounded-full text-[11px] border border-current/20">Clear</button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {gradients.map((bg, i) => (
+                    <button
+                      key={i}
+                      onClick={() => { setPosterImg(null); setPosterBg(bg); }}
+                      className={`w-7 h-7 rounded-full border-2 shadow ${!posterImg && posterBg === bg ? 'border-[#facc15] scale-110' : 'border-white/60'}`}
+                      style={{ background: bg }}
+                    />
+                  ))}
+                </div>
+                {posterImg && (
+                  <div className="flex items-center gap-2 pt-1 text-[11px]">
+                    <span className="opacity-70">Dim:</span>
+                    <input type="range" min="0" max="0.8" step="0.05" value={posterDim} onChange={(e) => setPosterDim(Number(e.target.value))} className="flex-1" />
+                  </div>
+                )}
+              </div>
+
+              {/* Typography & Colors */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase opacity-65">Typography &amp; Alignment</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {([['serif', 'Serif'], ['sans', 'Sans'], ['mono', 'Mono'], ['italic', 'Italic']] as const).map(([f, lbl]) => (
+                    <button key={f} onClick={() => setPosterFont(f)} className={`px-2.5 py-1 rounded-full text-xs font-semibold ${posterFont === f ? accentBtnClass : pillSelectBtn}`}>{lbl}</button>
+                  ))}
+                  {(['sm', 'md', 'lg'] as const).map((sz) => (
+                    <button key={sz} onClick={() => setPosterSize(sz)} className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase ${posterSize === sz ? accentBtnClass : pillSelectBtn}`}>{sz}</button>
+                  ))}
+                  {(['left', 'center', 'right'] as const).map((al) => (
+                    <button key={al} onClick={() => setPosterAlign(al)} className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${posterAlign === al ? accentBtnClass : pillSelectBtn}`}>{al}</button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-[11px] opacity-65">Text Ink:</span>
+                  {['#ffffff', '#fef3c7', '#fde047', '#1e293b'].map((c) => (
+                    <button key={c} onClick={() => setPosterTextColor(c)} className={`w-5 h-5 rounded-full border-2 ${posterTextColor === c ? 'border-[#38bdf8] scale-110' : 'border-black/25'}`} style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+              </div>
+            </aside>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 4: SAVED HIGHLIGHTS & STUDY NOTES */}
       {tab === 'saved' && (
@@ -5211,18 +5610,20 @@ export default function App() {
         <div className="flex items-center h-full">
           {/* Language Dropdown */}
           <div className="h-full px-3 border-l border-[#281f3d] flex items-center">
-            <select
+            <ThemedSelect
               value={lang}
-              onChange={(e) => setLang(e.target.value as LangCode)}
-              aria-label="Language"
-              className="bg-transparent font-mono text-[0.65rem] tracking-wider text-[#e5def7] focus:outline-none cursor-pointer"
-            >
-              <option value="en" className="bg-[#0e0a17]">EN · ENGLISH</option>
-              <option value="es" className="bg-[#0e0a17]">ES · ESPAÑOL</option>
-              <option value="fr" className="bg-[#0e0a17]">FR · FRANÇAIS</option>
-              <option value="ja" className="bg-[#0e0a17]">JA · 日本語</option>
-              <option value="ar" className="bg-[#0e0a17]">AR · العربية</option>
-            </select>
+              onChange={(v) => setLang(v as LangCode)}
+              options={[
+                { value: 'en', label: 'EN · ENGLISH' },
+                { value: 'es', label: 'ES · ESPAÑOL' },
+                { value: 'fr', label: 'FR · FRANÇAIS' },
+                { value: 'ja', label: 'JA · 日本語' },
+                { value: 'ar', label: 'AR · العربية' },
+              ]}
+              btnClass="h-7 px-2.5 bg-transparent hover:bg-[#171126] font-mono text-[0.65rem] tracking-wider text-[#e5def7] rounded"
+              menuClass="bg-[#110d1b] border border-[#34284f] text-[#e5def7] font-mono text-[0.65rem] rounded-lg"
+              align="right"
+            />
           </div>
 
           {/* Readability Font Scaling */}
@@ -5314,15 +5715,18 @@ export default function App() {
 
               <div className="flex items-center gap-1.5">
                 <span className="font-mono text-[0.6rem] tracking-widest text-[#7c7099]">{t.sortLabel}</span>
-                <select
+                <ThemedSelect
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                  className="h-8 px-2.5 bg-[#110d1b] border border-[#2c2244] text-xs text-white focus:outline-none focus:border-[#facc15]"
-                >
-                  <option value="suite">Suite Order</option>
-                  <option value="az">Name (A–Z)</option>
-                  <option value="recent">Recently Updated</option>
-                </select>
+                  onChange={(v) => setSortBy(v as typeof sortBy)}
+                  options={[
+                    { value: 'suite', label: 'Suite Order' },
+                    { value: 'az', label: 'Name (A–Z)' },
+                    { value: 'recent', label: 'Recently Updated' },
+                  ]}
+                  btnClass="h-8 px-2.5 bg-[#110d1b] border border-[#2c2244] text-xs text-white rounded"
+                  menuClass="bg-[#110d1b] border border-[#34284f] text-white text-xs rounded-lg"
+                  align="right"
+                />
               </div>
 
               <input
