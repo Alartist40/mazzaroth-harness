@@ -10,6 +10,7 @@ interface EgwBook {
   year: number;
   chapters: number;
   accent: string;
+  coverGrad: string;
   summary: string;
   sampleQuote: string;
   bibleRef: string;
@@ -24,6 +25,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1890,
     chapters: 73,
     accent: '#f59e0b',
+    coverGrad: 'linear-gradient(155deg, #78350f 0%, #d97706 100%)',
     summary: 'From the creation and fall through the patriarchs, Exodus, wilderness wanderings, and the reign of King David.',
     sampleQuote: '“God is love.” His nature, His law, is love. It ever has been; it ever will be. “The high and lofty One that inhabiteth eternity,” whose “ways are everlasting,” changeth not.',
     bibleRef: 'Genesis 1 – 1 Chronicles 29',
@@ -36,6 +38,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1917,
     chapters: 60,
     accent: '#ea580c',
+    coverGrad: 'linear-gradient(155deg, #7c2d12 0%, #ea580c 100%)',
     summary: 'The glory of Solomon, the divided kingdom, the ministry of Elijah, Isaiah, Jeremiah, Daniel, and the restoration.',
     sampleQuote: 'In the annals of human history, the growth of nations, the rise and fall of empires, appear as if dependent on the will and prowess of man; but in the word of God the curtain is drawn aside.',
     bibleRef: '1 Kings 1 – Malachi 4',
@@ -48,6 +51,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1898,
     chapters: 87,
     accent: '#38bdf8',
+    coverGrad: 'linear-gradient(155deg, #0c4a6e 0%, #0284c7 100%)',
     summary: 'The life, teachings, miracles, sacrificial death, and resurrection of Jesus Christ.',
     sampleQuote: 'By coming to dwell with us, Jesus was to reveal God both to men and to angels. He was the Word of God—God’s thought made audible.',
     bibleRef: 'Matthew, Mark, Luke, John',
@@ -60,6 +64,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1911,
     chapters: 58,
     accent: '#818cf8',
+    coverGrad: 'linear-gradient(155deg, #312e81 0%, #4f46e5 100%)',
     summary: 'Pentecost, the early church, Paul’s missionary journeys, and the letters to the churches.',
     sampleQuote: 'The church is God’s appointed agency for the salvation of men. It was organized for service, and its mission is to carry the gospel to the world.',
     bibleRef: 'Acts 1 – Jude',
@@ -72,6 +77,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1888,
     chapters: 42,
     accent: '#ec4899',
+    coverGrad: 'linear-gradient(155deg, #701a75 0%, #be185d 100%)',
     summary: 'From the destruction of Jerusalem through the Reformation, prophetic history, and the earth made new.',
     sampleQuote: 'None but those who have fortified the mind with the truths of the Bible will stand through the last great conflict.',
     bibleRef: 'Daniel & Revelation',
@@ -84,6 +90,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1892,
     chapters: 13,
     accent: '#34d399',
+    coverGrad: 'linear-gradient(155deg, #064e3b 0%, #059669 100%)',
     summary: 'A practical guide to repentance, faith, prayer, growing up into Christ, and rejoicing in the Lord.',
     sampleQuote: 'Nature and revelation alike testify of God’s love. Our Father in heaven is the source of life, of wisdom, and of joy.',
     bibleRef: 'John 3:16 · Psalm 23',
@@ -96,6 +103,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1896,
     chapters: 6,
     accent: '#2dd4bf',
+    coverGrad: 'linear-gradient(155deg, #134e4a 0%, #0d9488 100%)',
     summary: 'An exposition of the Sermon on the Mount—the Beatitudes, the Lord’s Prayer, and true righteousness.',
     sampleQuote: 'Christ’s words are spirit and life. As we receive them into the heart, they become a living power in the soul.',
     bibleRef: 'Matthew 5 – 7',
@@ -108,6 +116,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1900,
     chapters: 29,
     accent: '#facc15',
+    coverGrad: 'linear-gradient(155deg, #713f12 0%, #ca8a04 100%)',
     summary: 'Lessons drawn from the parables of Jesus—the Sower, the Mustard Seed, the Pearl, and the Talents.',
     sampleQuote: 'In His teaching from nature, Christ brought truth home to the daily experience of every listener.',
     bibleRef: 'Matthew 13 · Luke 15',
@@ -120,6 +129,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1903,
     chapters: 34,
     accent: '#a78bfa',
+    coverGrad: 'linear-gradient(155deg, #4c1d95 0%, #7c3aed 100%)',
     summary: 'True education as the harmonious development of the physical, mental, and spiritual powers.',
     sampleQuote: 'True education means more than the pursual of a certain course of study. It has to do with the whole being, and with the whole period of existence possible to man.',
     bibleRef: 'Proverbs 22:6 · Deuteronomy 6',
@@ -132,6 +142,7 @@ const EGW_LIBRARY: EgwBook[] = [
     year: 1905,
     chapters: 43,
     accent: '#4ade80',
+    coverGrad: 'linear-gradient(155deg, #14532d 0%, #16a34a 100%)',
     summary: 'Whole-person health, natural remedies, mental peace, home life, and medical missionary service.',
     sampleQuote: 'Pure air, sunlight, abstemiousness, rest, exercise, proper diet, the use of water, trust in divine power—these are the true remedies.',
     bibleRef: '3 John 2 · 1 Corinthians 6:19',
@@ -139,10 +150,12 @@ const EGW_LIBRARY: EgwBook[] = [
 ];
 
 const EgwWorkspace: React.FC = () => {
+  const [egwView, setEgwView] = useState<'library' | 'reader'>('library');
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'conflict' | 'devotional' | 'education'>('all');
   const [selectedId, setSelectedId] = useState<string>('da');
   const [searchQuery, setSearchQuery] = useState('');
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
+  const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [notes, setNotes] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem('mazzaroth_egw_notes') || '{}');
@@ -191,8 +204,16 @@ const EgwWorkspace: React.FC = () => {
     <EditorialShell
       brandTitle="EGW"
       brandAccent="#f59e0b"
-      activeNav={seriesFilter}
-      onSelectNav={(id) => setSeriesFilter(id as typeof seriesFilter)}
+      tone="cream"
+      activeNav={egwView === 'reader' ? 'reader' : seriesFilter}
+      onSelectNav={(id) => {
+        if (id === 'reader') {
+          setEgwView('reader');
+        } else {
+          setSeriesFilter(id as typeof seriesFilter);
+          setEgwView('library');
+        }
+      }}
       aiContextPrefix={`EGW (${activeBook.title})`}
       aiPlaceholder={`Ask AI about ${activeBook.code}...`}
       navItems={[
@@ -200,6 +221,11 @@ const EgwWorkspace: React.FC = () => {
           id: 'all',
           label: 'Library',
           icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+        },
+        {
+          id: 'reader',
+          label: 'Reader',
+          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
         },
         {
           id: 'conflict',
@@ -218,93 +244,147 @@ const EgwWorkspace: React.FC = () => {
         },
       ]}
     >
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
-        {/* Book Shelf */}
-        <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-bold text-[#f59e0b]">EGW COLLECTIONS</span>
-            <span className="font-mono text-[10px] text-[#8f84ab]">{visibleBooks.length} VOLUMES</span>
-          </div>
-
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search EGW books or vault..."
-            className="h-8 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#f59e0b] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
-          />
-
-          <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
-            {visibleBooks.map((b) => (
-              <button
-                key={b.id}
-                onClick={() => setSelectedId(b.id)}
-                className={`w-full text-left p-2.5 border transition-colors flex items-center justify-between gap-2 ${
-                  b.id === activeBook.id ? 'border-[#f59e0b] bg-[#191224]' : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white truncate">{b.title}</div>
-                  <div className="font-mono text-[10px] text-[#8f84ab] mt-0.5">
-                    {b.code} · {b.chapters} ch · {b.year}
-                  </div>
-                </div>
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: b.accent }} />
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        {/* Center: Reader, Excerpts & Study Notes */}
-        <main className="lg:col-span-8 p-5 flex flex-col gap-4 min-h-0 overflow-y-auto">
-          <div
-            className="rounded-2xl border border-[#2c2244] p-5 relative overflow-hidden shrink-0"
-            style={{ background: `linear-gradient(135deg, ${activeBook.accent}26 0%, #110d1b 75%)` }}
-          >
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
-              <span style={{ color: activeBook.accent }}>{activeBook.code} · {activeBook.series} SERIES</span>
-              <span className="text-[#988eb0]">{activeBook.chapters} CHAPTERS · {activeBook.year}</span>
+      {egwView === 'library' ? (
+        <div className="flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-hidden bg-[#fbf5e9] text-[#1e1b18]">
+          {/* Editorial Category Pills & Search */}
+          <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                ['all', `Everything (${EGW_LIBRARY.length})`],
+                ['conflict', 'Conflict Series'],
+                ['devotional', 'Devotional'],
+                ['education', 'Education & Health'],
+              ] as const).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  onClick={() => setSeriesFilter(k)}
+                  className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                    seriesFilter === k
+                      ? 'bg-[#f97316] text-white border-[#1e1b18]'
+                      : 'bg-white/80 border-[#1e1b18]/30 hover:border-[#1e1b18]'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
             </div>
-            <h2 className="text-2xl font-extrabold text-white mt-1.5">{activeBook.title}</h2>
-            <p className="text-xs text-[#c4b8e0] mt-2 leading-relaxed">{activeBook.summary}</p>
-            <div className="mt-3 inline-block px-2.5 py-1 rounded-full bg-[#0b0812]/80 border border-[#2c2244] font-mono text-[10px] text-[#facc15]">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search EGW books or vault..."
+              className="h-9 w-56 sm:w-64 px-3.5 rounded-xl border border-[#1e1b18]/30 bg-white text-xs text-[#1e1b18] placeholder-[#6b7280] focus:outline-none focus:border-[#1e1b18]"
+            />
+          </div>
+
+          {/* 2:3 Portrait Book Cover Shelf (Images 3 & 4) */}
+          <div className="flex-1 overflow-y-auto pr-1 min-h-0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-6">
+              {visibleBooks.map((b) => (
+                <article
+                  key={b.id}
+                  className="rounded-2xl border border-[#1e1b18]/25 hover:border-[#1e1b18] bg-[#fdf9f0] p-2.5 flex flex-col gap-2.5 shadow-xs transition-all"
+                >
+                  <button
+                    onClick={() => {
+                      setSelectedId(b.id);
+                      setEgwView('reader');
+                    }}
+                    style={{ background: b.coverGrad }}
+                    className="relative w-full aspect-[2/3] rounded-xl overflow-hidden border border-black/20 flex flex-col justify-between p-3 text-left text-white group"
+                  >
+                    {!failedCovers[b.id] && (
+                      <img
+                        src={`/assets/egw/covers/${b.id}.jpg`}
+                        alt={b.title}
+                        onError={() => setFailedCovers((prev) => ({ ...prev, [b.id]: true }))}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30 pointer-events-none" />
+                    <span className="relative z-10 px-2 py-0.5 rounded bg-black/45 text-[9px] font-mono uppercase tracking-wider self-start">
+                      {b.code} · {b.year}
+                    </span>
+                    <div className="relative z-10">
+                      <div className="text-base font-serif font-extrabold leading-tight">{b.title}</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} Chapters</div>
+                    </div>
+                  </button>
+
+                  <p className="text-[11px] text-[#4a443c] line-clamp-2 leading-snug px-0.5">{b.summary}</p>
+
+                  <button
+                    onClick={() => {
+                      setSelectedId(b.id);
+                      setEgwView('reader');
+                    }}
+                    className="mt-auto w-full py-1.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white border border-[#1e1b18] text-xs font-bold transition-colors"
+                  >
+                    Read Book
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-y-auto bg-[#fbf5e9] text-[#1e1b18]">
+          <div className="flex items-center justify-between gap-3 shrink-0">
+            <button
+              onClick={() => setEgwView('library')}
+              className="px-3.5 py-1.5 rounded-xl border border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6] text-xs font-bold"
+            >
+              ← Back to Library
+            </button>
+            <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] font-mono text-[10px] font-bold">
               Scripture Anchor: {activeBook.bibleRef}
-            </div>
+            </span>
           </div>
 
-          <div className="rounded-2xl border border-[#241b38] bg-[#0e0a17] p-5 space-y-2.5">
-            <div className="font-mono text-[10px] text-[#f59e0b] uppercase tracking-wider">OPENING EXCERPT</div>
-            <blockquote className="text-base font-serif leading-relaxed text-[#f1efe9] italic">
+          <div
+            className="rounded-2xl border border-[#1e1b18] p-6 text-white relative overflow-hidden shrink-0"
+            style={{ background: activeBook.coverGrad }}
+          >
+            <div className="font-mono text-[10px] uppercase tracking-widest opacity-85">
+              {activeBook.code} · {activeBook.series} SERIES · {activeBook.chapters} CHAPTERS ({activeBook.year})
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-serif font-extrabold mt-1">{activeBook.title}</h2>
+            <p className="text-xs sm:text-sm opacity-90 mt-2 leading-relaxed max-w-3xl">{activeBook.summary}</p>
+          </div>
+
+          <div className="rounded-2xl border border-[#1e1b18]/25 bg-[#fdf9f0] p-6 space-y-2.5">
+            <div className="font-mono text-[10px] font-bold text-[#c2410c] uppercase tracking-wider">OPENING EXCERPT</div>
+            <blockquote className="text-lg font-serif leading-relaxed text-[#1e1b18] italic">
               {activeBook.sampleQuote}
             </blockquote>
           </div>
 
           {vaultHits.length > 0 && (
             <div className="space-y-2">
-              <div className="font-mono text-[10px] text-[#34d399] uppercase">
+              <div className="font-mono text-[10px] font-bold text-[#059669] uppercase">
                 LOCAL VAULT FTS5 MATCHES ({vaultHits.length})
               </div>
               {vaultHits.map((h) => (
-                <div key={h.chunk_id} className="p-3 rounded-xl border border-[#241b38] bg-[#100c1a] space-y-1">
-                  <div className="font-mono text-[10px] text-[#facc15]">{h.doc_title} · {h.title_path}</div>
-                  <p className="text-xs text-[#d4cceb] line-clamp-3">{h.text.slice(0, 240)}</p>
+                <div key={h.chunk_id} className="p-3 rounded-xl border border-[#1e1b18]/20 bg-white space-y-1">
+                  <div className="font-mono text-[10px] text-[#c2410c]">{h.doc_title} · {h.title_path}</div>
+                  <p className="text-xs text-[#1e1b18] line-clamp-3">{h.text.slice(0, 240)}</p>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="rounded-2xl border border-[#241b38] bg-[#0b0812] p-4 space-y-2 mt-auto">
-            <div className="font-mono text-[10px] font-bold text-[#f59e0b] uppercase">READING NOTES · {activeBook.code}</div>
+          <div className="rounded-2xl border border-[#1e1b18]/25 bg-[#fdf9f0] p-4 space-y-2 mt-auto">
+            <div className="font-mono text-[10px] font-bold text-[#1e1b18] uppercase">STUDY NOTES · {activeBook.code}</div>
             <textarea
               rows={3}
               value={notes[activeBook.id] || ''}
               onChange={(e) => saveNote(e.target.value)}
               placeholder={`Write personal study notes for ${activeBook.title}...`}
-              className="w-full p-2.5 bg-[#130e20] border border-[#2c2244] focus:border-[#f59e0b] text-xs text-[#e5def7] leading-relaxed focus:outline-none resize-none"
+              className="w-full p-2.5 rounded-xl bg-white border border-[#1e1b18]/25 text-xs text-[#1e1b18] leading-relaxed focus:outline-none resize-none"
             />
           </div>
-        </main>
-      </div>
+        </div>
+      )}
     </EditorialShell>
   );
 };

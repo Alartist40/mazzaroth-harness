@@ -259,13 +259,14 @@ const DEVOTIONALS_LIST: DevotionalItem[] = [
 ];
 
 const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; verse?: number } }> = ({ initialRef }) => {
-  const [tab, setTab] = useState<'read' | 'devotionals' | 'poster' | 'saved'>('read');
-  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>('sage');
+  const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved'>(initialRef ? 'read' : 'library');
+  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>('sandstone');
   const [book, setBook] = useState(initialRef?.book || 'Psalms');
   const [chapter, setChapter] = useState(initialRef?.chapter || 23);
   const [verseNum, setVerseNum] = useState(initialRef?.verse || 1);
   const [testamentFilter, setTestamentFilter] = useState<'all' | 'ot' | 'nt'>('all');
-  const [bookCoverFailed, setBookCoverFailed] = useState(false);
+  const [showStudyDrawer, setShowStudyDrawer] = useState(false);
+  const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [chapterMediaFailed, setChapterMediaFailed] = useState(false);
   const [langA, setLangA] = useState('EN · Standard');
   const [langB, setLangB] = useState('HE · Masoretic');
@@ -317,7 +318,6 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   }, [initialRef]);
 
   useEffect(() => {
-    setBookCoverFailed(false);
     setChapterMediaFailed(false);
   }, [book, chapter]);
 
@@ -484,7 +484,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
       aiContextPrefix={`Scripture (${book} ${chapter}:${verseNum})`}
       aiPlaceholder={`Ask AI about ${book} ${chapter}...`}
       navItems={[
-        { id: 'read', label: 'Reader', icon: <BibleIcon name="book" className="w-4 h-4" /> },
+        { id: 'library', label: 'Library', icon: <BibleIcon name="book" className="w-4 h-4" /> },
+        { id: 'read', label: 'Reader', icon: <BibleIcon name="bulb" className="w-4 h-4" /> },
         { id: 'devotionals', label: 'Devotion', icon: <BibleIcon name="spark" className="w-4 h-4" /> },
         { id: 'poster', label: 'Poster', icon: <BibleIcon name="poster" className="w-4 h-4" /> },
         { id: 'saved', label: `Saved (${Object.keys(highlights).length})`, icon: <BibleIcon name="bookmark" className="w-4 h-4" /> },
@@ -521,270 +522,258 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         </div>
       </div>
 
-      {/* TAB 1: PARALLEL READER WITH BALANCED LEFT & RIGHT NAV BARS (Full-height pane switch on small screens) */}
-      {tab === 'read' && (
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="lg:hidden px-3 pt-1 flex items-center gap-1.5 shrink-0">
-            <div className={`w-full flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
-              {(
-                [
-                  ['books', 'Books & Recall', 'book'],
-                  ['reader', 'Reader', 'spark'],
-                  ['study', 'Meaning & Notes', 'bulb']
-                ] as const
-              ).map(([p, lbl, ic]) => (
-                <button
-                  key={p}
-                  onClick={() => setMobileReaderPane(p)}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    mobileReaderPane === p ? accentBtnClass : 'opacity-75'
-                  }`}
-                >
-                  <BibleIcon name={ic} className="w-3.5 h-3.5" />
-                  <span>{lbl}</span>
-                </button>
-              ))}
+      {/* TAB 0: EDITORIAL 66-BOOK COVER LIBRARY (Images 3 & 4 Style) */}
+      {tab === 'library' && (() => {
+        const allBooksList = liveBooks.length ? liveBooks : CANONICAL_66_BOOKS;
+        const q = searchQuery.trim().toLowerCase();
+        const filteredBooks = allBooksList.filter((b) => {
+          const tOk =
+            testamentFilter === 'all' ||
+            (testamentFilter === 'ot' ? OT_BOOKS.has(b.name) : !OT_BOOKS.has(b.name));
+          const qOk = !q || b.name.toLowerCase().includes(q);
+          return tOk && qOk;
+        });
+        const coverPalettes = [
+          'linear-gradient(155deg, #1e3a3a 0%, #2d5a4c 100%)',
+          'linear-gradient(155deg, #5c2d1e 0%, #9a4a2e 100%)',
+          'linear-gradient(155deg, #272343 0%, #4b4376 100%)',
+          'linear-gradient(155deg, #3d2c1e 0%, #7c5836 100%)',
+          'linear-gradient(155deg, #172554 0%, #1d4ed8 100%)',
+          'linear-gradient(155deg, #4c1d3d 0%, #831843 100%)',
+        ];
+        return (
+          <div className="flex-1 flex flex-col p-4 sm:p-6 gap-4 min-h-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([
+                  ['all', `Everything (${allBooksList.length})`],
+                  ['ot', 'Old Testament (39)'],
+                  ['nt', 'New Testament (27)'],
+                ] as const).map(([f, lbl]) => (
+                  <button
+                    key={f}
+                    onClick={() => setTestamentFilter(f)}
+                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                      testamentFilter === f
+                        ? isDarkTheme
+                          ? accentBtnClass
+                          : 'bg-[#f97316] text-white border-[#1e1b18]'
+                        : isDarkTheme
+                        ? 'border-white/15 opacity-75 hover:opacity-100'
+                        : 'bg-white/80 border-[#1e1b18]/30 hover:border-[#1e1b18]'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search any Bible book..."
+                className={`h-9 w-56 sm:w-64 px-3.5 rounded-xl border text-xs focus:outline-none ${
+                  isDarkTheme
+                    ? 'bg-white/10 border-white/15 text-white placeholder-white/50'
+                    : 'bg-white border-[#1e1b18]/30 text-[#1e1b18] placeholder-[#6b7280]'
+                }`}
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto pr-1 min-h-0">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6">
+                {filteredBooks.map((b, idx) => {
+                  const slug = slugifyBook(b.name);
+                  const isOt = OT_BOOKS.has(b.name);
+                  const isActiveBook = b.name === book;
+                  return (
+                    <article
+                      key={b.name}
+                      className={`rounded-2xl border p-2.5 flex flex-col gap-2.5 transition-all ${
+                        isActiveBook ? 'ring-2 ring-[#f97316]' : ''
+                      } ${
+                        isDarkTheme
+                          ? 'bg-white/[0.04] border-white/15 hover:bg-white/[0.08]'
+                          : 'bg-[#fdf9f0] border-[#1e1b18]/25 hover:border-[#1e1b18] shadow-xs'
+                      }`}
+                    >
+                      <button
+                        onClick={() => {
+                          setBook(b.name);
+                          setChapter(1);
+                          setVerseNum(1);
+                          setNoteDraft(notes[`${b.name}-1-1`] || '');
+                          setTab('read');
+                        }}
+                        style={{ background: coverPalettes[idx % coverPalettes.length] }}
+                        className="relative w-full aspect-[2/3] rounded-xl overflow-hidden border border-black/20 flex flex-col justify-between p-3 text-left text-white group"
+                      >
+                        {!failedCovers[slug] && (
+                          <img
+                            src={`/assets/bible/covers/${slug}.jpg`}
+                            alt={b.name}
+                            onError={() => setFailedCovers((prev) => ({ ...prev, [slug]: true }))}
+                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30 pointer-events-none" />
+                        <span className="relative z-10 px-2 py-0.5 rounded bg-black/40 text-[9px] font-mono uppercase tracking-wider self-start">
+                          {isOt ? 'OT' : 'NT'}
+                        </span>
+                        <div className="relative z-10">
+                          <div className="text-base font-serif font-extrabold leading-tight">{b.name}</div>
+                          <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} Chapters</div>
+                        </div>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setBook(b.name);
+                          setChapter(1);
+                          setVerseNum(1);
+                          setNoteDraft(notes[`${b.name}-1-1`] || '');
+                          setTab('read');
+                        }}
+                        className={`w-full py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                          isDarkTheme
+                            ? accentBtnClass
+                            : 'bg-[#f97316] hover:bg-[#ea580c] text-white border-[#1e1b18]'
+                        }`}
+                      >
+                        Read Book
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
           </div>
+        );
+      })()}
 
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0 overflow-hidden">
-            {/* Left Nav Bar: Books & Semantic Recall */}
-            <aside
-              className={`${
-                mobileReaderPane === 'books' ? 'flex' : 'hidden'
-              } lg:flex lg:col-span-3 rounded-3xl border p-3.5 flex-col gap-2.5 min-h-0 overflow-hidden ${cardClasses}`}
-            >
-              <div className="flex items-center gap-1 p-1 rounded-full bg-black/5 shrink-0">
+      {/* TAB 1: FOCUSED INTERLEAVED PARALLEL READER (Clean, Zero Redundant Sidebars) */}
+      {tab === 'read' && (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0 overflow-hidden">
+          <main
+            className={`${
+              showStudyDrawer ? 'lg:col-span-8' : 'lg:col-span-12'
+            } rounded-3xl border p-4 sm:p-5 flex flex-col justify-between min-h-0 overflow-hidden ${cardClasses}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-current/10 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
-                  onClick={() => setLeftNavTab('books')}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
-                    leftNavTab === 'books' ? accentBtnClass : 'opacity-75'
-                  }`}
+                  onClick={() => setTab('library')}
+                  className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${pillSelectBtn}`}
+                  title="Back to 66-Book Cover Shelf"
                 >
-                  <BibleIcon name="book" className="w-3.5 h-3.5" />
-                  <span>Books</span>
+                  ← Books
                 </button>
-                <button
-                  onClick={() => setLeftNavTab('search')}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
-                    leftNavTab === 'search' ? accentBtnClass : 'opacity-75'
-                  }`}
-                >
-                  <BibleIcon name="search" className="w-3.5 h-3.5" />
-                  <span>Recall</span>
-                </button>
+                <ThemedSelect
+                  value={book}
+                  options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: b.name })) : CANONICAL_66_BOOKS.map((b) => ({ value: b.name, label: b.name })))}
+                  onChange={(val) => { setBook(val); setChapter(1); setVerseNum(1); }}
+                  btnClass={accentBtnClass}
+                  menuClass={pillSelectMenu}
+                  activeClass={accentBtnClass}
+                />
+                <ThemedSelect
+                  value={chapter}
+                  options={Array.from({ length: liveBooks.find((b) => b.name === book)?.chapters || CANONICAL_66_BOOKS.find((b) => b.name === book)?.chapters || 23 }, (_, i) => ({ value: i + 1, label: `Ch ${i + 1}` }))}
+                  onChange={(val) => { setChapter(Number(val)); setVerseNum(1); }}
+                  btnClass={pillSelectBtn}
+                  menuClass={pillSelectMenu}
+                  activeClass={accentBtnClass}
+                />
+                <ThemedSelect
+                  value={verseNum}
+                  options={Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => ({ value: i + 1, label: `v${i + 1}` }))}
+                  onChange={(val) => scrollToVerse(Number(val))}
+                  btnClass={pillSelectBtn}
+                  menuClass={pillSelectMenu}
+                  activeClass={accentBtnClass}
+                />
+                <div className="flex items-center gap-1 ml-1">
+                  <button
+                    onClick={() => {
+                      if (chapter > 1) { setChapter(chapter - 1); setVerseNum(1); }
+                    }}
+                    disabled={chapter <= 1}
+                    title="Previous Chapter"
+                    className={`px-2 py-1 rounded-full text-xs font-bold disabled:opacity-30 ${pillSelectBtn}`}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => {
+                      const maxCh = (liveBooks.find((b) => b.name === book)?.chapters) || (CANONICAL_66_BOOKS.find((b) => b.name === book)?.chapters) || 1;
+                      if (chapter < maxCh) { setChapter(chapter + 1); setVerseNum(1); }
+                    }}
+                    disabled={chapter >= ((liveBooks.find((b) => b.name === book)?.chapters) || (CANONICAL_66_BOOKS.find((b) => b.name === book)?.chapters) || 1)}
+                    title="Next Chapter"
+                    className={`px-2 py-1 rounded-full text-xs font-bold disabled:opacity-30 ${pillSelectBtn}`}
+                  >
+                    ›
+                  </button>
+                </div>
               </div>
 
-              {leftNavTab === 'books' ? (() => {
-                const allBooksList = liveBooks.length ? liveBooks : CANONICAL_66_BOOKS;
-                const filteredBooks = allBooksList.filter((b) => {
-                  if (testamentFilter === 'ot') return OT_BOOKS.has(b.name);
-                  if (testamentFilter === 'nt') return !OT_BOOKS.has(b.name);
-                  return true;
-                });
-                const bookSlug = slugifyBook(book);
-                const curBookMeta = allBooksList.find((b) => b.name === book);
-                return (
-                  <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-hidden">
-                    {/* Book Cover Slot (loads /assets/bible/covers/{slug}.jpg when user adds covers) */}
-                    <div className="relative rounded-2xl overflow-hidden border border-current/10 aspect-[16/9] shrink-0 bg-gradient-to-br from-black/25 via-black/10 to-black/35 flex flex-col justify-end p-3">
-                      {!bookCoverFailed && (
-                        <img
-                          src={`/assets/bible/covers/${bookSlug}.jpg`}
-                          alt={`${book} cover`}
-                          onError={() => setBookCoverFailed(true)}
-                          className="absolute inset-0 w-full h-full object-cover"
-                        />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none" />
-                      <div className="relative z-10 text-white">
-                        <div className="text-[9px] font-bold uppercase tracking-widest opacity-80">
-                          {OT_BOOKS.has(book) ? 'OLD TESTAMENT' : 'NEW TESTAMENT'} · {curBookMeta?.chapters || 1} CH
-                        </div>
-                        <div className="text-base font-extrabold leading-tight">{book}</div>
-                      </div>
-                    </div>
-
-                    {/* OT / NT Filter Pills */}
-                    <div className="flex items-center gap-1 p-0.5 rounded-full bg-black/5 shrink-0">
-                      {([['all', `All (${allBooksList.length})`], ['ot', 'Old Test.'], ['nt', 'New Test.']] as const).map(([f, lbl]) => (
-                        <button
-                          key={f}
-                          onClick={() => setTestamentFilter(f)}
-                          className={`flex-1 py-1 rounded-full text-[10px] font-bold transition-colors ${
-                            testamentFilter === f ? accentBtnClass : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          {lbl}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* All 66 Books Scrollable List */}
-                    <div className="flex-1 overflow-y-auto space-y-1 pr-1 min-h-0">
-                      {filteredBooks.map((b) => {
-                        const active = b.name === book;
-                        return (
-                          <button
-                            key={b.name}
-                            onClick={() => {
-                              setBook(b.name);
-                              setChapter(1);
-                              setVerseNum(1);
-                              setNoteDraft(notes[`${b.name}-1-1`] || '');
-                              setMobileReaderPane('reader');
-                            }}
-                            className={`w-full text-left px-3 py-2 rounded-2xl flex items-center justify-between text-xs font-semibold transition-colors ${
-                              active ? accentBtnClass : 'bg-black/[0.03] hover:bg-black/[0.07]'
-                            }`}
-                          >
-                            <span className="truncate">{b.name}</span>
-                            <span className="text-[10px] opacity-70 shrink-0">{b.chapters} ch ›</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })() : (
-                <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-hidden">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search words you recall..."
-                    className="px-3.5 py-2 rounded-full bg-black/5 text-sm focus:outline-none shrink-0"
-                  />
-                  <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
-                    {recalledVerses.map((v) => (
-                      <button
-                        key={`${v.book}-${v.chapter}-${v.verse}`}
-                        onClick={() => {
-                          setBook(v.book);
-                          setChapter(v.chapter);
-                          setVerseNum(v.verse);
-                          setMobileReaderPane('reader');
-                        }}
-                        className="w-full text-left p-2.5 rounded-2xl bg-black/[0.03] hover:bg-black/[0.07]"
-                      >
-                        <div className={`text-xs font-bold ${accentTextClass}`}>
-                          {v.book} {v.chapter}:{v.verse}
-                        </div>
-                        <div className="text-sm truncate">{v.versions['EN · Standard']}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </aside>
-
-            {/* Center Parallel Reader */}
-            <main
-              className={`${
-                mobileReaderPane === 'reader' ? 'flex' : 'hidden'
-              } lg:flex lg:col-span-6 rounded-3xl border p-4 sm:p-5 flex-col justify-between min-h-0 overflow-hidden ${cardClasses}`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/10 shrink-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ThemedSelect
-                    value={book}
-                    options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: b.name })) : SAMPLE_VERSES.map((v) => ({ value: v.book, label: v.book })))}
-                    onChange={(val) => { setBook(val); setChapter(1); setVerseNum(1); }}
-                    btnClass={accentBtnClass}
-                    menuClass={pillSelectMenu}
-                    activeClass={accentBtnClass}
-                  />
-                  <ThemedSelect
-                    value={chapter}
-                    options={Array.from({ length: liveBooks.find((b) => b.name === book)?.chapters || 23 }, (_, i) => ({ value: i + 1, label: `Ch ${i + 1}` }))}
-                    onChange={(val) => { setChapter(Number(val)); setVerseNum(1); }}
-                    btnClass={pillSelectBtn}
-                    menuClass={pillSelectMenu}
-                    activeClass={accentBtnClass}
-                  />
-                  <ThemedSelect
-                    value={verseNum}
-                    options={Array.from({ length: Math.max(liveVersesA.length, 6) }, (_, i) => ({ value: i + 1, label: `v${i + 1}` }))}
-                    onChange={(val) => scrollToVerse(Number(val))}
-                    btnClass={pillSelectBtn}
-                    menuClass={pillSelectMenu}
-                    activeClass={accentBtnClass}
-                  />
-                  {/* Prev / Next Chapter Quick Nav */}
-                  <div className="flex items-center gap-1 ml-1">
-                    <button
-                      onClick={() => {
-                        if (chapter > 1) { setChapter(chapter - 1); setVerseNum(1); }
-                      }}
-                      disabled={chapter <= 1}
-                      title="Previous Chapter"
-                      className={`px-2 py-1 rounded-full text-xs font-bold disabled:opacity-30 ${pillSelectBtn}`}
-                    >
-                      ‹
-                    </button>
-                    <button
-                      onClick={() => {
-                        const maxCh = (liveBooks.find((b) => b.name === book)?.chapters) || (CANONICAL_66_BOOKS.find((b) => b.name === book)?.chapters) || 1;
-                        if (chapter < maxCh) { setChapter(chapter + 1); setVerseNum(1); }
-                      }}
-                      disabled={chapter >= ((liveBooks.find((b) => b.name === book)?.chapters) || (CANONICAL_66_BOOKS.find((b) => b.name === book)?.chapters) || 1)}
-                      title="Next Chapter"
-                      className={`px-2 py-1 rounded-full text-xs font-bold disabled:opacity-30 ${pillSelectBtn}`}
-                    >
-                      ›
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {liveLangs.length > 0 ? (
-                    <>
-                      <ThemedSelect
-                        value={selLangA}
-                        options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
-                        onChange={setSelLangA}
-                        btnClass={pillSelectBtn}
-                        menuClass={pillSelectMenu}
-                        activeClass={accentBtnClass}
-                        maxWidth="120px"
-                      />
-                      <ThemedSelect
-                        value={selVerA}
-                        options={versAOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
-                        onChange={setSelVerA}
-                        btnClass={pillSelectBtn}
-                        menuClass={pillSelectMenu}
-                        activeClass={accentBtnClass}
-                        maxWidth="95px"
-                      />
-                      <span className="text-[10px] opacity-60 font-semibold">vs</span>
-                      <ThemedSelect
-                        value={selLangB}
-                        options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
-                        onChange={setSelLangB}
-                        btnClass={pillSelectBtn}
-                        menuClass={pillSelectMenu}
-                        activeClass={accentBtnClass}
-                        maxWidth="120px"
-                      />
-                      <ThemedSelect
-                        value={selVerB}
-                        options={versBOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
-                        onChange={setSelVerB}
-                        btnClass={pillSelectBtn}
-                        menuClass={pillSelectMenu}
-                        activeClass={accentBtnClass}
-                        maxWidth="95px"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <ThemedSelect value={langA} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangA} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
-                      <ThemedSelect value={langB} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangB} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
-                    </>
-                  )}
-                </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {liveLangs.length > 0 ? (
+                  <>
+                    <ThemedSelect
+                      value={selLangA}
+                      options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
+                      onChange={setSelLangA}
+                      btnClass={pillSelectBtn}
+                      menuClass={pillSelectMenu}
+                      activeClass={accentBtnClass}
+                      maxWidth="120px"
+                    />
+                    <ThemedSelect
+                      value={selVerA}
+                      options={versAOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
+                      onChange={setSelVerA}
+                      btnClass={pillSelectBtn}
+                      menuClass={pillSelectMenu}
+                      activeClass={accentBtnClass}
+                      maxWidth="95px"
+                    />
+                    <span className="text-[10px] opacity-60 font-semibold">vs</span>
+                    <ThemedSelect
+                      value={selLangB}
+                      options={liveLangs.map((l) => ({ value: l.code, label: l.name }))}
+                      onChange={setSelLangB}
+                      btnClass={pillSelectBtn}
+                      menuClass={pillSelectMenu}
+                      activeClass={accentBtnClass}
+                      maxWidth="120px"
+                    />
+                    <ThemedSelect
+                      value={selVerB}
+                      options={versBOptions.map((v) => ({ value: v, label: v.toUpperCase() }))}
+                      onChange={setSelVerB}
+                      btnClass={pillSelectBtn}
+                      menuClass={pillSelectMenu}
+                      activeClass={accentBtnClass}
+                      maxWidth="95px"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <ThemedSelect value={langA} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangA} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                    <ThemedSelect value={langB} options={versionKeys.map((k) => ({ value: k, label: k }))} onChange={setLangB} btnClass={pillSelectBtn} menuClass={pillSelectMenu} activeClass={accentBtnClass} />
+                  </>
+                )}
+                <button
+                  onClick={() => setShowStudyDrawer((s) => !s)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                    showStudyDrawer ? accentBtnClass : pillSelectBtn
+                  }`}
+                >
+                  Notes &amp; Lexicon
+                </button>
               </div>
+            </div>
 
               {/* Full-Chapter Continuous Interleaved Parallel Reader */}
               {(() => {
@@ -955,60 +944,57 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
               </div>
             </main>
 
-            {/* Right Nav Bar: Lexicon Meaning & Study Notes */}
-            <aside
-              className={`${
-                mobileReaderPane === 'study' ? 'flex' : 'hidden'
-              } lg:flex lg:col-span-3 rounded-3xl border p-3.5 flex-col gap-2.5 min-h-0 overflow-hidden ${cardClasses}`}
-            >
-              <div className="flex items-center gap-1 p-1 rounded-full bg-black/5 shrink-0">
-                <button
-                  onClick={() => setRightNavTab('lexicon')}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
-                    rightNavTab === 'lexicon' ? accentBtnClass : 'opacity-75'
-                  }`}
-                >
-                  <BibleIcon name="bulb" className="w-3.5 h-3.5" />
-                  <span>Meaning</span>
-                </button>
-                <button
-                  onClick={() => setRightNavTab('notes')}
-                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
-                    rightNavTab === 'notes' ? accentBtnClass : 'opacity-75'
-                  }`}
-                >
-                  <BibleIcon name="note" className="w-3.5 h-3.5" />
-                  <span>Notes</span>
-                </button>
-              </div>
-
-              {rightNavTab === 'lexicon' ? (
-                <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
-                  <div className="p-3 rounded-2xl bg-black/[0.03] space-y-1">
-                    <div className="text-[0.65rem] font-bold uppercase opacity-60">KEY LEMMA</div>
-                    <div className={`text-sm font-bold ${accentTextClass}`}>{currentVerse.lexicon.lemma}</div>
-                    <div className="text-xs opacity-75">{currentVerse.lexicon.root}</div>
-                  </div>
-                  <p className="text-sm leading-relaxed opacity-90">{currentVerse.lexicon.note}</p>
-                </div>
-              ) : (
-                <div className="flex-1 flex flex-col gap-2 min-h-0">
-                  <textarea
-                    value={noteDraft}
-                    onChange={(e) => setNoteDraft(e.target.value)}
-                    placeholder="Write study notes..."
-                    className="flex-1 p-3 rounded-2xl bg-black/5 text-sm leading-relaxed focus:outline-none resize-none"
-                  />
+            {/* Optional Toggleable Study Drawer: Lexicon Meaning & Study Notes */}
+            {showStudyDrawer && (
+              <aside className={`lg:col-span-4 rounded-3xl border p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden ${cardClasses}`}>
+                <div className="flex items-center gap-1 p-1 rounded-full bg-black/5 shrink-0">
                   <button
-                    onClick={() => setNotes((prev) => ({ ...prev, [verseKey]: noteDraft }))}
-                    className={`py-2 rounded-full text-xs font-bold shrink-0 ${accentBtnClass}`}
+                    onClick={() => setRightNavTab('lexicon')}
+                    className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                      rightNavTab === 'lexicon' ? accentBtnClass : 'opacity-75'
+                    }`}
                   >
-                    Save Note
+                    <BibleIcon name="bulb" className="w-3.5 h-3.5" />
+                    <span>Meaning</span>
+                  </button>
+                  <button
+                    onClick={() => setRightNavTab('notes')}
+                    className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                      rightNavTab === 'notes' ? accentBtnClass : 'opacity-75'
+                    }`}
+                  >
+                    <BibleIcon name="note" className="w-3.5 h-3.5" />
+                    <span>Notes</span>
                   </button>
                 </div>
-              )}
-            </aside>
-          </div>
+
+                {rightNavTab === 'lexicon' ? (
+                  <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
+                    <div className="p-3 rounded-2xl bg-black/[0.03] space-y-1">
+                      <div className="text-[0.65rem] font-bold uppercase opacity-60">KEY LEMMA</div>
+                      <div className={`text-sm font-bold ${accentTextClass}`}>{currentVerse.lexicon.lemma}</div>
+                      <div className="text-xs opacity-75">{currentVerse.lexicon.root}</div>
+                    </div>
+                    <p className="text-sm leading-relaxed opacity-90">{currentVerse.lexicon.note}</p>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col gap-2 min-h-0">
+                    <textarea
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                      placeholder="Write study notes..."
+                      className="flex-1 p-3 rounded-2xl bg-black/5 text-sm leading-relaxed focus:outline-none resize-none"
+                    />
+                    <button
+                      onClick={() => setNotes((prev) => ({ ...prev, [verseKey]: noteDraft }))}
+                      className={`py-2 rounded-full text-xs font-bold shrink-0 ${accentBtnClass}`}
+                    >
+                      Save Note
+                    </button>
+                  </div>
+                )}
+              </aside>
+            )}
         </div>
       )}
 

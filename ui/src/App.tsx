@@ -774,24 +774,21 @@ export default function App() {
   return (
     <div
       dir={t.dir}
-      data-launcher-theme={launcherTheme}
       className={`${
-        activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
-      } flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812] ${
-        isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'
-      }`}
+        activeModule ? 'h-screen overflow-hidden bg-[#0b0812] text-[#f6f3ff]' : `min-h-screen ${isCream ? 'launcher-cream bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'}`
+      } flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
     >
       {/* TOP BAR: MAZZAROTH BRANDING + THEME + LANGUAGE + READABILITY SCALE */}
       <header
         className={`h-12 border-b flex items-center justify-between shrink-0 ${
-          isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
+          !activeModule && isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
         }`}
       >
         <div className="flex items-center h-full">
           <button
             onClick={() => setActiveModuleId(null)}
             className={`h-full px-5 border-r flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm transition-colors ${
-              isCream
+              !activeModule && isCream
                 ? 'border-[#1e1b18] text-[#1e1b18] hover:bg-[#eab308]'
                 : 'border-[#281f3d] text-[#facc15] hover:bg-[#161026]'
             }`}
@@ -805,19 +802,23 @@ export default function App() {
 
         <div className="flex items-center h-full">
           {/* Global Command Palette Trigger (⌘K) */}
-          <div className="h-full px-3 border-l border-[#281f3d] flex items-center">
+          <div className={`h-full px-3 border-l flex items-center ${!activeModule && isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
             <button
               onClick={() => setCmdOpen(true)}
-              className="px-2.5 py-1 border border-[#34284f] hover:border-[#facc15] bg-[#110d1b] font-mono text-[0.62rem] text-[#c4b8e0] hover:text-[#facc15] rounded flex items-center gap-1.5 transition-colors"
+              className={`px-2.5 py-1 border font-mono text-[0.62rem] rounded flex items-center gap-1.5 transition-colors ${
+                !activeModule && isCream
+                  ? 'border-[#1e1b18] bg-[#fdf9f0] text-[#1e1b18] hover:bg-white'
+                  : 'border-[#34284f] hover:border-[#facc15] bg-[#110d1b] text-[#c4b8e0] hover:text-[#facc15]'
+              }`}
               title="Open Command Palette (Ctrl+K / ⌘K)"
             >
               <span>Search Suite</span>
-              <span className="px-1 py-0.5 bg-[#1b142b] text-[0.55rem] text-[#facc15] rounded">⌘K</span>
+              <span className={`px-1 py-0.5 text-[0.55rem] rounded ${!activeModule && isCream ? 'bg-[#1e1b18] text-[#facc15]' : 'bg-[#1b142b] text-[#facc15]'}`}>⌘K</span>
             </button>
           </div>
 
           {/* Language Dropdown */}
-          <div className="h-full px-3 border-l border-[#281f3d] flex items-center">
+          <div className={`h-full px-3 border-l flex items-center ${!activeModule && isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
             <ThemedSelect
               value={lang}
               onChange={(v) => setLang(v as LangCode)}
@@ -828,14 +829,16 @@ export default function App() {
                 { value: 'ja', label: 'JA · 日本語' },
                 { value: 'ar', label: 'AR · العربية' },
               ]}
-              btnClass="h-7 px-2.5 bg-transparent hover:bg-[#171126] font-mono text-[0.65rem] tracking-wider text-[#e5def7] rounded"
-              menuClass="bg-[#110d1b] border border-[#34284f] text-[#e5def7] font-mono text-[0.65rem] rounded-lg"
+              btnClass={`h-7 px-2.5 font-mono text-[0.65rem] tracking-wider rounded ${
+                !activeModule && isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18]' : 'bg-transparent hover:bg-[#171126] text-[#e5def7]'
+              }`}
+              menuClass={!activeModule && isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18] font-mono text-[0.65rem] rounded-lg' : 'bg-[#110d1b] border border-[#34284f] text-[#e5def7] font-mono text-[0.65rem] rounded-lg'}
               align="right"
             />
           </div>
 
           {/* Readability Font Scaling + Tactile SFX + Launcher Theme Toggle */}
-          <div className={`h-full px-3 border-l hidden md:flex items-center gap-2 font-mono text-[0.65rem] ${isCream ? 'border-[#1e1b18] text-[#1e1b18]' : 'border-[#281f3d] text-[#988eb0]'}`}>
+          <div className={`h-full px-3 border-l hidden md:flex items-center gap-2 font-mono text-[0.65rem] ${!activeModule && isCream ? 'border-[#1e1b18] text-[#1e1b18]' : 'border-[#281f3d] text-[#988eb0]'}`}>
             <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:opacity-70">
               A-
             </button>
@@ -922,13 +925,15 @@ export default function App() {
       ) : (
         <>
           {/* LAUNCHER CONTROL TOOLBAR */}
-          <div className="px-4 py-3 border-b border-[#281f3d] bg-[#0b0812] flex flex-wrap items-center justify-between gap-3">
+          <div className={`launcher-toolbar px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#0b0812]'}`}>
             <div className="flex items-center gap-2">
-              <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+              <div className={`inline-flex border ${isCream ? 'border-[#1e1b18] bg-[#fdf9f0]' : 'border-[#2c2244] bg-[#110d1b]'}`}>
                 <button
                   onClick={() => setActiveTab('apps')}
                   className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
-                    activeTab === 'apps' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                    activeTab === 'apps'
+                      ? isCream ? 'bg-[#f97316] text-white' : 'bg-[#facc15] text-[#0b0812]'
+                      : isCream ? 'text-[#1e1b18] hover:bg-black/5' : 'text-[#988eb0] hover:text-white'
                   }`}
                 >
                   {t.appsTab}
@@ -936,7 +941,9 @@ export default function App() {
                 <button
                   onClick={() => setActiveTab('packs')}
                   className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
-                    activeTab === 'packs' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                    activeTab === 'packs'
+                      ? isCream ? 'bg-[#f97316] text-white' : 'bg-[#facc15] text-[#0b0812]'
+                      : isCream ? 'text-[#1e1b18] hover:bg-black/5' : 'text-[#988eb0] hover:text-white'
                   }`}
                 >
                   {t.packsTab}
@@ -958,6 +965,8 @@ export default function App() {
                 className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
                   updatingCount > 0
                     ? 'bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
+                    : isCream
+                    ? 'bg-[#fdf9f0] text-[#1e1b18] border border-[#1e1b18]'
                     : 'bg-[#2a2315] text-[#eab308] border border-[#4d3f1d]'
                 }`}
               >
@@ -965,7 +974,7 @@ export default function App() {
               </button>
 
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[0.6rem] tracking-widest text-[#7c7099]">{t.sortLabel}</span>
+                <span className={`font-mono text-[0.6rem] tracking-widest ${isCream ? 'text-[#4a443c]' : 'text-[#7c7099]'}`}>{t.sortLabel}</span>
                 <ThemedSelect
                   value={sortBy}
                   onChange={(v) => setSortBy(v as typeof sortBy)}
@@ -974,8 +983,8 @@ export default function App() {
                     { value: 'az', label: 'Name (A–Z)' },
                     { value: 'recent', label: 'Recently Updated' },
                   ]}
-                  btnClass="h-8 px-2.5 bg-[#110d1b] border border-[#2c2244] text-xs text-white rounded"
-                  menuClass="bg-[#110d1b] border border-[#34284f] text-white text-xs rounded-lg"
+                  btnClass={`h-8 px-2.5 border text-xs rounded ${isCream ? 'bg-[#fdf9f0] border-[#1e1b18] text-[#1e1b18]' : 'bg-[#110d1b] border-[#2c2244] text-white'}`}
+                  menuClass={isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18] text-xs rounded-lg' : 'bg-[#110d1b] border border-[#34284f] text-white text-xs rounded-lg'}
                   align="right"
                 />
               </div>
@@ -1194,8 +1203,8 @@ export default function App() {
           ) : (
             <div className="flex-1 flex flex-col">
               {/* Modular Data Packs Toolbar */}
-              <div className="px-4 py-2.5 border-b border-[#281f3d] bg-[#0e0a17] flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[0.62rem] text-[#988eb0]">
+              <div className={`launcher-toolbar px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#0e0a17]'}`}>
+                <span className={`font-mono text-[0.62rem] ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>
                   MODULAR OFFLINE PACKS · PICK ONLY THE DATABASES YOU NEED OR IMPORT CUSTOM SQLITE (.DB / .PMTILES)
                 </span>
                 <div className="flex items-center gap-2">
