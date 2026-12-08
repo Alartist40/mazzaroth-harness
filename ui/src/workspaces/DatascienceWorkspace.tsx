@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
+import { useSuite } from '../context/SuiteContext';
+import {
+  PROPHECIES_OF_CHRIST,
+  GENEALOGY_SHARED,
+  GENEALOGY_MATTHEW_LINE,
+  GENEALOGY_LUKE_LINE,
+  type ProphecyLink,
+  type GenealogyNode,
+} from '../data/bibleDataScience';
 
 interface ChordBook {
   abbr: string;
@@ -10,13 +19,11 @@ interface ChordBook {
 }
 
 const CHORD_BOOKS: ChordBook[] = [
-  // Pentateuch (coral)
   { abbr: 'Ge', name: 'Genesis', group: 'pentateuch', color: '#f87171', weight: 2.2 },
   { abbr: 'Ex', name: 'Exodus', group: 'pentateuch', color: '#f87171', weight: 2.0 },
   { abbr: 'Le', name: 'Leviticus', group: 'pentateuch', color: '#f87171', weight: 1.3 },
   { abbr: 'Nu', name: 'Numbers', group: 'pentateuch', color: '#f87171', weight: 1.4 },
   { abbr: 'Dt', name: 'Deuteronomy', group: 'pentateuch', color: '#f87171', weight: 1.9 },
-  // History (orange)
   { abbr: 'Jos', name: 'Joshua', group: 'history', color: '#fb923c', weight: 1.1 },
   { abbr: 'Jdg', name: 'Judges', group: 'history', color: '#fb923c', weight: 1.0 },
   { abbr: 'Ru', name: 'Ruth', group: 'history', color: '#fb923c', weight: 0.7 },
@@ -29,19 +36,16 @@ const CHORD_BOOKS: ChordBook[] = [
   { abbr: 'Ezr', name: 'Ezra', group: 'history', color: '#fb923c', weight: 0.8 },
   { abbr: 'Ne', name: 'Nehemiah', group: 'history', color: '#fb923c', weight: 0.9 },
   { abbr: 'Es', name: 'Esther', group: 'history', color: '#fb923c', weight: 0.7 },
-  // Poetry & Wisdom (gold/green)
   { abbr: 'Job', name: 'Job', group: 'poetry', color: '#f59e0b', weight: 1.3 },
   { abbr: 'Ps', name: 'Psalms', group: 'poetry', color: '#fde047', weight: 3.4 },
   { abbr: 'Pr', name: 'Proverbs', group: 'poetry', color: '#84cc16', weight: 1.4 },
   { abbr: 'Ec', name: 'Ecclesiastes', group: 'poetry', color: '#eab308', weight: 0.9 },
   { abbr: 'So', name: 'Song of Solomon', group: 'poetry', color: '#94a3b8', weight: 0.7 },
-  // Major Prophets (teal)
   { abbr: 'Is', name: 'Isaiah', group: 'major', color: '#2dd4bf', weight: 3.5 },
   { abbr: 'Je', name: 'Jeremiah', group: 'major', color: '#2dd4bf', weight: 1.9 },
   { abbr: 'La', name: 'Lamentations', group: 'major', color: '#2dd4bf', weight: 0.8 },
   { abbr: 'Eze', name: 'Ezekiel', group: 'major', color: '#2dd4bf', weight: 1.8 },
   { abbr: 'Da', name: 'Daniel', group: 'major', color: '#38bdf8', weight: 1.6 },
-  // Minor Prophets (sky blue)
   { abbr: 'Ho', name: 'Hosea', group: 'minor', color: '#60a5fa', weight: 0.9 },
   { abbr: 'Joe', name: 'Joel', group: 'minor', color: '#60a5fa', weight: 0.8 },
   { abbr: 'Am', name: 'Amos', group: 'minor', color: '#60a5fa', weight: 0.9 },
@@ -54,13 +58,11 @@ const CHORD_BOOKS: ChordBook[] = [
   { abbr: 'Hag', name: 'Haggai', group: 'minor', color: '#60a5fa', weight: 0.6 },
   { abbr: 'Zec', name: 'Zechariah', group: 'minor', color: '#60a5fa', weight: 1.2 },
   { abbr: 'Mal', name: 'Malachi', group: 'minor', color: '#60a5fa', weight: 0.9 },
-  // Gospels & Acts (bright orange)
   { abbr: 'Mt', name: 'Matthew', group: 'gospel', color: '#f97316', weight: 2.5 },
   { abbr: 'Mk', name: 'Mark', group: 'gospel', color: '#f97316', weight: 1.7 },
   { abbr: 'Lk', name: 'Luke', group: 'gospel', color: '#f97316', weight: 2.3 },
   { abbr: 'Jn', name: 'John', group: 'gospel', color: '#f97316', weight: 2.2 },
   { abbr: 'Ac', name: 'Acts', group: 'gospel', color: '#ea580c', weight: 2.1 },
-  // Epistles (indigo/lavender)
   { abbr: 'Ro', name: 'Romans', group: 'epistle', color: '#818cf8', weight: 2.2 },
   { abbr: '1 Co', name: '1 Corinthians', group: 'epistle', color: '#818cf8', weight: 1.6 },
   { abbr: '2 Co', name: '2 Corinthians', group: 'epistle', color: '#818cf8', weight: 1.2 },
@@ -82,11 +84,9 @@ const CHORD_BOOKS: ChordBook[] = [
   { abbr: '2 Jn', name: '2 John', group: 'epistle', color: '#818cf8', weight: 0.6 },
   { abbr: '3 Jn', name: '3 John', group: 'epistle', color: '#818cf8', weight: 0.6 },
   { abbr: 'Jud', name: 'Jude', group: 'epistle', color: '#818cf8', weight: 0.8 },
-  // Revelation (magenta)
   { abbr: 'Re', name: 'Revelation', group: 'revelation', color: '#ec4899', weight: 3.1 },
 ];
 
-// Core canonical cross-reference pairs (OT <-> NT + major prophetic/gospel links)
 const CORE_CHORD_LINKS: [string, string, number, string][] = [
   ['Ge', 'Jn', 5, 'Ge 1:1 ↔ Jn 1:1 (In the beginning)'],
   ['Ge', 'Ro', 4, 'Ge 15:6 ↔ Ro 4:3 (Faith & righteousness)'],
@@ -158,9 +158,15 @@ const CORE_CHORD_LINKS: [string, string, number, string][] = [
 const DatascienceWorkspace: React.FC<{
   onOpenBibleRef?: (book: string, chapter: number, verse: number) => void;
 }> = ({ onOpenBibleRef }) => {
-  const [viewTab, setViewTab] = useState<'chord' | 'notebook'>('chord');
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
+  const [section, setSection] = useState<'bible' | 'notebook'>('bible');
+  const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy'>('chord');
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
+  const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(PROPHECIES_OF_CHRIST[14]);
+  const [hoveredProphecy, setHoveredProphecy] = useState<ProphecyLink | null>(null);
+  const [selectedGenNode, setSelectedGenNode] = useState<GenealogyNode>(GENEALOGY_SHARED[8]);
 
   const [chartType, setChartType] = useState<'line' | 'bar' | 'scatter'>('line');
   const [cellCode, setCellCode] = useState(
@@ -191,7 +197,7 @@ const DatascienceWorkspace: React.FC<{
 
   useEffect(() => { runCell(); }, []);
 
-  // Build radial geometry for all 66 books + dense canonical cross-reference chords
+  // Radial Chord Geometry
   const chordGeo = useMemo(() => {
     const totalWeight = CHORD_BOOKS.reduce((s, b) => s + b.weight, 0);
     const gap = 0.006;
@@ -213,11 +219,9 @@ const DatascienceWorkspace: React.FC<{
       const fb = byAbbr.get(b);
       if (fa && fb) links.push({ from: fa, to: fb, strength: str, note, tskCount: str * 140 });
     });
-    // Dense cross-testament & thematic web across all 66 books (representing 63,779 TSK links)
     for (let i = 0; i < arcs.length; i++) {
       const a = arcs[i];
-      const offsets = [7, 13, 19, 29, 39, 47];
-      offsets.forEach((off, k) => {
+      [7, 13, 19, 29, 39, 47].forEach((off, k) => {
         const b = arcs[(i + off) % arcs.length];
         if (a.abbr !== b.abbr && !links.some((l) => (l.from.abbr === a.abbr && l.to.abbr === b.abbr) || (l.from.abbr === b.abbr && l.to.abbr === a.abbr))) {
           links.push({
@@ -254,36 +258,63 @@ const DatascienceWorkspace: React.FC<{
     return `M ${p1.x} ${p1.y} A ${rOut} ${rOut} 0 ${large} 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${rIn} ${rIn} 0 ${large} 0 ${p4.x} ${p4.y} Z`;
   };
 
+  const activeProphecy = hoveredProphecy || selectedProphecy;
+
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
-      {/* Top Sub-bar */}
+      {/* Top Section Bar: Bible Data Science vs Vault Notebook */}
       <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
-          <button
-            onClick={() => setViewTab('chord')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-              viewTab === 'chord' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
-            }`}
-          >
-            BIBLE CROSS-REFERENCE CHORD (66 BOOKS)
-          </button>
-          <button
-            onClick={() => setViewTab('notebook')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-              viewTab === 'notebook' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
-            }`}
-          >
-            VAULT NOTEBOOK &amp; TELEMETRY
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+            <button
+              onClick={() => setSection('bible')}
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
+                section === 'bible' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              BIBLE DATA SCIENCE
+            </button>
+            <button
+              onClick={() => setSection('notebook')}
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
+                section === 'notebook' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              VAULT NOTEBOOK &amp; TELEMETRY
+            </button>
+          </div>
+
+          {section === 'bible' && (
+            <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+              {([
+                ['chord', 'CROSS-REFERENCES (66)'],
+                ['prophecies', 'PROPHECIES OF CHRIST'],
+                ['genealogy', 'GENEALOGY OF JESUS'],
+              ] as const).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  onClick={() => setBibleChart(id)}
+                  className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
+                    bibleChart === id ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+
         <span className="font-mono text-[0.6rem] text-[#8f84ab]">
-          {CHORD_BOOKS.length} BOOKS · {chordGeo.links.length} CHORDS · 63,779 TSK INDEX
+          {section === 'bible' && bibleChart === 'chord' && `${CHORD_BOOKS.length} BOOKS · ${chordGeo.links.length} CHORDS`}
+          {section === 'bible' && bibleChart === 'prophecies' && `${PROPHECIES_OF_CHRIST.length} MESSIANIC PROPHECY LINKS`}
+          {section === 'bible' && bibleChart === 'genealogy' && `ADAM → DAVID → MATTHEW 1 & LUKE 3 → JESUS`}
         </span>
       </div>
 
-      {viewTab === 'chord' ? (
+      {/* SECTION 1: BIBLE DATA SCIENCE */}
+      {section === 'bible' && bibleChart === 'chord' && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#13171d]">
-          {/* Radial Chord Diagram Canvas */}
           <div className="lg:col-span-8 flex items-center justify-center p-3 min-h-0 overflow-hidden relative">
             <svg viewBox="0 0 680 680" className="w-full h-full max-h-[82vh] select-none">
               <defs>
@@ -291,15 +322,7 @@ const DatascienceWorkspace: React.FC<{
                   const p1 = polar(248, lk.from.mid);
                   const p2 = polar(248, lk.to.mid);
                   return (
-                    <linearGradient
-                      key={`g-${idx}`}
-                      id={`cg-${idx}`}
-                      gradientUnits="userSpaceOnUse"
-                      x1={p1.x}
-                      y1={p1.y}
-                      x2={p2.x}
-                      y2={p2.y}
-                    >
+                    <linearGradient key={`g-${idx}`} id={`cg-${idx}`} gradientUnits="userSpaceOnUse" x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y}>
                       <stop offset="0%" stopColor={lk.from.color} />
                       <stop offset="100%" stopColor={lk.to.color} />
                     </linearGradient>
@@ -307,7 +330,6 @@ const DatascienceWorkspace: React.FC<{
                 })}
               </defs>
 
-              {/* Cross-reference Bezier Chords */}
               {chordGeo.links.map((lk, idx) => {
                 const p1 = polar(246, lk.from.mid);
                 const p2 = polar(246, lk.to.mid);
@@ -326,7 +348,6 @@ const DatascienceWorkspace: React.FC<{
                 );
               })}
 
-              {/* Outer Color-Coded Book Arcs & Labels */}
               {chordGeo.arcs.map((b) => {
                 const isSel = b.abbr === focusAbbr;
                 const deg = (b.mid * 180) / Math.PI;
@@ -350,7 +371,7 @@ const DatascienceWorkspace: React.FC<{
                     <text
                       x={lp.x}
                       y={lp.y}
-                      fill={isSel ? '#ffffff' : '#cbd5e1'}
+                      fill={isSel ? (isCream ? '#1e1b18' : '#ffffff') : '#cbd5e1'}
                       fontSize={isSel ? '10.5' : '8.5'}
                       fontWeight={isSel ? '700' : '500'}
                       fontFamily="JetBrains Mono, monospace"
@@ -366,7 +387,6 @@ const DatascienceWorkspace: React.FC<{
             </svg>
           </div>
 
-          {/* Right Inspector: Selected Book Cross-References & Legend */}
           <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
               <span className="font-mono text-xs font-bold text-[#fb923c] uppercase">
@@ -391,15 +411,9 @@ const DatascienceWorkspace: React.FC<{
                 {focusLinks.map((lk, i) => {
                   const other = lk.from.abbr === focusBookObj.abbr ? lk.to : lk.from;
                   return (
-                    <div
-                      key={i}
-                      className="w-full text-left p-2.5 border border-[#241b38] bg-[#100c1a] hover:border-[#fb923c] space-y-1.5"
-                    >
+                    <div key={i} className="w-full text-left p-2.5 border border-[#241b38] bg-[#100c1a] hover:border-[#fb923c] space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-bold">
-                        <button
-                          onClick={() => setSelectedBook(other.abbr)}
-                          className="text-white flex items-center gap-1.5 hover:underline"
-                        >
+                        <button onClick={() => setSelectedBook(other.abbr)} className="text-white flex items-center gap-1.5 hover:underline">
                           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: other.color }} />
                           {other.name}
                         </button>
@@ -409,7 +423,6 @@ const DatascienceWorkspace: React.FC<{
                             <button
                               onClick={() => onOpenBibleRef(other.name, 1, 1)}
                               className="px-1.5 py-0.5 bg-[#fb923c] text-[#0b0812] font-mono text-[9px] font-bold rounded"
-                              title={`Open ${other.name} in Bible`}
                             >
                               OPEN ↗
                             </button>
@@ -424,18 +437,14 @@ const DatascienceWorkspace: React.FC<{
             ) : (
               <div className="flex-1 flex flex-col justify-between gap-3">
                 <p className="text-xs text-[#c4b8e0] leading-relaxed">
-                  Hover or click any book around the circle (e.g. <strong className="text-[#fde047]">Ps</strong>, <strong className="text-[#2dd4bf]">Is</strong>, <strong className="text-[#f97316]">Mt</strong>, <strong className="text-[#ec4899]">Re</strong>) to isolate its canonical cross-references.
+                  Hover or click any book around the circle (e.g. <strong className="text-[#fde047]">Ps</strong>, <strong className="text-[#2dd4bf]">Is</strong>, <strong className="text-[#f97316]">Mt</strong>, <strong className="text-[#ec4899]">Re</strong>) to isolate its cross-references and jump straight into Bible.
                 </p>
                 <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
                   {[
-                    ['Pentateuch', '#f87171'],
-                    ['History', '#fb923c'],
-                    ['Poetry & Wisdom', '#fde047'],
-                    ['Major Prophets', '#2dd4bf'],
-                    ['Minor Prophets', '#60a5fa'],
-                    ['Gospels & Acts', '#f97316'],
-                    ['Epistles', '#818cf8'],
-                    ['Revelation', '#ec4899'],
+                    ['Pentateuch', '#f87171'], ['History', '#fb923c'],
+                    ['Poetry & Wisdom', '#fde047'], ['Major Prophets', '#2dd4bf'],
+                    ['Minor Prophets', '#60a5fa'], ['Gospels & Acts', '#f97316'],
+                    ['Epistles', '#818cf8'], ['Revelation', '#ec4899'],
                   ].map(([lbl, col]) => (
                     <div key={lbl} className="p-2 border border-[#241b38] bg-[#110d1b] flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: col }} />
@@ -447,30 +456,262 @@ const DatascienceWorkspace: React.FC<{
             )}
           </aside>
         </div>
-      ) : (
+      )}
+
+      {/* BIBLE CHART 2: DIRECT PROPHECIES OF CHRIST (OT -> NT Flowing Sankey Ribbons, Image 1 Style) */}
+      {section === 'bible' && bibleChart === 'prophecies' && (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#f4ebd9] text-[#1e1b18]">
+          <div className="lg:col-span-8 p-4 flex flex-col min-h-0 overflow-hidden relative">
+            <div className="flex items-center justify-between mb-2 shrink-0">
+              <div>
+                <h2 className="text-xl font-serif font-extrabold text-[#102536]">Direct Prophecies of Christ</h2>
+                <p className="text-[11px] text-[#4a443c]">Old Testament Messianic prophecies → New Testament fulfillments (hover or click any ribbon)</p>
+              </div>
+              <div className="flex items-center gap-3 text-[10px] font-mono">
+                <span className="px-2 py-0.5 bg-[#102536] text-[#f4ebd9] rounded">OLD TESTAMENT</span>
+                <span>→</span>
+                <span className="px-2 py-0.5 bg-[#c8553d] text-white rounded">NEW TESTAMENT</span>
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-hidden rounded-2xl border border-[#1e1b18]/20 bg-[#f7f0e2] relative">
+              <svg viewBox="0 0 820 620" className="w-full h-full">
+                {/* Decorative Mid-Century Geometric Background */}
+                <rect x="0" y="0" width="235" height="620" fill="#102536" />
+                <circle cx="42" cy="395" r="46" fill="#d97706" opacity="0.22" />
+                <circle cx="445" cy="145" r="32" fill="#d97706" opacity="0.28" />
+                <rect x="655" y="0" width="165" height="620" fill="#efe3cb" />
+
+                <text x="118" y="28" fill="#f4ebd9" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">OLD TESTAMENT</text>
+                <text x="738" y="28" fill="#102536" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">NEW TESTAMENT</text>
+
+                {PROPHECIES_OF_CHRIST.map((p, idx) => {
+                  const y1 = 50 + (idx / (PROPHECIES_OF_CHRIST.length - 1)) * 545;
+                  // Group NT nodes by Gospel/Acts order
+                  const ntOrder: Record<string, number> = { Matthew: 0, Mark: 1, Luke: 2, John: 3, Acts: 4 };
+                  const sameNt = PROPHECIES_OF_CHRIST.filter((x) => x.ntBook === p.ntBook);
+                  const ntBaseY = 55 + ntOrder[p.ntBook] * 112;
+                  const y2 = ntBaseY + sameNt.indexOf(p) * 11;
+                  const isActive = activeProphecy?.id === p.id;
+                  const dimmed = activeProphecy && !isActive;
+                  return (
+                    <g
+                      key={p.id}
+                      onMouseEnter={() => setHoveredProphecy(p)}
+                      onMouseLeave={() => setHoveredProphecy(null)}
+                      onClick={() => setSelectedProphecy(p)}
+                      className="cursor-pointer"
+                    >
+                      <path
+                        d={`M 235 ${y1} C 410 ${y1}, 470 ${y2}, 655 ${y2}`}
+                        fill="none"
+                        stroke={p.color}
+                        strokeWidth={isActive ? 3.2 : 1.5}
+                        strokeOpacity={dimmed ? 0.16 : isActive ? 1 : 0.72}
+                      />
+                      <rect x="225" y={y1 - 4} width="10" height="8" rx="1.5" fill={p.color} />
+                      <text
+                        x="218"
+                        y={y1 + 3}
+                        fill={isActive ? '#fde047' : '#e2e8f0'}
+                        fontSize={isActive ? '9.5' : '8.5'}
+                        fontWeight={isActive ? '700' : '500'}
+                        textAnchor="end"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        {p.otRef}
+                      </text>
+                      <circle cx="655" cy={y2} r={isActive ? 4.5 : 3} fill={p.color} />
+                      <text
+                        x="664"
+                        y={y2 + 3}
+                        fill="#1e1b18"
+                        fontSize={isActive ? '9.5' : '8.2'}
+                        fontWeight={isActive ? '700' : '500'}
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        {p.ntBook} {p.ntRef}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+
+          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#1e1b18]/20 bg-[#fdf9f0] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+            <div className="font-mono text-xs font-bold text-[#c2410c] uppercase">PROPHECY CALLOUT</div>
+            {activeProphecy && (
+              <div className="p-4 rounded-2xl border border-[#1e1b18]/25 bg-white space-y-2.5 shadow-xs">
+                <div className="text-sm font-bold text-[#1e1b18]">{activeProphecy.title}</div>
+                <div className="flex flex-wrap gap-2 text-xs font-mono">
+                  <span className="px-2 py-1 rounded bg-[#102536] text-white">{activeProphecy.otRef}</span>
+                  <span>→</span>
+                  <span className="px-2 py-1 rounded bg-[#c8553d] text-white">{activeProphecy.ntBook} {activeProphecy.ntRef}</span>
+                </div>
+                {onOpenBibleRef && (
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={() => onOpenBibleRef(activeProphecy.otBook, activeProphecy.otCh, activeProphecy.otVerse)}
+                      className="flex-1 py-1.5 rounded-xl bg-[#102536] text-white text-[11px] font-bold"
+                    >
+                      Open OT ↗
+                    </button>
+                    <button
+                      onClick={() => onOpenBibleRef(activeProphecy.ntBook, activeProphecy.ntCh, activeProphecy.ntVerse)}
+                      className="flex-1 py-1.5 rounded-xl bg-[#f97316] text-white text-[11px] font-bold"
+                    >
+                      Open NT ↗
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
+              {PROPHECIES_OF_CHRIST.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setSelectedProphecy(p)}
+                  className={`w-full text-left p-2.5 rounded-xl border text-xs transition-colors ${
+                    activeProphecy?.id === p.id ? 'border-[#f97316] bg-[#fff7ed]' : 'border-[#1e1b18]/15 bg-white hover:border-[#1e1b18]/40'
+                  }`}
+                >
+                  <div className="font-bold text-[#1e1b18]">{p.title}</div>
+                  <div className="font-mono text-[10px] text-[#57534e] mt-0.5">{p.otRef} → {p.ntBook} {p.ntRef}</div>
+                </button>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* BIBLE CHART 3: GENEALOGY OF JESUS (Shared Patriarchs -> Dual Royal Matthew 1 & Luke 3 Lines -> Jesus) */}
+      {section === 'bible' && bibleChart === 'genealogy' && (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#0b0812]">
+          <div className="lg:col-span-8 p-5 overflow-y-auto space-y-5">
+            <div>
+              <h2 className="text-xl font-serif font-extrabold text-[#facc15]">Genealogy of Jesus Christ</h2>
+              <p className="text-xs text-[#988eb0] mt-0.5">
+                From Adam through King David, branching into Matthew 1 (Legal Royal Line via Solomon) &amp; Luke 3 (Biological Line via Nathan). Click any person to inspect &amp; jump to Scripture.
+              </p>
+            </div>
+
+            {/* Shared Trunk: Adam -> King David */}
+            <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#110d1b] space-y-2.5">
+              <div className="font-mono text-[10px] text-[#34d399] uppercase tracking-wider">PATRIARCHS &amp; UNITED KINGDOM (SHARED TRUNK)</div>
+              <div className="flex flex-wrap items-center gap-2">
+                {GENEALOGY_SHARED.map((node, i) => (
+                  <React.Fragment key={node.id}>
+                    {i > 0 && <span className="text-[#7c7099] text-xs">→</span>}
+                    <button
+                      onClick={() => setSelectedGenNode(node)}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
+                        selectedGenNode.id === node.id
+                          ? 'border-[#facc15] bg-[#facc15] text-[#0b0812]'
+                          : 'border-[#2c2244] bg-[#161026] text-white hover:border-[#facc15]/60'
+                      }`}
+                    >
+                      {node.name}
+                      {node.highlightWoman && <span className="ml-1 text-[9px] opacity-80">({node.highlightWoman})</span>}
+                    </button>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Dual Branches from King David */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl border border-[#f97316]/40 bg-[#140e19] space-y-2.5">
+                <div className="font-mono text-[10px] text-[#f97316] uppercase tracking-wider">MATTHEW 1 · LEGAL ROYAL LINE (SOLOMON → JOSEPH)</div>
+                <div className="space-y-1.5">
+                  {GENEALOGY_MATTHEW_LINE.map((node) => (
+                    <button
+                      key={node.id}
+                      onClick={() => setSelectedGenNode(node)}
+                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
+                        selectedGenNode.id === node.id
+                          ? 'border-[#f97316] bg-[#f97316] text-[#0b0812] font-bold'
+                          : 'border-[#2c2244] bg-[#100c1a] text-[#e5def7] hover:border-[#f97316]/60'
+                      }`}
+                    >
+                      <span>{node.name}</span>
+                      <span className="font-mono text-[10px] opacity-75">{node.book} {node.chapter}:{node.verse}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-[#38bdf8]/40 bg-[#0d1421] space-y-2.5">
+                <div className="font-mono text-[10px] text-[#38bdf8] uppercase tracking-wider">LUKE 3 · BIOLOGICAL LINE (NATHAN → MARY)</div>
+                <div className="space-y-1.5">
+                  {GENEALOGY_LUKE_LINE.map((node) => (
+                    <button
+                      key={node.id}
+                      onClick={() => setSelectedGenNode(node)}
+                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
+                        selectedGenNode.id === node.id
+                          ? 'border-[#38bdf8] bg-[#38bdf8] text-[#0b0812] font-bold'
+                          : 'border-[#2c2244] bg-[#0b101b] text-[#e5def7] hover:border-[#38bdf8]/60'
+                      }`}
+                    >
+                      <span>{node.name}</span>
+                      <span className="font-mono text-[10px] opacity-75">{node.book} {node.chapter}:{node.verse}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Convergence: Jesus Christ */}
+            <div className="p-4 rounded-2xl border border-[#facc15] bg-gradient-to-r from-[#facc15]/15 via-[#f97316]/15 to-[#38bdf8]/15 text-center">
+              <div className="font-mono text-[10px] text-[#facc15] uppercase tracking-widest">THE PROMISED MESSIAH</div>
+              <div className="text-lg font-serif font-extrabold text-white mt-0.5">Jesus Christ — Son of David, Son of Abraham, Son of God</div>
+            </div>
+          </div>
+
+          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3">
+            <div className="font-mono text-xs font-bold text-[#facc15] uppercase">LINEAGE NODE INSPECTOR</div>
+            <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
+              <div className="font-mono text-[10px] text-[#38bdf8] uppercase">{selectedGenNode.era}</div>
+              <h3 className="text-xl font-bold text-white">{selectedGenNode.name}</h3>
+              <p className="text-xs text-[#d4cceb] leading-relaxed">{selectedGenNode.note}</p>
+              {selectedGenNode.highlightWoman && (
+                <div className="px-2.5 py-1 rounded-lg bg-[#ec4899]/15 border border-[#ec4899]/40 font-mono text-[10px] text-[#fbcfe8]">
+                  Named Woman in Lineage: {selectedGenNode.highlightWoman}
+                </div>
+              )}
+              {onOpenBibleRef && (
+                <button
+                  onClick={() => onOpenBibleRef(selectedGenNode.book, selectedGenNode.chapter, selectedGenNode.verse)}
+                  className="w-full py-2 rounded-xl bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase"
+                >
+                  Open {selectedGenNode.book} {selectedGenNode.chapter}:{selectedGenNode.verse} ↗
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* SECTION 2: VAULT NOTEBOOK & TELEMETRY */}
+      {section === 'notebook' && (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
-          {/* Left: Notebook Code Cells */}
           <section className="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-[#241b38] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
               <span className="font-mono text-xs font-bold text-[#fb923c] uppercase">LOCAL NOTEBOOK · CELL [01]</span>
-              <button
-                onClick={runCell}
-                className="px-3.5 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.65rem] font-bold uppercase"
-              >
+              <button onClick={runCell} className="px-3.5 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.65rem] font-bold uppercase">
                 ▶ RUN CELL
               </button>
             </div>
-
             <textarea
               value={cellCode}
               onChange={(e) => setCellCode(e.target.value)}
               className="h-36 p-3 bg-[#0b0812] border border-[#2c2244] font-mono text-xs text-[#e5def7] focus:border-[#fb923c] focus:outline-none resize-none shrink-0"
             />
-
             <div className="p-3 bg-[#110d1b] border border-[#241b38] font-mono text-xs text-[#34d399] shrink-0">
               {cellOutput}
             </div>
-
             <div className="flex-1 overflow-y-auto border border-[#241b38] bg-[#0b0812] p-3 min-h-0">
               <div className="font-mono text-[0.6rem] text-[#8f84ab] uppercase mb-2">DATAFRAME PREVIEW</div>
               <div className="grid grid-cols-3 gap-2 font-mono text-xs">
@@ -484,7 +725,6 @@ const DatascienceWorkspace: React.FC<{
             </div>
           </section>
 
-          {/* Right: Interactive Chart Builder */}
           <section className="lg:col-span-6 p-4 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
             <div className="flex items-center justify-between shrink-0">
               <span className="font-mono text-xs font-bold text-white uppercase">VISUALIZATION CANVAS</span>
@@ -509,29 +749,12 @@ const DatascienceWorkspace: React.FC<{
                 <line x1="36" y1="20" x2="36" y2="190" stroke="#2c2244" />
                 {chartType === 'line' && (
                   <>
-                    <polyline
-                      fill="none"
-                      stroke="#fb923c"
-                      strokeWidth="2.5"
-                      points={series.map((v, i) => `${54 + i * 64},${190 - v * 4}`).join(' ')}
-                    />
-                    {series.map((v, i) => (
-                      <circle key={i} cx={54 + i * 64} cy={190 - v * 4} r="4.5" fill="#facc15" />
-                    ))}
+                    <polyline fill="none" stroke="#fb923c" strokeWidth="2.5" points={series.map((v, i) => `${54 + i * 64},${190 - v * 4}`).join(' ')} />
+                    {series.map((v, i) => <circle key={i} cx={54 + i * 64} cy={190 - v * 4} r="4.5" fill="#facc15" />)}
                   </>
                 )}
                 {chartType === 'bar' &&
-                  series.map((v, i) => (
-                    <rect
-                      key={i}
-                      x={44 + i * 64}
-                      y={190 - v * 4}
-                      width="32"
-                      height={v * 4}
-                      fill="#fb923c"
-                      fillOpacity="0.85"
-                    />
-                  ))}
+                  series.map((v, i) => <rect key={i} x={44 + i * 64} y={190 - v * 4} width="32" height={v * 4} fill="#fb923c" fillOpacity="0.85" />)}
                 {chartType === 'scatter' &&
                   series.map((v, i) => (
                     <g key={i}>

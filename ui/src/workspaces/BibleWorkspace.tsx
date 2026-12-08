@@ -41,6 +41,16 @@ const CANONICAL_66_BOOKS: { name: string; chapters: number }[] = [
 
 const slugifyBook = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+const BOOK_COVER_OVERRIDES: Record<string, string> = {
+  Matthew: 'matthews_cover.jpeg',
+};
+
+const getBookCoverUrl = (b: string) => {
+  if (BOOK_COVER_OVERRIDES[b]) return `/resources/${BOOK_COVER_OVERRIDES[b]}`;
+  const underscoreName = b.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+  return `/resources/${underscoreName}_cover.jpeg`;
+};
+
 const BibleIcon: React.FC<{ name: string; className?: string }> = ({ name, className = 'w-4 h-4' }) => {
   switch (name) {
     case 'book':
@@ -617,7 +627,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       >
                         {!failedCovers[slug] && (
                           <img
-                            src={`/assets/bible/covers/${slug}.jpg`}
+                            src={getBookCoverUrl(b.name)}
                             alt={b.name}
                             onError={() => setFailedCovers((prev) => ({ ...prev, [slug]: true }))}
                             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
