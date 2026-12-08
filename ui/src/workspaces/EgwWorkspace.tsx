@@ -1,7 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { EditorialShell } from '../components/EditorialShell';
+import { Icon } from '../components/Icon';
 import { useSuite } from '../context/SuiteContext';
+import { usePersistedState } from '../hooks/usePersistedState';
+
+const EGW_COVER_OVERRIDES: Record<string, string> = {
+  'daughters of god': 'daughters_of_God_cover.jpeg',
+  'early writings': 'early_writing_cover.jpeg',
+};
+
+const getEgwCoverUrl = (title: string): string => {
+  const lower = title.trim().toLowerCase();
+  if (EGW_COVER_OVERRIDES[lower]) return `/resources/${EGW_COVER_OVERRIDES[lower]}`;
+  const slug = lower.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return `/resources/${slug}_cover.jpeg`;
+};
 
 interface EgwChapter {
   id: string;
@@ -193,13 +207,7 @@ const EgwWorkspace: React.FC = () => {
   const [loadedDocs, setLoadedDocs] = useState<Record<string, EgwChapter[]>>({});
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [chapterIdx, setChapterIdx] = useState(0);
-  const [notes, setNotes] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('mazzaroth_egw_notes') || '{}');
-    } catch {
-      return {};
-    }
-  });
+  const [notes, setNotes] = usePersistedState<Record<string, string>>('mazzaroth_egw_notes', {});
 
   useEffect(() => {
     let cancelled = false;
@@ -293,11 +301,7 @@ const EgwWorkspace: React.FC = () => {
   }, [searchQuery]);
 
   const saveNote = (text: string) => {
-    const next = { ...notes, [activeBook.id]: text };
-    setNotes(next);
-    try {
-      localStorage.setItem('mazzaroth_egw_notes', JSON.stringify(next));
-    } catch {}
+    setNotes((prev) => ({ ...prev, [activeBook.id]: text }));
   };
 
   return (
@@ -316,31 +320,11 @@ const EgwWorkspace: React.FC = () => {
       aiContextPrefix={`EGW (${activeBook.title})`}
       aiPlaceholder={`Ask AI about ${activeBook.code}...`}
       navItems={[
-        {
-          id: 'all',
-          label: 'Library',
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
-        },
-        {
-          id: 'reader',
-          label: 'Reader',
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
-        },
-        {
-          id: 'conflict',
-          label: 'Conflict',
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15 8.5 22 9.3 17 14 18.5 21 12 17.5 5.5 21 7 14 2 9.3 9 8.5 12 2"/></svg>,
-        },
-        {
-          id: 'devotional',
-          label: 'Devotion',
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>,
-        },
-        {
-          id: 'education',
-          label: 'Edu & Health',
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>,
-        },
+        { id: 'all', label: 'Library', icon: <Icon name="library" className="w-4 h-4" /> },
+        { id: 'reader', label: 'Reader', icon: <Icon name="reader" className="w-4 h-4" /> },
+        { id: 'conflict', label: 'Conflict', icon: <Icon name="star" className="w-4 h-4" /> },
+        { id: 'devotional', label: 'Devotion', icon: <Icon name="heart" className="w-4 h-4" /> },
+        { id: 'education', label: 'Edu & Health', icon: <Icon name="cap" className="w-4 h-4" /> },
       ]}
     >
       {egwView === 'library' ? (
@@ -400,8 +384,9 @@ const EgwWorkspace: React.FC = () => {
                   >
                     {!failedCovers[b.id] && (
                       <img
-                        src={`/assets/egw/covers/${b.id}.jpg`}
+                        src={getEgwCoverUrl(b.title)}
                         alt={b.title}
+                        loading="lazy"
                         onError={() => setFailedCovers((prev) => ({ ...prev, [b.id]: true }))}
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />

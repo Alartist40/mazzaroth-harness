@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { useSuite } from '../context/SuiteContext';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
 } from '../types';
 
 const ResearchWorkspace: React.FC = () => {
+  const { sendToAcademy } = useSuite();
+  const [savedEntryIdx, setSavedEntryIdx] = useState<Record<number, boolean>>({});
   const [model, setModel] = useState('ecliptic-2b:latest');
   const [models, setModels] = useState<string[]>(['ecliptic-2b:latest', 'ecliptic-1b:latest']);
   const [query, setQuery] = useState('');
@@ -145,6 +148,28 @@ const ResearchWorkspace: React.FC = () => {
                 ))}
               </div>
               <p className="text-sm text-[#d4cceb] leading-relaxed">{item.answer}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  onClick={() => {
+                    api.createMemoryNode(item.q, item.answer, ['research', ...item.sources.slice(0, 2)])
+                      .then(() => setSavedEntryIdx((p) => ({ ...p, [idx]: true })))
+                      .catch(() => {});
+                  }}
+                  className={`px-2.5 py-1 border font-mono text-[0.58rem] uppercase transition-colors ${
+                    savedEntryIdx[idx]
+                      ? 'border-[#34d399] bg-[#34d399]/15 text-[#34d399] font-bold'
+                      : 'border-[#2c2244] text-[#988eb0] hover:border-[#facc15] hover:text-[#facc15]'
+                  }`}
+                >
+                  {savedEntryIdx[idx] ? 'Saved to mazzaroth.db ✓' : 'Save to Database ↗'}
+                </button>
+                <button
+                  onClick={() => sendToAcademy({ title: item.q, content: item.answer, source: item.sources.join(' · ') })}
+                  className="px-2.5 py-1 border border-[#2c2244] text-[#988eb0] hover:border-[#60a5fa] hover:text-[#60a5fa] font-mono text-[0.58rem] uppercase transition-colors"
+                >
+                  Study in Academy ↗
+                </button>
+              </div>
             </div>
           ))}
         </div>

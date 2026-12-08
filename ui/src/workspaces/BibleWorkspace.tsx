@@ -3,6 +3,7 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { useSuite } from '../context/SuiteContext';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
@@ -227,57 +228,25 @@ const SAMPLE_VERSES: BibleVerseEntry[] = [
   }
 ];
 
-const DEVOTIONALS_LIST: DevotionalItem[] = [
-  {
-    id: 'dev1',
-    tag: 'Devotional 1',
-    title: 'Walking by Faith, Not by Sight',
-    gradient: 'linear-gradient(135deg, #c7c5df 0%, #dcdbe9 100%)',
-    illustration: 'faith',
-    verseRef: '2 Corinthians 5:7 · Proverbs 3:5',
-    prayer: 'As I begin this study today, quiet my anxieties and teach me to walk steadily even when the path ahead is only illuminated one step at a time.',
-    wisdom: 'Sight measures immediate obstacles; faith anchors itself to unchanging character.',
-    reflection: 'Where are you waiting for full visibility before taking a faithful step?'
-  },
-  {
-    id: 'dev2',
-    tag: 'Devotional 2',
-    title: 'How Gifts Reveal God’s Signs',
-    gradient: 'linear-gradient(135deg, #c5d7e3 0%, #e4eaee 100%)',
-    illustration: 'gifts',
-    verseRef: 'James 1:17 · Romans 12:6',
-    prayer: 'Open my eyes to recognize quiet mercies and steward the gifts placed in my hands for the encouragement of others.',
-    wisdom: 'Every enduring gift is given not for isolation, but to build hope in a weary community.',
-    reflection: 'Which ordinary strength in your life can serve someone around you today?'
-  },
-  {
-    id: 'dev3',
-    tag: 'Devotional 3',
-    title: 'What to Do After Sinning',
-    gradient: 'linear-gradient(135deg, #cbc3e3 0%, #e5e1f0 100%)',
-    illustration: 'sin',
-    verseRef: 'Psalm 51:10 · 1 John 1:9',
-    prayer: 'Cleanse my heart, restore a steadfast spirit within me, and lift me back onto the upward path without shame.',
-    wisdom: 'Conviction draws you upward toward restoration; condemnation tries to keep you at the bottom of the stairs.',
-    reflection: 'Bring one honest confession into the light and receive fresh grace to continue.'
-  },
-  {
-    id: 'dev4',
-    tag: 'Devotional 4',
-    title: 'Holding Onto God’s Promises',
-    gradient: 'linear-gradient(135deg, #c7d3cb 0%, #e2e6e3 100%)',
-    illustration: 'promises',
-    verseRef: 'Hebrews 10:23 · Psalm 23:1',
-    prayer: 'Anchor my thoughts in what You have spoken rather than the shifting weather of circumstances.',
-    wisdom: 'Promises are forged to hold weight during seasons of waiting.',
-    reflection: 'Write down one promise you want to carry through this week.'
-  }
-];
+let cachedDevotionals: DevotionalItem[] | null = null;
 
 const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; verse?: number } }> = ({ initialRef }) => {
   const suite = useSuite();
   const bt = BIBLE_UI_TR[suite.lang] || BIBLE_UI_TR.en;
   const bName = (canonical: string) => localizeBookName(canonical, suite.lang);
+  const [devotionals, setDevotionals] = useState<DevotionalItem[]>(() => cachedDevotionals || []);
+  useEffect(() => {
+    if (cachedDevotionals) return;
+    fetch('/resources/catalogs/devotionals.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          cachedDevotionals = data;
+          setDevotionals(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved'>(initialRef ? 'read' : 'library');
   const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>(
     suite.theme === 'cream' ? 'sandstone' : 'obsidian'
@@ -295,8 +264,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [langA, setLangA] = useState('EN · Standard');
   const [langB, setLangB] = useState('HE · Masoretic');
   const [searchQuery, setSearchQuery] = useState('');
-  const [highlights, setHighlights] = useState<Record<string, string>>({ 'Psalms-23-1': '#fef08a' });
-  const [notes, setNotes] = useState<Record<string, string>>({
+  const [highlights, setHighlights] = usePersistedState<Record<string, string>>('mazzaroth_bible_highlights', { 'Psalms-23-1': '#fef08a' });
+  const [notes, setNotes] = usePersistedState<Record<string, string>>('mazzaroth_bible_notes', {
     'Psalms-23-1': 'Active participle Ro’i emphasizes continual personal guidance.'
   });
   const [noteDraft, setNoteDraft] = useState('Active participle Ro’i emphasizes continual personal guidance.');
@@ -305,7 +274,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [mobileReaderPane, setMobileReaderPane] = useState<'books' | 'reader' | 'study'>('reader');
   const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem | null>(null);
   const [devSubTab, setDevSubTab] = useState<'Prayer' | 'Wisdom' | 'Quiz' | 'Reflection'>('Wisdom');
-  const [completedDevs, setCompletedDevs] = useState<Record<string, boolean>>({});
+  const [completedDevs, setCompletedDevs] = usePersistedState<Record<string, boolean>>('mazzaroth_bible_devotionals', {});
   // Rich Poster Studio State (Figma-style icon inspector + drag positioning + presets)
   const [posterBg, setPosterBg] = useState('linear-gradient(135deg, #2d3a36 0%, #526860 100%)');
   const [posterImg, setPosterImg] = useState<string | null>(null);
@@ -1057,7 +1026,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
             <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
               <div className="flex-1 overflow-y-auto pr-1 min-h-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pb-4">
-                  {DEVOTIONALS_LIST.map((dev) => (
+                  {devotionals.map((dev) => (
                     <button
                       key={dev.id}
                       onClick={() => setSelectedDevotional(dev)}
@@ -1081,7 +1050,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
 
               <div className="pt-4 flex items-center justify-between gap-4 border-t border-current/10 shrink-0">
                 <span className="text-xs font-semibold opacity-65">
-                  {Object.keys(completedDevs).length} / {DEVOTIONALS_LIST.length} Devotionals Completed
+                  {Object.keys(completedDevs).length} / {devotionals.length} Devotionals Completed
                 </span>
                 <div className="flex items-center gap-3">
                   <button
@@ -1091,7 +1060,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     {bt.backToReader}
                   </button>
                   <button
-                    onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
+                    onClick={() => devotionals[0] && setSelectedDevotional(devotionals[0])}
                     className={`px-6 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
                   >
                     {bt.startStudy}

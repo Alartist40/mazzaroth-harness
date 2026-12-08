@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { useSuite } from '../context/SuiteContext';
+import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
 } from '../types';
 
 const LibrarianWorkspace: React.FC = () => {
+  const { sendToAcademy } = useSuite();
   const [threads, setThreads] = useState([
     { id: 't1', title: 'Solar Storage & Lead-Acid Recovery', books: 14, time: '12m ago' },
     { id: 't2', title: 'Celestial Latitude Sighting Methods', books: 8, time: '2h ago' },
@@ -27,6 +30,7 @@ const LibrarianWorkspace: React.FC = () => {
   ]);
 
   const officeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasActive = useCanvasActive(officeCanvasRef);
   const pulseBoostRef = useRef(0);
 
   useEffect(() => {
@@ -136,15 +140,15 @@ const LibrarianWorkspace: React.FC = () => {
       });
       ctx.textAlign = 'left';
 
-      animId = requestAnimationFrame(draw);
+      if (canvasActive) animId = requestAnimationFrame(draw);
     };
 
-    animId = requestAnimationFrame(draw);
+    if (canvasActive) animId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, []);
+  }, [canvasActive]);
 
   const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,6 +276,14 @@ const LibrarianWorkspace: React.FC = () => {
                 {m.role === 'user' ? 'QUERY' : 'LIBRARIAN RECALL'}
               </div>
               <p className="text-xs text-[#e5def7] leading-relaxed">{m.text}</p>
+              {m.role === 'ai' && (
+                <button
+                  onClick={() => sendToAcademy({ title: 'Librarian Recall', content: m.text, source: m.citations?.join(' · ') })}
+                  className="mt-2 px-2.5 py-0.5 border border-[#c084fc]/50 hover:bg-[#c084fc] hover:text-[#0b0812] text-[#c084fc] font-mono text-[0.55rem] font-bold uppercase transition-colors"
+                >
+                  Study in Academy ↗
+                </button>
+              )}
               {m.citations && (
                 <div className="flex flex-wrap gap-1 mt-2">
                   {m.citations.map((c) => (

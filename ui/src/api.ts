@@ -137,6 +137,13 @@ export const deleteMapRegion = async (filename: string) => {
 };
 
 // Academy (SourceBook-Lite)
+export const createMemoryNode = (label: string, content: string, tags: string[] = ['research']) =>
+  fetchJson<any>('/api/memory/node', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label, tier: 'semantic', content, tags }),
+  });
+
 export const getAcademySources = () =>
   fetchJson<{ sources: AcademySource[] }>('/api/academy/sources');
 export const importAcademySource = (title: string, content: string, lang = 'en') =>

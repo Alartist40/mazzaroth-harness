@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { useSuite } from '../context/SuiteContext';
+import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -17,6 +19,7 @@ const DB_FOLDERS = [
 ];
 
 const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
+  const { powerMode, sendToAcademy } = useSuite();
   const [topology, setTopology] = useState<'galaxy' | 'neuron'>('galaxy');
   const [activeFolder, setActiveFolder] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
@@ -92,6 +95,8 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
   }, [searchQuery]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasActive = useCanvasActive(canvasRef);
+  const scheduleDrawRef = useRef<(() => void) | null>(null);
   const rotRef = useRef({ yaw: 0.42, pitch: 0.46, zoom: 1.05, dragging: false, lastX: 0, lastY: 0 });
   const morphRef = useRef<number>(0);
   const topologyRef = useRef<'galaxy' | 'neuron'>(topology);
@@ -159,13 +164,14 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       ctx.clearRect(0, 0, w, h);
 
       const targetMorph = topologyRef.current === 'galaxy' ? 0 : 1;
-      morphRef.current += (targetMorph - morphRef.current) * 0.065;
+      const morphDelta = Math.abs(targetMorph - morphRef.current);
+      if (morphDelta > 0.002) {
+        morphRef.current += (targetMorph - morphRef.current) * 0.085;
+      } else {
+        morphRef.current = targetMorph;
+      }
       const morph = morphRef.current;
       pulsePhase = (pulsePhase + 0.018) % 1;
-
-      if (!rotRef.current.dragging) {
-        rotRef.current.yaw += 0.0022;
-      }
 
       const cx = w * 0.5;
       const cy = h * 0.48;
@@ -197,8 +203,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         ctx.fill();
       }
 
+      const step = powerMode === 'field' ? 4 : 1;
       const projected: { node: DbNode; x: number; y: number; z: number; scale: number }[] = [];
-      for (let i = 0; i < nodes.length; i++) {
+      for (let i = 0; i < nodes.length; i += step) {
         const n = nodes[i];
         const px0 = n.gx + (n.nx - n.gx) * morph;
         const py0 = n.gy + (n.ny - n.gy) * morph;
@@ -294,15 +301,24 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       }
       ctx.globalAlpha = 1;
 
-      animId = requestAnimationFrame(render);
+      // Only keep running 60fps loop while dragging or morphing (Galaxy <-> Neuron); stationary frames render on demand
+      const isMorphing = Math.abs(targetMorph - morphRef.current) > 0.002;
+      if (canvasActive && (rotRef.current.dragging || isMorphing)) {
+        animId = requestAnimationFrame(render);
+      }
     };
 
-    animId = requestAnimationFrame(render);
+    scheduleDrawRef.current = () => {
+      cancelAnimationFrame(animId);
+      if (canvasActive) animId = requestAnimationFrame(render);
+    };
+    if (canvasActive) animId = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(animId);
+      scheduleDrawRef.current = null;
       ro.disconnect();
     };
-  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId]);
+  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -317,6 +333,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       );
       rotRef.current.lastX = mx;
       rotRef.current.lastY = my;
+      scheduleDrawRef.current?.();
       return;
     }
 
@@ -420,6 +437,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           onClick={handleCanvasClick}
           onWheel={(e) => {
             rotRef.current.zoom = Math.max(0.6, Math.min(1.9, rotRef.current.zoom - e.deltaY * 0.0008));
+            scheduleDrawRef.current?.();
           }}
           className={`w-full h-full block ${hoveredNodeId !== null ? 'cursor-pointer' : 'cursor-grab'}`}
         />
@@ -493,6 +511,12 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                   <p className="text-[0.7rem] text-[#d4cceb] line-clamp-3 leading-relaxed">
                     {hit.text.slice(0, 220)}
                   </p>
+                  <button
+                    onClick={() => sendToAcademy({ title: hit.doc_title, content: hit.text, source: hit.title_path })}
+                    className="mt-1 px-2 py-0.5 border border-[#facc15]/50 hover:bg-[#facc15] hover:text-[#07050c] text-[#facc15] font-mono text-[0.55rem] font-bold uppercase transition-colors"
+                  >
+                    Study in Academy ↗
+                  </button>
                 </div>
               ))}
             </div>

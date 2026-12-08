@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { WORLD_PLACES, type MapPlace as WorldPlace } from '../data/worldPlaces';
+import { useSuite } from '../context/SuiteContext';
+import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import type { OfflineMapPack } from '../types';
 
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
+  const { setPinnedCoords } = useSuite();
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
   const [offlineOnly, setOfflineOnly] = useState(true);
@@ -24,6 +27,12 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
   ]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasActive = useCanvasActive(canvasRef);
+
+  // Sync pinned GPS coordinates into SuiteContext so Constellations auto-calibrates sky dome
+  useEffect(() => {
+    setPinnedCoords({ lat: selectedPlace.lat, lon: selectedPlace.lon, label: selectedPlace.name });
+  }, [selectedPlace, setPinnedCoords]);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
@@ -408,15 +417,15 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         ctx.textAlign = 'left';
       }
 
-      animId = requestAnimationFrame(draw);
+      if (canvasActive) animId = requestAnimationFrame(draw);
     };
 
-    animId = requestAnimationFrame(draw);
+    if (canvasActive) animId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [mapMode, streetHue, pins, selectedPlace]);
+  }, [mapMode, streetHue, pins, selectedPlace, canvasActive]);
 
   useEffect(() => {
     const ml = (window as any).maplibregl;

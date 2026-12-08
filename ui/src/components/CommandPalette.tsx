@@ -27,6 +27,7 @@ const APPS = [
 const QUICK_CONSTELLATIONS = [
   'Orion', 'Ursa Major', 'Ursa Minor', 'Cassiopeia', 'Cygnus', 'Scorpius', 'Crux', 'Pleiades',
   'Leo', 'Taurus', 'Gemini', 'Aquila', 'Lyra', 'Perseus', 'Andromeda', 'Pegasus', 'Draco', 'Sagittarius',
+  'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune',
 ];
 
 const BIBLE_BOOKS_SHORT = [
@@ -139,7 +140,7 @@ export const CommandPalette: React.FC<{
           });
         });
 
-      // 5. Constellations
+      // 5. Constellations & Planets
       QUICK_CONSTELLATIONS.filter((c) => c.toLowerCase().includes(ql))
         .slice(0, 3)
         .forEach((c) => {
@@ -148,10 +149,22 @@ export const CommandPalette: React.FC<{
             badge: 'SKY',
             color: '#38bdf8',
             title: c,
-            subtitle: 'Locate in Celestial Planisphere Dome',
+            subtitle: 'Locate in Celestial Planisphere / Planet Focus',
             target: { moduleId: 'constellations', constellation: c },
           });
         });
+
+      // 5b. Quick Actions ("New Habit", etc.)
+      if ('new habit'.includes(ql) || 'habit'.includes(ql) || 'streak'.includes(ql)) {
+        out.push({
+          key: 'action-new-habit',
+          badge: 'HABIT',
+          color: '#a78bfa',
+          title: 'New Habit / Daily Quest',
+          subtitle: 'Open Habits tracker & log a new habit or step goal',
+          target: { moduleId: 'habits' },
+        });
+      }
 
       // 6. Live SQLite FTS5 Vault Hits
       vaultHits.forEach((hit) => {

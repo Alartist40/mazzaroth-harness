@@ -1,0 +1,46 @@
+[
+  {
+    "id": "dev1",
+    "tag": "Devotional 1",
+    "title": "Walking by Faith, Not by Sight",
+    "gradient": "linear-gradient(135deg, #c7c5df 0%, #dcdbe9 100%)",
+    "illustration": "faith",
+    "verseRef": "2 Corinthians 5:7 · Proverbs 3:5",
+    "prayer": "As I begin this study today, quiet my anxieties and teach me to walk steadily even when the path ahead is only illuminated one step at a time.",
+    "wisdom": "Sight measures immediate obstacles; faith anchors itself to unchanging character.",
+    "reflection": "Where are you waiting for full visibility before taking a faithful step?"
+  },
+  {
+    "id": "dev2",
+    "tag": "Devotional 2",
+    "title": "How Gifts Reveal God’s Signs",
+    "gradient": "linear-gradient(135deg, #c5d7e3 0%, #e4eaee 100%)",
+    "illustration": "gifts",
+    "verseRef": "James 1:17 · Romans 12:6",
+    "prayer": "Open my eyes to recognize quiet mercies and steward the gifts placed in my hands for the encouragement of others.",
+    "wisdom": "Every enduring gift is given not for isolation, but to build hope in a weary community.",
+    "reflection": "Which ordinary strength in your life can serve someone around you today?"
+  },
+  {
+    "id": "dev3",
+    "tag": "Devotional 3",
+    "title": "What to Do After Sinning",
+    "gradient": "linear-gradient(135deg, #cbc3e3 0%, #e5e1f0 100%)",
+    "illustration": "sin",
+    "verseRef": "Psalm 51:10 · 1 John 1:9",
+    "prayer": "Cleanse my heart, restore a steadfast spirit within me, and lift me back onto the upward path without shame.",
+    "wisdom": "Conviction draws you upward toward restoration; condemnation tries to keep you at the bottom of the stairs.",
+    "reflection": "Bring one honest confession into the light and receive fresh grace to continue."
+  },
+  {
+    "id": "dev4",
+    "tag": "Devotional 4",
+    "title": "Holding Onto God’s Promises",
+    "gradient": "linear-gradient(135deg, #c7d3cb 0%, #e2e6e3 100%)",
+    "illustration": "promises",
+    "verseRef": "Hebrews 10:23 · Psalm 23:1",
+    "prayer": "Anchor my thoughts in what You have spoken rather than the shifting weather of circumstances.",
+    "wisdom": "Promises are forged to hold weight during seasons of waiting.",
+    "reflection": "Write down one promise you want to carry through this week."
+  }
+]

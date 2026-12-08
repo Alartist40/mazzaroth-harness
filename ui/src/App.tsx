@@ -4,7 +4,8 @@ import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, type SoundProfile } from './utils/sfx';
-import { SuiteProvider } from './context/SuiteContext';
+import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
+import { usePersistedState } from './hooks/usePersistedState';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded sovereign workspaces (cuts initial bundle from ~413 kB to <100 kB)
@@ -630,33 +631,16 @@ const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({
 
 
 export default function App() {
-  const [lang, setLang] = useState<LangCode>(() => {
-    try {
-      const saved = localStorage.getItem('mazzaroth_lang') as LangCode | null;
-      return saved && ['en', 'es', 'fr', 'ja', 'ar'].includes(saved) ? saved : 'en';
-    } catch {
-      return 'en';
-    }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('mazzaroth_lang', lang); } catch {}
-  }, [lang]);
+  const [lang, setLang] = usePersistedState<LangCode>('mazzaroth_lang', 'en');
   const [activeTab, setActiveTab] = useState<'apps' | 'packs'>('apps');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
   const [fontScale, setFontScale] = useState(100);
-  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('mazzaroth_bookmarks');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('mazzaroth_bookmarks', JSON.stringify(bookmarked)); } catch {}
-  }, [bookmarked]);
+  const [bookmarked, setBookmarked] = usePersistedState<Record<string, boolean>>('mazzaroth_bookmarks', {});
+  const [powerMode, setPowerMode] = usePersistedState<PowerMode>('mazzaroth_power_mode', 'performance');
+  const [pinnedCoords, setPinnedCoords] = useState<PinnedCoords | null>(null);
+  const [academySeed, setAcademySeed] = useState<AcademySeed | null>(null);
   const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -800,10 +784,22 @@ export default function App() {
   };
 
   return (
-    <SuiteProvider theme={launcherTheme} lang={lang}>
+    <SuiteProvider
+      theme={launcherTheme}
+      lang={lang}
+      powerMode={powerMode}
+      pinnedCoords={pinnedCoords}
+      academySeed={academySeed}
+      setPinnedCoords={setPinnedCoords}
+      sendToAcademy={(seed) => {
+        setAcademySeed(seed);
+        setActiveModuleId('academy');
+      }}
+      clearAcademySeed={() => setAcademySeed(null)}
+    >
     <div
       dir={t.dir}
-      className={`${
+      className={`${powerMode === 'field' ? 'field-power-mode ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
       } ${isCream ? 'suite-cream bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'} flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
     >
@@ -874,6 +870,22 @@ export default function App() {
             <span>{fontScale}%</span>
             <button onClick={() => setFontScale((s) => Math.min(125, s + 5))} className="hover:opacity-70">
               A+
+            </button>
+            <button
+              onClick={() => {
+                setPowerMode((p) => (p === 'performance' ? 'field' : 'performance'));
+                playToggle();
+              }}
+              title="Toggle Power Mode: Performance (full 3D) vs Field / Low-Power (75% fewer particles, no glow blurs)"
+              className={`px-2 py-0.5 border rounded text-[0.58rem] font-bold transition-colors ${
+                powerMode === 'field'
+                  ? 'border-[#34d399] bg-[#34d399]/15 text-[#34d399]'
+                  : isCream
+                    ? 'border-[#1e1b18]/40 bg-[#fdf9f0] text-[#1e1b18]'
+                    : 'border-[#34284f] bg-[#161026] text-[#c4b8e0] hover:border-[#facc15]'
+              }`}
+            >
+              {powerMode === 'field' ? '🔋 FIELD' : '⚡ PERF'}
             </button>
             <button
               onClick={toggleLauncherTheme}

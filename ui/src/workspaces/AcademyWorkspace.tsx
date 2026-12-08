@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
+import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
 
 const AcademyWorkspace: React.FC = () => {
+  const { academySeed, clearAcademySeed } = useSuite();
   const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
   const [availableVaults, setAvailableVaults] = useState<{ id: string; title: string }[]>([
     { id: 'star-navigation-handbook', title: 'Star Navigation Handbook' },
@@ -39,6 +41,24 @@ const AcademyWorkspace: React.FC = () => {
       }
     }).catch(() => {});
   }, []);
+
+  // Auto-generate Flashcards + Quiz when sent from Database / Librarian / EGW
+  useEffect(() => {
+    if (!academySeed) return;
+    const sentences = academySeed.content.split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 18);
+    const fcId = `seed-fc-${Date.now()}`;
+    const qzId = `seed-qz-${Date.now() + 1}`;
+    const flashcardText = sentences.slice(0, 4).map((s, idx) => `Card ${idx + 1}: ${academySeed.title} (${academySeed.source || 'Vault'}) → ${s}`).join('\n\n') || `Card 1: ${academySeed.title} → ${academySeed.content.slice(0, 220)}`;
+    const quizText = `Q1: Summarize the key principle in "${academySeed.title}".\nA: ${sentences[0] || academySeed.content.slice(0, 180)}\n\nQ2: What source anchors this passage?\nA: ${academySeed.source || academySeed.title}`;
+    setArtifacts((prev) => [
+      { id: fcId, type: 'FLASHCARDS', title: `Flashcards: ${academySeed.title}`, content: flashcardText },
+      { id: qzId, type: 'QUIZ', title: `Quiz: ${academySeed.title}`, content: quizText },
+      ...prev,
+    ]);
+    setActiveArtifactId(fcId);
+    setNotes((prev) => [`Imported from ${academySeed.title}: ${academySeed.content.slice(0, 140)}...`, ...prev]);
+    clearAcademySeed();
+  }, [academySeed, clearAcademySeed]);
 
   const activeArtifact = artifacts.find((a) => a.id === activeArtifactId) || artifacts[0];
 

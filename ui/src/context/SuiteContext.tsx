@@ -2,6 +2,19 @@ import React, { createContext, useContext } from 'react';
 import type { LangCode } from '../types';
 
 export type SuiteTheme = 'royal' | 'cream';
+export type PowerMode = 'performance' | 'field';
+
+export interface PinnedCoords {
+  lat: number;
+  lon: number;
+  label?: string;
+}
+
+export interface AcademySeed {
+  title: string;
+  content: string;
+  source?: string;
+}
 
 const SHARED_TR: Record<LangCode, Record<string, string>> = {
   en: {
@@ -79,22 +92,66 @@ const SHARED_TR: Record<LangCode, Record<string, string>> = {
 export interface SuiteContextValue {
   theme: SuiteTheme;
   lang: LangCode;
+  powerMode: PowerMode;
+  pinnedCoords: PinnedCoords | null;
+  academySeed: AcademySeed | null;
+  setPinnedCoords: (c: PinnedCoords | null) => void;
+  sendToAcademy: (seed: AcademySeed) => void;
+  clearAcademySeed: () => void;
   tr: (key: string) => string;
 }
 
 const SuiteContext = createContext<SuiteContextValue>({
   theme: 'royal',
   lang: 'en',
+  powerMode: 'performance',
+  pinnedCoords: null,
+  academySeed: null,
+  setPinnedCoords: () => {},
+  sendToAcademy: () => {},
+  clearAcademySeed: () => {},
   tr: (k) => SHARED_TR.en[k] || k,
 });
 
 export const SuiteProvider: React.FC<{
   theme: SuiteTheme;
   lang: LangCode;
+  powerMode?: PowerMode;
+  pinnedCoords?: PinnedCoords | null;
+  academySeed?: AcademySeed | null;
+  setPinnedCoords?: (c: PinnedCoords | null) => void;
+  sendToAcademy?: (seed: AcademySeed) => void;
+  clearAcademySeed?: () => void;
   children: React.ReactNode;
-}> = ({ theme, lang, children }) => {
+}> = ({
+  theme,
+  lang,
+  powerMode = 'performance',
+  pinnedCoords = null,
+  academySeed = null,
+  setPinnedCoords = () => {},
+  sendToAcademy = () => {},
+  clearAcademySeed = () => {},
+  children,
+}) => {
   const tr = (key: string) => SHARED_TR[lang]?.[key] || SHARED_TR.en[key] || key;
-  return <SuiteContext.Provider value={{ theme, lang, tr }}>{children}</SuiteContext.Provider>;
+  return (
+    <SuiteContext.Provider
+      value={{
+        theme,
+        lang,
+        powerMode,
+        pinnedCoords,
+        academySeed,
+        setPinnedCoords,
+        sendToAcademy,
+        clearAcademySeed,
+        tr,
+      }}
+    >
+      {children}
+    </SuiteContext.Provider>
+  );
 };
 
 export const useSuite = () => useContext(SuiteContext);

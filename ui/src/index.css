@@ -36,6 +36,16 @@ select option {
   animation: mazzarothEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Hardware-aware Field / Low-Power Mode: disables continuous glow blurs & heavy shadows */
+.field-power-mode *,
+.field-power-mode *::before,
+.field-power-mode *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
 /* Universal Editorial Cream Theme (shared across Launcher + Workspaces, keeping 3D canvases dark) */
 .suite-cream .launcher-toolbar,
 .suite-cream footer {

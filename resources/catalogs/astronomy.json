@@ -1,0 +1,2029 @@
+{
+  "constellations": [
+    {
+      "id": "ursa_minor",
+      "name": "Ursa Minor",
+      "latin": "Little Bear · Polar Anchor",
+      "hemisphere": "north",
+      "season": "circumpolar",
+      "seasonLabel": "YEAR-ROUND (N)",
+      "latRange": "0° to +90° N",
+      "ra": "15h 00m",
+      "dec": "+77° 42′",
+      "guideRole": "Polaris marks True North (000°). Its altitude above the horizon equals your exact Northern latitude.",
+      "color": "#facc15",
+      "stars": [
+        {
+          "id": "polaris",
+          "label": "Polaris",
+          "r": 0.03,
+          "a": 0,
+          "primary": true
+        },
+        {
+          "id": "yildun",
+          "label": "Yildun",
+          "r": 0.12,
+          "a": 0.45
+        },
+        {
+          "id": "urodelus",
+          "label": "ε UMi",
+          "r": 0.2,
+          "a": 0.62
+        },
+        {
+          "id": "kochab",
+          "label": "Kochab",
+          "r": 0.29,
+          "a": 0.85,
+          "primary": true
+        },
+        {
+          "id": "pherkad",
+          "label": "Pherkad",
+          "r": 0.3,
+          "a": 0.68
+        },
+        {
+          "id": "zeta",
+          "label": "ζ UMi",
+          "r": 0.23,
+          "a": 0.78
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "ursa_major",
+      "name": "Ursa Major",
+      "latin": "Great Bear · Spring Zenith",
+      "hemisphere": "north",
+      "season": "spring",
+      "seasonLabel": "SPRING PEAK",
+      "latRange": "-30° to +90° N",
+      "ra": "11h 18m",
+      "dec": "+55° 22′",
+      "guideRole": "Merak & Dubhe point 5× their separation directly to Polaris.",
+      "color": "#38bdf8",
+      "stars": [
+        {
+          "id": "alkaid",
+          "label": "Alkaid",
+          "r": 0.56,
+          "a": 1.48
+        },
+        {
+          "id": "mizar",
+          "label": "Mizar",
+          "r": 0.49,
+          "a": 1.32
+        },
+        {
+          "id": "alioth",
+          "label": "Alioth",
+          "r": 0.43,
+          "a": 1.15
+        },
+        {
+          "id": "megrez",
+          "label": "Megrez",
+          "r": 0.38,
+          "a": 0.96
+        },
+        {
+          "id": "phecda",
+          "label": "Phecda",
+          "r": 0.42,
+          "a": 0.8
+        },
+        {
+          "id": "merak",
+          "label": "Merak",
+          "r": 0.36,
+          "a": 0.64,
+          "primary": true
+        },
+        {
+          "id": "dubhe",
+          "label": "Dubhe",
+          "r": 0.31,
+          "a": 0.78,
+          "primary": true
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "pointerTo": {
+        "targetConstellation": "ursa_minor",
+        "targetStarIdx": 0,
+        "fromStarIdx": 6,
+        "label": "5× → POLARIS"
+      }
+    },
+    {
+      "id": "cassiopeia",
+      "name": "Cassiopeia",
+      "latin": "The Queen · Autumn Zenith",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "-20° to +90° N",
+      "ra": "01h 19m",
+      "dec": "+60° 43′",
+      "guideRole": "Opposes Ursa Major across Polaris; bisecting its W-angle points North.",
+      "color": "#c084fc",
+      "stars": [
+        {
+          "id": "caph",
+          "label": "Caph",
+          "r": 0.34,
+          "a": 3.65
+        },
+        {
+          "id": "schedar",
+          "label": "Schedar",
+          "r": 0.39,
+          "a": 3.84,
+          "primary": true
+        },
+        {
+          "id": "gamma",
+          "label": "Gamma Cas",
+          "r": 0.35,
+          "a": 4.02
+        },
+        {
+          "id": "ruchbah",
+          "label": "Ruchbah",
+          "r": 0.4,
+          "a": 4.21
+        },
+        {
+          "id": "segin",
+          "label": "Segin",
+          "r": 0.33,
+          "a": 4.42
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "pointerTo": {
+        "targetConstellation": "ursa_minor",
+        "targetStarIdx": 0,
+        "fromStarIdx": 2,
+        "label": "BISECTOR → POLARIS"
+      }
+    },
+    {
+      "id": "orion",
+      "name": "Orion",
+      "latin": "The Hunter · Winter Equatorial",
+      "hemisphere": "both",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+85° N to -75° S",
+      "ra": "05h 35m",
+      "dec": "-01° 12′",
+      "guideRole": "Mintaka on Orion’s Belt lies on the celestial equator, rising due East (090°) and setting due West (270°).",
+      "color": "#fb923c",
+      "stars": [
+        {
+          "id": "betelgeuse",
+          "label": "Betelgeuse",
+          "r": 0.64,
+          "a": 2.35,
+          "primary": true
+        },
+        {
+          "id": "bellatrix",
+          "label": "Bellatrix",
+          "r": 0.66,
+          "a": 2.55
+        },
+        {
+          "id": "mintaka",
+          "label": "Mintaka",
+          "r": 0.73,
+          "a": 2.49,
+          "primary": true
+        },
+        {
+          "id": "alnilam",
+          "label": "Alnilam",
+          "r": 0.74,
+          "a": 2.45
+        },
+        {
+          "id": "alnitak",
+          "label": "Alnitak",
+          "r": 0.75,
+          "a": 2.41
+        },
+        {
+          "id": "saiph",
+          "label": "Saiph",
+          "r": 0.84,
+          "a": 2.36
+        },
+        {
+          "id": "rigel",
+          "label": "Rigel",
+          "r": 0.85,
+          "a": 2.56,
+          "primary": true
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "cygnus",
+      "name": "Cygnus",
+      "latin": "Northern Cross · Summer",
+      "hemisphere": "north",
+      "season": "summer",
+      "seasonLabel": "SUMMER PEAK",
+      "latRange": "-40° S to +90° N",
+      "ra": "20h 37m",
+      "dec": "+42° 02′",
+      "guideRole": "Deneb anchors the Summer Triangle; the cross axis flies southwest along the Milky Way.",
+      "color": "#34d399",
+      "stars": [
+        {
+          "id": "deneb",
+          "label": "Deneb",
+          "r": 0.44,
+          "a": 5.55,
+          "primary": true
+        },
+        {
+          "id": "sadr",
+          "label": "Sadr",
+          "r": 0.52,
+          "a": 5.65
+        },
+        {
+          "id": "albireo",
+          "label": "Albireo",
+          "r": 0.65,
+          "a": 5.76,
+          "primary": true
+        },
+        {
+          "id": "gienah",
+          "label": "Gienah",
+          "r": 0.5,
+          "a": 5.48
+        },
+        {
+          "id": "fawaris",
+          "label": "Fawaris",
+          "r": 0.55,
+          "a": 5.82
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "crux",
+      "name": "Crux",
+      "latin": "Southern Cross · Australis",
+      "hemisphere": "south",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+20° N to -90° S",
+      "ra": "12h 26m",
+      "dec": "-60° 11′",
+      "guideRole": "Extend the long beam (Gacrux → Acrux) 4.5× southward to locate True South (180°).",
+      "color": "#f87171",
+      "stars": [
+        {
+          "id": "gacrux",
+          "label": "Gacrux",
+          "r": 0.3,
+          "a": 1.15
+        },
+        {
+          "id": "acrux",
+          "label": "Acrux",
+          "r": 0.21,
+          "a": 1.18,
+          "primary": true
+        },
+        {
+          "id": "mimosa",
+          "label": "Mimosa",
+          "r": 0.26,
+          "a": 1.04,
+          "primary": true
+        },
+        {
+          "id": "imai",
+          "label": "Imai",
+          "r": 0.27,
+          "a": 1.31
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "pegasus",
+      "name": "Pegasus",
+      "latin": "Pegasus",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+90° N to -60° S",
+      "ra": "22h 41m",
+      "dec": "+19° 27′",
+      "guideRole": "Great Square anchors autumn sky & points directly into Andromeda.",
+      "color": "#38bdf8",
+      "stars": [
+        {
+          "id": "markab",
+          "label": "Markab",
+          "r": 0.62,
+          "a": 5.75,
+          "primary": true
+        },
+        {
+          "id": "scheat",
+          "label": "Scheat",
+          "r": 0.5,
+          "a": 5.82
+        },
+        {
+          "id": "algenib",
+          "label": "Algenib",
+          "r": 0.64,
+          "a": 6.02
+        },
+        {
+          "id": "alpheratz",
+          "label": "Alpheratz",
+          "r": 0.51,
+          "a": 6.05,
+          "primary": true
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "andromeda",
+      "name": "Andromeda",
+      "latin": "Andromeda",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+90° N to -40° S",
+      "ra": "00h 48m",
+      "dec": "+37° 25′",
+      "guideRole": "Hosts M31 Andromeda Galaxy, the farthest naked-eye object (2.5M LY).",
+      "color": "#c084fc",
+      "stars": [
+        {
+          "id": "and1",
+          "label": "Alpheratz",
+          "r": 0.51,
+          "a": 6.05,
+          "primary": true
+        },
+        {
+          "id": "and2",
+          "label": "Mirach",
+          "r": 0.48,
+          "a": 0.14,
+          "primary": true
+        },
+        {
+          "id": "and3",
+          "label": "Almach",
+          "r": 0.44,
+          "a": 0.36
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "perseus",
+      "name": "Perseus",
+      "latin": "Perseus",
+      "hemisphere": "north",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+90° N to -35° S",
+      "ra": "03h 10m",
+      "dec": "+45° 00′",
+      "guideRole": "Follows Cassiopeia along the Milky Way; home to eclipsing binary Algol.",
+      "color": "#60a5fa",
+      "stars": [
+        {
+          "id": "mirfak",
+          "label": "Mirfak",
+          "r": 0.42,
+          "a": 0.68,
+          "primary": true
+        },
+        {
+          "id": "algol",
+          "label": "Algol",
+          "r": 0.5,
+          "a": 0.6,
+          "primary": true
+        },
+        {
+          "id": "per3",
+          "label": "Atik",
+          "r": 0.56,
+          "a": 0.78
+        },
+        {
+          "id": "per4",
+          "label": "Delta Per",
+          "r": 0.46,
+          "a": 0.76
+        }
+      ],
+      "lines": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "taurus",
+      "name": "Taurus",
+      "latin": "Taurus",
+      "hemisphere": "north",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+90° N to -65° S",
+      "ra": "04h 42m",
+      "dec": "+14° 52′",
+      "guideRole": "Orion’s Belt points northwest to fiery Aldebaran and the Pleiades (M45).",
+      "color": "#fb923c",
+      "stars": [
+        {
+          "id": "aldebaran",
+          "label": "Aldebaran",
+          "r": 0.68,
+          "a": 1.05,
+          "primary": true
+        },
+        {
+          "id": "elnath",
+          "label": "Elnath",
+          "r": 0.58,
+          "a": 1.22,
+          "primary": true
+        },
+        {
+          "id": "hyades",
+          "label": "Hyades",
+          "r": 0.7,
+          "a": 0.98
+        },
+        {
+          "id": "pleiades",
+          "label": "Pleiades",
+          "r": 0.62,
+          "a": 0.85
+        }
+      ],
+      "lines": [
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "latin": "Gemini",
+      "hemisphere": "north",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+90° N to -60° S",
+      "ra": "07h 04m",
+      "dec": "+22° 36′",
+      "guideRole": "Twin bright stars Castor & Pollux mark the winter ecliptic.",
+      "color": "#facc15",
+      "stars": [
+        {
+          "id": "castor",
+          "label": "Castor",
+          "r": 0.56,
+          "a": 1.72,
+          "primary": true
+        },
+        {
+          "id": "pollux",
+          "label": "Pollux",
+          "r": 0.6,
+          "a": 1.8,
+          "primary": true
+        },
+        {
+          "id": "alhena",
+          "label": "Alhena",
+          "r": 0.71,
+          "a": 1.62
+        },
+        {
+          "id": "wasat",
+          "label": "Wasat",
+          "r": 0.65,
+          "a": 1.74
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "auriga",
+      "name": "Auriga",
+      "latin": "Auriga",
+      "hemisphere": "north",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+90° N to -40° S",
+      "ra": "06h 04m",
+      "dec": "+42° 01′",
+      "guideRole": "Capella is the 6th brightest star in the night sky and near-circumpolar in the north.",
+      "color": "#fde047",
+      "stars": [
+        {
+          "id": "capella",
+          "label": "Capella",
+          "r": 0.42,
+          "a": 1.26,
+          "primary": true
+        },
+        {
+          "id": "menkalinan",
+          "label": "Menkalinan",
+          "r": 0.45,
+          "a": 1.42
+        },
+        {
+          "id": "mahasim",
+          "label": "Mahasim",
+          "r": 0.53,
+          "a": 1.44
+        },
+        {
+          "id": "hassaleh",
+          "label": "Hassaleh",
+          "r": 0.52,
+          "a": 1.18
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "canis_major",
+      "name": "Canis Major",
+      "latin": "Canis Major",
+      "hemisphere": "both",
+      "season": "winter",
+      "seasonLabel": "WINTER PEAK",
+      "latRange": "+60° N to -90° S",
+      "ra": "06h 49m",
+      "dec": "-22° 08′",
+      "guideRole": "Orion’s Belt points southeast directly to Sirius, the brightest star in Earth’s sky.",
+      "color": "#7dd3fc",
+      "stars": [
+        {
+          "id": "sirius",
+          "label": "Sirius",
+          "r": 0.85,
+          "a": 1.6,
+          "primary": true
+        },
+        {
+          "id": "adhara",
+          "label": "Adhara",
+          "r": 0.91,
+          "a": 1.68
+        },
+        {
+          "id": "wezen",
+          "label": "Wezen",
+          "r": 0.89,
+          "a": 1.73
+        },
+        {
+          "id": "mirzam",
+          "label": "Mirzam",
+          "r": 0.86,
+          "a": 1.5
+        }
+      ],
+      "lines": [
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "leo",
+      "name": "Leo",
+      "latin": "Leo",
+      "hemisphere": "north",
+      "season": "spring",
+      "seasonLabel": "SPRING PEAK",
+      "latRange": "+90° N to -65° S",
+      "ra": "10h 40m",
+      "dec": "+13° 08′",
+      "guideRole": "The Sickle asterism & Regulus anchor spring ecliptic navigation.",
+      "color": "#fbbf24",
+      "stars": [
+        {
+          "id": "regulus",
+          "label": "Regulus",
+          "r": 0.72,
+          "a": 2.52,
+          "primary": true
+        },
+        {
+          "id": "algieba",
+          "label": "Algieba",
+          "r": 0.66,
+          "a": 2.58
+        },
+        {
+          "id": "zosma",
+          "label": "Zosma",
+          "r": 0.67,
+          "a": 2.8
+        },
+        {
+          "id": "denebola",
+          "label": "Denebola",
+          "r": 0.73,
+          "a": 2.94,
+          "primary": true
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "bootes",
+      "name": "Boötes",
+      "latin": "Boötes",
+      "hemisphere": "north",
+      "season": "spring",
+      "seasonLabel": "SPRING PEAK",
+      "latRange": "+90° N to -50° S",
+      "ra": "14h 42m",
+      "dec": "+31° 12′",
+      "guideRole": "Follow the Big Dipper’s handle (“Arc to Arcturus”) to locate orange giant Arcturus.",
+      "color": "#fb923c",
+      "stars": [
+        {
+          "id": "arcturus",
+          "label": "Arcturus",
+          "r": 0.62,
+          "a": 3.62,
+          "primary": true
+        },
+        {
+          "id": "izar",
+          "label": "Izar",
+          "r": 0.56,
+          "a": 3.7
+        },
+        {
+          "id": "sgin",
+          "label": "Seginus",
+          "r": 0.48,
+          "a": 3.66
+        },
+        {
+          "id": "nekkar",
+          "label": "Nekkar",
+          "r": 0.46,
+          "a": 3.82
+        },
+        {
+          "id": "muphrid",
+          "label": "Muphrid",
+          "r": 0.64,
+          "a": 3.52
+        }
+      ],
+      "lines": [
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "virgo",
+      "name": "Virgo",
+      "latin": "Virgo",
+      "hemisphere": "both",
+      "season": "spring",
+      "seasonLabel": "SPRING PEAK",
+      "latRange": "+80° N to -80° S",
+      "ra": "13h 24m",
+      "dec": "-04° 09′",
+      "guideRole": "Continue past Arcturus (“Speed on to Spica”) to find blue-white binary Spica.",
+      "color": "#a78bfa",
+      "stars": [
+        {
+          "id": "spica",
+          "label": "Spica",
+          "r": 0.84,
+          "a": 3.4,
+          "primary": true
+        },
+        {
+          "id": "porrima",
+          "label": "Porrima",
+          "r": 0.78,
+          "a": 3.22
+        },
+        {
+          "id": "vindemiatrix",
+          "label": "Vindemiatrix",
+          "r": 0.72,
+          "a": 3.28
+        },
+        {
+          "id": "heze",
+          "label": "Heze",
+          "r": 0.8,
+          "a": 3.46
+        }
+      ],
+      "lines": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "hercules",
+      "name": "Hercules",
+      "latin": "Hercules",
+      "hemisphere": "north",
+      "season": "summer",
+      "seasonLabel": "SUMMER PEAK",
+      "latRange": "+90° N to -50° S",
+      "ra": "17h 23m",
+      "dec": "+27° 29′",
+      "guideRole": "The Keystone asterism holds M13 Great Globular Cluster between Boötes and Lyra.",
+      "color": "#34d399",
+      "stars": [
+        {
+          "id": "kornephoros",
+          "label": "Kornephoros",
+          "r": 0.56,
+          "a": 4.18
+        },
+        {
+          "id": "zeta_her",
+          "label": "Zeta Her",
+          "r": 0.5,
+          "a": 4.24
+        },
+        {
+          "id": "eta_her",
+          "label": "Eta Her",
+          "r": 0.45,
+          "a": 4.28
+        },
+        {
+          "id": "pi_her",
+          "label": "Pi Her",
+          "r": 0.47,
+          "a": 4.42,
+          "primary": true
+        },
+        {
+          "id": "rasalgethi",
+          "label": "Rasalgethi",
+          "r": 0.62,
+          "a": 4.4
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "lyra",
+      "name": "Lyra",
+      "latin": "Lyra",
+      "hemisphere": "north",
+      "season": "summer",
+      "seasonLabel": "SUMMER PEAK",
+      "latRange": "+90° N to -40° S",
+      "ra": "18h 51m",
+      "dec": "+36° 41′",
+      "guideRole": "Vega is the brightest vertex of the Summer Triangle and primary zenith reference.",
+      "color": "#38bdf8",
+      "stars": [
+        {
+          "id": "vega",
+          "label": "Vega",
+          "r": 0.46,
+          "a": 4.76,
+          "primary": true
+        },
+        {
+          "id": "sheliak",
+          "label": "Sheliak",
+          "r": 0.52,
+          "a": 4.82
+        },
+        {
+          "id": "sulafat",
+          "label": "Sulafat",
+          "r": 0.53,
+          "a": 4.89
+        },
+        {
+          "id": "delta_lyr",
+          "label": "Delta Lyr",
+          "r": 0.49,
+          "a": 4.88
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "aquila",
+      "name": "Aquila",
+      "latin": "Aquila",
+      "hemisphere": "both",
+      "season": "summer",
+      "seasonLabel": "SUMMER PEAK",
+      "latRange": "+85° N to -75° S",
+      "ra": "19h 40m",
+      "dec": "+03° 24′",
+      "guideRole": "Altair forms the southern apex of the Summer Triangle straddling the celestial equator.",
+      "color": "#22d3ee",
+      "stars": [
+        {
+          "id": "altair",
+          "label": "Altair",
+          "r": 0.74,
+          "a": 5.08,
+          "primary": true
+        },
+        {
+          "id": "tarazed",
+          "label": "Tarazed",
+          "r": 0.71,
+          "a": 5.05
+        },
+        {
+          "id": "alshain",
+          "label": "Alshain",
+          "r": 0.77,
+          "a": 5.1
+        },
+        {
+          "id": "deneb_okab",
+          "label": "Deneb Okab",
+          "r": 0.78,
+          "a": 4.94
+        }
+      ],
+      "lines": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "sagittarius",
+      "name": "Sagittarius",
+      "latin": "Sagittarius",
+      "hemisphere": "both",
+      "season": "summer",
+      "seasonLabel": "SUMMER PEAK",
+      "latRange": "+55° N to -90° S",
+      "ra": "19h 05m",
+      "dec": "-28° 28′",
+      "guideRole": "The Teapot spout points directly toward Sagittarius A*, the Galactic Center.",
+      "color": "#f472b6",
+      "stars": [
+        {
+          "id": "kaus_aus",
+          "label": "Kaus Australis",
+          "r": 0.9,
+          "a": 4.74,
+          "primary": true
+        },
+        {
+          "id": "nunki",
+          "label": "Nunki",
+          "r": 0.87,
+          "a": 4.9,
+          "primary": true
+        },
+        {
+          "id": "ascella",
+          "label": "Ascella",
+          "r": 0.91,
+          "a": 4.88
+        },
+        {
+          "id": "kaus_bor",
+          "label": "Kaus Borealis",
+          "r": 0.85,
+          "a": 4.76
+        }
+      ],
+      "lines": [
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "draco",
+      "name": "Draco",
+      "latin": "Draco",
+      "hemisphere": "north",
+      "season": "summer",
+      "seasonLabel": "CIRCUMPOLAR",
+      "latRange": "+90° N to -15° S",
+      "ra": "15h 08m",
+      "dec": "+67° 00′",
+      "guideRole": "Winds between Ursa Major and Ursa Minor; Thuban was the ancient Egyptian Pole Star.",
+      "color": "#10b981",
+      "stars": [
+        {
+          "id": "eltanin",
+          "label": "Eltanin",
+          "r": 0.34,
+          "a": 4.55,
+          "primary": true
+        },
+        {
+          "id": "rastaban",
+          "label": "Rastaban",
+          "r": 0.36,
+          "a": 4.46
+        },
+        {
+          "id": "thuban",
+          "label": "Thuban",
+          "r": 0.25,
+          "a": 3.55,
+          "primary": true
+        },
+        {
+          "id": "giausar",
+          "label": "Giausar",
+          "r": 0.22,
+          "a": 2.95
+        }
+      ],
+      "lines": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "cepheus",
+      "name": "Cepheus",
+      "latin": "Cepheus",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "CIRCUMPOLAR",
+      "latRange": "+90° N to -10° S",
+      "ra": "22h 00m",
+      "dec": "+71° 00′",
+      "guideRole": "House-shaped circumpolar constellation whose apex Errai points toward Polaris.",
+      "color": "#818cf8",
+      "stars": [
+        {
+          "id": "alderamin",
+          "label": "Alderamin",
+          "r": 0.28,
+          "a": 5.45,
+          "primary": true
+        },
+        {
+          "id": "alfirk",
+          "label": "Alfirk",
+          "r": 0.21,
+          "a": 5.55
+        },
+        {
+          "id": "errai",
+          "label": "Errai",
+          "r": 0.14,
+          "a": 5.95,
+          "primary": true
+        },
+        {
+          "id": "zeta_cep",
+          "label": "Zeta Cep",
+          "r": 0.31,
+          "a": 5.72
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "aquarius",
+      "name": "Aquarius",
+      "latin": "Aquarius",
+      "hemisphere": "both",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+65° N to -90° S",
+      "ra": "22h 17m",
+      "dec": "-10° 47′",
+      "guideRole": "Ancient equatorial water-bearer constellation south of the Great Square of Pegasus.",
+      "color": "#38bdf8",
+      "stars": [
+        {
+          "id": "sadalsuud",
+          "label": "Sadalsuud",
+          "r": 0.8,
+          "a": 5.58,
+          "primary": true
+        },
+        {
+          "id": "sadalmelik",
+          "label": "Sadalmelik",
+          "r": 0.77,
+          "a": 5.72,
+          "primary": true
+        },
+        {
+          "id": "skat",
+          "label": "Skat",
+          "r": 0.85,
+          "a": 5.88
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "pisces",
+      "name": "Pisces",
+      "latin": "Pisces",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+90° N to -65° S",
+      "ra": "00h 28m",
+      "dec": "+13° 41′",
+      "guideRole": "Contains the Vernal Equinox (First Point of Aries) where RA = 0h 00m begins.",
+      "color": "#93c5fd",
+      "stars": [
+        {
+          "id": "alrescha",
+          "label": "Alrescha",
+          "r": 0.74,
+          "a": 0.45,
+          "primary": true
+        },
+        {
+          "id": "fumalsamakah",
+          "label": "Circlet",
+          "r": 0.75,
+          "a": 6.08
+        },
+        {
+          "id": "eta_psc",
+          "label": "Kullat Nunu",
+          "r": 0.66,
+          "a": 0.32
+        }
+      ],
+      "lines": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "aries",
+      "name": "Aries",
+      "latin": "Aries",
+      "hemisphere": "north",
+      "season": "autumn",
+      "seasonLabel": "AUTUMN PEAK",
+      "latRange": "+90° N to -60° S",
+      "ra": "02h 38m",
+      "dec": "+20° 47′",
+      "guideRole": "Compact navigational arc led by Hamal between Pisces and Taurus.",
+      "color": "#fca5a5",
+      "stars": [
+        {
+          "id": "hamal",
+          "label": "Hamal",
+          "r": 0.62,
+          "a": 0.52,
+          "primary": true
+        },
+        {
+          "id": "sheratan",
+          "label": "Sheratan",
+          "r": 0.64,
+          "a": 0.47
+        },
+        {
+          "id": "mesarthim",
+          "label": "Mesarthim",
+          "r": 0.67,
+          "a": 0.45
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "libra",
+      "name": "Libra",
+      "latin": "Libra",
+      "hemisphere": "both",
+      "season": "spring",
+      "seasonLabel": "SPRING PEAK",
+      "latRange": "+65° N to -90° S",
+      "ra": "15h 11m",
+      "dec": "-15° 14′",
+      "guideRole": "The Balance scales bridge Virgo and Scorpius along the southern ecliptic.",
+      "color": "#a3e635",
+      "stars": [
+        {
+          "id": "zubenelgenubi",
+          "label": "Zubenelgenubi",
+          "r": 0.86,
+          "a": 3.82,
+          "primary": true
+        },
+        {
+          "id": "zubeneschamali",
+          "label": "Zubeneschamali",
+          "r": 0.82,
+          "a": 3.92,
+          "primary": true
+        },
+        {
+          "id": "brachium",
+          "label": "Brachium",
+          "r": 0.9,
+          "a": 3.9
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "centaurus",
+      "name": "Centaurus",
+      "latin": "Centaurus",
+      "hemisphere": "south",
+      "season": "spring",
+      "seasonLabel": "SOUTHERN PEAK",
+      "latRange": "+25° N to -90° S",
+      "ra": "13h 04m",
+      "dec": "-47° 20′",
+      "guideRole": "Alpha & Beta Centauri serve as the Southern Pointers straight to Crux.",
+      "color": "#facc15",
+      "stars": [
+        {
+          "id": "alpha_cen",
+          "label": "Rigil Kentaurus",
+          "r": 0.34,
+          "a": 1.48,
+          "primary": true
+        },
+        {
+          "id": "hadar",
+          "label": "Hadar",
+          "r": 0.31,
+          "a": 1.38,
+          "primary": true
+        },
+        {
+          "id": "menkent",
+          "label": "Menkent",
+          "r": 0.52,
+          "a": 1.42
+        }
+      ],
+      "lines": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pointerTo": null
+    },
+    {
+      "id": "carina",
+      "name": "Carina",
+      "latin": "Carina",
+      "hemisphere": "south",
+      "season": "winter",
+      "seasonLabel": "SOUTHERN PEAK",
+      "latRange": "+20° N to -90° S",
+      "ra": "08h 41m",
+      "dec": "-63° 13′",
+      "guideRole": "Canopus is the 2nd brightest star in the entire night sky — primary spacecraft attitude reference.",
+      "color": "#38bdf8",
+      "stars": [
+        {
+          "id": "canopus",
+          "label": "Canopus",
+          "r": 0.42,
+          "a": 0.42,
+          "primary": true
+        },
+        {
+          "id": "miaplacidus",
+          "label": "Miaplacidus",
+          "r": 0.25,
+          "a": 0.78
+        },
+        {
+          "id": "avior",
+          "label": "Avior",
+          "r": 0.34,
+          "a": 0.62
+        }
+      ],
+      "lines": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "pointerTo": null
+    }
+  ],
+  "starSystems": [
+    {
+      "id": "sol",
+      "name": "SOL SYSTEM",
+      "subtitle": "G2V Main Sequence · 8 Major Planets",
+      "x": 0.5,
+      "y": 0.48,
+      "starColor": "#facc15",
+      "glowColor": "rgba(250, 204, 21, 0.34)",
+      "spectral": "G2V · 5,778 K",
+      "distance": "0.00 LY",
+      "habitableZone": "0.95 – 1.37 AU",
+      "age": "4.60 Gyr",
+      "energyGhz": 245,
+      "bodies": [
+        {
+          "id": "mercury",
+          "name": "Mercury",
+          "code": "SOL-01",
+          "orbitR": 54,
+          "speed": 0.026,
+          "angle": 0.4,
+          "size": 4.5,
+          "color": "#a8a29e",
+          "au": "0.39 AU",
+          "period": "88 d",
+          "gravity": "0.38 g",
+          "moons": 0,
+          "moonNames": [],
+          "temp": "440 K",
+          "desc": "Innermost silicate-iron terrestrial world."
+        },
+        {
+          "id": "venus",
+          "name": "Venus",
+          "code": "SOL-02",
+          "orbitR": 80,
+          "speed": 0.019,
+          "angle": 1.9,
+          "size": 6.4,
+          "color": "#fde047",
+          "au": "0.72 AU",
+          "period": "225 d",
+          "gravity": "0.90 g",
+          "moons": 0,
+          "moonNames": [],
+          "temp": "737 K",
+          "desc": "Supercritical CO₂ greenhouse atmosphere."
+        },
+        {
+          "id": "earth",
+          "name": "Earth",
+          "code": "SOL-03",
+          "orbitR": 110,
+          "speed": 0.015,
+          "angle": 3.1,
+          "size": 7.4,
+          "color": "#38bdf8",
+          "au": "1.00 AU",
+          "period": "365.25 d",
+          "gravity": "1.00 g",
+          "moons": 1,
+          "moonNames": [
+            "Luna"
+          ],
+          "temp": "288 K",
+          "desc": "Liquid hydrosphere, N₂/O₂ atmosphere, and geomagnetic shield."
+        },
+        {
+          "id": "mars",
+          "name": "Mars",
+          "code": "SOL-04",
+          "orbitR": 140,
+          "speed": 0.012,
+          "angle": 4.7,
+          "size": 5.6,
+          "color": "#f97316",
+          "au": "1.52 AU",
+          "period": "687 d",
+          "gravity": "0.38 g",
+          "moons": 2,
+          "moonNames": [
+            "Phobos",
+            "Deimos"
+          ],
+          "temp": "210 K",
+          "desc": "Ferric-oxide world with Valles Marineris and polar ice caps."
+        },
+        {
+          "id": "jupiter",
+          "name": "Jupiter",
+          "code": "SOL-05",
+          "orbitR": 186,
+          "speed": 0.007,
+          "angle": 0.9,
+          "size": 12.2,
+          "color": "#fbbf24",
+          "au": "5.20 AU",
+          "period": "11.86 yr",
+          "gravity": "2.53 g",
+          "moons": 6,
+          "moonNames": [
+            "Io",
+            "Europa",
+            "Ganymede",
+            "Callisto",
+            "Amalthea",
+            "Himalia"
+          ],
+          "temp": "165 K",
+          "desc": "Banded hydrogen-helium gas giant with the Great Red Spot."
+        },
+        {
+          "id": "saturn",
+          "name": "Saturn",
+          "code": "SOL-06",
+          "orbitR": 230,
+          "speed": 0.005,
+          "angle": 2.5,
+          "size": 10.4,
+          "color": "#eab308",
+          "au": "9.58 AU",
+          "period": "29.45 yr",
+          "gravity": "1.07 g",
+          "moons": 8,
+          "moonNames": [
+            "Titan",
+            "Enceladus",
+            "Rhea",
+            "Mimas",
+            "Dione",
+            "Tethys",
+            "Iapetus",
+            "Hyperion"
+          ],
+          "hasRings": true,
+          "temp": "134 K",
+          "desc": "Ringed giant framed by multi-band ice & stone rings."
+        },
+        {
+          "id": "uranus",
+          "name": "Uranus",
+          "code": "SOL-07",
+          "orbitR": 268,
+          "speed": 0.0038,
+          "angle": 5.2,
+          "size": 8,
+          "color": "#22d3ee",
+          "au": "19.2 AU",
+          "period": "84.0 yr",
+          "gravity": "0.89 g",
+          "moons": 5,
+          "moonNames": [
+            "Titania",
+            "Oberon",
+            "Umbriel",
+            "Ariel",
+            "Miranda"
+          ],
+          "hasRings": true,
+          "temp": "76 K",
+          "desc": "Ice giant tilted 97.8° onto its orbital ecliptic plane."
+        },
+        {
+          "id": "neptune",
+          "name": "Neptune",
+          "code": "SOL-08",
+          "orbitR": 304,
+          "speed": 0.003,
+          "angle": 3.9,
+          "size": 7.8,
+          "color": "#6366f1",
+          "au": "30.1 AU",
+          "period": "164.8 yr",
+          "gravity": "1.14 g",
+          "moons": 3,
+          "moonNames": [
+            "Triton",
+            "Proteus",
+            "Nereid"
+          ],
+          "temp": "72 K",
+          "desc": "Supersonic methane winds and retrograde moon Triton."
+        }
+      ]
+    },
+    {
+      "id": "aethon",
+      "name": "AETHON BINARY",
+      "subtitle": "K2V / M1V Flare Pair · 3 Planets",
+      "x": 0.28,
+      "y": 0.28,
+      "starColor": "#fb7185",
+      "glowColor": "rgba(251, 113, 133, 0.34)",
+      "spectral": "K2V + M1V · 4,850 K",
+      "distance": "14.2 LY",
+      "habitableZone": "0.62 – 0.94 AU",
+      "age": "6.10 Gyr",
+      "energyGhz": 412,
+      "bodies": [
+        {
+          "id": "aet_1",
+          "name": "Vespera",
+          "code": "AET-01",
+          "orbitR": 118,
+          "speed": 0.015,
+          "angle": 1.4,
+          "size": 8.4,
+          "color": "#fbbf24",
+          "au": "0.78 AU",
+          "period": "241 d",
+          "gravity": "1.08 g",
+          "moons": 2,
+          "moonNames": [
+            "Cinder",
+            "Ash"
+          ],
+          "temp": "295 K",
+          "desc": "Temperate circumbinary ocean world."
+        },
+        {
+          "id": "aet_2",
+          "name": "Boreas",
+          "code": "AET-02",
+          "orbitR": 184,
+          "speed": 0.008,
+          "angle": 3.8,
+          "size": 11.2,
+          "color": "#c084fc",
+          "au": "2.40 AU",
+          "period": "3.9 yr",
+          "gravity": "1.90 g",
+          "moons": 3,
+          "moonNames": [
+            "Krios",
+            "Nyx",
+            "Aether"
+          ],
+          "hasRings": true,
+          "temp": "140 K",
+          "desc": "Ringed sub-Jovian outer giant."
+        }
+      ]
+    },
+    {
+      "id": "khione",
+      "name": "KHIONE GIANT",
+      "subtitle": "B8V Blue Giant · High-Flux Sector",
+      "x": 0.72,
+      "y": 0.26,
+      "starColor": "#38bdf8",
+      "glowColor": "rgba(56, 189, 248, 0.36)",
+      "spectral": "B8V · 11,400 K",
+      "distance": "48.6 LY",
+      "habitableZone": "6.40 – 9.80 AU",
+      "age": "0.28 Gyr",
+      "energyGhz": 890,
+      "bodies": [
+        {
+          "id": "khi_1",
+          "name": "Cryos Major",
+          "code": "KHI-01",
+          "orbitR": 148,
+          "speed": 0.011,
+          "angle": 2.1,
+          "size": 11.5,
+          "color": "#38bdf8",
+          "au": "7.50 AU",
+          "period": "11.4 yr",
+          "gravity": "2.15 g",
+          "moons": 3,
+          "moonNames": [
+            "Rime",
+            "Frost",
+            "Halo"
+          ],
+          "hasRings": true,
+          "temp": "155 K",
+          "desc": "Deep azure ice giant with shepherd rings."
+        }
+      ]
+    },
+    {
+      "id": "zharkov",
+      "name": "ZHARKOV RING",
+      "subtitle": "F8V Yellow-White Star · Concentric Belts",
+      "x": 0.74,
+      "y": 0.7,
+      "starColor": "#34d399",
+      "glowColor": "rgba(52, 211, 153, 0.34)",
+      "spectral": "F8V · 6,250 K",
+      "distance": "29.4 LY",
+      "habitableZone": "1.35 – 1.95 AU",
+      "age": "3.20 Gyr",
+      "energyGhz": 318,
+      "bodies": [
+        {
+          "id": "zha_1",
+          "name": "Solstice",
+          "code": "ZHA-01",
+          "orbitR": 128,
+          "speed": 0.014,
+          "angle": 2.7,
+          "size": 8.2,
+          "color": "#34d399",
+          "au": "1.58 AU",
+          "period": "660 d",
+          "gravity": "1.02 g",
+          "moons": 2,
+          "moonNames": [
+            "Dawn",
+            "Dusk"
+          ],
+          "temp": "284 K",
+          "desc": "Habitable-zone continent world."
+        }
+      ]
+    },
+    {
+      "id": "drake",
+      "name": "DRAKE SECTOR",
+      "subtitle": "A5V Astrometric Beacon",
+      "x": 0.25,
+      "y": 0.72,
+      "starColor": "#c084fc",
+      "glowColor": "rgba(192, 132, 252, 0.34)",
+      "spectral": "A5V · 8,200 K",
+      "distance": "36.1 LY",
+      "habitableZone": "2.80 – 4.10 AU",
+      "age": "0.95 Gyr",
+      "energyGhz": 530,
+      "bodies": [
+        {
+          "id": "drk_1",
+          "name": "Meridian",
+          "code": "DRK-01",
+          "orbitR": 136,
+          "speed": 0.013,
+          "angle": 3.8,
+          "size": 8.4,
+          "color": "#a78bfa",
+          "au": "3.25 AU",
+          "period": "4.4 yr",
+          "gravity": "0.98 g",
+          "moons": 2,
+          "moonNames": [
+            "Compass",
+            "Vane"
+          ],
+          "temp": "276 K",
+          "desc": "Archipelago ocean world."
+        }
+      ]
+    }
+  ]
+}
