@@ -43,6 +43,9 @@ const slugifyBook = (b: string) => b.toLowerCase().replace(/[^a-z0-9]+/g, '-').r
 
 const BOOK_COVER_OVERRIDES: Record<string, string> = {
   Matthew: 'matthews_cover.jpeg',
+  Isaiah: 'isaiah_cover_1.jpeg',
+  Job: 'job_cover_1.jpeg',
+  Proverbs: 'proverbs.jpeg',
 };
 
 const getBookCoverUrl = (b: string) => {

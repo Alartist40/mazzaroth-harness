@@ -586,113 +586,188 @@ const DatascienceWorkspace: React.FC<{
         </div>
       )}
 
-      {/* BIBLE CHART 3: GENEALOGY OF JESUS (Shared Patriarchs -> Dual Royal Matthew 1 & Luke 3 Lines -> Jesus) */}
-      {section === 'bible' && bibleChart === 'genealogy' && (
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#0b0812]">
-          <div className="lg:col-span-8 p-5 overflow-y-auto space-y-5">
-            <div>
-              <h2 className="text-xl font-serif font-extrabold text-[#facc15]">Genealogy of Jesus Christ</h2>
-              <p className="text-xs text-[#988eb0] mt-0.5">
-                From Adam through King David, branching into Matthew 1 (Legal Royal Line via Solomon) &amp; Luke 3 (Biological Line via Nathan). Click any person to inspect &amp; jump to Scripture.
-              </p>
-            </div>
+      {/* BIBLE CHART 3: GENEALOGY OF JESUS (Interactive SVG Branching Family-Tree Diagram) */}
+      {section === 'bible' && bibleChart === 'genealogy' && (() => {
+        const trunkCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_SHARED.map((node, i) => ({
+          node,
+          x: 430 + Math.sin(i * 0.65) * 42,
+          y: 36 + i * 28,
+        }));
+        const davidPt = trunkCoords[trunkCoords.length - 1];
+        const mattCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_MATTHEW_LINE.map((node, i) => ({
+          node,
+          x: 245 - Math.sin((i / (GENEALOGY_MATTHEW_LINE.length - 1)) * Math.PI) * 85,
+          y: 305 + i * 34,
+        }));
+        const lukeCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_LUKE_LINE.map((node, i) => ({
+          node,
+          x: 615 + Math.sin((i / (GENEALOGY_LUKE_LINE.length - 1)) * Math.PI) * 85,
+          y: 312 + i * 38,
+        }));
+        const jesusPt = {
+          node: {
+            id: 'jesus',
+            name: 'Jesus Christ',
+            era: 'Messiah' as const,
+            book: 'Matthew',
+            chapter: 1,
+            verse: 16,
+            note: '“Of whom was born Jesus, who is called Christ” (Matt 1:16) — Son of David, Son of Abraham, Son of God (Luke 3:38).',
+          },
+          x: 430,
+          y: 618,
+        };
+        const curve = (x1: number, y1: number, x2: number, y2: number) => {
+          const my = (y1 + y2) / 2;
+          return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+        };
+        const zerubPt = mattCoords[5];
+        const shealPt = lukeCoords[2];
 
-            {/* Shared Trunk: Adam -> King David */}
-            <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#110d1b] space-y-2.5">
-              <div className="font-mono text-[10px] text-[#34d399] uppercase tracking-wider">PATRIARCHS &amp; UNITED KINGDOM (SHARED TRUNK)</div>
-              <div className="flex flex-wrap items-center gap-2">
-                {GENEALOGY_SHARED.map((node, i) => (
-                  <React.Fragment key={node.id}>
-                    {i > 0 && <span className="text-[#7c7099] text-xs">→</span>}
-                    <button
-                      onClick={() => setSelectedGenNode(node)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
-                        selectedGenNode.id === node.id
-                          ? 'border-[#facc15] bg-[#facc15] text-[#0b0812]'
-                          : 'border-[#2c2244] bg-[#161026] text-white hover:border-[#facc15]/60'
-                      }`}
-                    >
-                      {node.name}
-                      {node.highlightWoman && <span className="ml-1 text-[9px] opacity-80">({node.highlightWoman})</span>}
-                    </button>
-                  </React.Fragment>
+        return (
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#0b0e17]">
+            <div className="lg:col-span-8 flex items-center justify-center p-3 min-h-0 overflow-hidden relative">
+              <svg viewBox="0 0 860 660" className="w-full h-full max-h-[84vh] select-none">
+                <defs>
+                  <radialGradient id="messiahGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#facc15" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                {/* Subtle Era Strata Bands */}
+                {[
+                  { y: 20, h: 165, lbl: 'PATRIARCHS & PROMISE', col: '#34d399' },
+                  { y: 190, h: 95, lbl: 'UNITED KINGDOM', col: '#facc15' },
+                  { y: 290, h: 280, lbl: 'DIVIDED KINGDOM · EXILE · RETURN', col: '#94a3b8' },
+                  { y: 575, h: 72, lbl: 'INCARNATION', col: '#facc15' },
+                ].map((band) => (
+                  <g key={band.lbl}>
+                    <line x1="24" y1={band.y} x2="836" y2={band.y} stroke="#1e293b" strokeDasharray="3 4" />
+                    <text x="30" y={band.y + 14} fill={band.col} fillOpacity="0.45" fontSize="8.5" fontFamily="JetBrains Mono, monospace" fontWeight="700">
+                      {band.lbl}
+                    </text>
+                  </g>
                 ))}
-              </div>
-            </div>
 
-            {/* Dual Branches from King David */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl border border-[#f97316]/40 bg-[#140e19] space-y-2.5">
-                <div className="font-mono text-[10px] text-[#f97316] uppercase tracking-wider">MATTHEW 1 · LEGAL ROYAL LINE (SOLOMON → JOSEPH)</div>
-                <div className="space-y-1.5">
-                  {GENEALOGY_MATTHEW_LINE.map((node) => (
-                    <button
+                {/* Branch Titles */}
+                <text x="155" y="302" fill="#f97316" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+                  MATTHEW 1 (ROYAL LEGAL)
+                </text>
+                <text x="705" y="302" fill="#38bdf8" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+                  LUKE 3 (BIOLOGICAL)
+                </text>
+
+                {/* Shared Trunk Connecting Lines */}
+                {trunkCoords.slice(0, -1).map((pt, i) => {
+                  const nx = trunkCoords[i + 1];
+                  return <path key={`tl-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#34d399" strokeWidth="2.2" strokeOpacity="0.65" />;
+                })}
+
+                {/* Split from King David -> Matthew 1 (Solomon) & Luke 3 (Nathan) */}
+                <path d={curve(davidPt.x, davidPt.y, mattCoords[0].x, mattCoords[0].y)} fill="none" stroke="#f97316" strokeWidth="2.4" strokeOpacity="0.8" />
+                <path d={curve(davidPt.x, davidPt.y, lukeCoords[0].x, lukeCoords[0].y)} fill="none" stroke="#38bdf8" strokeWidth="2.4" strokeOpacity="0.8" />
+
+                {/* Matthew 1 Branch Lines */}
+                {mattCoords.slice(0, -1).map((pt, i) => {
+                  const nx = mattCoords[i + 1];
+                  return <path key={`ml-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#f97316" strokeWidth="2" strokeOpacity="0.7" />;
+                })}
+
+                {/* Luke 3 Branch Lines */}
+                {lukeCoords.slice(0, -1).map((pt, i) => {
+                  const nx = lukeCoords[i + 1];
+                  return <path key={`ll-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#38bdf8" strokeWidth="2" strokeOpacity="0.7" />;
+                })}
+
+                {/* Post-Exilic Convergence Bridge (Zerubbabel <-> Shealtiel) */}
+                <path d={curve(zerubPt.x, zerubPt.y, shealPt.x, shealPt.y)} fill="none" stroke="#facc15" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.55" />
+
+                {/* Convergence into Jesus Christ */}
+                <path d={curve(mattCoords[mattCoords.length - 1].x, mattCoords[mattCoords.length - 1].y, jesusPt.x, jesusPt.y)} fill="none" stroke="#f97316" strokeWidth="2.6" strokeOpacity="0.85" />
+                <path d={curve(lukeCoords[lukeCoords.length - 1].x, lukeCoords[lukeCoords.length - 1].y, jesusPt.x, jesusPt.y)} fill="none" stroke="#38bdf8" strokeWidth="2.6" strokeOpacity="0.85" />
+
+                {/* Draw All Nodes */}
+                {[
+                  ...trunkCoords.map((p) => ({ ...p, col: '#34d399', side: 'center' as const })),
+                  ...mattCoords.map((p) => ({ ...p, col: '#f97316', side: 'left' as const })),
+                  ...lukeCoords.map((p) => ({ ...p, col: '#38bdf8', side: 'right' as const })),
+                ].map(({ node, x, y, col, side }) => {
+                  const isSel = selectedGenNode.id === node.id;
+                  return (
+                    <g
                       key={node.id}
                       onClick={() => setSelectedGenNode(node)}
-                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
-                        selectedGenNode.id === node.id
-                          ? 'border-[#f97316] bg-[#f97316] text-[#0b0812] font-bold'
-                          : 'border-[#2c2244] bg-[#100c1a] text-[#e5def7] hover:border-[#f97316]/60'
-                      }`}
+                      className="cursor-pointer"
                     >
-                      <span>{node.name}</span>
-                      <span className="font-mono text-[10px] opacity-75">{node.book} {node.chapter}:{node.verse}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      {node.highlightWoman && (
+                        <circle cx={x} cy={y} r="9" fill="none" stroke="#ec4899" strokeWidth="1.3" strokeOpacity="0.85" />
+                      )}
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={isSel ? 7 : 5}
+                        fill={isSel ? '#facc15' : col}
+                        stroke="#0b0e17"
+                        strokeWidth="1.5"
+                      />
+                      <text
+                        x={side === 'left' ? x - 12 : x + 12}
+                        y={y + 3.5}
+                        textAnchor={side === 'left' ? 'end' : 'start'}
+                        fill={isSel ? '#facc15' : '#e2e8f0'}
+                        fontSize={isSel ? '10.5' : '9.5'}
+                        fontWeight={isSel ? '700' : '500'}
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        {node.name}
+                      </text>
+                    </g>
+                  );
+                })}
 
-              <div className="p-4 rounded-2xl border border-[#38bdf8]/40 bg-[#0d1421] space-y-2.5">
-                <div className="font-mono text-[10px] text-[#38bdf8] uppercase tracking-wider">LUKE 3 · BIOLOGICAL LINE (NATHAN → MARY)</div>
-                <div className="space-y-1.5">
-                  {GENEALOGY_LUKE_LINE.map((node) => (
-                    <button
-                      key={node.id}
-                      onClick={() => setSelectedGenNode(node)}
-                      className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between transition-colors ${
-                        selectedGenNode.id === node.id
-                          ? 'border-[#38bdf8] bg-[#38bdf8] text-[#0b0812] font-bold'
-                          : 'border-[#2c2244] bg-[#0b101b] text-[#e5def7] hover:border-[#38bdf8]/60'
-                      }`}
-                    >
-                      <span>{node.name}</span>
-                      <span className="font-mono text-[10px] opacity-75">{node.book} {node.chapter}:{node.verse}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                {/* Radiant Jesus Christ Convergence Node */}
+                <g onClick={() => setSelectedGenNode(jesusPt.node)} className="cursor-pointer">
+                  <circle cx={jesusPt.x} cy={jesusPt.y} r="36" fill="url(#messiahGlow)" />
+                  <circle cx={jesusPt.x} cy={jesusPt.y} r="11" fill="#facc15" stroke="#ffffff" strokeWidth="2" />
+                  <text x={jesusPt.x} y={jesusPt.y + 26} textAnchor="middle" fill="#facc15" fontSize="13" fontWeight="800" fontFamily="Georgia, serif">
+                    Jesus Christ
+                  </text>
+                </g>
+              </svg>
             </div>
 
-            {/* Convergence: Jesus Christ */}
-            <div className="p-4 rounded-2xl border border-[#facc15] bg-gradient-to-r from-[#facc15]/15 via-[#f97316]/15 to-[#38bdf8]/15 text-center">
-              <div className="font-mono text-[10px] text-[#facc15] uppercase tracking-widest">THE PROMISED MESSIAH</div>
-              <div className="text-lg font-serif font-extrabold text-white mt-0.5">Jesus Christ — Son of David, Son of Abraham, Son of God</div>
-            </div>
+            <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3">
+              <div className="font-mono text-xs font-bold text-[#facc15] uppercase">LINEAGE NODE INSPECTOR</div>
+              <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
+                <div className="font-mono text-[10px] text-[#38bdf8] uppercase">{selectedGenNode.era}</div>
+                <h3 className="text-xl font-bold text-white">{selectedGenNode.name}</h3>
+                <p className="text-xs text-[#d4cceb] leading-relaxed">{selectedGenNode.note}</p>
+                {selectedGenNode.highlightWoman && (
+                  <div className="px-2.5 py-1 rounded-lg bg-[#ec4899]/15 border border-[#ec4899]/40 font-mono text-[10px] text-[#fbcfe8]">
+                    Named Woman in Lineage: {selectedGenNode.highlightWoman}
+                  </div>
+                )}
+                {onOpenBibleRef && (
+                  <button
+                    onClick={() => onOpenBibleRef(selectedGenNode.book, selectedGenNode.chapter, selectedGenNode.verse)}
+                    className="w-full py-2 rounded-xl bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase"
+                  >
+                    Open {selectedGenNode.book} {selectedGenNode.chapter}:{selectedGenNode.verse} ↗
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-auto p-3 rounded-xl border border-[#241b38] bg-[#110d1b] space-y-1.5 font-mono text-[10px] text-[#988eb0]">
+                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#34d399]" /> Shared Patriarchs &amp; David</div>
+                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" /> Matthew 1 (Legal Royal Line)</div>
+                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" /> Luke 3 (Biological Line via Mary)</div>
+                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full border border-[#ec4899]" /> Named Women in Scripture</div>
+              </div>
+            </aside>
           </div>
-
-          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3">
-            <div className="font-mono text-xs font-bold text-[#facc15] uppercase">LINEAGE NODE INSPECTOR</div>
-            <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
-              <div className="font-mono text-[10px] text-[#38bdf8] uppercase">{selectedGenNode.era}</div>
-              <h3 className="text-xl font-bold text-white">{selectedGenNode.name}</h3>
-              <p className="text-xs text-[#d4cceb] leading-relaxed">{selectedGenNode.note}</p>
-              {selectedGenNode.highlightWoman && (
-                <div className="px-2.5 py-1 rounded-lg bg-[#ec4899]/15 border border-[#ec4899]/40 font-mono text-[10px] text-[#fbcfe8]">
-                  Named Woman in Lineage: {selectedGenNode.highlightWoman}
-                </div>
-              )}
-              {onOpenBibleRef && (
-                <button
-                  onClick={() => onOpenBibleRef(selectedGenNode.book, selectedGenNode.chapter, selectedGenNode.verse)}
-                  className="w-full py-2 rounded-xl bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase"
-                >
-                  Open {selectedGenNode.book} {selectedGenNode.chapter}:{selectedGenNode.verse} ↗
-                </button>
-              )}
-            </div>
-          </aside>
-        </div>
-      )}
+        );
+      })()}
 
       {/* SECTION 2: VAULT NOTEBOOK & TELEMETRY */}
       {section === 'notebook' && (
