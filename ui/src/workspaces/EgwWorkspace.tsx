@@ -3,8 +3,15 @@ import * as api from '../api';
 import { EditorialShell } from '../components/EditorialShell';
 import { useSuite } from '../context/SuiteContext';
 
+interface EgwChapter {
+  id: string;
+  title: string;
+  sections: { id: string; title: string; text: string }[];
+}
+
 interface EgwBook {
   id: string;
+  docId?: string;
   code: string;
   title: string;
   series: 'conflict' | 'devotional' | 'education';
@@ -16,6 +23,29 @@ interface EgwBook {
   sampleQuote: string;
   bibleRef: string;
 }
+
+const EGW_GRADIENTS = [
+  'linear-gradient(155deg, #78350f 0%, #d97706 100%)',
+  'linear-gradient(155deg, #0c4a6e 0%, #0284c7 100%)',
+  'linear-gradient(155deg, #312e81 0%, #4f46e5 100%)',
+  'linear-gradient(155deg, #701a75 0%, #be185d 100%)',
+  'linear-gradient(155deg, #064e3b 0%, #059669 100%)',
+  'linear-gradient(155deg, #134e4a 0%, #0d9488 100%)',
+  'linear-gradient(155deg, #4c1d95 0%, #7c3aed 100%)',
+  'linear-gradient(155deg, #7c2d12 0%, #ea580c 100%)',
+];
+
+const inferSeries = (title: string): 'conflict' | 'devotional' | 'education' => {
+  const t = title.toLowerCase();
+  if (/health|diet|food|medical|education|child|home|temperance|hygiene|parent|youth|mind|character|teaching/.test(t)) return 'education';
+  if (/patriarchs|prophets|desire|acts|controversy|redemption|story|spirit of prophecy|spiritual gifts|early writings|last day|sanctuary|commentary|sketches/.test(t)) return 'conflict';
+  return 'devotional';
+};
+
+const makeBookCode = (title: string): string => {
+  const words = title.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter((w) => w && !['the', 'of', 'and', 'to', 'a', 'an', 'in', 'for', 'on'].includes(w.toLowerCase()));
+  return (words.slice(0, 3).map((w) => w[0].toUpperCase()).join('') || title.slice(0, 3).toUpperCase());
+};
 
 const EGW_LIBRARY: EgwBook[] = [
   {
@@ -155,10 +185,14 @@ const EgwWorkspace: React.FC = () => {
   const isCream = theme === 'cream';
   const [egwView, setEgwView] = useState<'library' | 'reader'>('library');
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'conflict' | 'devotional' | 'education'>('all');
-  const [selectedId, setSelectedId] = useState<string>('da');
+  const [books, setBooks] = useState<EgwBook[]>(EGW_LIBRARY);
+  const [selectedId, setSelectedId] = useState<string>('egw-the-desire-of-ages');
   const [searchQuery, setSearchQuery] = useState('');
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+  const [loadedDocs, setLoadedDocs] = useState<Record<string, EgwChapter[]>>({});
+  const [loadingDoc, setLoadingDoc] = useState(false);
+  const [chapterIdx, setChapterIdx] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem('mazzaroth_egw_notes') || '{}');
@@ -167,21 +201,84 @@ const EgwWorkspace: React.FC = () => {
     }
   });
 
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      api.getDocuments().catch(() => []),
+      fetch('/resources/egw-index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]).then(([docs, idxList]) => {
+      if (cancelled) return;
+      const egwDocs = (Array.isArray(docs) ? docs : []).filter((d: any) => d.category === 'egw');
+      const idxByTitle = new Map<string, any>();
+      if (Array.isArray(idxList)) {
+        idxList.forEach((it: any) => {
+          if (it?.title) idxByTitle.set(String(it.title).toLowerCase(), it);
+        });
+      }
+      if (!egwDocs.length) return;
+      const curatedByTitle = new Map(EGW_LIBRARY.map((b) => [b.title.toLowerCase(), b]));
+      const merged: EgwBook[] = egwDocs
+        .map((d: any, i: number) => {
+          const cur = curatedByTitle.get(String(d.title).toLowerCase());
+          const idxMeta = idxByTitle.get(String(d.title).toLowerCase());
+          return {
+            id: d.id,
+            docId: d.id,
+            code: cur?.code || makeBookCode(d.title),
+            title: d.title,
+            series: cur?.series || inferSeries(d.title),
+            year: cur?.year || 1900,
+            chapters: cur?.chapters || 0,
+            accent: cur?.accent || '#f59e0b',
+            coverGrad: cur?.coverGrad || EGW_GRADIENTS[i % EGW_GRADIENTS.length],
+            summary: cur?.summary || idxMeta?.description || 'Ellen G. White offline archive edition.',
+            sampleQuote: cur?.sampleQuote || '',
+            bibleRef: cur?.bibleRef || 'Scripture Archive',
+          };
+        })
+        .sort((a: EgwBook, b: EgwBook) => a.title.localeCompare(b.title));
+      setBooks(merged);
+      setSelectedId((prev) => (merged.some((b) => b.id === prev) ? prev : merged[0]?.id || prev));
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const visibleBooks = useMemo(
     () =>
-      EGW_LIBRARY.filter((b) => {
+      books.filter((b) => {
         const sOk = seriesFilter === 'all' || b.series === seriesFilter;
         const q = searchQuery.trim().toLowerCase();
         const qOk = !q || b.title.toLowerCase().includes(q) || b.code.toLowerCase().includes(q) || b.summary.toLowerCase().includes(q);
         return sOk && qOk;
       }),
-    [seriesFilter, searchQuery],
+    [books, seriesFilter, searchQuery],
   );
 
   const activeBook = useMemo(
-    () => EGW_LIBRARY.find((b) => b.id === selectedId) || EGW_LIBRARY[0],
-    [selectedId],
+    () => books.find((b) => b.id === selectedId) || books[0],
+    [books, selectedId],
   );
+
+  useEffect(() => {
+    setChapterIdx(0);
+    if (egwView !== 'reader' || !activeBook) return;
+    const docKey = activeBook.docId || activeBook.id;
+    if (loadedDocs[docKey]) return;
+    let cancelled = false;
+    setLoadingDoc(true);
+    api
+      .getDocument(docKey)
+      .then((doc) => {
+        if (cancelled) return;
+        const chapters: EgwChapter[] = Array.isArray(doc?.structure) ? doc.structure : [];
+        setLoadedDocs((prev) => ({ ...prev, [docKey]: chapters }));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingDoc(false);
+      });
+    return () => { cancelled = true; };
+  }, [egwView, activeBook, loadedDocs]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -252,7 +349,7 @@ const EgwWorkspace: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap items-center gap-1.5">
               {([
-                ['all', `${tr('everything')} (${EGW_LIBRARY.length})`],
+                ['all', `${tr('everything')} (${books.length})`],
                 ['conflict', 'Conflict Series'],
                 ['devotional', 'Devotional'],
                 ['education', 'Education & Health'],
@@ -314,8 +411,8 @@ const EgwWorkspace: React.FC = () => {
                       {b.code} · {b.year}
                     </span>
                     <div className="relative z-10">
-                      <div className="text-base font-serif font-extrabold leading-tight">{b.title}</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} Chapters</div>
+                      <div className="text-base font-serif font-extrabold leading-tight line-clamp-3">{b.title}</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">{b.chapters > 0 ? `${b.chapters} Chapters` : 'Full Archive'}</div>
                     </div>
                   </button>
 
@@ -337,9 +434,12 @@ const EgwWorkspace: React.FC = () => {
             </div>
           </div>
         </div>
-      ) : (
+      ) : (() => {
+        const docChapters = loadedDocs[activeBook.docId || activeBook.id] || [];
+        const currentCh = docChapters[chapterIdx];
+        return (
         <div className={`flex-1 flex flex-col p-5 sm:p-6 gap-4 min-h-0 overflow-y-auto ${isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#07050c] text-[#f6f3ff]'}`}>
-          <div className="flex items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <button
               onClick={() => setEgwView('library')}
               className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold ${
@@ -348,8 +448,45 @@ const EgwWorkspace: React.FC = () => {
             >
               ← {tr('back')}
             </button>
-            <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] font-mono text-[10px] font-bold">
-              Scripture Anchor: {activeBook.bibleRef}
+
+            {docChapters.length > 0 && (
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={chapterIdx <= 0}
+                  onClick={() => setChapterIdx((i) => Math.max(0, i - 1))}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 ${
+                    isCream ? 'border-[#1e1b18]/30 bg-white' : 'border-[#2c2244] bg-[#110d1b] text-white'
+                  }`}
+                >
+                  ← Prev
+                </button>
+                <select
+                  value={chapterIdx}
+                  onChange={(e) => setChapterIdx(Number(e.target.value))}
+                  className={`max-w-[260px] px-3 py-1.5 rounded-xl border text-xs font-semibold ${
+                    isCream ? 'border-[#1e1b18]/30 bg-white text-[#1e1b18]' : 'border-[#2c2244] bg-[#110d1b] text-white'
+                  }`}
+                >
+                  {docChapters.map((ch, idx) => (
+                    <option key={ch.id || idx} value={idx}>
+                      {idx + 1}. {ch.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  disabled={chapterIdx >= docChapters.length - 1}
+                  onClick={() => setChapterIdx((i) => Math.min(docChapters.length - 1, i + 1))}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 ${
+                    isCream ? 'border-[#1e1b18]/30 bg-white' : 'border-[#2c2244] bg-[#110d1b] text-white'
+                  }`}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+
+            <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] text-[#1e1b18] font-mono text-[10px] font-bold">
+              {docChapters.length > 0 ? `${docChapters.length} Chapters` : activeBook.bibleRef}
             </span>
           </div>
 
@@ -358,18 +495,47 @@ const EgwWorkspace: React.FC = () => {
             style={{ background: activeBook.coverGrad }}
           >
             <div className="font-mono text-[10px] uppercase tracking-widest opacity-85">
-              {activeBook.code} · {activeBook.series} SERIES · {activeBook.chapters} CHAPTERS ({activeBook.year})
+              {activeBook.code} · {activeBook.series} SERIES · {docChapters.length || activeBook.chapters} CHAPTERS
             </div>
             <h2 className="text-2xl sm:text-3xl font-serif font-extrabold mt-1">{activeBook.title}</h2>
             <p className="text-xs sm:text-sm opacity-90 mt-2 leading-relaxed max-w-3xl">{activeBook.summary}</p>
           </div>
 
-          <div className="rounded-2xl border border-[#1e1b18]/25 bg-[#fdf9f0] p-6 space-y-2.5">
-            <div className="font-mono text-[10px] font-bold text-[#c2410c] uppercase tracking-wider">OPENING EXCERPT</div>
-            <blockquote className="text-lg font-serif leading-relaxed text-[#1e1b18] italic">
-              {activeBook.sampleQuote}
-            </blockquote>
-          </div>
+          {loadingDoc && docChapters.length === 0 ? (
+            <div className={`rounded-2xl border p-8 text-center text-sm font-mono ${isCream ? 'border-[#1e1b18]/20 bg-[#fdf9f0]' : 'border-[#241b38] bg-[#100c1a] text-[#988eb0]'}`}>
+              Loading full book from SQLite archive...
+            </div>
+          ) : currentCh ? (
+            <article className={`rounded-2xl border p-6 sm:p-8 space-y-5 ${isCream ? 'border-[#1e1b18]/25 bg-[#fdf9f0] text-[#1e1b18]' : 'border-[#241b38] bg-[#100c1a] text-[#ede8f8]'}`}>
+              <div className="border-b border-current/15 pb-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#f59e0b]">
+                  Chapter {chapterIdx + 1} of {docChapters.length}
+                </div>
+                <h3 className="text-xl sm:text-2xl font-serif font-bold mt-1">{currentCh.title}</h3>
+              </div>
+              <div className="space-y-4">
+                {currentCh.sections.map((sec, sIdx) => (
+                  <div key={sec.id || sIdx} className="space-y-2.5">
+                    {sec.title && sec.title !== currentCh.title && (
+                      <h4 className="text-sm font-bold text-[#f59e0b] pt-2">{sec.title}</h4>
+                    )}
+                    {sec.text.split(/\n{2,}/).map((para, pIdx) => (
+                      <p key={pIdx} className="text-base font-serif leading-relaxed opacity-95">
+                        {para.trim()}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </article>
+          ) : activeBook.sampleQuote ? (
+            <div className="rounded-2xl border border-[#1e1b18]/25 bg-[#fdf9f0] p-6 space-y-2.5">
+              <div className="font-mono text-[10px] font-bold text-[#c2410c] uppercase tracking-wider">OPENING EXCERPT</div>
+              <blockquote className="text-lg font-serif leading-relaxed text-[#1e1b18] italic">
+                {activeBook.sampleQuote}
+              </blockquote>
+            </div>
+          ) : null}
 
           {vaultHits.length > 0 && (
             <div className="space-y-2">
@@ -396,7 +562,8 @@ const EgwWorkspace: React.FC = () => {
             />
           </div>
         </div>
-      )}
+        );
+      })()}
     </EditorialShell>
   );
 };

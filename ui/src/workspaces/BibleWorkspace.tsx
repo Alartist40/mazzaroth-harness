@@ -4,7 +4,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
-import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName } from '../data/bibleLocale';
+import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
 const OT_BOOKS = new Set([
@@ -50,8 +50,9 @@ const BOOK_COVER_OVERRIDES: Record<string, string> = {
 };
 
 const getBookCoverUrl = (b: string) => {
-  if (BOOK_COVER_OVERRIDES[b]) return `/resources/${BOOK_COVER_OVERRIDES[b]}`;
-  const underscoreName = b.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+  const normalized = normalizeBookKey(b);
+  if (BOOK_COVER_OVERRIDES[normalized]) return `/resources/${BOOK_COVER_OVERRIDES[normalized]}`;
+  const underscoreName = normalized.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
   return `/resources/${underscoreName}_cover.jpeg`;
 };
 
@@ -557,7 +558,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         const filteredBooks = allBooksList.filter((b) => {
           const tOk =
             testamentFilter === 'all' ||
-            (testamentFilter === 'ot' ? OT_BOOKS.has(b.name) : !OT_BOOKS.has(b.name));
+            (testamentFilter === 'ot' ? OT_BOOKS.has(normalizeBookKey(b.name)) : !OT_BOOKS.has(normalizeBookKey(b.name)));
           const loc = bName(b.name).toLowerCase();
           const qOk = !q || b.name.toLowerCase().includes(q) || loc.includes(q);
           return tOk && qOk;
@@ -613,7 +614,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6">
                 {filteredBooks.map((b, idx) => {
                   const slug = slugifyBook(b.name);
-                  const isOt = OT_BOOKS.has(b.name);
+                  const isOt = OT_BOOKS.has(normalizeBookKey(b.name));
                   const isActiveBook = b.name === book;
                   return (
                     <article

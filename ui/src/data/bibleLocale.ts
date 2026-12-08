@@ -219,10 +219,22 @@ const BOOK_NAMES_AR: Record<string, string> = {
   Luke: 'لوقا', John: 'يوحنا', Acts: 'أعمال الرسل', Romans: 'رومية', Revelation: 'الرؤيا',
 };
 
+export function normalizeBookKey(name: string): string {
+  const trimmed = name.trim();
+  const normalized = trimmed
+    .replace(/^III\s+/i, '3 ')
+    .replace(/^II\s+/i, '2 ')
+    .replace(/^I\s+/i, '1 ');
+  if (normalized === 'Revelation of John') return 'Revelation';
+  if (normalized === 'Song of Songs') return 'Song of Solomon';
+  return normalized;
+}
+
 export function localizeBookName(canonicalName: string, lang: LangCode): string {
-  if (lang === 'ja') return BOOK_NAMES_JA[canonicalName] || canonicalName;
-  if (lang === 'es') return BOOK_NAMES_ES[canonicalName] || canonicalName;
-  if (lang === 'fr') return BOOK_NAMES_FR[canonicalName] || canonicalName;
-  if (lang === 'ar') return BOOK_NAMES_AR[canonicalName] || canonicalName;
+  const key = normalizeBookKey(canonicalName);
+  if (lang === 'ja') return BOOK_NAMES_JA[key] || canonicalName;
+  if (lang === 'es') return BOOK_NAMES_ES[key] || canonicalName;
+  if (lang === 'fr') return BOOK_NAMES_FR[key] || canonicalName;
+  if (lang === 'ar') return BOOK_NAMES_AR[key] || canonicalName;
   return canonicalName;
 }
