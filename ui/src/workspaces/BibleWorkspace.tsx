@@ -4,6 +4,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
+import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
 const OT_BOOKS = new Set([
@@ -274,6 +275,8 @@ const DEVOTIONALS_LIST: DevotionalItem[] = [
 
 const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; verse?: number } }> = ({ initialRef }) => {
   const suite = useSuite();
+  const bt = BIBLE_UI_TR[suite.lang] || BIBLE_UI_TR.en;
+  const bName = (canonical: string) => localizeBookName(canonical, suite.lang);
   const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved'>(initialRef ? 'read' : 'library');
   const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>(
     suite.theme === 'cream' ? 'sandstone' : 'obsidian'
@@ -351,11 +354,16 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
 
   // Live 66-language / 226-translation Scripture Backend State
   const [liveLangs, setLiveLangs] = useState<api.ScriptureLanguageInfo[]>([]);
-  const [selLangA, setSelLangA] = useState('eng');
-  const [selVerA, setSelVerA] = useState('kjv');
+  const [selLangA, setSelLangA] = useState(() => SUITE_TO_BIBLE_LANG[suite.lang] || 'eng');
+  const [selVerA, setSelVerA] = useState(suite.lang === 'ja' ? 'kougo' : 'kjv');
   const [versAOptions, setVersAOptions] = useState<string[]>(['kjv']);
-  const [selLangB, setSelLangB] = useState('jpn');
-  const [selVerB, setSelVerB] = useState('kougo');
+  const [selLangB, setSelLangB] = useState(suite.lang === 'ja' ? 'eng' : 'jpn');
+  const [selVerB, setSelVerB] = useState(suite.lang === 'ja' ? 'kjv' : 'kougo');
+  useEffect(() => {
+    const mapped = SUITE_TO_BIBLE_LANG[suite.lang] || 'eng';
+    setSelLangA(mapped);
+    setSelLangB(mapped === 'eng' ? 'jpn' : 'eng');
+  }, [suite.lang]);
   const [versBOptions, setVersBOptions] = useState<string[]>([]);
   const [liveBooks, setLiveBooks] = useState<{ name: string; chapters: number }[]>([]);
   const [liveVersesA, setLiveVersesA] = useState<string[]>([]);
@@ -504,18 +512,18 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
       aiContextPrefix={`Scripture (${book} ${chapter}:${verseNum})`}
       aiPlaceholder={`Ask AI about ${book} ${chapter}...`}
       navItems={[
-        { id: 'library', label: 'Library', icon: <BibleIcon name="book" className="w-4 h-4" /> },
-        { id: 'read', label: 'Reader', icon: <BibleIcon name="bulb" className="w-4 h-4" /> },
-        { id: 'devotionals', label: 'Devotion', icon: <BibleIcon name="spark" className="w-4 h-4" /> },
-        { id: 'poster', label: 'Poster', icon: <BibleIcon name="poster" className="w-4 h-4" /> },
-        { id: 'saved', label: `Saved (${Object.keys(highlights).length})`, icon: <BibleIcon name="bookmark" className="w-4 h-4" /> },
+        { id: 'library', label: bt.library, icon: <BibleIcon name="book" className="w-4 h-4" /> },
+        { id: 'read', label: bt.reader, icon: <BibleIcon name="bulb" className="w-4 h-4" /> },
+        { id: 'devotionals', label: bt.devotion, icon: <BibleIcon name="spark" className="w-4 h-4" /> },
+        { id: 'poster', label: bt.poster, icon: <BibleIcon name="poster" className="w-4 h-4" /> },
+        { id: 'saved', label: `${bt.saved} (${Object.keys(highlights).length})`, icon: <BibleIcon name="bookmark" className="w-4 h-4" /> },
       ]}
     >
     <div className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-colors ${shellClasses}`}>
       {/* Theme Pill Bar */}
       <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <span className="text-xs font-bold uppercase tracking-wider opacity-65">
-          {book} {chapter}:{verseNum} · {tab.toUpperCase()}
+          {bName(book)} {chapter}:{verseNum} · {tab.toUpperCase()}
         </span>
 
         <div className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
@@ -550,7 +558,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
           const tOk =
             testamentFilter === 'all' ||
             (testamentFilter === 'ot' ? OT_BOOKS.has(b.name) : !OT_BOOKS.has(b.name));
-          const qOk = !q || b.name.toLowerCase().includes(q);
+          const loc = bName(b.name).toLowerCase();
+          const qOk = !q || b.name.toLowerCase().includes(q) || loc.includes(q);
           return tOk && qOk;
         });
         const coverPalettes = [
@@ -566,9 +575,9 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
             <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 {([
-                  ['all', `Everything (${allBooksList.length})`],
-                  ['ot', 'Old Testament (39)'],
-                  ['nt', 'New Testament (27)'],
+                  ['all', `${bt.everything} (${allBooksList.length})`],
+                  ['ot', `${bt.oldTestament} (39)`],
+                  ['nt', `${bt.newTestament} (27)`],
                 ] as const).map(([f, lbl]) => (
                   <button
                     key={f}
@@ -591,7 +600,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search any Bible book..."
+                placeholder={bt.searchBook}
                 className={`h-9 w-56 sm:w-64 px-3.5 rounded-xl border text-xs focus:outline-none ${
                   isDarkTheme
                     ? 'bg-white/10 border-white/15 text-white placeholder-white/50'
@@ -641,8 +650,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           {isOt ? 'OT' : 'NT'}
                         </span>
                         <div className="relative z-10">
-                          <div className="text-base font-serif font-extrabold leading-tight">{b.name}</div>
-                          <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} Chapters</div>
+                          <div className="text-base font-serif font-extrabold leading-tight">{bName(b.name)}</div>
+                          <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} {bt.chapters}</div>
                         </div>
                       </button>
 
@@ -660,7 +669,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                             : 'bg-[#f97316] hover:bg-[#ea580c] text-white border-[#1e1b18]'
                         }`}
                       >
-                        Read Book
+                        {bt.readBook}
                       </button>
                     </article>
                   );
@@ -684,13 +693,13 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 <button
                   onClick={() => setTab('library')}
                   className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${pillSelectBtn}`}
-                  title="Back to 66-Book Cover Shelf"
+                  title={bt.books}
                 >
-                  ← Books
+                  ← {bt.books}
                 </button>
                 <ThemedSelect
                   value={book}
-                  options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: b.name })) : CANONICAL_66_BOOKS.map((b) => ({ value: b.name, label: b.name })))}
+                  options={(liveBooks.length ? liveBooks.map((b) => ({ value: b.name, label: bName(b.name) })) : CANONICAL_66_BOOKS.map((b) => ({ value: b.name, label: bName(b.name) })))}
                   onChange={(val) => { setBook(val); setChapter(1); setVerseNum(1); }}
                   btnClass={accentBtnClass}
                   menuClass={pillSelectMenu}
@@ -790,7 +799,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     showStudyDrawer ? accentBtnClass : pillSelectBtn
                   }`}
                 >
-                  Notes &amp; Lexicon
+                  {bt.notesLexicon}
                 </button>
               </div>
             </div>
@@ -842,11 +851,11 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                             {liveVersesA.length ? `${selLangA.toUpperCase()} · ${selVerA.toUpperCase()}  vs  ${selLangB.toUpperCase()} · ${selVerB.toUpperCase()}` : `${langA} vs ${langB}`}
                           </div>
                           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
-                            {book} <span className="opacity-75">Chapter {chapter}</span>
+                            {bName(book)} <span className="opacity-75">{bt.chapter} {chapter}{suite.lang === 'ja' ? '章' : ''}</span>
                           </h2>
                         </div>
                         <span className="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[10px] font-bold">
-                          {versesPrimary.length} {versesPrimary.length === 1 ? 'Verse' : 'Verses'}
+                          {versesPrimary.length} {versesPrimary.length === 1 ? bt.verse : bt.verses}
                         </span>
                       </div>
                     </div>
@@ -927,10 +936,10 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                         disabled={chapter <= 1}
                         className={`px-4 py-2 rounded-full text-xs font-bold disabled:opacity-30 ${pillSelectBtn}`}
                       >
-                        ← Previous Chapter
+                        ← {bt.prevChapter}
                       </button>
                       <span className="text-xs font-semibold opacity-60">
-                        {book} {chapter} / {maxCh}
+                        {bName(book)} {chapter} / {maxCh}
                       </span>
                       <button
                         onClick={() => {
@@ -939,7 +948,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                         disabled={chapter >= maxCh}
                         className={`px-4 py-2 rounded-full text-xs font-bold disabled:opacity-30 ${accentBtnClass}`}
                       >
-                        Next Chapter →
+                        {bt.nextChapter} →
                       </button>
                     </div>
                   </div>
@@ -948,7 +957,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
 
               <div className="pt-3 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs opacity-65 mr-1">Highlight:</span>
+                  <span className="text-xs opacity-65 mr-1">{bt.highlight}:</span>
                   {['#fef08a', '#bbf7d0', '#ddd6fe', '#fbcfe8', '#bae6fd', '#fed7aa', '#fecaca', '#d9f99d'].map((col) => (
                     <button
                       key={col}
@@ -973,14 +982,14 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     disabled={bibleAiLoading}
                     className="px-3 py-1.5 rounded-full text-xs font-semibold border border-black/15 hover:opacity-90"
                   >
-                    {bibleAiLoading ? 'Thinking...' : '✦ Ask AI'}
+                    {bibleAiLoading ? bt.thinking : `✦ ${bt.askAi}`}
                   </button>
                   <button
                     onClick={() => setTab('poster')}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 ${accentBtnClass}`}
                   >
                     <BibleIcon name="spark" className="w-3.5 h-3.5" />
-                    <span>Make Poster</span>
+                    <span>{bt.makePoster}</span>
                   </button>
                 </div>
               </div>
@@ -997,7 +1006,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     }`}
                   >
                     <BibleIcon name="bulb" className="w-3.5 h-3.5" />
-                    <span>Meaning</span>
+                    <span>{bt.meaning}</span>
                   </button>
                   <button
                     onClick={() => setRightNavTab('notes')}
@@ -1006,7 +1015,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     }`}
                   >
                     <BibleIcon name="note" className="w-3.5 h-3.5" />
-                    <span>Notes</span>
+                    <span>{bt.notes}</span>
                   </button>
                 </div>
 
@@ -1024,14 +1033,14 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     <textarea
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
-                      placeholder="Write study notes..."
+                      placeholder={bt.writeNotes}
                       className="flex-1 p-3 rounded-2xl bg-black/5 text-sm leading-relaxed focus:outline-none resize-none"
                     />
                     <button
                       onClick={() => setNotes((prev) => ({ ...prev, [verseKey]: noteDraft }))}
                       className={`py-2 rounded-full text-xs font-bold shrink-0 ${accentBtnClass}`}
                     >
-                      Save Note
+                      {bt.saveNote}
                     </button>
                   </div>
                 )}
@@ -1078,13 +1087,13 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     onClick={() => setTab('read')}
                     className={`px-6 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
                   >
-                    Back to Reader
+                    {bt.backToReader}
                   </button>
                   <button
                     onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
                     className={`px-6 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
                   >
-                    Start Today’s Study
+                    {bt.startStudy}
                   </button>
                 </div>
               </div>
@@ -1130,7 +1139,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     onClick={() => setSelectedDevotional(null)}
                     className={`flex-1 py-3 rounded-full border text-sm font-semibold ${cardClasses}`}
                   >
-                    ← All Devotionals
+                    ← {bt.allDevotionals}
                   </button>
                   <button
                     onClick={() => {
@@ -1139,7 +1148,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     }}
                     className={`flex-1 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2 ${accentBtnClass}`}
                   >
-                    <span>Listen</span><span>🎧</span>
+                    <span>{bt.listen}</span><span>🎧</span>
                   </button>
                 </div>
               </div>

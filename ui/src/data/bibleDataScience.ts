@@ -90,3 +90,213 @@ export const GENEALOGY_LUKE_LINE: GenealogyNode[] = [
   { id: 'l-heli', name: 'Heli (Father of Mary)', era: 'Priestly/Biological Line (Luke 3)', book: 'Luke', chapter: 3, verse: 23, note: 'Father-in-law of Joseph; biological lineage through Mary.' },
   { id: 'l-mary', name: 'Mary (Mother of Jesus)', era: 'Priestly/Biological Line (Luke 3)', book: 'Luke', chapter: 1, verse: 31, note: 'Virgin mother of Jesus by the Holy Spirit; “Blessed among women.”', highlightWoman: 'Mary' },
 ];
+
+export interface KinshipPerson {
+  id: string;
+  name: string;
+  sex: 'M' | 'F' | 'G'; // M = triangle, F = circle, G = group
+  role?: string;
+  ref?: string;
+  book: string;
+  chapter: number;
+  verse: number;
+  messianic?: boolean;
+  note: string;
+}
+
+export interface KinshipFamily {
+  anchorId: string; // matches shared/line node id
+  title: string;
+  spouses: KinshipPerson[];
+  children: {
+    motherId?: string;
+    members: KinshipPerson[];
+  }[];
+}
+
+export const KINSHIP_FAMILIES: Record<string, KinshipFamily> = {
+  adam: {
+    anchorId: 'adam',
+    title: 'First Family (Genesis 4–5)',
+    spouses: [
+      { id: 'eve', name: 'Eve', sex: 'F', role: 'wife', ref: 'Gen 3:20', book: 'Genesis', chapter: 3, verse: 20, note: 'Mother of all living; promised Seed (Gen 3:15).' },
+    ],
+    children: [
+      {
+        motherId: 'eve',
+        members: [
+          { id: 'cain', name: 'Cain', sex: 'M', role: 'firstborn', ref: 'Gen 4:1', book: 'Genesis', chapter: 4, verse: 1, note: 'Firstborn son; builder of the first city.' },
+          { id: 'abel', name: 'Abel', sex: 'M', role: 'shepherd', ref: 'Gen 4:2', book: 'Genesis', chapter: 4, verse: 2, note: 'Righteous shepherd whose offering God accepted.' },
+          { id: 'seth', name: 'Seth', sex: 'M', role: 'appointed seed', ref: 'Gen 4:25', book: 'Genesis', chapter: 4, verse: 25, messianic: true, note: 'Appointed in place of Abel; ancestor of Noah and Christ.' },
+          { id: 'adam-others', name: 'Other Sons & Daughters', sex: 'G', ref: 'Gen 5:4', book: 'Genesis', chapter: 5, verse: 4, note: 'Adam fathered other sons and daughters during 930 years.' },
+        ],
+      },
+    ],
+  },
+  noah: {
+    anchorId: 'noah',
+    title: 'Post-Flood Patriarchs (Genesis 6–10)',
+    spouses: [
+      { id: 'noah-wife', name: 'Noah’s Wife', sex: 'F', role: 'wife', ref: 'Gen 7:7', book: 'Genesis', chapter: 7, verse: 7, note: 'Entered the ark with Noah and their three sons.' },
+    ],
+    children: [
+      {
+        motherId: 'noah-wife',
+        members: [
+          { id: 'shem', name: 'Shem', sex: 'M', role: 'ancestor of Israel', ref: 'Gen 11:10', book: 'Genesis', chapter: 11, verse: 10, messianic: true, note: 'Blessed ancestor of Abraham and the Semitic peoples.' },
+          { id: 'ham', name: 'Ham', sex: 'M', role: 'son', ref: 'Gen 10:6', book: 'Genesis', chapter: 10, verse: 6, note: 'Father of Cush, Mizraim (Egypt), Put, and Canaan.' },
+          { id: 'japheth', name: 'Japheth', sex: 'M', role: 'son', ref: 'Gen 10:2', book: 'Genesis', chapter: 10, verse: 2, note: 'Father of the coastland nations.' },
+        ],
+      },
+    ],
+  },
+  abraham: {
+    anchorId: 'abraham',
+    title: 'House of Abraham (Genesis 16–25)',
+    spouses: [
+      { id: 'hagar', name: 'Hagar', sex: 'F', role: 'maidservant', ref: 'Gen 16:3', book: 'Genesis', chapter: 16, verse: 3, note: 'Egyptian handmaid; mother of Ishmael.' },
+      { id: 'sarah', name: 'Sarah', sex: 'F', role: 'wife (covenant)', ref: 'Gen 21:2', book: 'Genesis', chapter: 21, verse: 2, messianic: true, note: 'Mother of Isaac, child of promise.' },
+      { id: 'keturah', name: 'Keturah', sex: 'F', role: 'wife', ref: 'Gen 25:1', book: 'Genesis', chapter: 25, verse: 1, note: 'Wife after Sarah; mother of Midian and five brothers.' },
+    ],
+    children: [
+      {
+        motherId: 'hagar',
+        members: [
+          { id: 'ishmael', name: 'Ishmael', sex: 'M', role: '12 princes', ref: 'Gen 16:15', book: 'Genesis', chapter: 16, verse: 15, note: 'Firstborn son of Abraham; father of twelve tribes.' },
+        ],
+      },
+      {
+        motherId: 'sarah',
+        members: [
+          { id: 'isaac-k', name: 'Isaac', sex: 'M', role: 'heir of promise', ref: 'Gen 21:3', book: 'Genesis', chapter: 21, verse: 3, messianic: true, note: 'Son of promise through whom the Messianic covenant continued.' },
+        ],
+      },
+      {
+        motherId: 'keturah',
+        members: [
+          { id: 'midian', name: 'Zimran, Jokshan, Medan, Midian & 2 Sons', sex: 'G', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Six sons born to Abraham and Keturah.' },
+        ],
+      },
+    ],
+  },
+  isaac: {
+    anchorId: 'isaac',
+    title: 'House of Isaac (Genesis 25)',
+    spouses: [
+      { id: 'rebekah', name: 'Rebekah', sex: 'F', role: 'wife', ref: 'Gen 24:67', book: 'Genesis', chapter: 24, verse: 67, messianic: true, note: 'Sister of Laban; mother of twin nations Esau and Jacob.' },
+    ],
+    children: [
+      {
+        motherId: 'rebekah',
+        members: [
+          { id: 'esau', name: 'Esau (Edom)', sex: 'M', role: 'firstborn twin', ref: 'Gen 25:25', book: 'Genesis', chapter: 25, verse: 25, note: 'Ancestor of the Edomites.' },
+          { id: 'jacob-k', name: 'Jacob (Israel)', sex: 'M', role: 'covenant twin', ref: 'Gen 25:26', book: 'Genesis', chapter: 25, verse: 26, messianic: true, note: 'Renamed Israel; father of the twelve tribes.' },
+        ],
+      },
+    ],
+  },
+  jacob: {
+    anchorId: 'jacob',
+    title: 'Twelve Tribes of Israel (Genesis 29–35)',
+    spouses: [
+      { id: 'leah', name: 'Leah', sex: 'F', role: 'wife', ref: 'Gen 29:31', book: 'Genesis', chapter: 29, verse: 31, messianic: true, note: 'Mother of Judah, Levi, and four other tribes.' },
+      { id: 'zilpah', name: 'Zilpah', sex: 'F', role: 'handmaid', ref: 'Gen 30:9', book: 'Genesis', chapter: 30, verse: 9, note: 'Mother of Gad and Asher.' },
+      { id: 'bilhah', name: 'Bilhah', sex: 'F', role: 'handmaid', ref: 'Gen 30:3', book: 'Genesis', chapter: 30, verse: 3, note: 'Mother of Dan and Naphtali.' },
+      { id: 'rachel', name: 'Rachel', sex: 'F', role: 'wife', ref: 'Gen 30:22', book: 'Genesis', chapter: 30, verse: 22, note: 'Beloved wife; mother of Joseph and Benjamin.' },
+    ],
+    children: [
+      {
+        motherId: 'leah',
+        members: [
+          { id: 'reuben', name: 'Reuben', sex: 'M', ref: 'Gen 29:32', book: 'Genesis', chapter: 29, verse: 32, note: 'Firstborn of Jacob.' },
+          { id: 'simeon', name: 'Simeon', sex: 'M', ref: 'Gen 29:33', book: 'Genesis', chapter: 29, verse: 33, note: 'Second son of Jacob.' },
+          { id: 'levi', name: 'Levi', sex: 'M', role: 'priestly tribe', ref: 'Gen 29:34', book: 'Genesis', chapter: 29, verse: 34, note: 'Ancestor of Moses, Aaron, and the Levitical priesthood.' },
+          { id: 'judah-k', name: 'Judah', sex: 'M', role: 'royal tribe', ref: 'Gen 49:10', book: 'Genesis', chapter: 49, verse: 10, messianic: true, note: 'Scepter tribe of David and Jesus Christ.' },
+          { id: 'issachar', name: 'Issachar', sex: 'M', ref: 'Gen 30:18', book: 'Genesis', chapter: 30, verse: 18, note: 'Fifth son of Leah.' },
+          { id: 'zebulun', name: 'Zebulun', sex: 'M', ref: 'Gen 30:20', book: 'Genesis', chapter: 30, verse: 20, note: 'Sixth son of Leah.' },
+          { id: 'dinah', name: 'Dinah', sex: 'F', ref: 'Gen 30:21', book: 'Genesis', chapter: 30, verse: 21, note: 'Daughter of Jacob and Leah.' },
+        ],
+      },
+      {
+        motherId: 'zilpah',
+        members: [
+          { id: 'gad-asher', name: 'Gad & Asher', sex: 'G', ref: 'Gen 30:11', book: 'Genesis', chapter: 30, verse: 11, note: 'Sons of Zilpah.' },
+        ],
+      },
+      {
+        motherId: 'bilhah',
+        members: [
+          { id: 'dan-naph', name: 'Dan & Naphtali', sex: 'G', ref: 'Gen 30:6', book: 'Genesis', chapter: 30, verse: 6, note: 'Sons of Bilhah.' },
+        ],
+      },
+      {
+        motherId: 'rachel',
+        members: [
+          { id: 'joseph-ot', name: 'Joseph', sex: 'M', role: 'Ephraim & Manasseh', ref: 'Gen 30:24', book: 'Genesis', chapter: 30, verse: 24, note: 'Preserved Israel in Egypt; double portion tribes.' },
+          { id: 'benjamin', name: 'Benjamin', sex: 'M', ref: 'Gen 35:18', book: 'Genesis', chapter: 35, verse: 18, note: 'Youngest son; tribe of King Saul and Paul.' },
+        ],
+      },
+    ],
+  },
+  jesse: {
+    anchorId: 'jesse',
+    title: 'Jesse’s Family (1 Sam 16:1–10; 1 Chr 2:13–17)',
+    spouses: [
+      { id: 'jesse-wife', name: 'Jesse’s Wife', sex: 'F', role: 'mother', ref: '1 Sam 17:12', book: '1 Samuel', chapter: 17, verse: 12, note: 'Mother of David and his seven brothers.' },
+    ],
+    children: [
+      {
+        motherId: 'jesse-wife',
+        members: [
+          { id: 'eliab', name: 'Eliab', sex: 'M', role: '1st son', ref: '1 Sam 16:6', book: '1 Samuel', chapter: 16, verse: 6, note: 'Eldest son of Jesse.' },
+          { id: 'abinadab', name: 'Abinadab', sex: 'M', role: '2nd son', ref: '1 Sam 16:8', book: '1 Samuel', chapter: 16, verse: 8, note: 'Second son of Jesse.' },
+          { id: 'shimea', name: 'Shimea', sex: 'M', role: '3rd son', ref: '1 Sam 16:9', book: '1 Samuel', chapter: 16, verse: 9, note: 'Third son of Jesse (Shammah).' },
+          { id: 'nethanel', name: 'Nethanel', sex: 'M', role: '4th son', ref: '1 Chr 2:14', book: '1 Chronicles', chapter: 2, verse: 14, note: 'Fourth son of Jesse.' },
+          { id: 'raddai', name: 'Raddai', sex: 'M', role: '5th son', ref: '1 Chr 2:14', book: '1 Chronicles', chapter: 2, verse: 14, note: 'Fifth son of Jesse.' },
+          { id: 'ozem', name: 'Ozem', sex: 'M', role: '6th son', ref: '1 Chr 2:15', book: '1 Chronicles', chapter: 2, verse: 15, note: 'Sixth son of Jesse.' },
+          { id: 'zeruiah', name: 'Zeruiah', sex: 'F', role: 'sister', ref: '1 Chr 2:16', book: '1 Chronicles', chapter: 2, verse: 16, note: 'Sister of David; mother of Joab, Abishai, and Asahel.' },
+          { id: 'david-k', name: 'David', sex: 'M', role: '7th/youngest son', ref: '1 Sam 16:11', book: '1 Samuel', chapter: 16, verse: 11, messianic: true, note: 'Anointed King of Israel; ancestor of both Matthew & Luke lines.' },
+          { id: 'abigail-sis', name: 'Abigail', sex: 'F', role: 'sister', ref: '1 Chr 2:16', book: '1 Chronicles', chapter: 2, verse: 16, note: 'Sister of David; mother of Amasa.' },
+        ],
+      },
+    ],
+  },
+  david: {
+    anchorId: 'david',
+    title: 'David’s Family (2 Sam 3, 5, 11; 1 Chr 3:1–9)',
+    spouses: [
+      { id: 'michal', name: 'Michal', sex: 'F', role: 'wife', ref: '1 Sam 18:27', book: '1 Samuel', chapter: 18, verse: 27, note: 'Daughter of King Saul; had no children.' },
+      { id: 'ahinoam', name: 'Ahinoam', sex: 'F', role: 'wife', ref: '1 Sam 25:43', book: '1 Samuel', chapter: 25, verse: 43, note: 'Mother of Amnon.' },
+      { id: 'abigail-w', name: 'Abigail', sex: 'F', role: 'wife', ref: '1 Sam 25:42', book: '1 Samuel', chapter: 25, verse: 42, note: 'Mother of Chileab (Daniel).' },
+      { id: 'maacah', name: 'Maacah', sex: 'F', role: 'wife', ref: '2 Sam 3:3', book: '2 Samuel', chapter: 3, verse: 3, note: 'Princess of Geshur; mother of Absalom and Tamar.' },
+      { id: 'haggith', name: 'Haggith', sex: 'F', role: 'wife', ref: '2 Sam 3:4', book: '2 Samuel', chapter: 3, verse: 4, note: 'Mother of Adonijah.' },
+      { id: 'abital', name: 'Abital', sex: 'F', role: 'wife', ref: '2 Sam 3:4', book: '2 Samuel', chapter: 3, verse: 4, note: 'Mother of Shephatiah.' },
+      { id: 'eglah', name: 'Eglah', sex: 'F', role: 'wife', ref: '2 Sam 3:5', book: '2 Samuel', chapter: 3, verse: 5, note: 'Mother of Ithream.' },
+      { id: 'bathsheba', name: 'Bathsheba', sex: 'F', role: 'wife', ref: '2 Sam 11:3', book: '2 Samuel', chapter: 11, verse: 3, messianic: true, note: 'Mother of Shammua, Shobab, Nathan (Luke), and Solomon (Matthew).' },
+      { id: 'concubines', name: 'Other Wives & Concubines', sex: 'F', role: 'wives', ref: '1 Chr 3:9', book: '1 Chronicles', chapter: 3, verse: 9, note: 'Mothers of nine other named sons in Jerusalem.' },
+    ],
+    children: [
+      { motherId: 'ahinoam', members: [{ id: 'amnon', name: 'Amnon', sex: 'M', ref: '2 Sam 3:2', book: '2 Samuel', chapter: 3, verse: 2, note: 'Firstborn of David at Hebron.' }] },
+      { motherId: 'abigail-w', members: [{ id: 'chileab', name: 'Chileab (Daniel)', sex: 'M', ref: '2 Sam 3:3', book: '2 Samuel', chapter: 3, verse: 3, note: 'Second son of David.' }] },
+      { motherId: 'maacah', members: [{ id: 'absalom', name: 'Absalom', sex: 'M', ref: '2 Sam 3:3', book: '2 Samuel', chapter: 3, verse: 3, note: 'Third son of David.' }] },
+      { motherId: 'haggith', members: [{ id: 'adonijah', name: 'Adonijah', sex: 'M', ref: '2 Sam 3:4', book: '2 Samuel', chapter: 3, verse: 4, note: 'Fourth son of David.' }] },
+      { motherId: 'abital', members: [{ id: 'shephatiah', name: 'Shephatiah', sex: 'M', ref: '2 Sam 3:4', book: '2 Samuel', chapter: 3, verse: 4, note: 'Fifth son of David.' }] },
+      { motherId: 'eglah', members: [{ id: 'ithream', name: 'Ithream', sex: 'M', ref: '2 Sam 3:5', book: '2 Samuel', chapter: 3, verse: 5, note: 'Sixth son of David.' }] },
+      {
+        motherId: 'bathsheba',
+        members: [
+          { id: 'shammua', name: 'Shammua', sex: 'M', ref: '1 Chr 3:5', book: '1 Chronicles', chapter: 3, verse: 5, note: 'Son of David and Bathsheba in Jerusalem.' },
+          { id: 'shobab', name: 'Shobab', sex: 'M', ref: '1 Chr 3:5', book: '1 Chronicles', chapter: 3, verse: 5, note: 'Son of David and Bathsheba.' },
+          { id: 'nathan-k', name: 'Nathan', sex: 'M', role: 'Luke 3 line', ref: 'Luke 3:31', book: 'Luke', chapter: 3, verse: 31, messianic: true, note: 'Son of David & Bathsheba; biological ancestor of Mary.' },
+          { id: 'solomon-k', name: 'Solomon', sex: 'M', role: 'Matt 1 line', ref: '1 Kgs 1:39', book: '1 Kings', chapter: 1, verse: 39, messianic: true, note: 'King of Israel; legal royal ancestor of Joseph.' },
+        ],
+      },
+      {
+        motherId: 'concubines',
+        members: [
+          { id: 'nine-sons', name: 'And 9+ Other Sons', sex: 'G', ref: '1 Chr 3:6-9', book: '1 Chronicles', chapter: 3, verse: 6, note: 'Ibhar, Elishama, Eliphelet, Nogah, Nepheg, Japhia, Elishama, Eliada, Eliphelet.' },
+        ],
+      },
+    ],
+  },
+};

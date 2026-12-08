@@ -6,8 +6,10 @@ import {
   GENEALOGY_SHARED,
   GENEALOGY_MATTHEW_LINE,
   GENEALOGY_LUKE_LINE,
+  KINSHIP_FAMILIES,
   type ProphecyLink,
   type GenealogyNode,
+  type KinshipPerson,
 } from '../data/bibleDataScience';
 
 interface ChordBook {
@@ -167,6 +169,8 @@ const DatascienceWorkspace: React.FC<{
   const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(PROPHECIES_OF_CHRIST[14]);
   const [hoveredProphecy, setHoveredProphecy] = useState<ProphecyLink | null>(null);
   const [selectedGenNode, setSelectedGenNode] = useState<GenealogyNode>(GENEALOGY_SHARED[8]);
+  const [selectedKinPerson, setSelectedKinPerson] = useState<KinshipPerson | null>(null);
+  const [expandedFamilies, setExpandedFamilies] = useState<Record<string, boolean>>({ david: true });
 
   const [chartType, setChartType] = useState<'line' | 'bar' | 'scatter'>('line');
   const [cellCode, setCellCode] = useState(
@@ -458,311 +462,539 @@ const DatascienceWorkspace: React.FC<{
         </div>
       )}
 
-      {/* BIBLE CHART 2: DIRECT PROPHECIES OF CHRIST (OT -> NT Flowing Sankey Ribbons, Image 1 Style) */}
-      {section === 'bible' && bibleChart === 'prophecies' && (
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#f4ebd9] text-[#1e1b18]">
-          <div className="lg:col-span-8 p-4 flex flex-col min-h-0 overflow-hidden relative">
-            <div className="flex items-center justify-between mb-2 shrink-0">
-              <div>
-                <h2 className="text-xl font-serif font-extrabold text-[#102536]">Direct Prophecies of Christ</h2>
-                <p className="text-[11px] text-[#4a443c]">Old Testament Messianic prophecies → New Testament fulfillments (hover or click any ribbon)</p>
-              </div>
-              <div className="flex items-center gap-3 text-[10px] font-mono">
-                <span className="px-2 py-0.5 bg-[#102536] text-[#f4ebd9] rounded">OLD TESTAMENT</span>
-                <span>→</span>
-                <span className="px-2 py-0.5 bg-[#c8553d] text-white rounded">NEW TESTAMENT</span>
-              </div>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-hidden rounded-2xl border border-[#1e1b18]/20 bg-[#f7f0e2] relative">
-              <svg viewBox="0 0 820 620" className="w-full h-full">
-                {/* Decorative Mid-Century Geometric Background */}
-                <rect x="0" y="0" width="235" height="620" fill="#102536" />
-                <circle cx="42" cy="395" r="46" fill="#d97706" opacity="0.22" />
-                <circle cx="445" cy="145" r="32" fill="#d97706" opacity="0.28" />
-                <rect x="655" y="0" width="165" height="620" fill="#efe3cb" />
-
-                <text x="118" y="28" fill="#f4ebd9" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">OLD TESTAMENT</text>
-                <text x="738" y="28" fill="#102536" fontSize="11" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">NEW TESTAMENT</text>
-
-                {PROPHECIES_OF_CHRIST.map((p, idx) => {
-                  const y1 = 50 + (idx / (PROPHECIES_OF_CHRIST.length - 1)) * 545;
-                  // Group NT nodes by Gospel/Acts order
-                  const ntOrder: Record<string, number> = { Matthew: 0, Mark: 1, Luke: 2, John: 3, Acts: 4 };
-                  const sameNt = PROPHECIES_OF_CHRIST.filter((x) => x.ntBook === p.ntBook);
-                  const ntBaseY = 55 + ntOrder[p.ntBook] * 112;
-                  const y2 = ntBaseY + sameNt.indexOf(p) * 11;
-                  const isActive = activeProphecy?.id === p.id;
-                  const dimmed = activeProphecy && !isActive;
-                  return (
-                    <g
-                      key={p.id}
-                      onMouseEnter={() => setHoveredProphecy(p)}
-                      onMouseLeave={() => setHoveredProphecy(null)}
-                      onClick={() => setSelectedProphecy(p)}
-                      className="cursor-pointer"
-                    >
-                      <path
-                        d={`M 235 ${y1} C 410 ${y1}, 470 ${y2}, 655 ${y2}`}
-                        fill="none"
-                        stroke={p.color}
-                        strokeWidth={isActive ? 3.2 : 1.5}
-                        strokeOpacity={dimmed ? 0.16 : isActive ? 1 : 0.72}
-                      />
-                      <rect x="225" y={y1 - 4} width="10" height="8" rx="1.5" fill={p.color} />
-                      <text
-                        x="218"
-                        y={y1 + 3}
-                        fill={isActive ? '#fde047' : '#e2e8f0'}
-                        fontSize={isActive ? '9.5' : '8.5'}
-                        fontWeight={isActive ? '700' : '500'}
-                        textAnchor="end"
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        {p.otRef}
-                      </text>
-                      <circle cx="655" cy={y2} r={isActive ? 4.5 : 3} fill={p.color} />
-                      <text
-                        x="664"
-                        y={y2 + 3}
-                        fill="#1e1b18"
-                        fontSize={isActive ? '9.5' : '8.2'}
-                        fontWeight={isActive ? '700' : '500'}
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        {p.ntBook} {p.ntRef}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-          </div>
-
-          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#1e1b18]/20 bg-[#fdf9f0] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-            <div className="font-mono text-xs font-bold text-[#c2410c] uppercase">PROPHECY CALLOUT</div>
-            {activeProphecy && (
-              <div className="p-4 rounded-2xl border border-[#1e1b18]/25 bg-white space-y-2.5 shadow-xs">
-                <div className="text-sm font-bold text-[#1e1b18]">{activeProphecy.title}</div>
-                <div className="flex flex-wrap gap-2 text-xs font-mono">
-                  <span className="px-2 py-1 rounded bg-[#102536] text-white">{activeProphecy.otRef}</span>
-                  <span>→</span>
-                  <span className="px-2 py-1 rounded bg-[#c8553d] text-white">{activeProphecy.ntBook} {activeProphecy.ntRef}</span>
-                </div>
-                {onOpenBibleRef && (
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      onClick={() => onOpenBibleRef(activeProphecy.otBook, activeProphecy.otCh, activeProphecy.otVerse)}
-                      className="flex-1 py-1.5 rounded-xl bg-[#102536] text-white text-[11px] font-bold"
-                    >
-                      Open OT ↗
-                    </button>
-                    <button
-                      onClick={() => onOpenBibleRef(activeProphecy.ntBook, activeProphecy.ntCh, activeProphecy.ntVerse)}
-                      className="flex-1 py-1.5 rounded-xl bg-[#f97316] text-white text-[11px] font-bold"
-                    >
-                      Open NT ↗
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
-              {PROPHECIES_OF_CHRIST.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setSelectedProphecy(p)}
-                  className={`w-full text-left p-2.5 rounded-xl border text-xs transition-colors ${
-                    activeProphecy?.id === p.id ? 'border-[#f97316] bg-[#fff7ed]' : 'border-[#1e1b18]/15 bg-white hover:border-[#1e1b18]/40'
-                  }`}
-                >
-                  <div className="font-bold text-[#1e1b18]">{p.title}</div>
-                  <div className="font-mono text-[10px] text-[#57534e] mt-0.5">{p.otRef} → {p.ntBook} {p.ntRef}</div>
-                </button>
-              ))}
-            </div>
-          </aside>
-        </div>
-      )}
-
-      {/* BIBLE CHART 3: GENEALOGY OF JESUS (Interactive SVG Branching Family-Tree Diagram) */}
-      {section === 'bible' && bibleChart === 'genealogy' && (() => {
-        const trunkCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_SHARED.map((node, i) => ({
-          node,
-          x: 430 + Math.sin(i * 0.65) * 42,
-          y: 36 + i * 28,
-        }));
-        const davidPt = trunkCoords[trunkCoords.length - 1];
-        const mattCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_MATTHEW_LINE.map((node, i) => ({
-          node,
-          x: 245 - Math.sin((i / (GENEALOGY_MATTHEW_LINE.length - 1)) * Math.PI) * 85,
-          y: 305 + i * 34,
-        }));
-        const lukeCoords: { node: GenealogyNode; x: number; y: number }[] = GENEALOGY_LUKE_LINE.map((node, i) => ({
-          node,
-          x: 615 + Math.sin((i / (GENEALOGY_LUKE_LINE.length - 1)) * Math.PI) * 85,
-          y: 312 + i * 38,
-        }));
-        const jesusPt = {
-          node: {
-            id: 'jesus',
-            name: 'Jesus Christ',
-            era: 'Messiah' as const,
-            book: 'Matthew',
-            chapter: 1,
-            verse: 16,
-            note: '“Of whom was born Jesus, who is called Christ” (Matt 1:16) — Son of David, Son of Abraham, Son of God (Luke 3:38).',
-          },
-          x: 430,
-          y: 618,
-        };
-        const curve = (x1: number, y1: number, x2: number, y2: number) => {
-          const my = (y1 + y2) / 2;
-          return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
-        };
-        const zerubPt = mattCoords[5];
-        const shealPt = lukeCoords[2];
+      {/* BIBLE CHART 2: DIRECT PROPHECIES OF CHRIST (Dark Minimal Data-Science Sankey) */}
+      {section === 'bible' && bibleChart === 'prophecies' && (() => {
+        const ntOrder: Record<string, number> = { Matthew: 0, Mark: 1, Luke: 2, John: 3, Acts: 4 };
+        const ntSorted = [...PROPHECIES_OF_CHRIST].sort((a, b) => {
+          const oa = ntOrder[a.ntBook] ?? 9;
+          const ob = ntOrder[b.ntBook] ?? 9;
+          if (oa !== ob) return oa - ob;
+          if (a.ntCh !== b.ntCh) return a.ntCh - b.ntCh;
+          return a.ntVerse - b.ntVerse;
+        });
+        const ntYById = new Map<string, number>();
+        ntSorted.forEach((item, idx) => {
+          ntYById.set(item.id, 44 + (idx / Math.max(1, ntSorted.length - 1)) * 545);
+        });
 
         return (
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#0b0e17]">
-            <div className="lg:col-span-8 flex items-center justify-center p-3 min-h-0 overflow-hidden relative">
-              <svg viewBox="0 0 860 660" className="w-full h-full max-h-[84vh] select-none">
-                <defs>
-                  <radialGradient id="messiahGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#facc15" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#ece8f7]">
+            <div className="lg:col-span-8 p-4 flex flex-col min-h-0 overflow-hidden relative">
+              <div className="flex items-center justify-between mb-2 shrink-0">
+                <div>
+                  <h2 className="text-sm font-mono font-bold text-white uppercase tracking-wider">Direct Prophecies of Christ</h2>
+                  <p className="text-[11px] text-[#988eb0]">32 Messianic OT → NT fulfillment mappings (hover or click any edge)</p>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-mono">
+                  <span className="px-2 py-0.5 bg-[#161124] border border-[#2c2244] text-[#988eb0] rounded">OLD TESTAMENT</span>
+                  <span className="text-[#6d6485]">→</span>
+                  <span className="px-2 py-0.5 bg-[#161124] border border-[#2c2244] text-[#f97316] rounded">NEW TESTAMENT</span>
+                </div>
+              </div>
 
-                {/* Subtle Era Strata Bands */}
-                {[
-                  { y: 20, h: 165, lbl: 'PATRIARCHS & PROMISE', col: '#34d399' },
-                  { y: 190, h: 95, lbl: 'UNITED KINGDOM', col: '#facc15' },
-                  { y: 290, h: 280, lbl: 'DIVIDED KINGDOM · EXILE · RETURN', col: '#94a3b8' },
-                  { y: 575, h: 72, lbl: 'INCARNATION', col: '#facc15' },
-                ].map((band) => (
-                  <g key={band.lbl}>
-                    <line x1="24" y1={band.y} x2="836" y2={band.y} stroke="#1e293b" strokeDasharray="3 4" />
-                    <text x="30" y={band.y + 14} fill={band.col} fillOpacity="0.45" fontSize="8.5" fontFamily="JetBrains Mono, monospace" fontWeight="700">
-                      {band.lbl}
+              <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-[#241b38] bg-[#0b0812] relative">
+                <svg viewBox="0 0 820 620" className="w-full h-full">
+                  <line x1="220" y1="32" x2="220" y2="600" stroke="#1e1730" strokeWidth="1" />
+                  <line x1="635" y1="32" x2="635" y2="600" stroke="#1e1730" strokeWidth="1" />
+
+                  <text x="210" y="24" fill="#988eb0" fontSize="10" fontWeight="700" textAnchor="end" fontFamily="JetBrains Mono, monospace">OLD TESTAMENT</text>
+                  <text x="645" y="24" fill="#988eb0" fontSize="10" fontWeight="700" textAnchor="start" fontFamily="JetBrains Mono, monospace">NEW TESTAMENT</text>
+
+                  {PROPHECIES_OF_CHRIST.map((p, idx) => {
+                    const y1 = 44 + (idx / Math.max(1, PROPHECIES_OF_CHRIST.length - 1)) * 545;
+                    const y2 = ntYById.get(p.id) ?? y1;
+                    const isActive = activeProphecy?.id === p.id;
+                    const dimmed = activeProphecy && !isActive;
+                    return (
+                      <g
+                        key={p.id}
+                        onMouseEnter={() => setHoveredProphecy(p)}
+                        onMouseLeave={() => setHoveredProphecy(null)}
+                        onClick={() => setSelectedProphecy(p)}
+                        className="cursor-pointer"
+                      >
+                        <path
+                          d={`M 220 ${y1} C 395 ${y1}, 460 ${y2}, 635 ${y2}`}
+                          fill="none"
+                          stroke={isActive ? '#facc15' : p.color}
+                          strokeWidth={isActive ? 2.8 : 1.25}
+                          strokeOpacity={dimmed ? 0.14 : isActive ? 1 : 0.65}
+                        />
+                        <rect x="216" y={y1 - 3.5} width="8" height="7" rx="1" fill={isActive ? '#facc15' : p.color} />
+                        <text
+                          x="208"
+                          y={y1 + 3}
+                          fill={isActive ? '#facc15' : '#cbd5e1'}
+                          fontSize={isActive ? '9.5' : '8.4'}
+                          fontWeight={isActive ? '700' : '500'}
+                          textAnchor="end"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {p.otRef}
+                        </text>
+                        <circle cx="635" cy={y2} r={isActive ? 4 : 2.6} fill={isActive ? '#facc15' : p.color} />
+                        <text
+                          x="644"
+                          y={y2 + 3}
+                          fill={isActive ? '#facc15' : '#cbd5e1'}
+                          fontSize={isActive ? '9.5' : '8.4'}
+                          fontWeight={isActive ? '700' : '500'}
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {p.ntBook} {p.ntRef}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            </div>
+
+            <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+              <div className="font-mono text-xs font-bold text-[#f97316] uppercase">PROPHECY INSPECTOR</div>
+              {activeProphecy && (
+                <div className="p-4 rounded-xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
+                  <div className="text-sm font-bold text-white">{activeProphecy.title}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                    <span className="px-2 py-1 rounded bg-[#1b152b] border border-[#2c2244] text-[#988eb0]">{activeProphecy.otRef}</span>
+                    <span className="text-[#6d6485]">→</span>
+                    <span className="px-2 py-1 rounded bg-[#1b152b] border border-[#f97316]/40 text-[#fb923c]">{activeProphecy.ntBook} {activeProphecy.ntRef}</span>
+                  </div>
+                  {onOpenBibleRef && (
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => onOpenBibleRef(activeProphecy.otBook, activeProphecy.otCh, activeProphecy.otVerse)}
+                        className="flex-1 py-1.5 rounded-lg bg-[#1d1630] border border-[#2c2244] hover:border-[#38bdf8] text-[#e2e8f0] text-[11px] font-mono font-bold"
+                      >
+                        Open OT ↗
+                      </button>
+                      <button
+                        onClick={() => onOpenBibleRef(activeProphecy.ntBook, activeProphecy.ntCh, activeProphecy.ntVerse)}
+                        className="flex-1 py-1.5 rounded-lg bg-[#f97316] text-[#07050c] text-[11px] font-mono font-bold"
+                      >
+                        Open NT ↗
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
+                {PROPHECIES_OF_CHRIST.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelectedProphecy(p)}
+                    className={`w-full text-left p-2.5 rounded-xl border text-xs transition-colors ${
+                      activeProphecy?.id === p.id
+                        ? 'border-[#f97316] bg-[#181227]'
+                        : 'border-[#241b38] bg-[#110d1b] hover:border-[#3c2e5c]'
+                    }`}
+                  >
+                    <div className="font-bold text-[#ece8f7]">{p.title}</div>
+                    <div className="font-mono text-[10px] text-[#988eb0] mt-0.5">{p.otRef} → {p.ntBook} {p.ntRef}</div>
+                  </button>
+                ))}
+              </div>
+            </aside>
+          </div>
+        );
+      })()}
+
+      {/* BIBLE CHART 3: EXPANDABLE KINSHIP GENEALOGY OF JESUS (▲ Male / ○ Female Anthropological Kinship) */}
+      {section === 'bible' && bibleChart === 'genealogy' && (() => {
+        const toggleFam = (id: string) =>
+          setExpandedFamilies((prev) => ({ ...prev, [id]: !prev[id] }));
+        const expandAll = () => {
+          const all: Record<string, boolean> = {};
+          Object.keys(KINSHIP_FAMILIES).forEach((k) => { all[k] = true; });
+          setExpandedFamilies(all);
+        };
+        const collapseAll = () => setExpandedFamilies({});
+
+        // Dynamic Y-cursor layout so expanded families never overlap subsequent generations
+        const cx = 470;
+        let cursorY = 48;
+        const trunkLayout: {
+          node: GenealogyNode;
+          x: number;
+          y: number;
+          fam?: typeof KINSHIP_FAMILIES[string];
+          isOpen: boolean;
+          famEndY: number;
+        }[] = [];
+
+        GENEALOGY_SHARED.forEach((node) => {
+          const fam = KINSHIP_FAMILIES[node.id];
+          const isOpen = !!(fam && expandedFamilies[node.id]);
+          const y = cursorY;
+          let famEndY = y;
+          if (isOpen && fam) {
+            // Spouses row at y + 48, children row at y + 114
+            famEndY = y + 132;
+            cursorY = y + 178;
+          } else {
+            cursorY = y + 54;
+          }
+          trunkLayout.push({ node, x: cx, y, fam, isOpen, famEndY });
+        });
+
+        const splitY = cursorY + 28;
+        const mattCoords = GENEALOGY_MATTHEW_LINE.map((node, i) => ({
+          node,
+          x: 245,
+          y: splitY + 46 + i * 48,
+        }));
+        const lukeCoords = GENEALOGY_LUKE_LINE.map((node, i) => ({
+          node,
+          x: 695,
+          y: splitY + 46 + i * 52,
+        }));
+        const jesusY = Math.max(
+          mattCoords[mattCoords.length - 1].y,
+          lukeCoords[lukeCoords.length - 1].y
+        ) + 74;
+        const svgH = jesusY + 64;
+
+        const jesusNode: GenealogyNode = {
+          id: 'jesus',
+          name: 'Jesus Christ',
+          era: 'Messiah',
+          book: 'Matthew',
+          chapter: 1,
+          verse: 16,
+          note: '“Of whom was born Jesus, who is called Christ” (Matt 1:16) — Son of David, Son of Abraham, Son of God (Luke 3:38).',
+        };
+
+        const renderKinGlyph = (sex: 'M' | 'F' | 'G', x: number, y: number, color: string, active: boolean) => {
+          const stroke = active ? '#facc15' : color;
+          if (sex === 'M') {
+            return <polygon points={`${x},${y - 8} ${x - 8},${y + 6} ${x + 8},${y + 6}`} fill={active ? '#facc15' : color} stroke="#07050c" strokeWidth="1.2" />;
+          }
+          if (sex === 'F') {
+            return (
+              <g>
+                <circle cx={x} cy={y} r="7" fill="none" stroke={stroke} strokeWidth="3.2" />
+                <circle cx={x} cy={y} r="2.2" fill={stroke} />
+              </g>
+            );
+          }
+          return (
+            <g fill={stroke}>
+              <polygon points={`${x - 10},${y - 5} ${x - 16},${y + 5} ${x - 4},${y + 5}`} />
+              <polygon points={`${x},${y - 5} ${x - 6},${y + 5} ${x + 6},${y + 5}`} />
+              <polygon points={`${x + 10},${y - 5} ${x + 4},${y + 5} ${x + 16},${y + 5}`} />
+            </g>
+          );
+        };
+
+        const davidPt = trunkLayout[trunkLayout.length - 1];
+        const inspName = selectedKinPerson ? selectedKinPerson.name : selectedGenNode.name;
+        const inspSub = selectedKinPerson
+          ? (selectedKinPerson.ref || `${selectedKinPerson.book} ${selectedKinPerson.chapter}:${selectedKinPerson.verse}`)
+          : selectedGenNode.era;
+        const inspNote = selectedKinPerson ? selectedKinPerson.note : selectedGenNode.note;
+        const inspBook = selectedKinPerson ? selectedKinPerson.book : selectedGenNode.book;
+        const inspCh = selectedKinPerson ? selectedKinPerson.chapter : selectedGenNode.chapter;
+        const inspVerse = selectedKinPerson ? selectedKinPerson.verse : selectedGenNode.verse;
+
+        return (
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c]">
+            <div className="lg:col-span-8 flex flex-col min-h-0 overflow-hidden p-4 gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div>
+                  <h2 className="text-sm font-mono font-bold text-white uppercase tracking-wider">Kinship Genealogy of Jesus</h2>
+                  <p className="text-[11px] text-[#988eb0]">Click + on any patriarch to expand collateral wives &amp; sons · solid = descent · dashed = marriage</p>
+                </div>
+                <div className="flex items-center gap-2 font-mono text-[10px]">
+                  <span className="px-2 py-1 rounded border border-[#241b38] bg-[#110d1b] text-[#2dd4bf]">▲ Male</span>
+                  <span className="px-2 py-1 rounded border border-[#241b38] bg-[#110d1b] text-[#ec4899]">○ Female</span>
+                  <button
+                    onClick={expandAll}
+                    className="px-2.5 py-1 rounded border border-[#2c2244] bg-[#161124] hover:border-[#2dd4bf] text-[#e2e8f0]"
+                  >
+                    Expand All
+                  </button>
+                  <button
+                    onClick={collapseAll}
+                    className="px-2.5 py-1 rounded border border-[#2c2244] bg-[#161124] hover:border-[#facc15] text-[#988eb0]"
+                  >
+                    Messianic Line
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-[#241b38] bg-[#0b0812] p-2">
+                <svg viewBox={`0 0 940 ${svgH}`} className="w-full min-w-[760px]" style={{ height: `${Math.max(620, svgH)}px` }}>
+                  {/* Shared Trunk Descent Lines */}
+                  {trunkLayout.slice(0, -1).map((pt, i) => {
+                    const nx = trunkLayout[i + 1];
+                    const startY = pt.isOpen ? pt.famEndY : pt.y + 10;
+                    return (
+                      <line
+                        key={`tline-${pt.node.id}`}
+                        x1={cx}
+                        y1={startY}
+                        x2={cx}
+                        y2={nx.y - 10}
+                        stroke="#2dd4bf"
+                        strokeWidth="1.8"
+                        strokeOpacity="0.65"
+                      />
+                    );
+                  })}
+
+                  {/* Expanded Collateral Kinship Sub-Diagrams */}
+                  {trunkLayout.map(({ node, x, y, fam, isOpen }) => {
+                    if (!isOpen || !fam) return null;
+                    const spouseCount = fam.spouses.length;
+                    const spouseSpan = Math.min(760, Math.max(180, (spouseCount - 1) * 92));
+                    const spouseStartX = spouseCount === 1 ? x + 95 : x - spouseSpan / 2;
+                    const spouseY = y + 46;
+                    const childGroups = fam.children;
+                    const allMembers = childGroups.flatMap((g) => g.members.map((m) => ({ ...m, motherId: g.motherId })));
+                    const childSpan = Math.min(840, Math.max(160, (allMembers.length - 1) * 76));
+                    const childStartX = x - childSpan / 2;
+                    const childY = y + 114;
+
+                    return (
+                      <g key={`fam-${node.id}`}>
+                        {/* Vertical drop from patriarch to marriage rail */}
+                        <line x1={x} y1={y + 8} x2={x} y2={spouseY - 18} stroke="#2dd4bf" strokeWidth="1.4" strokeDasharray="3 3" />
+                        {/* Dashed horizontal marriage rail */}
+                        {spouseCount > 1 ? (
+                          <line
+                            x1={spouseStartX}
+                            y1={spouseY - 18}
+                            x2={spouseStartX + spouseSpan}
+                            y2={spouseY - 18}
+                            stroke="#94a3b8"
+                            strokeWidth="1.4"
+                            strokeDasharray="4 3"
+                          />
+                        ) : (
+                          <line x1={x} y1={y} x2={spouseStartX - 10} y2={y} stroke="#94a3b8" strokeWidth="1.4" strokeDasharray="4 3" />
+                        )}
+
+                        {fam.spouses.map((sp, si) => {
+                          const sx = spouseCount === 1 ? spouseStartX : spouseStartX + (si / Math.max(1, spouseCount - 1)) * spouseSpan;
+                          const sy = spouseCount === 1 ? y : spouseY;
+                          const isSel = selectedKinPerson?.id === sp.id;
+                          return (
+                            <g key={sp.id} onClick={() => setSelectedKinPerson(sp)} className="cursor-pointer">
+                              {spouseCount > 1 && (
+                                <line x1={sx} y1={spouseY - 18} x2={sx} y2={sy - 9} stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 3" />
+                              )}
+                              {renderKinGlyph('F', sx, sy, '#ec4899', isSel)}
+                              <text x={sx} y={sy + 17} textAnchor="middle" fill={isSel ? '#facc15' : '#e2e8f0'} fontSize="8.2" fontFamily="JetBrains Mono, monospace">
+                                {sp.name.length > 13 ? sp.name.slice(0, 12) + '…' : sp.name}
+                              </text>
+                              {sp.role && (
+                                <text x={sx} y={sy + 26} textAnchor="middle" fill="#64748b" fontSize="6.8" fontFamily="JetBrains Mono, monospace">
+                                  {sp.role}
+                                </text>
+                              )}
+                            </g>
+                          );
+                        })}
+
+                        {/* Horizontal sibling rail for children */}
+                        {allMembers.length > 1 && (
+                          <line
+                            x1={childStartX}
+                            y1={childY - 22}
+                            x2={childStartX + childSpan}
+                            y2={childY - 22}
+                            stroke="#2dd4bf"
+                            strokeWidth="1.5"
+                            strokeOpacity="0.7"
+                          />
+                        )}
+                        <line
+                          x1={spouseCount === 1 ? (x + spouseStartX) / 2 : x}
+                          y1={spouseCount === 1 ? y : spouseY + 29}
+                          x2={spouseCount === 1 ? (x + spouseStartX) / 2 : x}
+                          y2={childY - 22}
+                          stroke="#2dd4bf"
+                          strokeWidth="1.5"
+                          strokeOpacity="0.7"
+                        />
+
+                        {allMembers.map((ch, ci) => {
+                          const mx = allMembers.length === 1 ? x : childStartX + (ci / Math.max(1, allMembers.length - 1)) * childSpan;
+                          const isSel = selectedKinPerson?.id === ch.id;
+                          const col = ch.messianic ? '#facc15' : ch.sex === 'F' ? '#ec4899' : '#2dd4bf';
+                          return (
+                            <g key={ch.id} onClick={() => setSelectedKinPerson(ch)} className="cursor-pointer">
+                              <line x1={mx} y1={childY - 22} x2={mx} y2={childY - 9} stroke={col} strokeWidth="1.3" strokeOpacity="0.75" />
+                              {renderKinGlyph(ch.sex, mx, childY, col, isSel)}
+                              <text x={mx} y={childY + 17} textAnchor="middle" fill={isSel || ch.messianic ? '#facc15' : '#cbd5e1'} fontSize="8" fontWeight={ch.messianic ? '700' : '500'} fontFamily="JetBrains Mono, monospace">
+                                {ch.name.length > 14 ? ch.name.slice(0, 13) + '…' : ch.name}
+                              </text>
+                              {ch.role && (
+                                <text x={mx} y={childY + 26} textAnchor="middle" fill="#64748b" fontSize="6.7" fontFamily="JetBrains Mono, monospace">
+                                  {ch.role}
+                                </text>
+                              )}
+                            </g>
+                          );
+                        })}
+                      </g>
+                    );
+                  })}
+
+                  {/* Dual-Line Orthogonal Split from David -> Matthew 1 (Left) & Luke 3 (Right) */}
+                  <path
+                    d={`M ${cx} ${davidPt.isOpen ? davidPt.famEndY : davidPt.y + 10} L ${cx} ${splitY} L 245 ${splitY} L 245 ${mattCoords[0].y - 10}`}
+                    fill="none"
+                    stroke="#f97316"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
+                  />
+                  <path
+                    d={`M ${cx} ${splitY} L 695 ${splitY} L 695 ${lukeCoords[0].y - 10}`}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
+                  />
+
+                  <text x="245" y={splitY + 24} fill="#f97316" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+                    MATTHEW 1 (LEGAL ROYAL LINE)
+                  </text>
+                  <text x="695" y={splitY + 24} fill="#38bdf8" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+                    LUKE 3 (BIOLOGICAL LINE)
+                  </text>
+
+                  {/* Matthew 1 vertical descent */}
+                  {mattCoords.slice(0, -1).map((pt, i) => (
+                    <line key={`ml-${i}`} x1={pt.x} y1={pt.y + 8} x2={mattCoords[i + 1].x} y2={mattCoords[i + 1].y - 8} stroke="#f97316" strokeWidth="1.8" strokeOpacity="0.7" />
+                  ))}
+                  {/* Luke 3 vertical descent */}
+                  {lukeCoords.slice(0, -1).map((pt, i) => (
+                    <line key={`ll-${i}`} x1={pt.x} y1={pt.y + 8} x2={lukeCoords[i + 1].x} y2={lukeCoords[i + 1].y - 8} stroke="#38bdf8" strokeWidth="1.8" strokeOpacity="0.7" />
+                  ))}
+
+                  {/* Convergence into Jesus Christ */}
+                  <path
+                    d={`M 245 ${mattCoords[mattCoords.length - 1].y + 8} L 245 ${jesusY - 26} L ${cx} ${jesusY - 26} L ${cx} ${jesusY - 11}`}
+                    fill="none"
+                    stroke="#f97316"
+                    strokeWidth="2.2"
+                  />
+                  <path
+                    d={`M 695 ${lukeCoords[lukeCoords.length - 1].y + 8} L 695 ${jesusY - 26} L ${cx} ${jesusY - 26}`}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="2.2"
+                  />
+
+                  {/* Shared Trunk Nodes + Expandable (+) Buttons */}
+                  {trunkLayout.map(({ node, x, y, fam, isOpen }) => {
+                    const isSel = !selectedKinPerson && selectedGenNode.id === node.id;
+                    return (
+                      <g key={node.id}>
+                        <g
+                          onClick={() => { setSelectedKinPerson(null); setSelectedGenNode(node); }}
+                          className="cursor-pointer"
+                        >
+                          {renderKinGlyph('M', x, y, '#2dd4bf', isSel)}
+                          <text
+                            x={x - 14}
+                            y={y + 3.5}
+                            textAnchor="end"
+                            fill={isSel ? '#facc15' : '#f1f5f9'}
+                            fontSize="9.8"
+                            fontWeight={isSel ? '700' : '600'}
+                            fontFamily="JetBrains Mono, monospace"
+                          >
+                            {node.name}
+                          </text>
+                        </g>
+                        {fam && (
+                          <g
+                            onClick={(e) => { e.stopPropagation(); toggleFam(node.id); }}
+                            className="cursor-pointer"
+                          >
+                            <circle cx={x + 18} cy={y} r="8" fill={isOpen ? '#2dd4bf' : '#161124'} stroke="#2dd4bf" strokeWidth="1.2" />
+                            <text
+                              x={x + 18}
+                              y={y + 3.5}
+                              textAnchor="middle"
+                              fill={isOpen ? '#07050c' : '#2dd4bf'}
+                              fontSize="11"
+                              fontWeight="800"
+                              fontFamily="JetBrains Mono, monospace"
+                            >
+                              {isOpen ? '−' : '+'}
+                            </text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                  {/* Matthew 1 & Luke 3 Nodes */}
+                  {[
+                    ...mattCoords.map((p) => ({ ...p, col: '#f97316', side: 'left' as const })),
+                    ...lukeCoords.map((p) => ({ ...p, col: '#38bdf8', side: 'right' as const })),
+                  ].map(({ node, x, y, col, side }) => {
+                    const isSel = !selectedKinPerson && selectedGenNode.id === node.id;
+                    const sex: 'M' | 'F' = node.highlightWoman ? 'F' : 'M';
+                    return (
+                      <g
+                        key={node.id}
+                        onClick={() => { setSelectedKinPerson(null); setSelectedGenNode(node); }}
+                        className="cursor-pointer"
+                      >
+                        {renderKinGlyph(sex, x, y, node.highlightWoman ? '#ec4899' : col, isSel)}
+                        <text
+                          x={side === 'left' ? x - 14 : x + 14}
+                          y={y + 3.5}
+                          textAnchor={side === 'left' ? 'end' : 'start'}
+                          fill={isSel ? '#facc15' : '#e2e8f0'}
+                          fontSize="9.5"
+                          fontWeight={isSel ? '700' : '500'}
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {node.name}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Jesus Christ Convergence Node */}
+                  <g onClick={() => { setSelectedKinPerson(null); setSelectedGenNode(jesusNode); }} className="cursor-pointer">
+                    {renderKinGlyph('M', cx, jesusY, '#facc15', true)}
+                    <text x={cx} y={jesusY + 23} textAnchor="middle" fill="#facc15" fontSize="13" fontWeight="800" fontFamily="JetBrains Mono, monospace">
+                      Jesus Christ (Matt 1:16 · Luke 3:23)
                     </text>
                   </g>
-                ))}
-
-                {/* Branch Titles */}
-                <text x="155" y="302" fill="#f97316" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
-                  MATTHEW 1 (ROYAL LEGAL)
-                </text>
-                <text x="705" y="302" fill="#38bdf8" fontSize="10" fontWeight="700" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
-                  LUKE 3 (BIOLOGICAL)
-                </text>
-
-                {/* Shared Trunk Connecting Lines */}
-                {trunkCoords.slice(0, -1).map((pt, i) => {
-                  const nx = trunkCoords[i + 1];
-                  return <path key={`tl-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#34d399" strokeWidth="2.2" strokeOpacity="0.65" />;
-                })}
-
-                {/* Split from King David -> Matthew 1 (Solomon) & Luke 3 (Nathan) */}
-                <path d={curve(davidPt.x, davidPt.y, mattCoords[0].x, mattCoords[0].y)} fill="none" stroke="#f97316" strokeWidth="2.4" strokeOpacity="0.8" />
-                <path d={curve(davidPt.x, davidPt.y, lukeCoords[0].x, lukeCoords[0].y)} fill="none" stroke="#38bdf8" strokeWidth="2.4" strokeOpacity="0.8" />
-
-                {/* Matthew 1 Branch Lines */}
-                {mattCoords.slice(0, -1).map((pt, i) => {
-                  const nx = mattCoords[i + 1];
-                  return <path key={`ml-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#f97316" strokeWidth="2" strokeOpacity="0.7" />;
-                })}
-
-                {/* Luke 3 Branch Lines */}
-                {lukeCoords.slice(0, -1).map((pt, i) => {
-                  const nx = lukeCoords[i + 1];
-                  return <path key={`ll-${i}`} d={curve(pt.x, pt.y, nx.x, nx.y)} fill="none" stroke="#38bdf8" strokeWidth="2" strokeOpacity="0.7" />;
-                })}
-
-                {/* Post-Exilic Convergence Bridge (Zerubbabel <-> Shealtiel) */}
-                <path d={curve(zerubPt.x, zerubPt.y, shealPt.x, shealPt.y)} fill="none" stroke="#facc15" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.55" />
-
-                {/* Convergence into Jesus Christ */}
-                <path d={curve(mattCoords[mattCoords.length - 1].x, mattCoords[mattCoords.length - 1].y, jesusPt.x, jesusPt.y)} fill="none" stroke="#f97316" strokeWidth="2.6" strokeOpacity="0.85" />
-                <path d={curve(lukeCoords[lukeCoords.length - 1].x, lukeCoords[lukeCoords.length - 1].y, jesusPt.x, jesusPt.y)} fill="none" stroke="#38bdf8" strokeWidth="2.6" strokeOpacity="0.85" />
-
-                {/* Draw All Nodes */}
-                {[
-                  ...trunkCoords.map((p) => ({ ...p, col: '#34d399', side: 'center' as const })),
-                  ...mattCoords.map((p) => ({ ...p, col: '#f97316', side: 'left' as const })),
-                  ...lukeCoords.map((p) => ({ ...p, col: '#38bdf8', side: 'right' as const })),
-                ].map(({ node, x, y, col, side }) => {
-                  const isSel = selectedGenNode.id === node.id;
-                  return (
-                    <g
-                      key={node.id}
-                      onClick={() => setSelectedGenNode(node)}
-                      className="cursor-pointer"
-                    >
-                      {node.highlightWoman && (
-                        <circle cx={x} cy={y} r="9" fill="none" stroke="#ec4899" strokeWidth="1.3" strokeOpacity="0.85" />
-                      )}
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r={isSel ? 7 : 5}
-                        fill={isSel ? '#facc15' : col}
-                        stroke="#0b0e17"
-                        strokeWidth="1.5"
-                      />
-                      <text
-                        x={side === 'left' ? x - 12 : x + 12}
-                        y={y + 3.5}
-                        textAnchor={side === 'left' ? 'end' : 'start'}
-                        fill={isSel ? '#facc15' : '#e2e8f0'}
-                        fontSize={isSel ? '10.5' : '9.5'}
-                        fontWeight={isSel ? '700' : '500'}
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        {node.name}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* Radiant Jesus Christ Convergence Node */}
-                <g onClick={() => setSelectedGenNode(jesusPt.node)} className="cursor-pointer">
-                  <circle cx={jesusPt.x} cy={jesusPt.y} r="36" fill="url(#messiahGlow)" />
-                  <circle cx={jesusPt.x} cy={jesusPt.y} r="11" fill="#facc15" stroke="#ffffff" strokeWidth="2" />
-                  <text x={jesusPt.x} y={jesusPt.y + 26} textAnchor="middle" fill="#facc15" fontSize="13" fontWeight="800" fontFamily="Georgia, serif">
-                    Jesus Christ
-                  </text>
-                </g>
-              </svg>
+                </svg>
+              </div>
             </div>
 
             <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3">
-              <div className="font-mono text-xs font-bold text-[#facc15] uppercase">LINEAGE NODE INSPECTOR</div>
-              <div className="p-4 rounded-2xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
-                <div className="font-mono text-[10px] text-[#38bdf8] uppercase">{selectedGenNode.era}</div>
-                <h3 className="text-xl font-bold text-white">{selectedGenNode.name}</h3>
-                <p className="text-xs text-[#d4cceb] leading-relaxed">{selectedGenNode.note}</p>
-                {selectedGenNode.highlightWoman && (
-                  <div className="px-2.5 py-1 rounded-lg bg-[#ec4899]/15 border border-[#ec4899]/40 font-mono text-[10px] text-[#fbcfe8]">
-                    Named Woman in Lineage: {selectedGenNode.highlightWoman}
-                  </div>
-                )}
+              <div className="font-mono text-xs font-bold text-[#facc15] uppercase">KINSHIP NODE INSPECTOR</div>
+              <div className="p-4 rounded-xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
+                <div className="font-mono text-[10px] text-[#2dd4bf] uppercase">{inspSub}</div>
+                <h3 className="text-xl font-bold text-white">{inspName}</h3>
+                <p className="text-xs text-[#d4cceb] leading-relaxed">{inspNote}</p>
                 {onOpenBibleRef && (
                   <button
-                    onClick={() => onOpenBibleRef(selectedGenNode.book, selectedGenNode.chapter, selectedGenNode.verse)}
-                    className="w-full py-2 rounded-xl bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase"
+                    onClick={() => onOpenBibleRef(inspBook, inspCh, inspVerse)}
+                    className="w-full py-2 rounded-lg bg-[#facc15] text-[#07050c] font-mono text-xs font-bold uppercase"
                   >
-                    Open {selectedGenNode.book} {selectedGenNode.chapter}:{selectedGenNode.verse} ↗
+                    Open {inspBook} {inspCh}:{inspVerse} ↗
                   </button>
                 )}
               </div>
 
-              <div className="mt-auto p-3 rounded-xl border border-[#241b38] bg-[#110d1b] space-y-1.5 font-mono text-[10px] text-[#988eb0]">
-                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#34d399]" /> Shared Patriarchs &amp; David</div>
-                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#f97316]" /> Matthew 1 (Legal Royal Line)</div>
-                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" /> Luke 3 (Biological Line via Mary)</div>
-                <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full border border-[#ec4899]" /> Named Women in Scripture</div>
+              <div className="p-3 rounded-xl border border-[#241b38] bg-[#110d1b] space-y-1.5 font-mono text-[10px] text-[#988eb0]">
+                <div className="text-white font-bold mb-1">KINSHIP NOTATION</div>
+                <div>▲ Male individual · ○ Female individual</div>
+                <div>── Solid vertical/orthogonal = Descent</div>
+                <div>- - Dashed horizontal = Marriage union</div>
+                <div>⊕ Click + on patriarchs to expand collateral families</div>
               </div>
             </aside>
           </div>
