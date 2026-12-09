@@ -9,13 +9,17 @@ import type {
 } from '../types';
 
 let cachedLiveGalaxyNodes: DbNode[] | null = null;
+let cachedLiveGalaxyMeta: { totalVaultNodes: number; counts: Record<string, number> } | null = null;
 
 const DB_FOLDERS = [
-  { id: 'celestial', name: 'Scripture & Astronomy', color: '#facc15', count: 270 },
-  { id: 'botany', name: 'Medical & Clinical', color: '#34d399', count: 270 },
-  { id: 'radio', name: 'Cognitive & Notes', color: '#c084fc', count: 270 },
-  { id: 'topo', name: 'Pathfinders & Youth', color: '#38bdf8', count: 270 },
-  { id: 'water', name: 'Survival & Fieldcraft', color: '#fb923c', count: 270 }
+  { id: 'scripture', name: 'Scripture & Theology', color: '#facc15' },
+  { id: 'egw', name: 'EGW Library', color: '#f59e0b' },
+  { id: 'astronomy', name: 'Astronomy & Science', color: '#38bdf8' },
+  { id: 'medical', name: 'Medical & Health', color: '#f87171' },
+  { id: 'pathfinders', name: 'Pathfinders & Youth', color: '#60a5fa' },
+  { id: 'survival', name: 'Survival & Repair', color: '#34d399' },
+  { id: 'gutenberg', name: 'Gutenberg Classics', color: '#fb923c' },
+  { id: 'memory', name: 'Cognitive & Notes', color: '#c084fc' },
 ];
 
 const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
@@ -26,6 +30,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
   const [selectedNodeId, setSelectedNodeId] = useState<number>(42);
   const [hoveredNodeId, setHoveredNodeId] = useState<number | null>(null);
   const [liveNodes, setLiveNodes] = useState<DbNode[] | null>(cachedLiveGalaxyNodes);
+  const [vaultMeta, setVaultMeta] = useState<{ totalVaultNodes: number; counts: Record<string, number> }>(
+    () => cachedLiveGalaxyMeta || { totalVaultNodes: 0, counts: {} }
+  );
   const [ftsHits, setFtsHits] = useState<api.SearchHit[]>([]);
 
   useEffect(() => {
@@ -40,15 +47,21 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       if (!alive || !Array.isArray(data?.nodes) || data.nodes.length === 0) return;
       try {
         worker = new Worker(new URL('../workers/galaxyLayout.worker.ts', import.meta.url), { type: 'module' });
-        worker.onmessage = (ev: MessageEvent<{ nodes: DbNode[] }>) => {
+        worker.onmessage = (ev: MessageEvent<{ nodes: DbNode[]; totalVaultNodes?: number; counts?: Record<string, number> }>) => {
           if (!alive) return;
           const mapped = ev.data?.nodes || [];
+          const meta = {
+            totalVaultNodes: ev.data?.totalVaultNodes ?? mapped.length,
+            counts: ev.data?.counts ?? {},
+          };
           cachedLiveGalaxyNodes = mapped;
+          cachedLiveGalaxyMeta = meta;
           setLiveNodes(mapped);
+          setVaultMeta(meta);
           setSelectedNodeId(Math.min(42, Math.max(0, mapped.length - 1)));
           worker?.terminate();
         };
-        worker.postMessage({ nodes: data.nodes, maxPerBucket: 320 });
+        worker.postMessage({ nodes: data.nodes, maxPerBucket: 360 });
       } catch {
         // Fallback if Web Worker unavailable
         const total = data.nodes.length;
@@ -362,7 +375,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs font-bold tracking-wider text-[#facc15]">mazzaroth.db</span>
-            <span className="font-mono text-[0.6rem] text-[#7c7099]">1,350 NODES</span>
+            <span className="font-mono text-[0.6rem] text-[#7c7099]">{(vaultMeta.totalVaultNodes || nodes.length).toLocaleString()} NODES</span>
           </div>
 
           <div className="grid grid-cols-2 border border-[#2c2244] bg-[#110d1b]">
@@ -392,7 +405,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
               }`}
             >
               <span>ALL CLUSTERS</span>
-              <span>1350</span>
+              <span>{(vaultMeta.totalVaultNodes || nodes.length).toLocaleString()}</span>
             </button>
             {DB_FOLDERS.map((f) => (
               <button
@@ -406,7 +419,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: f.color }} />
                   <span className="truncate">{f.name}</span>
                 </span>
-                <span className="font-mono text-[0.6rem] opacity-70">{f.count}</span>
+                <span className="font-mono text-[0.6rem] opacity-70">{(vaultMeta.counts[f.id] ?? 0).toLocaleString()}</span>
               </button>
             ))}
           </div>

@@ -645,6 +645,8 @@ export default function App() {
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<string | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
   const cycleSfxProfile = () => {
@@ -998,15 +1000,43 @@ export default function App() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <button
-                onClick={() =>
-                  setModules((prev) =>
-                    prev.map((m) =>
-                      m.updating
-                        ? { ...m, updating: false, version: m.nextVersion || m.version, nextVersion: null, downloadedMb: m.totalMb }
-                        : m
-                    )
-                  )
-                }
+                onClick={async () => {
+                  if (checkingUpdates) return;
+                  setCheckingUpdates(true);
+                  setUpdateStatus('CHECKING MANIFEST...');
+                  try {
+                    const res = await api.checkUpdates();
+                    const remoteMods: any[] = res?.manifest?.modules || [];
+                    if (remoteMods.length) {
+                      setModules((prev) =>
+                        prev.map((m) => {
+                          const rm = remoteMods.find((x) => x.id === m.id);
+                          if (rm && rm.version && rm.version !== m.version.replace(/^v/, '')) {
+                            return { ...m, updating: true, nextVersion: `v${rm.version}` };
+                          }
+                          return m;
+                        })
+                      );
+                    }
+                    if (res?.update_available) {
+                      const art = res?.manifest?.artifacts?.[res.arch_key];
+                      if (art?.url && art?.sha256) {
+                        setUpdateStatus(`DOWNLOADING v${res.latest_version}...`);
+                        await api.applyUpdate('launcher', res.latest_version, art.url, art.sha256);
+                        setUpdateStatus(`VERIFIED v${res.latest_version} ✓`);
+                      } else {
+                        setUpdateStatus(`UPDATE v${res.latest_version} READY`);
+                      }
+                    } else {
+                      setUpdateStatus(`${t.upToDate} (v${res?.current_version || '0.1.0'})`);
+                    }
+                  } catch {
+                    setUpdateStatus(`${t.upToDate} (OFFLINE)`);
+                  } finally {
+                    setCheckingUpdates(false);
+                  }
+                }}
+                title="Check GitHub Release manifest.json for Launcher & Module updates (SHA-256 verified)"
                 className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
                   updatingCount > 0
                     ? 'bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
@@ -1015,7 +1045,7 @@ export default function App() {
                     : 'bg-[#2a2315] text-[#eab308] border border-[#4d3f1d]'
                 }`}
               >
-                {updatingCount > 0 ? t.updateBtn(updatingCount) : t.upToDate}
+                {updateStatus || (updatingCount > 0 ? t.updateBtn(updatingCount) : t.upToDate)}
               </button>
 
               <div className="flex items-center gap-1.5">

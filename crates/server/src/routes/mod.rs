@@ -11,6 +11,7 @@ pub mod search;
 pub mod sky;
 pub mod status;
 pub mod tts;
+pub mod updater;
 
 use axum::response::Json;
 use serde_json::json;

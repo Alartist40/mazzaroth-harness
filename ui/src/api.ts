@@ -123,6 +123,14 @@ export const getSkyProjection = (
 };
 
 // Maps
+export const checkUpdates = () => fetchJson<any>('/api/updates/check');
+export const applyUpdate = (targetId: string, version: string, url: string, sha256: string) =>
+  fetchJson<any>('/api/updates/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_id: targetId, version, url, sha256 }),
+  });
+
 export const getMaps = () => fetchJson<MapRegion[]>('/api/maps');
 export const startMapFetch = (bbox: string, name: string, maxzoom = 12) =>
   fetchJson<any>('/api/maps/fetch', {

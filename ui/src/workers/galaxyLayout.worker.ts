@@ -2,20 +2,26 @@
 // Scales smoothly from 1,100 to 25,000+ nodes without blocking UI frames.
 
 const DB_FOLDERS = [
-  { id: 'celestial', name: 'Scripture & Astronomy', color: '#facc15' },
-  { id: 'botany', name: 'Medical & Clinical', color: '#f87171' },
-  { id: 'radio', name: 'Cognitive Memory', color: '#c084fc' },
-  { id: 'topo', name: 'Pathfinders & Youth', color: '#38bdf8' },
-  { id: 'water', name: 'Field Survival', color: '#34d399' },
+  { id: 'scripture', name: 'Scripture & Theology', color: '#facc15' },
+  { id: 'egw', name: 'EGW Library', color: '#f59e0b' },
+  { id: 'astronomy', name: 'Astronomy & Science', color: '#38bdf8' },
+  { id: 'medical', name: 'Medical & Health', color: '#f87171' },
+  { id: 'pathfinders', name: 'Pathfinders & Youth', color: '#60a5fa' },
+  { id: 'survival', name: 'Survival & Repair', color: '#34d399' },
+  { id: 'gutenberg', name: 'Gutenberg Classics', color: '#fb923c' },
+  { id: 'memory', name: 'Cognitive & Notes', color: '#c084fc' },
 ];
 
 function catToFolder(raw: any, idx: number) {
   const c = `${raw.category || ''} ${raw.domain || ''} ${raw.tier || ''} ${raw.label || ''}`.toLowerCase();
-  if (c.includes('bible') || c.includes('scripture') || c.includes('astro') || c.includes('constell') || c.includes('star')) return DB_FOLDERS[0];
-  if (c.includes('med') || c.includes('clin') || c.includes('health') || c.includes('botany') || c.includes('armandoh')) return DB_FOLDERS[1];
-  if (c.includes('cog') || c.includes('note') || c.includes('memory') || c.includes('academy')) return DB_FOLDERS[2];
-  if (c.includes('pathfinder') || c.includes('youth') || c.includes('adventur') || c.includes('honor') || c.includes('ted')) return DB_FOLDERS[3];
-  if (c.includes('surviv') || c.includes('water') || c.includes('fm ') || c.includes('disaster')) return DB_FOLDERS[4];
+  if (c.includes('egw') || c.includes('ellen')) return DB_FOLDERS[1];
+  if (c.includes('gutenberg') || c.includes('pg-')) return DB_FOLDERS[6];
+  if (c.includes('bible') || c.includes('scripture') || c.includes('theology')) return DB_FOLDERS[0];
+  if (c.includes('astro') || c.includes('constell') || c.includes('star') || c.includes('science')) return DB_FOLDERS[2];
+  if (c.includes('med') || c.includes('clin') || c.includes('health') || c.includes('botany') || c.includes('armandoh')) return DB_FOLDERS[3];
+  if (c.includes('pathfinder') || c.includes('youth') || c.includes('adventur') || c.includes('honor') || c.includes('ted')) return DB_FOLDERS[4];
+  if (c.includes('surviv') || c.includes('repair') || c.includes('water') || c.includes('fm ') || c.includes('disaster')) return DB_FOLDERS[5];
+  if (c.includes('cog') || c.includes('note') || c.includes('memory') || c.includes('academy') || c.includes('core')) return DB_FOLDERS[7];
   return DB_FOLDERS[idx % DB_FOLDERS.length];
 }
 
@@ -35,13 +41,8 @@ self.onmessage = (e: MessageEvent<{ nodes: any[]; maxPerBucket?: number }>) => {
   const rawNodes = Array.isArray(e.data?.nodes) ? e.data.nodes : [];
   const perBucket = e.data?.maxPerBucket ?? 320;
 
-  const buckets: Record<string, { raw: any; f: typeof DB_FOLDERS[number] }[]> = {
-    celestial: [],
-    botany: [],
-    radio: [],
-    topo: [],
-    water: [],
-  };
+  const buckets: Record<string, { raw: any; f: typeof DB_FOLDERS[number] }[]> = {};
+  for (const f of DB_FOLDERS) buckets[f.id] = [];
 
   rawNodes.forEach((raw, idx) => {
     const f = catToFolder(raw, idx);

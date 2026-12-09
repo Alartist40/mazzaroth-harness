@@ -1,0 +1,26 @@
+{
+  "launcher_version": "0.1.0",
+  "published_at": "2026-12-09",
+  "artifacts": {
+    "linux-x86_64": {
+      "url": "https://github.com/Alartist40/mazzaroth-harness/releases/latest/download/Mazzaroth-x86_64.AppImage",
+      "sha256": ""
+    },
+    "linux-aarch64": {
+      "url": "https://github.com/Alartist40/mazzaroth-harness/releases/latest/download/Mazzaroth-aarch64.AppImage",
+      "sha256": ""
+    },
+    "windows-x86_64": {
+      "url": "https://github.com/Alartist40/mazzaroth-harness/releases/latest/download/Mazzaroth-x86_64-windows.exe",
+      "sha256": ""
+    }
+  },
+  "modules": [
+    { "id": "database", "version": "0.14.0", "notes": "8-cluster Galaxy & Neuron SQLite FTS5 graph" },
+    { "id": "bible", "version": "1.1.0", "notes": "66-book parallel reader, localized UI, covers" },
+    { "id": "egw", "version": "1.1.0", "notes": "122-book offline EGW archive & covers" },
+    { "id": "constellations", "version": "0.9.3", "notes": "Lazy astronomy catalog & Maps GPS sync" },
+    { "id": "datascience", "version": "0.8.6", "notes": "Dark Prophecies Sankey & Kinship Genealogy" },
+    { "id": "maps", "version": "0.10.4", "notes": "Offline PMTiles globe & GPS sync" }
+  ]
+}

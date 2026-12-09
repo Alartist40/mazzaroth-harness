@@ -176,13 +176,14 @@ pub async fn handle_galaxy(
         let doc_node_id = format!("doc:{}", doc_summary.id);
 
         let color = match doc_summary.category.as_str() {
-            "survival" => "#f97316",
-            "medical" | "health" => "#10b981",
-            "scripture" | "bible" => "#f59e0b",
-            "astronomy" => "#38bdf8",
-            "literature" | "gutenberg" => "#d0d5dc",
+            "survival" | "wikipedia-survival" | "wikipedia-repair" => "#34d399",
+            "medical" | "health" | "wikipedia-health" => "#f87171",
+            "scripture" | "bible" | "wikipedia-theology" => "#facc15",
+            "egw" => "#f59e0b",
+            "astronomy" | "wikipedia-astronomy" | "wikipedia-science" => "#38bdf8",
+            "literature" | "gutenberg" => "#fb923c",
             "youth" => "#fb7185",
-            "pathfinders" => "#ffd700",
+            "pathfinders" => "#60a5fa",
             _ => "#9aa1af",
         };
 

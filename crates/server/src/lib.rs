@@ -81,6 +81,8 @@ pub fn create_app(state: ServerState) -> Router {
             get(routes::maps::handle_fetch_status).post(routes::maps::handle_fetch_start),
         )
         .route("/maps/{filename}", delete(routes::maps::handle_delete_map))
+        .route("/updates/check", get(routes::updater::handle_check_updates))
+        .route("/updates/apply", post(routes::updater::handle_apply_update))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-store, must-revalidate"),

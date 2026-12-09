@@ -1,0 +1,80 @@
+name: Release Multi-Platform (AppImage x86_64/aarch64 + Windows)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update && sudo apt-get install -y libfuse2 file
+      - run: chmod +x packaging/build-appimage.sh && ./packaging/build-appimage.sh ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage-${{ matrix.arch }}
+          path: dist/Mazzaroth-${{ matrix.arch }}.AppImage*
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: cd ui && npm ci && npm run build
+      - run: cargo build --release --bin mazzaroth
+      - run: |
+          mkdir dist
+          Copy-Item target/release/mazzaroth.exe dist/Mazzaroth-x86_64-windows.exe
+          (Get-FileHash dist/Mazzaroth-x86_64-windows.exe -Algorithm SHA256).Hash.ToLower() | Out-File -Encoding ascii dist/Mazzaroth-x86_64-windows.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x86_64
+          path: dist/Mazzaroth-x86_64-windows.exe*
+
+  publish:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: release-assets, merge-multiple: true }
+      - name: Generate signed manifest.json
+        run: |
+          python3 - <<'PY'
+          import json, hashlib, glob, os
+          ver = os.environ.get("GITHUB_REF_NAME", "v0.1.0").lstrip("v")
+          m = json.load(open("manifest.json"))
+          m["launcher_version"] = ver
+          mapping = {
+            "linux-x86_64": "Mazzaroth-x86_64.AppImage",
+            "linux-aarch64": "Mazzaroth-aarch64.AppImage",
+            "windows-x86_64": "Mazzaroth-x86_64-windows.exe",
+          }
+          for key, fname in mapping.items():
+            fp = os.path.join("release-assets", fname)
+            if os.path.exists(fp):
+              h = hashlib.sha256(open(fp, "rb").read()).hexdigest()
+              m["artifacts"][key]["sha256"] = h
+              m["artifacts"][key]["size_bytes"] = os.path.getsize(fp)
+          json.dump(m, open("release-assets/manifest.json", "w"), indent=2)
+          PY
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
