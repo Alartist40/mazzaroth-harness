@@ -80,20 +80,22 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
 
   const isCream = effectiveTone === 'cream';
   const railCls = isCream
-    ? 'bg-[#f8f0df] border-[#1e1b18] text-[#1e1b18]'
-    : 'bg-[#0b0812] border-[#241b38] text-[#e5def7]';
+    ? 'bg-[#EAD9B7]/75 border-[#2B241C]/40 text-[#221C16]'
+    : 'bg-[#17141E]/88 border-[#EBE4D6]/20 text-[#F2ECE1]';
   const aiPaneCls = isCream
-    ? 'bg-[#f4ebd9] border-[#1e1b18] text-[#1e1b18]'
-    : 'bg-[#0b0812] border-[#241b38] text-[#f6f3ff]';
+    ? 'bg-[#EAD9B7]/65 border-[#2B241C]/40 text-[#221C16]'
+    : 'bg-[#17141E]/88 border-[#EBE4D6]/20 text-[#F2ECE1]';
 
   return (
     <div className="flex-1 flex min-h-0 overflow-hidden">
-      {/* Left Compact Custom-Icon Navigation Rail (Images 4 & 5 style) */}
+      {/* Left Compact Architectural Navigation Rail */}
       <nav className={`w-16 sm:w-[74px] border-r flex flex-col items-center justify-between py-3 px-1.5 shrink-0 ${railCls}`}>
         <div className="flex flex-col items-center gap-2 w-full">
           <div
-            style={{ backgroundColor: brandAccent }}
-            className="w-9 h-9 rounded-xl flex items-center justify-center font-mono text-xs font-extrabold text-[#0b0812] shadow-xs mb-1"
+            style={{ backgroundColor: isCream ? 'rgba(230, 159, 82, 0.45)' : 'rgba(242, 178, 108, 0.22)' }}
+            className={`w-9 h-9 border flex items-center justify-center font-mono text-xs font-extrabold mb-1 ${
+              isCream ? 'border-[#9E5B14] text-[#221C16]' : 'border-[#F2B26C] text-[#F2B26C]'
+            }`}
             title={brandTitle}
           >
             {brandTitle.slice(0, 3).toUpperCase()}
@@ -105,14 +107,14 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectNav(item.id)}
-                className={`w-full py-2 px-1 rounded-xl flex flex-col items-center gap-1 transition-all ${
+                className={`w-full py-2 px-1 border flex flex-col items-center gap-1 transition-all ${
                   active
                     ? isCream
-                      ? 'bg-[#f97316] text-white font-bold shadow-xs'
-                      : 'bg-[#1b142b] text-[#facc15] font-bold border border-[#facc15]/40'
+                      ? 'border-[#9E5B14] bg-[#E69F52]/30 text-[#221C16] font-semibold'
+                      : 'border-[#F2B26C] bg-[#F2B26C]/15 text-[#F2B26C] font-semibold'
                     : isCream
-                    ? 'text-[#4a443c] hover:bg-black/5'
-                    : 'text-[#8f84ab] hover:text-white hover:bg-white/5'
+                    ? 'border-[#2B241C]/20 text-[#221C16]/75 hover:bg-black/5'
+                    : 'border-[#EBE4D6]/15 text-[#EBE4D6]/65 hover:text-white hover:bg-white/5'
                 }`}
               >
                 {item.icon}

@@ -46,26 +46,10 @@ select option {
   filter: none !important;
 }
 
-/* Universal Editorial Cream Theme (shared across Launcher + Workspaces, keeping 3D canvases dark) */
-.suite-cream .launcher-toolbar,
-.suite-cream footer {
-  background-color: #f4ebd9 !important;
-  border-color: #1e1b18 !important;
-  color: #1e1b18 !important;
-}
-.suite-cream main article,
-.suite-cream main > div.border-r {
-  background-color: #fdf9f0 !important;
-  border-color: #1e1b18 !important;
-  color: #1e1b18 !important;
-}
-.suite-cream main article:hover,
-.suite-cream main > div.border-r:hover {
-  background-color: #f5ebd6 !important;
-}
+/* Universal Architectural Parchment (CREAM) Theme — aligned with mazzaroth_offline_harness_suite */
 .suite-cream aside,
 .suite-cream section {
-  border-color: rgba(30, 27, 24, 0.22) !important;
+  border-color: rgba(43, 36, 28, 0.32) !important;
 }
 .suite-cream .bg-\[\#07050c\],
 .suite-cream .bg-\[\#0b0812\],
@@ -76,29 +60,25 @@ select option {
 .suite-cream .bg-\[\#0b0b0e\],
 .suite-cream .bg-\[\#16161a\],
 .suite-cream .bg-\[\#13171d\] {
-  background-color: #fbf5e9 !important;
-  color: #1e1b18 !important;
+  background-color: #EFE1C6 !important;
+  color: #221C16 !important;
 }
 .suite-cream .text-white,
 .suite-cream .text-\[\#f6f3ff\],
 .suite-cream .text-\[\#e5def7\],
 .suite-cream .text-\[\#d4cceb\],
 .suite-cream .text-\[\#c4b8e0\] {
-  color: #1e1b18 !important;
+  color: #221C16 !important;
 }
 .suite-cream .text-\[\#988eb0\],
 .suite-cream .text-\[\#8f84ab\],
 .suite-cream .text-\[\#7c7099\] {
-  color: #57534e !important;
+  color: rgba(34, 28, 22, 0.65) !important;
 }
 .suite-cream .border-\[\#241b38\],
 .suite-cream .border-\[\#2c2244\],
 .suite-cream .border-\[\#281f3d\] {
-  border-color: rgba(30, 27, 24, 0.2) !important;
-}
-.suite-cream canvas {
-  background-color: #06040a !important;
-  border-radius: 12px;
+  border-color: rgba(43, 36, 28, 0.35) !important;
 }
 
 

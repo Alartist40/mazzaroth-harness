@@ -3,6 +3,7 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -23,7 +24,8 @@ const DB_FOLDERS = [
 ];
 
 const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
-  const { powerMode, sendToAcademy } = useSuite();
+  const { powerMode, sendToAcademy, theme } = useSuite();
+  const isCream = theme === 'cream';
   const [topology, setTopology] = useState<'galaxy' | 'neuron'>('galaxy');
   const [activeFolder, setActiveFolder] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
@@ -197,7 +199,22 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       const cosP = Math.cos(rotRef.current.pitch);
       const sinP = Math.sin(rotRef.current.pitch);
 
-      if (morph < 0.5) {
+      if (isCream) {
+        // Subtle architectural orbital rings & crosshair axes on parchment
+        ctx.strokeStyle = 'rgba(43, 36, 28, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - radius * 1.12, cy);
+        ctx.lineTo(cx + radius * 1.12, cy);
+        ctx.moveTo(cx, cy - radius * 0.72);
+        ctx.lineTo(cx, cy + radius * 0.72);
+        ctx.stroke();
+        [0.35, 0.65, 0.98].forEach((rMul) => {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, radius * rMul, radius * rMul * 0.44, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (morph < 0.5) {
         const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius * 0.64);
         coreGlow.addColorStop(0, `rgba(250, 204, 21, ${(0.34 * (1 - morph * 2)).toFixed(3)})`);
         coreGlow.addColorStop(0.28, `rgba(192, 132, 252, ${(0.16 * (1 - morph * 2)).toFixed(3)})`);
@@ -334,7 +351,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       scheduleDrawRef.current = null;
       ro.disconnect();
     };
-  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive]);
+  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -372,20 +389,22 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
   };
 
   return (
-    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+    <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       {/* Left Rail: Minimal Topology & Folder Filter */}
-      <aside className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col justify-between min-h-0 overflow-hidden">
+      <aside className={`lg:col-span-2 border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col justify-between min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#17141E]/85'}`}>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-bold tracking-wider text-[#facc15]">mazzaroth.db</span>
-            <span className="font-mono text-[0.6rem] text-[#7c7099]">{(vaultMeta.totalVaultNodes || nodes.length).toLocaleString()} NODES</span>
+            <span className={`font-mono text-xs font-bold tracking-wider ${isCream ? 'text-[#9A6F14]' : 'text-[#F0CC66]'}`}>mazzaroth.db</span>
+            <span className="font-mono text-[0.6rem] opacity-65">{(vaultMeta.totalVaultNodes || nodes.length).toLocaleString()} NODES</span>
           </div>
 
-          <div className="grid grid-cols-2 border border-[#2c2244] bg-[#110d1b]">
+          <div className={`grid grid-cols-2 border ${isCream ? 'border-[#2B241C]/45 bg-[#EFE0BF]/80' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
             <button
               onClick={() => setTopology('galaxy')}
               className={`py-1.5 font-mono text-[0.65rem] font-bold uppercase transition-colors ${
-                topology === 'galaxy' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                topology === 'galaxy'
+                  ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
               }`}
             >
               GALAXY
@@ -393,7 +412,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
             <button
               onClick={() => setTopology('neuron')}
               className={`py-1.5 font-mono text-[0.65rem] font-bold uppercase transition-colors ${
-                topology === 'neuron' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                topology === 'neuron'
+                  ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
               }`}
             >
               NEURON
@@ -404,7 +425,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
             <button
               onClick={() => setActiveFolder('all')}
               className={`w-full text-left px-2.5 py-1.5 font-mono text-[0.65rem] flex items-center justify-between transition-colors ${
-                activeFolder === 'all' ? 'bg-[#1a132b] text-[#facc15] font-bold' : 'text-[#988eb0] hover:text-white'
+                activeFolder === 'all'
+                  ? isCream ? 'bg-[#D7C094]/70 text-[#221C16] font-bold' : 'bg-[#231F2C] text-[#F0CC66] font-bold'
+                  : 'opacity-75 hover:opacity-100'
               }`}
             >
               <span>ALL CLUSTERS</span>
@@ -415,7 +438,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                 key={f.id}
                 onClick={() => setActiveFolder(f.id)}
                 className={`w-full text-left px-2.5 py-1.5 text-xs flex items-center justify-between transition-colors ${
-                  activeFolder === f.id ? 'bg-[#1a132b] text-white font-semibold' : 'text-[#988eb0] hover:text-white'
+                  activeFolder === f.id
+                    ? isCream ? 'bg-[#D7C094]/60 text-[#221C16] font-semibold' : 'bg-[#231F2C] text-white font-semibold'
+                    : 'opacity-75 hover:opacity-100'
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
@@ -428,13 +453,13 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           </div>
         </div>
 
-        <div className="hidden lg:block font-mono text-[0.6rem] text-[#7c7099] leading-relaxed pt-2 border-t border-[#1e1630]">
+        <div className={`hidden lg:block font-mono text-[0.6rem] opacity-65 leading-relaxed pt-2 border-t ${isCream ? 'border-[#2B241C]/25' : 'border-[#EBE4D6]/15'}`}>
           Drag to orbit · Scroll to zoom · Click any node to illuminate synaptic links.
         </div>
       </aside>
 
       {/* Center Stage: Interactive 3D Galaxy / Neuron Canvas + Node Inspector */}
-      <main className="lg:col-span-6 relative min-h-0 overflow-hidden bg-[#06040a]">
+      <main className={`lg:col-span-6 relative min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6]' : 'bg-[#141218]'}`}>
         <canvas
           ref={canvasRef}
           onMouseDown={(e) => {
@@ -460,24 +485,29 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
 
         {/* Minimal Floating Node Data Card at Bottom */}
         {selectedNode ? (
-          <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#facc15]/60 p-3.5 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className={`absolute bottom-3.5 left-3.5 right-3.5 border p-3.5 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            isCream ? 'bg-[#EFE0BF]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18151F]/92 border-[#EBE4D6]/25 text-[#F2ECE1]'
+          }`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 font-mono text-[0.6rem] uppercase">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedNode.color }} />
-                <span className="text-[#facc15]">{selectedNode.folderName}</span>
-                <span className="text-[#7c7099]">· {selectedNode.date}</span>
+                <span className="font-bold">{selectedNode.folderName}</span>
+                <span className="opacity-60">· {selectedNode.date}</span>
               </div>
-              <div className="text-sm font-bold text-white truncate">{selectedNode.title}</div>
-              <p className="text-xs text-[#c4b8e0] line-clamp-2">{selectedNode.snippet}</p>
+              <div className="text-sm font-bold truncate">{selectedNode.title}</div>
+              <p className="text-xs opacity-80 line-clamp-2">{selectedNode.snippet}</p>
             </div>
             <div className="flex flex-wrap sm:flex-col gap-1 shrink-0">
-              <span className="font-mono text-[0.58rem] text-[#8f84ab] uppercase">LINKED NODES</span>
+              <span className="font-mono text-[0.58rem] opacity-65 uppercase">LINKED NODES</span>
               <div className="flex gap-1">
                 {selectedNode.links.slice(0, 3).map((lid) => (
                   <button
                     key={lid}
                     onClick={() => setSelectedNodeId(lid)}
-                    className="px-2 py-0.5 bg-[#161026] hover:bg-[#facc15] hover:text-[#0b0812] border border-[#2c2244] font-mono text-[0.6rem] text-[#e5def7] transition-colors"
+                    className={`px-2 py-0.5 border font-mono text-[0.6rem] transition-colors ${
+                      isCream ? 'bg-[#F4E6C9] border-[#2B241C]/45 hover:bg-[#262019] hover:text-[#F6EFE0]' : 'bg-[#231F2C] border-[#EBE4D6]/25 hover:bg-[#F0CC66] hover:text-[#141218]'
+                    }`}
                   >
                     #{1000 + lid}
                   </button>
@@ -486,20 +516,20 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
             </div>
           </div>
         ) : (
-          <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#2c2244] p-3.5 backdrop-blur-sm flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-[#facc15] animate-pulse" />
-            <span className="font-mono text-xs text-[#988eb0]">Loading sovereign galaxy nodes...</span>
+          <div className={`absolute bottom-3.5 left-3.5 right-3.5 border p-3.5 backdrop-blur-sm flex items-center gap-2.5 ${isCream ? 'bg-[#EFE0BF]/90 border-[#2B241C]/45' : 'bg-[#18151F]/90 border-[#EBE4D6]/25'}`}>
+            <span className="w-2 h-2 rounded-full bg-[#E6C25A] animate-pulse" />
+            <span className="font-mono text-xs opacity-75">Loading sovereign galaxy nodes...</span>
           </div>
         )}
       </main>
 
-      {/* Right Rail: Google-Style Local Search Engine */}
-      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+      {/* Right Rail: Mazzaroth Local Search */}
+      <aside className={`lg:col-span-4 border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#17141E]/85'}`}>
         <div className="flex items-center justify-between shrink-0">
-          <span className="text-xs font-bold text-white">
-            <span className="text-[#facc15]">Mazzaroth</span> Local Search
+          <span className="text-xs font-bold">
+            <span className={isCream ? 'text-[#9A6F14]' : 'text-[#F0CC66]'}>Mazzaroth</span> Local Search
           </span>
-          <span className="font-mono text-[0.6rem] text-[#7c7099]">{searchResults.length} MATCHES</span>
+          <span className="font-mono text-[0.6rem] opacity-65">{searchResults.length} MATCHES</span>
         </div>
 
         <input
@@ -507,29 +537,29 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search offline database records..."
-          className="w-full h-9 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#facc15] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
+          className={`w-full h-9 px-3 border text-xs placeholder:opacity-55 focus:outline-none shrink-0 ${
+            isCream ? 'bg-[#F3E5C8] border-[#2B241C]/45 text-[#221C16]' : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1]'
+          }`}
         />
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
           {ftsHits.length > 0 && (
-            <div className="space-y-1.5 pb-2 border-b border-[#241b38]">
-              <div className="font-mono text-[0.58rem] text-[#34d399] uppercase">
+            <div className="space-y-1.5 pb-2 border-b border-current/15">
+              <div className="font-mono text-[0.58rem] text-[#3A8F62] font-bold uppercase">
                 LIVE SQLITE FTS5 VAULT HITS ({ftsHits.length})
               </div>
               {ftsHits.map((hit) => (
                 <div
                   key={hit.chunk_id}
-                  className="p-2.5 border border-[#241b38] bg-[#100c1a] space-y-1"
+                  className={`p-2.5 border space-y-1 ${isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]/80' : 'border-[#EBE4D6]/20 bg-[#1C1922]'}`}
                 >
-                  <div className="font-mono text-[0.58rem] text-[#facc15] truncate">
-                    {hit.doc_title} · {hit.title_path}
-                  </div>
-                  <p className="text-[0.7rem] text-[#d4cceb] line-clamp-3 leading-relaxed">
-                    {hit.text.slice(0, 220)}
-                  </p>
+                  <div className="font-mono text-[0.58rem] font-bold truncate">{hit.doc_title} · {hit.title_path}</div>
+                  <p className="text-[0.7rem] opacity-80 line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
                   <button
                     onClick={() => sendToAcademy({ title: hit.doc_title, content: hit.text, source: hit.title_path })}
-                    className="mt-1 px-2 py-0.5 border border-[#facc15]/50 hover:bg-[#facc15] hover:text-[#07050c] text-[#facc15] font-mono text-[0.55rem] font-bold uppercase transition-colors"
+                    className={`mt-1 px-2 py-0.5 border font-mono text-[0.55rem] font-bold uppercase transition-colors ${
+                      isCream ? 'border-[#2B241C]/45 hover:bg-[#262019] hover:text-[#F6EFE0]' : 'border-[#F0CC66]/50 text-[#F0CC66] hover:bg-[#F0CC66] hover:text-[#141218]'
+                    }`}
                   >
                     Study in Academy ↗
                   </button>
@@ -545,16 +575,16 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                 onClick={() => setSelectedNodeId(item.id)}
                 className={`w-full text-left p-2.5 border transition-colors ${
                   active
-                    ? 'border-[#facc15] bg-[#181229]'
-                    : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
+                    ? isCream ? 'border-[#9A6F14] bg-[#E6C25A]/25' : 'border-[#F0CC66] bg-[#231F2C]'
+                    : isCream ? 'border-[#2B241C]/30 bg-[#F3E5C8]/75 hover:border-[#2B241C]/65' : 'border-[#EBE4D6]/20 bg-[#1C1922] hover:border-[#F0CC66]/60'
                 }`}
               >
-                <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#8f84ab]">
-                  <span style={{ color: item.color }}>{item.folderName}</span>
+                <div className="flex items-center justify-between font-mono text-[0.58rem] opacity-75">
+                  <span style={{ color: isCream ? '#221C16' : item.color }}>{item.folderName}</span>
                   <span>{item.date}</span>
                 </div>
-                <div className="text-xs font-bold text-[#facc15] mt-0.5 truncate">{item.title}</div>
-                <p className="text-[0.7rem] text-[#b8add1] mt-1 line-clamp-2 leading-relaxed">{item.snippet}</p>
+                <div className="text-xs font-bold mt-0.5 truncate">{item.title}</div>
+                <p className="text-[0.7rem] opacity-75 mt-1 line-clamp-2 leading-relaxed">{item.snippet}</p>
               </button>
             );
           })}

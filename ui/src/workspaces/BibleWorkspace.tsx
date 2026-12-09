@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
+import { SketchedCard } from '../components/ArchitecturalFrame';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
@@ -569,7 +570,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
           'linear-gradient(155deg, #4c1d3d 0%, #831843 100%)',
         ];
         return (
-          <div className="flex-1 flex flex-col p-4 sm:p-6 gap-4 min-h-0 overflow-hidden">
+          <div className={`flex-1 flex flex-col p-4 sm:p-6 gap-4 min-h-0 overflow-hidden ${isDarkTheme ? 'bg-[#141218] text-[#F2ECE1]' : 'bg-[#EFE1C6] text-[#221C16]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 {([
@@ -580,14 +581,14 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                   <button
                     key={f}
                     onClick={() => setTestamentFilter(f)}
-                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                    className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
                       testamentFilter === f
                         ? isDarkTheme
-                          ? accentBtnClass
-                          : 'bg-[#f97316] text-white border-[#1e1b18]'
+                          ? 'bg-[#F2B26C] text-[#141218] border-[#F2B26C]'
+                          : 'bg-[#D7C094]/90 text-[#221C16] border-[#2B241C]/70'
                         : isDarkTheme
-                        ? 'border-white/15 opacity-75 hover:opacity-100'
-                        : 'bg-white/80 border-[#1e1b18]/30 hover:border-[#1e1b18]'
+                        ? 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#EBE4D6]/80 hover:border-[#F2B26C]'
+                        : 'bg-[#F3E5C8]/75 border-[#2B241C]/40 text-[#221C16] hover:border-[#2B241C]'
                     }`}
                   >
                     {lbl}
@@ -599,30 +600,25 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={bt.searchBook}
-                className={`h-9 w-56 sm:w-64 px-3.5 rounded-xl border text-xs focus:outline-none ${
+                className={`h-8 w-56 sm:w-64 px-3 border text-xs focus:outline-none ${
                   isDarkTheme
-                    ? 'bg-white/10 border-white/15 text-white placeholder-white/50'
-                    : 'bg-white border-[#1e1b18]/30 text-[#1e1b18] placeholder-[#6b7280]'
+                    ? 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#EBE4D6]/45'
+                    : 'bg-[#F3E5C8]/85 border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/50'
                 }`}
               />
             </div>
 
             <div className="flex-1 overflow-y-auto pr-1 min-h-0">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6 items-stretch">
                 {filteredBooks.map((b, idx) => {
                   const slug = slugifyBook(b.name);
                   const isOt = OT_BOOKS.has(normalizeBookKey(b.name));
                   const isActiveBook = b.name === book;
                   return (
-                    <article
+                    <SketchedCard
                       key={b.name}
-                      className={`rounded-2xl border p-2.5 flex flex-col gap-2.5 transition-all ${
-                        isActiveBook ? 'ring-2 ring-[#f97316]' : ''
-                      } ${
-                        isDarkTheme
-                          ? 'bg-white/[0.04] border-white/15 hover:bg-white/[0.08]'
-                          : 'bg-[#fdf9f0] border-[#1e1b18]/25 hover:border-[#1e1b18] shadow-xs'
-                      }`}
+                      isDark={isDarkTheme}
+                      className={`p-2.5 h-full flex flex-col justify-between gap-2.5 ${isActiveBook ? 'ring-1 ring-[#9E5B14]' : ''}`}
                     >
                       <button
                         onClick={() => {
@@ -633,22 +629,23 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           setTab('read');
                         }}
                         style={{ background: coverPalettes[idx % coverPalettes.length] }}
-                        className="relative w-full aspect-[2/3] rounded-xl overflow-hidden border border-black/20 flex flex-col justify-between p-3 text-left text-white group"
+                        className="relative w-full aspect-[2/3] overflow-hidden border border-[#2B241C]/35 flex flex-col justify-between p-3 text-left text-white group"
                       >
                         {!failedCovers[slug] && (
                           <img
                             src={getBookCoverUrl(b.name)}
                             alt={b.name}
+                            loading="lazy"
                             onError={() => setFailedCovers((prev) => ({ ...prev, [slug]: true }))}
                             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/30 pointer-events-none" />
-                        <span className="relative z-10 px-2 py-0.5 rounded bg-black/40 text-[9px] font-mono uppercase tracking-wider self-start">
+                        <span className="relative z-10 px-2 py-0.5 border border-white/30 bg-black/40 text-[9px] font-mono uppercase tracking-wider self-start">
                           {isOt ? 'OT' : 'NT'}
                         </span>
                         <div className="relative z-10">
-                          <div className="text-base font-serif font-extrabold leading-tight">{bName(b.name)}</div>
+                          <div className="text-sm font-serif font-extrabold leading-tight line-clamp-2">{bName(b.name)}</div>
                           <div className="text-[10px] opacity-80 mt-0.5">{b.chapters} {bt.chapters}</div>
                         </div>
                       </button>
@@ -661,15 +658,15 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           setNoteDraft(notes[`${b.name}-1-1`] || '');
                           setTab('read');
                         }}
-                        className={`w-full py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                        className={`mt-auto w-full py-1.5 border font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${
                           isDarkTheme
-                            ? accentBtnClass
-                            : 'bg-[#f97316] hover:bg-[#ea580c] text-white border-[#1e1b18]'
+                            ? 'bg-[#F2B26C] text-[#141218] border-[#F2B26C] hover:bg-[#F2ECE1]'
+                            : 'bg-[#E69F52]/45 hover:bg-[#262019] hover:text-[#F6EFE0] text-[#221C16] border-[#9E5B14]'
                         }`}
                       >
                         {bt.readBook}
                       </button>
-                    </article>
+                    </SketchedCard>
                   );
                 })}
               </div>

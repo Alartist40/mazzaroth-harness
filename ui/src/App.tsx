@@ -782,31 +782,32 @@ export default function App() {
         </div>
       ) : (
         <>
-          {/* LAUNCHER CONTROL TOOLBAR */}
-          <div className={`launcher-toolbar px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#0b0812]'}`}>
-            <div className="flex items-center gap-2">
-              <div className={`inline-flex border ${isCream ? 'border-[#1e1b18] bg-[#fdf9f0]' : 'border-[#2c2244] bg-[#110d1b]'}`}>
-                <button
-                  onClick={() => setActiveTab('apps')}
-                  className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
-                    activeTab === 'apps'
-                      ? isCream ? 'bg-[#f97316] text-white' : 'bg-[#facc15] text-[#0b0812]'
-                      : isCream ? 'text-[#1e1b18] hover:bg-black/5' : 'text-[#988eb0] hover:text-white'
-                  }`}
-                >
-                  {t.appsTab}
-                </button>
-                <button
-                  onClick={() => setActiveTab('packs')}
-                  className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
-                    activeTab === 'packs'
-                      ? isCream ? 'bg-[#f97316] text-white' : 'bg-[#facc15] text-[#0b0812]'
-                      : isCream ? 'text-[#1e1b18] hover:bg-black/5' : 'text-[#988eb0] hover:text-white'
-                  }`}
-                >
-                  {t.packsTab}
-                </button>
-              </div>
+          {/* LAUNCHER CONTROL TOOLBAR (Architectural Parchment / Night) */}
+          <div className="px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+            <div className={`relative inline-flex items-center border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/75' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
+              <button
+                onClick={() => setActiveTab('apps')}
+                className={`px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors border-r ${
+                  isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/20'
+                } ${
+                  activeTab === 'apps'
+                    ? isCream ? 'bg-[#D7C094]/85 text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
+                    : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                {t.appsTab}
+              </button>
+              <button
+                onClick={() => setActiveTab('packs')}
+                className={`px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors ${
+                  activeTab === 'packs'
+                    ? isCream ? 'bg-[#D7C094]/85 text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
+                    : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                {t.packsTab}
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -848,19 +849,19 @@ export default function App() {
                   }
                 }}
                 title="Check GitHub Release manifest.json for Launcher & Module updates (SHA-256 verified)"
-                className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
-                  updatingCount > 0
-                    ? 'bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
-                    : isCream
-                    ? 'bg-[#fdf9f0] text-[#1e1b18] border border-[#1e1b18]'
-                    : 'bg-[#2a2315] text-[#eab308] border border-[#4d3f1d]'
+                className={`relative px-3 py-1.5 border font-mono text-[10px] tracking-[0.16em] uppercase flex items-center gap-2 transition-colors ${
+                  isCream
+                    ? 'border-[#2B241C]/50 bg-[#EFE0BF]/75 text-[#221C16] hover:bg-[#D7C094]/60'
+                    : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1] hover:border-[#F0CC66]'
                 }`}
               >
-                {updateStatus || (updatingCount > 0 ? t.updateBtn(updatingCount) : t.upToDate)}
+                <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#3A8F62]" />
+                <span>{updateStatus || (updatingCount > 0 ? t.updateBtn(updatingCount) : t.upToDate)}</span>
               </button>
 
               <div className="flex items-center gap-1.5">
-                <span className={`font-mono text-[0.6rem] tracking-widest ${isCream ? 'text-[#4a443c]' : 'text-[#7c7099]'}`}>{t.sortLabel}</span>
+                <span className="font-mono text-[10px] tracking-widest opacity-65 uppercase hidden sm:inline">{t.sortLabel}</span>
                 <ThemedSelect
                   value={sortBy}
                   onChange={(v) => setSortBy(v as typeof sortBy)}
@@ -869,8 +870,8 @@ export default function App() {
                     { value: 'az', label: 'Name (A–Z)' },
                     { value: 'recent', label: 'Recently Updated' },
                   ]}
-                  btnClass={`h-8 px-2.5 border text-xs rounded ${isCream ? 'bg-[#fdf9f0] border-[#1e1b18] text-[#1e1b18]' : 'bg-[#110d1b] border-[#2c2244] text-white'}`}
-                  menuClass={isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18] text-xs rounded-lg' : 'bg-[#110d1b] border border-[#34284f] text-white text-xs rounded-lg'}
+                  btnClass={`h-8 px-2.5 border text-xs ${isCream ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1]'}`}
+                  menuClass={isCream ? 'bg-[#EFE1C6] border border-[#2B241C]/50 text-[#221C16] text-xs' : 'bg-[#1C1922] border border-[#EBE4D6]/25 text-[#F2ECE1] text-xs'}
                   align="right"
                 />
               </div>
@@ -880,14 +881,20 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="h-8 w-44 sm:w-56 px-3 bg-[#110d1b] border border-[#2c2244] text-xs text-white placeholder-[#7c7099] focus:outline-none focus:border-[#facc15]"
+                className={`h-8 w-44 sm:w-52 px-3 border text-xs placeholder:opacity-55 focus:outline-none ${
+                  isCream
+                    ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16] focus:border-[#221C16]'
+                    : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1] focus:border-[#F0CC66]'
+                }`}
               />
 
-              <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+              <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/75' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`w-8 h-8 flex items-center justify-center ${
-                    viewMode === 'grid' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+                  className={`w-8 h-8 flex items-center justify-center border-r ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/20'} ${
+                    viewMode === 'grid'
+                      ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                      : 'opacity-65 hover:opacity-100'
                   }`}
                   title="Grid View"
                 >
@@ -901,7 +908,9 @@ export default function App() {
                 <button
                   onClick={() => setViewMode('list')}
                   className={`w-8 h-8 flex items-center justify-center ${
-                    viewMode === 'list' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+                    viewMode === 'list'
+                      ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                      : 'opacity-65 hover:opacity-100'
                   }`}
                   title="List View"
                 >
@@ -915,11 +924,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* LAUNCHER CATALOG */}
+          {/* LAUNCHER CATALOG (5-Column Compact Uniform Cards) */}
           {activeTab === 'apps' ? (
             viewMode === 'grid' ? (
-              <main className="flex-1 p-5 sm:p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <main className="flex-1 px-4 sm:px-6 pt-3 pb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
                 {filteredModules.map((mod) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
                   const pastel = PILLAR_PASTELS[mod.id];
@@ -933,12 +942,12 @@ export default function App() {
                         setModalModuleId(mod.id);
                         setModalSlideIdx(0);
                       }}
-                      className="group flex flex-col justify-between cursor-pointer min-h-[16.5rem]"
+                      className="group p-3.5 h-full min-h-[218px] flex flex-col justify-between cursor-pointer"
                     >
                       <div>
-                        {/* Card Top Metadata Header */}
-                        <div className={`px-4 py-2 border-b flex items-center justify-between font-mono text-[0.65rem] ${isDark ? 'border-[#EBE4D6]/15' : 'border-[#2B241C]/25'}`}>
-                          <span className="font-bold" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
+                        {/* Top Version & GitHub Strip */}
+                        <div className={`flex items-center justify-between pb-2 mb-3 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
+                          <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
                             {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
                           </span>
                           <a
@@ -946,40 +955,32 @@ export default function App() {
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="opacity-70 hover:opacity-100 tracking-wider"
+                            className="opacity-70 hover:opacity-100 tracking-widest uppercase"
                           >
                             GITHUB ↗
                           </a>
                         </div>
 
-                        {/* Engraved Architectural Emblem + Title + BY ALARTIST40 */}
-                        <div className="p-4 space-y-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <EngravedAppIcon id={mod.id} isDark={isDark} />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-nowrap">
-                                <h2 className="text-base font-bold truncate">{mod.name}</h2>
-                                <span className={`px-1.5 py-0.5 border font-mono text-[0.55rem] tracking-wider shrink-0 ${isDark ? 'border-[#EBE4D6]/25 text-[#F0CC66]' : 'border-[#2B241C]/40 text-[#5C410C]'}`}>
-                                  BY {mod.author}
-                                </span>
-                              </div>
-                              <p className="text-xs opacity-70 truncate mt-0.5">{mod.tagline}</p>
+                        {/* Icon + Title + Author Badge */}
+                        <div className="flex items-start gap-3 mb-2.5">
+                          <EngravedAppIcon id={mod.id} isDark={isDark} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h2 className="font-bold text-[14px] leading-tight tracking-tight truncate">{mod.name}</h2>
+                              <span className={`px-1.5 py-[1px] border text-[8.5px] font-mono tracking-wider uppercase opacity-80 ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}>
+                                BY {mod.author}
+                              </span>
                             </div>
+                            <p className="text-[10.5px] opacity-70 truncate mt-1">{mod.tagline}</p>
                           </div>
-
-                          {mod.updating && (
-                            <span className="inline-block px-2 py-0.5 border border-current/30 font-mono text-[0.58rem] tracking-widest">
-                              UPDATING...
-                            </span>
-                          )}
-
-                          <p className="text-xs opacity-85 line-clamp-2 leading-relaxed">{mod.description}</p>
-                          <div className="font-mono text-[0.65rem] opacity-55">Last updated: {mod.updated}</div>
                         </div>
+
+                        <p className="text-[11.5px] leading-relaxed opacity-85 line-clamp-2 min-h-[2.3rem] mb-2">{mod.description}</p>
+                        <div className="text-[10px] font-mono opacity-55 mb-2">Last updated: {mod.updated}</div>
                       </div>
 
-                      {/* Card Footer: Uniform OPEN Button or Compact Download Progress */}
-                      <div className="px-4 pb-4 pt-1" onClick={(e) => e.stopPropagation()}>
+                      {/* Bottom Action Row: OPEN + Bookmark + Menu */}
+                      <div className="pt-1" onClick={(e) => e.stopPropagation()}>
                         {mod.updating ? (
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between font-mono text-[0.6rem] opacity-80">
@@ -995,23 +996,32 @@ export default function App() {
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => {
-                        playOpen();
-                        setActiveModuleId(mod.id);
-                      }}
-                              className="flex-1 h-8 border border-[#34284f] group-hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#0b0812] font-mono text-[0.65rem] font-bold tracking-[0.16em] uppercase transition-colors"
+                                playOpen();
+                                setActiveModuleId(mod.id);
+                              }}
+                              className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all ${
+                                isDark
+                                  ? 'border-[#EBE4D6]/45 bg-[#231F2C]/80 text-[#F2ECE1] hover:bg-[#F2ECE1] hover:text-[#141218]'
+                                  : 'border-[#2B241C]/65 bg-[#F4E6C9]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                              }`}
                             >
                               {t.openBtn}
                             </button>
                             <button
                               onClick={() => setBookmarked((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))}
-                              className={`w-8 h-8 border flex items-center justify-center transition-colors ${
+                              style={
                                 bookmarked[mod.id]
-                                  ? 'border-[#facc15] text-[#facc15]'
-                                  : 'border-[#34284f] text-[#8f84ab] hover:text-white'
-                              }`}
+                                  ? {
+                                      backgroundColor: isDark ? pastel.iconBgDark : pastel.iconBgLight,
+                                      borderColor: pastel.hex,
+                                      color: isDark ? pastel.hex : '#221C16',
+                                    }
+                                  : undefined
+                              }
+                              className={`p-1.5 border transition-colors ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}
                               title="Bookmark"
                             >
-                              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
+                              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill={bookmarked[mod.id] ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
                                 <path d="M4 2.5h8v11l-4-2.8-4 2.8v-11z" />
                               </svg>
                             </button>
@@ -1020,7 +1030,7 @@ export default function App() {
                                 setModalModuleId(mod.id);
                                 setModalSlideIdx(0);
                               }}
-                              className="w-8 h-8 border border-[#34284f] text-[#8f84ab] hover:text-white font-mono text-xs flex items-center justify-center"
+                              className={`p-1.5 border font-mono text-xs leading-none flex items-center justify-center ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}
                               title="App Details"
                             >
                               ···
@@ -1076,10 +1086,10 @@ export default function App() {
               </main>
             )
           ) : (
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
               {/* Modular Data Packs Toolbar */}
-              <div className={`launcher-toolbar px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#0e0a17]'}`}>
-                <span className={`font-mono text-[0.62rem] ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>
+              <div className={`px-3.5 py-2 mb-4 border flex flex-wrap items-center justify-between gap-2 ${isCream ? 'border-[#2B241C]/45 bg-[#EFE0BF]/75 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1]'}`}>
+                <span className="font-mono text-[10px] opacity-75">
                   MODULAR OFFLINE PACKS · PICK ONLY THE DATABASES YOU NEED OR IMPORT CUSTOM SQLITE (.DB / .PMTILES)
                 </span>
                 <div className="flex items-center gap-2">
@@ -1102,7 +1112,7 @@ export default function App() {
                           theme: 'USER CUSTOM',
                           format: fmt,
                           size: `${sizeMb} MB`,
-                          accent: '#34d399',
+                          accent: '#6BC9A4',
                           source: 'CUSTOM',
                           installed: true,
                           desc: `User-imported local pack (${f.name}). Ready for offline queries.`,
@@ -1115,50 +1125,52 @@ export default function App() {
                   />
                   <button
                     onClick={() => customPackInputRef.current?.click()}
-                    className="px-3 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.62rem] font-bold uppercase hover:bg-[#fde047]"
+                    className={`px-3 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                      isCream
+                        ? 'border-[#2B241C]/65 bg-[#D7C094] text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                        : 'border-[#EBE4D6]/40 bg-[#F0CC66] text-[#141218] hover:bg-[#F2ECE1]'
+                    }`}
                   >
                     + IMPORT SQLITE / PACK
                   </button>
                 </div>
               </div>
 
-              {/* 5-Column Compact Data Pack Cards (Matching Image 3 App Card Density) */}
-              <main className={`flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 content-start border-l ${isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
+              {/* 5-Column Uniform Architectural Data Pack Cards */}
+              <main className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
                 {dataPacks
                   .filter((pk) => {
                     const q = searchQuery.trim().toLowerCase();
                     return !q || pk.name.toLowerCase().includes(q) || pk.theme.toLowerCase().includes(q) || pk.desc.toLowerCase().includes(q);
                   })
                   .map((pk) => (
-                    <article
+                    <SketchedCard
                       key={pk.id}
-                      className={`p-3.5 border-r border-b transition-colors flex flex-col justify-between gap-2.5 ${
-                        isCream
-                          ? 'border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6]'
-                          : 'border-[#281f3d] bg-[#110d1b] hover:bg-[#171226]'
-                      }`}
+                      isDark={!isCream}
+                      className="p-3.5 h-full min-h-[172px] flex flex-col justify-between gap-2.5"
                     >
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between font-mono text-[0.58rem] tracking-wider">
-                          <span style={{ color: isCream ? '#c2410c' : pk.accent }}>{pk.format} · {pk.theme}</span>
-                          <span className={isCream ? 'text-[#57534e]' : 'text-[#8f84ab]'}>{pk.size}</span>
+                        <div className={`flex items-center justify-between pb-1.5 border-b font-mono text-[10px] tracking-wider ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/20'}`}>
+                          <span className="font-semibold opacity-80">{pk.format} · {pk.theme}</span>
+                          <span className="opacity-65">{pk.size}</span>
                         </div>
 
                         <div className="flex items-start gap-2.5">
                           <div
-                            style={{ backgroundColor: pk.accent }}
-                            className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-inner font-mono text-[10px] font-extrabold text-[#0b0812]"
+                            className={`w-9 h-9 border flex items-center justify-center shrink-0 font-mono text-[10px] font-extrabold ${
+                              isCream ? 'border-[#2B241C]/45 bg-[#D7C094]/65 text-[#221C16]' : 'border-[#EBE4D6]/30 bg-[#231F2C] text-[#F0CC66]'
+                            }`}
                           >
                             {pk.format === 'PMTILES' ? 'MAP' : pk.format === 'JSON' ? 'JSN' : 'DB'}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h3 className={`text-xs font-bold leading-tight truncate ${isCream ? 'text-[#1e1b18]' : 'text-white'}`}>{pk.name}</h3>
-                              <span className={`px-1 py-0.5 border font-mono text-[0.5rem] uppercase ${isCream ? 'bg-[#f5ebd6] border-[#1e1b18]/30 text-[#1e1b18]' : 'bg-[#1b142b] border-[#2f2447] text-[#facc15]'}`}>
+                              <h3 className="text-xs font-bold leading-tight truncate">{pk.name}</h3>
+                              <span className={`px-1 py-0.5 border font-mono text-[8.5px] uppercase ${isCream ? 'border-[#2B241C]/35 bg-[#EFE0BF]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
                                 {pk.source}
                               </span>
                             </div>
-                            <p className={`text-[0.68rem] line-clamp-2 mt-0.5 leading-snug ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>{pk.desc}</p>
+                            <p className="text-[11px] line-clamp-2 min-h-[2rem] mt-1 leading-snug opacity-80">{pk.desc}</p>
                           </div>
                         </div>
                       </div>
@@ -1171,29 +1183,35 @@ export default function App() {
                               prev.map((x) => (x.id === pk.id ? { ...x, installed: !x.installed } : x))
                             );
                           }}
-                          className={`flex-1 h-7 border font-mono text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors ${
+                          className={`flex-1 py-1.5 border font-mono text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors ${
                             pk.installed
                               ? isCream
-                                ? 'border-[#1e1b18] bg-[#e7decb] text-[#1e1b18] hover:bg-[#ef4444] hover:text-white'
-                                : 'border-[#34d399]/60 bg-[#34d399]/10 text-[#34d399] hover:bg-[#ef4444]/15 hover:text-[#f87171] hover:border-[#f87171]/60'
+                                ? 'border-[#2B241C]/55 bg-[#D7C094]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                                : 'border-[#EBE4D6]/35 bg-[#231F2C] text-[#86DAB8] hover:bg-[#F2ECE1] hover:text-[#141218]'
                               : isCream
-                              ? 'border-[#1e1b18] bg-[#f97316] text-white hover:bg-[#ea580c]'
-                              : 'border-[#facc15] bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
+                              ? 'border-[#2B241C]/75 bg-[#F4E6C9]/80 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                              : 'border-[#EBE4D6]/55 bg-[#F0CC66] text-[#141218] hover:bg-[#F2ECE1]'
                           }`}
                         >
-                          {pk.installed ? 'INSTALLED ✓' : 'DOWNLOAD'}
+                          {pk.installed ? 'MOUNTED ✓' : 'DOWNLOAD'}
                         </button>
                       </div>
-                    </article>
+                    </SketchedCard>
                   ))}
               </main>
             </div>
           )}
 
-          {/* LAUNCHER FOOTER */}
-          <footer className="h-8 px-4 border-t border-[#281f3d] bg-[#0e0a17] flex items-center justify-between font-mono text-[0.6rem] tracking-widest text-[#7c7099] shrink-0">
-            <span>{t.statusReady}</span>
-            <span className="hidden sm:inline">{modules.length} OFFLINE MODULES · {dataPacks.filter((p) => p.installed).length} ACTIVE PACKS · ZERO TELEMETRY</span>
+          {/* ARCHITECTURAL FOOTER (Flanking Thin Rules, Zero White Lines) */}
+          <footer className="relative z-20 w-full px-4 sm:px-6 pb-2.5 pt-2 shrink-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-1.5 opacity-45">
+              <div className={`h-[1px] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
+              <div className={`hidden md:block h-[1px] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
+            </div>
+            <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] opacity-65">
+              <span>{t.statusReady}</span>
+              <span className="hidden sm:inline">{modules.length} OFFLINE MODULES · {dataPacks.filter((p) => p.installed).length} ACTIVE PACKS · ZERO TELEMETRY</span>
+            </div>
           </footer>
         </>
       )}
