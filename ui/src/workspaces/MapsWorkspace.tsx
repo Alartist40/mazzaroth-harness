@@ -3,12 +3,14 @@ import * as api from '../api';
 import { WORLD_PLACES, type MapPlace as WorldPlace } from '../data/worldPlaces';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import type { OfflineMapPack } from '../types';
 
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
-  const { setPinnedCoords } = useSuite();
+  const { setPinnedCoords, theme } = useSuite();
+  const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
   const [offlineOnly, setOfflineOnly] = useState(true);
@@ -529,54 +531,77 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         className={`absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing ${mapError ? '' : 'hidden'}`}
       />
 
-      {/* Top-Left Google-Maps-Style Floating Search Bar */}
+      {/* Top-Left Architectural Floating Search Bar */}
       <div className="absolute top-4 left-4 w-72 sm:w-80 space-y-1.5 z-10">
-        <div className="flex items-center bg-[#0b0812]/95 border border-[#34284f] px-3 h-10 shadow-xl">
+        <div className={`relative flex items-center border px-3 h-10 shadow-xl ${
+          isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+        }`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search places or offline regions..."
-            className="flex-1 bg-transparent text-xs text-white placeholder-[#7c7099] focus:outline-none"
+            className={`flex-1 bg-transparent text-xs focus:outline-none ${
+              isCream ? 'text-[#221C16] placeholder-[#221C16]/45' : 'text-[#F2ECE1] placeholder-[#F2ECE1]/45'
+            }`}
           />
           <button
             onClick={() => setOfflineOnly(!offlineOnly)}
-            className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase border ${
-              offlineOnly ? 'border-[#34d399] bg-[#34d399] text-[#0b0812] font-bold' : 'border-[#2c2244] text-[#988eb0]'
+            className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase border transition-colors ${
+              offlineOnly
+                ? isCream
+                  ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#2F6F4E] font-bold'
+                  : 'border-[#6FE0A4]/60 bg-[#6FE0A4] text-[#141218] font-bold'
+                : isCream
+                  ? 'border-[#2B241C]/40 text-[#221C16]/70'
+                  : 'border-[#EBE4D6]/25 text-[#F2ECE1]/70'
             }`}
           >
             OFFLINE
           </button>
         </div>
 
-        <div className="bg-[#0b0812]/90 border border-[#241b38] divide-y divide-[#1b142b] max-h-56 overflow-y-auto">
+        <div className={`border divide-y max-h-56 overflow-y-auto ${
+          isCream
+            ? 'bg-[#EFE1C6]/95 border-[#2B241C]/50 divide-[#2B241C]/20 text-[#221C16]'
+            : 'bg-[#18161E]/95 border-[#EBE4D6]/25 divide-[#EBE4D6]/15 text-[#F2ECE1]'
+        }`}>
           {filteredPlaces.length === 0 ? (
-            <div className="px-3 py-3 text-[11px] font-mono text-[#7c7099]">
+            <div className="px-3 py-3 text-[11px] font-mono opacity-65">
               No matching offline country or street-pack city.
             </div>
           ) : (
             filteredPlaces.map((pl) => (
               <div
                 key={pl.id}
-                className="w-full px-3 py-2 hover:bg-[#171126] flex items-center justify-between gap-2 text-xs"
+                className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
+                  isCream ? 'hover:bg-[#E4D1AD]' : 'hover:bg-[#22202B]'
+                }`}
               >
                 <button
                   onClick={() => focusPlace(pl, false)}
                   className="text-left flex-1 min-w-0 truncate"
                 >
-                  <strong className="text-white">{pl.name}</strong>{' '}
-                  <span className="text-[#8f84ab]">· {pl.country}</span>
+                  <strong className="font-semibold">{pl.name}</strong>{' '}
+                  <span className="opacity-65">· {pl.country}</span>
                 </button>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className={`px-1.5 py-0.5 rounded font-mono text-[9px] uppercase ${
-                    pl.kind === 'city' ? 'bg-[#34d399]/15 text-[#34d399]' : 'bg-[#38bdf8]/15 text-[#38bdf8]'
+                  <span className={`px-1.5 py-0.5 border font-mono text-[9px] uppercase ${
+                    pl.kind === 'city'
+                      ? isCream ? 'border-[#2F6F4E]/45 bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#6FE0A4]/40 bg-[#6FE0A4]/15 text-[#6FE0A4]'
+                      : isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7] text-[#221C16]' : 'border-[#80C6F2]/40 bg-[#80C6F2]/15 text-[#80C6F2]'
                   }`}>
                     {pl.kind}
                   </span>
                   <button
                     onClick={() => focusPlace(pl, true)}
                     title="Add as route stop"
-                    className="px-1.5 py-0.5 border border-[#2c2244] hover:border-[#facc15] font-mono text-[0.55rem] text-[#facc15]"
+                    className={`px-1.5 py-0.5 border font-mono text-[0.55rem] transition-colors ${
+                      isCream
+                        ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]'
+                        : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] text-[#F0CC66]'
+                    }`}
                   >
                     +PIN
                   </button>
@@ -589,33 +614,46 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
 
       {/* Top-Right Mode & Offline Downloads Switcher */}
       <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-10">
-        <div className="flex items-center gap-1.5 bg-[#0b0812]/95 border border-[#34284f] p-1">
+        <div className={`relative flex items-center gap-1 border p-1 ${
+          isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+        }`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           <button
             onClick={() => setMapMode('globe')}
-            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
-              mapMode === 'globe' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+              mapMode === 'globe'
+                ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             3D GLOBE
           </button>
           <button
             onClick={() => setMapMode('streets')}
-            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
-              mapMode === 'streets' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+              mapMode === 'streets'
+                ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             ROAD HUES
           </button>
           <button
             onClick={() => setShowDownloads(!showDownloads)}
-            className="px-2.5 py-1 border border-[#2c2244] font-mono text-[0.6rem] text-[#34d399] uppercase"
+            className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase font-bold transition-colors ${
+              isCream
+                ? 'border-[#2F6F4E]/55 bg-[#2F6F4E]/15 text-[#2F6F4E] hover:bg-[#2F6F4E]/25'
+                : 'border-[#6FE0A4]/50 text-[#6FE0A4] hover:bg-[#6FE0A4]/15'
+            }`}
           >
             PACKS ({packs.filter((p) => p.downloaded).length})
           </button>
         </div>
 
         {mapMode === 'streets' && (
-          <div className="flex items-center gap-1 bg-[#0b0812]/95 border border-[#2c2244] p-1">
+          <div className={`flex items-center gap-1 border p-1 ${
+            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/25 text-[#F2ECE1]'
+          }`}>
             {(
               [
                 ['gold', 'GOLD / OBSIDIAN'],
@@ -626,8 +664,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               <button
                 key={h}
                 onClick={() => setStreetHue(h)}
-                className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase ${
-                  streetHue === h ? 'bg-[#facc15] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase transition-colors ${
+                  streetHue === h
+                    ? isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
+                    : 'opacity-65 hover:opacity-100'
                 }`}
               >
                 {lbl}
@@ -639,19 +679,24 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         {showDownloads && (() => {
           const totalMb = Math.max(1, packs.filter((p) => p.downloaded).reduce((acc, p) => acc + p.sizeMb, 0));
           return (
-            <div className="w-80 bg-[#0b0812]/95 border border-[#34284f] p-3 space-y-2.5 shadow-2xl">
-              <div className="flex items-center justify-between font-mono text-[0.6rem] text-[#facc15] uppercase">
-                <span>OFFLINE REGIONAL MAP PACKS</span>
-                <span className="text-[#988eb0]">{(totalMb / 1024).toFixed(2)} GB USED</span>
+            <div className={`relative w-80 border p-3 space-y-2.5 shadow-2xl ${
+              isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+            }`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+              <div className="flex items-center justify-between font-mono text-[0.6rem] uppercase font-bold">
+                <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>OFFLINE REGIONAL MAP PACKS</span>
+                <span className="opacity-65">{(totalMb / 1024).toFixed(2)} GB USED</span>
               </div>
               {packs.map((pk) => {
                 const pct = pk.downloaded ? Math.max(4, Math.min(100, Math.round((pk.sizeMb / totalMb) * 100))) : 0;
                 return (
-                  <div key={pk.id} className="p-2 border border-[#241b38] bg-[#110d1b] space-y-1.5">
+                  <div key={pk.id} className={`p-2 border space-y-1.5 ${
+                    isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]' : 'border-[#EBE4D6]/20 bg-[#141218]'
+                  }`}>
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate">{pk.name}</div>
-                        <div className="font-mono text-[0.55rem] text-[#8f84ab]">{pk.sizeMb} MB</div>
+                        <div className="text-xs font-semibold truncate">{pk.name}</div>
+                        <div className="font-mono text-[0.55rem] opacity-65">{pk.sizeMb} MB</div>
                       </div>
                       {pk.downloaded ? (
                         <button
@@ -660,22 +705,30 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
                             setActivePmtiles(fname);
                             if (fname !== 'world.pmtiles') setMapMode('streets');
                           }}
-                          className="px-2 py-1 border border-[#34d399] font-mono text-[0.58rem] text-[#34d399] font-bold hover:bg-[#34d399] hover:text-[#0b0812]"
+                          className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                            isCream
+                              ? 'border-[#2F6F4E]/60 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]'
+                              : 'border-[#6FE0A4] text-[#6FE0A4] hover:bg-[#6FE0A4] hover:text-[#141218]'
+                          }`}
                         >
                           OPEN
                         </button>
                       ) : (
                         <button
                           onClick={() => downloadPack(pk.id)}
-                          className="px-2 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.58rem] font-bold uppercase"
+                          className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                            isCream
+                              ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
+                              : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                          }`}
                         >
                           DOWNLOAD
                         </button>
                       )}
                     </div>
                     {pk.downloaded && (
-                      <div className="h-1 w-full bg-[#1e1630] rounded-full overflow-hidden">
-                        <div className="h-full bg-[#34d399]" style={{ width: `${pct}%` }} />
+                      <div className={`h-1 w-full overflow-hidden ${isCream ? 'bg-[#2B241C]/15' : 'bg-[#EBE4D6]/15'}`}>
+                        <div className={`h-full ${isCream ? 'bg-[#2F6F4E]' : 'bg-[#6FE0A4]'}`} style={{ width: `${pct}%` }} />
                       </div>
                     )}
                   </div>
@@ -687,19 +740,22 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
       </div>
 
       {/* Bottom-Center Multi-Stop Geodesic Route Bar + GPX/GeoJSON Tools */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#0b0812]/95 border border-[#facc15]/70 px-3.5 py-2 flex flex-wrap items-center gap-2.5 font-mono text-[0.62rem] shadow-xl max-w-[92vw]">
+      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3.5 py-2 flex flex-wrap items-center gap-2.5 font-mono text-[0.62rem] shadow-xl max-w-[92vw] ${
+        isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/35 text-[#F2ECE1]'
+      }`}>
+        <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
         <div className="flex items-center gap-1.5 flex-wrap">
           {pins.map((p, idx) => (
             <React.Fragment key={`${p.id}-${idx}`}>
-              {idx > 0 && <span className="text-[#7c7099]">→</span>}
-              <span className="text-[#facc15] font-bold">{p.name}</span>
+              {idx > 0 && <span className="opacity-50">→</span>}
+              <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{p.name}</span>
             </React.Fragment>
           ))}
         </div>
-        <span className="border-l border-[#2c2244] pl-3 text-white font-bold">
+        <span className={`border-l pl-3 font-bold ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           {distanceKm.toLocaleString()} KM ({pins.length} PINS)
         </span>
-        <div className="flex items-center gap-1 border-l border-[#2c2244] pl-2.5">
+        <div className={`flex items-center gap-1 border-l pl-2.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           <input
             ref={gpxInputRef}
             type="file"
@@ -709,20 +765,24 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           />
           <button
             onClick={() => gpxInputRef.current?.click()}
-            className="px-2 py-0.5 border border-[#2c2244] hover:border-[#38bdf8] text-[#38bdf8] text-[0.55rem] uppercase"
+            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
+              isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 hover:border-[#80C6F2] text-[#80C6F2]'
+            }`}
           >
             IMPORT GPX
           </button>
           <button
             onClick={exportGeoJson}
-            className="px-2 py-0.5 border border-[#2c2244] hover:border-[#34d399] text-[#34d399] text-[0.55rem] uppercase"
+            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
+              isCream ? 'border-[#2F6F4E]/50 bg-[#2F6F4E]/15 text-[#2F6F4E] hover:bg-[#2F6F4E]/25' : 'border-[#EBE4D6]/25 hover:border-[#6FE0A4] text-[#6FE0A4]'
+            }`}
           >
             EXPORT GEOJSON
           </button>
           {pins.length > 2 && (
             <button
               onClick={() => setPins((prev) => prev.slice(-2))}
-              className="px-2 py-0.5 border border-[#2c2244] hover:border-[#f87171] text-[#f87171] text-[0.55rem] uppercase"
+              className="px-2 py-0.5 border border-[#c2410c]/50 hover:border-[#c2410c] text-[#c2410c] text-[0.55rem] uppercase"
             >
               RESET
             </button>

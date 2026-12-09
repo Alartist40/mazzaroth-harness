@@ -46,14 +46,14 @@ export const ThemedSelect: React.FC<{
         type="button"
         onClick={() => setOpen((o) => !o)}
         style={{ maxWidth }}
-        className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer truncate ${btnClass}`}
+        className={`px-3 py-1 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer truncate ${btnClass}`}
       >
         <span className="truncate">{current?.label ?? String(value)}</span>
         <span className="text-[10px] opacity-70 shrink-0">▾</span>
       </button>
       {open && (
         <div
-          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-1.5 z-50 min-w-[155px] max-h-60 overflow-y-auto rounded-2xl border p-1 shadow-2xl ${menuClass}`}
+          className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-1.5 z-[120] min-w-[165px] max-h-60 overflow-y-auto border p-1 shadow-2xl ${menuClass}`}
         >
           {options.map((opt) => {
             const isSel = String(opt.value) === String(value);
@@ -65,7 +65,7 @@ export const ThemedSelect: React.FC<{
                   onChange(String(opt.value));
                   setOpen(false);
                 }}
-                className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
+                className={`w-full text-left px-3 py-1.5 text-xs font-medium flex items-center justify-between gap-2 transition-colors ${
                   isSel ? `${activeClass} font-bold` : 'hover:bg-black/10 dark:hover:bg-white/10'
                 }`}
               >

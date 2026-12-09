@@ -73,15 +73,16 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
         <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">NEBULA · SOVEREIGN KNOWLEDGE CORE</span>
       </div>
 
-      <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Nebula module...</div>}>
+      <Suspense fallback={<div className={`flex-1 flex items-center justify-center font-mono text-xs ${isCream ? 'bg-[#EFE1C6] text-[#221C16]/70' : 'bg-[#141218] text-[#F2ECE1]/70'}`}>Loading Nebula module...</div>}>
         {sub === 'galaxy' && <DatabaseWorkspace initialQuery={initialQuery} />}
         {sub === 'librarian' && <LibrarianWorkspace />}
         {sub === 'research' && <ResearchWorkspace />}
         {sub === 'wiki' && (
-          <div className={`flex-1 overflow-y-auto p-6 ${isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#07050c] text-[#f6f3ff]'}`}>
-            <form onSubmit={handleWikiSubmit} className="max-w-3xl mx-auto space-y-4">
+          <div className={`flex-1 overflow-y-auto p-6 ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
+            <form onSubmit={handleWikiSubmit} className={`relative max-w-3xl mx-auto p-6 border space-y-4 ${isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]/85' : 'border-[#EBE4D6]/25 bg-[#18161E]/90'}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={6} />
               <div>
-                <h2 className="text-lg font-mono font-bold uppercase tracking-wider text-[#facc15]">Drop-to-Wiki Knowledge Builder</h2>
+                <h2 className={`text-lg font-mono font-bold uppercase tracking-wider ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>Drop-to-Wiki Knowledge Builder</h2>
                 <p className="text-xs opacity-75 mt-1">Drop a Markdown/Text document or paste notes below. Headings (# / ##) are split into searchable FTS5 wiki sections &amp; Galaxy nodes.</p>
               </div>
               <div
@@ -91,10 +92,16 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                   const f = e.dataTransfer.files?.[0];
                   if (f) handleFileDrop(f);
                 }}
-                className="p-4 rounded-xl border border-dashed border-[#facc15]/50 bg-[#110d1b]/60 flex items-center justify-between gap-3"
+                className={`p-4 border border-dashed flex items-center justify-between gap-3 ${
+                  isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6]/80' : 'border-[#F0CC66]/45 bg-[#141218]/75'
+                }`}
               >
-                <span className="font-mono text-xs text-[#c4b8e0]">Drag &amp; drop a .md / .txt file here</span>
-                <label className="px-3 py-1 rounded-lg bg-[#facc15] text-[#0b0812] font-mono text-[11px] font-bold cursor-pointer">
+                <span className="font-mono text-xs opacity-75">Drag &amp; drop a .md / .txt file here</span>
+                <label className={`px-3 py-1 border font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
+                  isCream
+                    ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
+                    : 'border-[#F0CC66]/50 bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
+                }`}>
                   Choose File
                   <input
                     type="file"
@@ -112,13 +119,21 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                   value={wikiTitle}
                   onChange={(e) => setWikiTitle(e.target.value)}
                   placeholder="Wiki Article Title..."
-                  className="sm:col-span-2 h-10 px-3 rounded-xl border border-[#2c2244] bg-[#110d1b] text-sm text-white focus:outline-none focus:border-[#facc15]"
+                  className={`sm:col-span-2 h-10 px-3 border text-sm focus:outline-none ${
+                    isCream
+                      ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
+                      : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
+                  }`}
                 />
                 <input
                   value={wikiCat}
                   onChange={(e) => setWikiCat(e.target.value)}
                   placeholder="Category (e.g. survival, theology)"
-                  className="h-10 px-3 rounded-xl border border-[#2c2244] bg-[#110d1b] text-sm text-white focus:outline-none focus:border-[#facc15]"
+                  className={`h-10 px-3 border text-sm focus:outline-none ${
+                    isCream
+                      ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
+                      : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
+                  }`}
                 />
               </div>
               <textarea
@@ -126,14 +141,22 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                 value={wikiText}
                 onChange={(e) => setWikiText(e.target.value)}
                 placeholder="# Section 1&#10;Paste document content here..."
-                className="w-full p-3 rounded-xl border border-[#2c2244] bg-[#110d1b] text-sm font-mono text-white focus:outline-none focus:border-[#facc15]"
+                className={`w-full p-3 border text-sm font-mono focus:outline-none ${
+                  isCream
+                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
+                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
+                }`}
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-xs text-[#34d399]">{wikiStatus || ''}</span>
+                <span className={`font-mono text-xs ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{wikiStatus || ''}</span>
                 <button
                   type="submit"
                   disabled={ingesting}
-                  className="px-5 py-2 rounded-xl bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase disabled:opacity-50"
+                  className={`px-5 py-2 border font-mono text-xs font-bold uppercase disabled:opacity-50 transition-colors ${
+                    isCream
+                      ? 'border-[#2B241C]/65 bg-[#E6C25A]/60 text-[#221C16] hover:bg-[#E6C25A]/80'
+                      : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
+                  }`}
                 >
                   {ingesting ? 'Indexing...' : 'Ingest to Nebula Vault'}
                 </button>

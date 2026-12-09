@@ -3,13 +3,15 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
 } from '../types';
 
 const LibrarianWorkspace: React.FC = () => {
-  const { sendToAcademy } = useSuite();
+  const { sendToAcademy, theme } = useSuite();
+  const isCream = theme === 'cream';
   const [threads, setThreads] = useState([
     { id: 't1', title: 'Solar Storage & Lead-Acid Recovery', books: 14, time: '12m ago' },
     { id: 't2', title: 'Celestial Latitude Sighting Methods', books: 8, time: '2h ago' },
@@ -72,7 +74,7 @@ const LibrarianWorkspace: React.FC = () => {
       pulseBoostRef.current = Math.max(0, pulseBoostRef.current - 0.015);
 
       // Subtle isometric floor grid
-      ctx.strokeStyle = '#1b142b';
+      ctx.strokeStyle = isCream ? 'rgba(43, 36, 28, 0.12)' : 'rgba(235, 228, 214, 0.08)';
       ctx.lineWidth = 1;
       for (let gx = 24; gx < w; gx += 32) {
         ctx.beginPath();
@@ -90,13 +92,13 @@ const LibrarianWorkspace: React.FC = () => {
       // Central Synthesis Desk
       const cx = w * 0.5;
       const cy = h * 0.52;
-      ctx.fillStyle = '#161026';
-      ctx.strokeStyle = '#facc15';
+      ctx.fillStyle = isCream ? '#E4D1AD' : '#1E1B26';
+      ctx.strokeStyle = isCream ? '#2B241C' : '#F0CC66';
       ctx.lineWidth = 1.4;
       ctx.fillRect(cx - 46, cy - 26, 92, 52);
       ctx.strokeRect(cx - 46, cy - 26, 92, 52);
       ctx.font = '700 9px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = isCream ? '#221C16' : '#F0CC66';
       ctx.textAlign = 'center';
       ctx.fillText('LOCAL SYNTHESIS CORE', cx, cy + 3);
 
@@ -148,7 +150,7 @@ const LibrarianWorkspace: React.FC = () => {
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [canvasActive]);
+  }, [canvasActive, isCream]);
 
   const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,18 +204,22 @@ const LibrarianWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+    <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       {/* Left: Past Conversations */}
-      <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <aside className={`lg:col-span-3 border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
         <div className="flex items-center justify-between">
-          <span className="font-mono text-xs font-bold text-[#c084fc]">LIBRARIAN VAULT</span>
+          <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>LIBRARIAN VAULT</span>
           <button
             onClick={() => {
               const id = `t${Date.now()}`;
               setThreads((prev) => [{ id, title: 'New Archive Inquiry', books: 420, time: 'Just now' }, ...prev]);
               setActiveThreadId(id);
             }}
-            className="px-2 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+            className={`px-2 py-1 border font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+              isCream
+                ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
+                : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+            }`}
           >
             + NEW
           </button>
@@ -226,12 +232,16 @@ const LibrarianWorkspace: React.FC = () => {
               onClick={() => setActiveThreadId(t.id)}
               className={`w-full text-left p-2.5 border transition-colors ${
                 t.id === activeThreadId
-                  ? 'border-[#c084fc] bg-[#181129]'
-                  : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
+                  ? isCream
+                    ? 'border-[#2B241C]/65 bg-[#E4D1AD]'
+                    : 'border-[#F0CC66]/70 bg-[#22202B]'
+                  : isCream
+                    ? 'border-[#2B241C]/30 bg-[#EFE1C6] hover:bg-[#E4D1AD]/60'
+                    : 'border-[#EBE4D6]/15 bg-[#141218] hover:border-[#EBE4D6]/40'
               }`}
             >
-              <div className="text-xs font-semibold text-white truncate">{t.title}</div>
-              <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#8f84ab] mt-1">
+              <div className="text-xs font-semibold truncate">{t.title}</div>
+              <div className="flex items-center justify-between font-mono text-[0.58rem] opacity-65 mt-1">
                 <span>{t.books} VOLUMES</span>
                 <span>{t.time}</span>
               </div>
@@ -240,23 +250,26 @@ const LibrarianWorkspace: React.FC = () => {
         </div>
       </aside>
 
-      {/* Center: Claude-Office Tiny Pixel Agent Floor */}
-      <main className="lg:col-span-5 relative min-h-0 overflow-hidden bg-[#06040a]">
-        <div className="absolute top-3 left-3.5 z-10 font-mono text-[0.6rem] tracking-widest text-[#c084fc] uppercase bg-[#0b0812]/85 px-2.5 py-1 border border-[#241b38]">
+      {/* Center: Tiny Pixel Agent Floor */}
+      <main className={`lg:col-span-5 relative min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6]' : 'bg-[#121215]'}`}>
+        <div className={`relative z-10 inline-block m-3 font-mono text-[0.6rem] tracking-widest uppercase px-2.5 py-1 border ${
+          isCream ? 'bg-[#EAD9B7]/90 border-[#2B241C]/45 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F0CC66]'
+        }`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
           TINY AGENT WORKSPACE · 4 ACTIVE WORKERS
         </div>
-        <canvas ref={officeCanvasRef} className="w-full h-full block" />
+        <canvas ref={officeCanvasRef} className="w-full h-full block -mt-10" />
       </main>
 
       {/* Right: Queries & Cited Recall */}
-      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+      <aside className={`lg:col-span-4 border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
         <div className="flex items-center justify-between shrink-0">
-          <span className="text-xs font-bold text-white">Cited Book Recall</span>
+          <span className="text-xs font-bold uppercase tracking-wider font-mono">Cited Book Recall</span>
           <div className="flex items-center gap-1.5 font-mono text-[0.55rem]">
-            <span className="px-1.5 py-0.5 border border-[#2c2244] bg-[#110d1b] text-[#988eb0]">
+            <span className={`px-1.5 py-0.5 border ${isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] text-[#221C16]/75' : 'border-[#EBE4D6]/20 bg-[#141218] text-[#F2ECE1]/70'}`}>
               CTX {Math.min(2048, Math.round(messages.reduce((a, m) => a + m.text.length, 0) / 4))}/2048
             </span>
-            <span className="px-1.5 py-0.5 border border-[#34d399]/50 bg-[#34d399]/10 text-[#34d399] font-bold">
+            <span className={`px-1.5 py-0.5 border font-bold ${isCream ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#6FE0A4]/50 bg-[#6FE0A4]/10 text-[#6FE0A4]'}`}>
               GROUNDED ✓
             </span>
           </div>
@@ -268,18 +281,26 @@ const LibrarianWorkspace: React.FC = () => {
               key={idx}
               className={`p-3 border ${
                 m.role === 'user'
-                  ? 'border-[#3a2d57] bg-[#161026] ml-6'
-                  : 'border-[#241b38] bg-[#100c1a] mr-4'
+                  ? isCream
+                    ? 'border-[#2B241C]/50 bg-[#E4D1AD] ml-6'
+                    : 'border-[#F0CC66]/40 bg-[#22202B] ml-6'
+                  : isCream
+                    ? 'border-[#2B241C]/35 bg-[#F3E5C8] mr-4'
+                    : 'border-[#EBE4D6]/20 bg-[#141218] mr-4'
               }`}
             >
-              <div className="font-mono text-[0.55rem] uppercase text-[#8f84ab] mb-1">
+              <div className="font-mono text-[0.55rem] uppercase opacity-65 mb-1">
                 {m.role === 'user' ? 'QUERY' : 'LIBRARIAN RECALL'}
               </div>
-              <p className="text-xs text-[#e5def7] leading-relaxed">{m.text}</p>
+              <p className="text-xs leading-relaxed opacity-90">{m.text}</p>
               {m.role === 'ai' && (
                 <button
                   onClick={() => sendToAcademy({ title: 'Librarian Recall', content: m.text, source: m.citations?.join(' · ') })}
-                  className="mt-2 px-2.5 py-0.5 border border-[#c084fc]/50 hover:bg-[#c084fc] hover:text-[#0b0812] text-[#c084fc] font-mono text-[0.55rem] font-bold uppercase transition-colors"
+                  className={`mt-2 px-2.5 py-0.5 border font-mono text-[0.55rem] font-bold uppercase transition-colors ${
+                    isCream
+                      ? 'border-[#2B241C]/50 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]'
+                      : 'border-[#EBE4D6]/30 text-[#F0CC66] hover:bg-[#F0CC66] hover:text-[#141218]'
+                  }`}
                 >
                   Study in Academy ↗
                 </button>
@@ -289,7 +310,9 @@ const LibrarianWorkspace: React.FC = () => {
                   {m.citations.map((c) => (
                     <span
                       key={c}
-                      className="px-2 py-0.5 bg-[#1b142b] border border-[#2f2447] font-mono text-[0.55rem] text-[#facc15]"
+                      className={`px-2 py-0.5 border font-mono text-[0.55rem] ${
+                        isCream ? 'bg-[#EAD9B7] border-[#2B241C]/35 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/20 text-[#F0CC66]'
+                      }`}
                     >
                       {c}
                     </span>
@@ -306,11 +329,19 @@ const LibrarianWorkspace: React.FC = () => {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask Librarian to search your books..."
-            className="flex-1 h-9 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#c084fc] text-xs text-white focus:outline-none"
+            className={`flex-1 h-9 px-3 border text-xs focus:outline-none ${
+              isCream
+                ? 'bg-[#F3E5C8] border-[#2B241C]/45 focus:border-[#2B241C] text-[#221C16] placeholder-[#221C16]/45'
+                : 'bg-[#141218] border-[#EBE4D6]/25 focus:border-[#F0CC66] text-[#F2ECE1] placeholder-[#F2ECE1]/40'
+            }`}
           />
           <button
             type="submit"
-            className="px-4 h-9 bg-[#c084fc] text-[#0b0812] font-mono text-xs font-bold uppercase"
+            className={`px-4 h-9 border font-mono text-xs font-bold uppercase transition-colors ${
+              isCream
+                ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
+                : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
+            }`}
           >
             ASK
           </button>

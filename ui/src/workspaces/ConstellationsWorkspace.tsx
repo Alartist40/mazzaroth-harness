@@ -3,6 +3,7 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import type {
   ConstellationDef, StarSystemDef
 } from '../types';
@@ -10,7 +11,8 @@ import type {
 let cachedAstronomy: { constellations: ConstellationDef[]; starSystems: StarSystemDef[] } | null = null;
 
 const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ initialConstellation }) => {
-  const { pinnedCoords, powerMode } = useSuite();
+  const { pinnedCoords, powerMode, theme } = useSuite();
+  const isCream = theme === 'cream';
   const [constellations, setConstellations] = useState<ConstellationDef[]>(() => cachedAstronomy?.constellations || []);
   const [starSystems, setStarSystems] = useState<StarSystemDef[]>(() => cachedAstronomy?.starSystems || []);
   const [view, setView] = useState<'dome' | 'systems' | 'orbital' | 'planet'>('dome');
@@ -776,8 +778,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#050309] text-[#f6f3ff]">
-      <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+      <div className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${
+        isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/95 text-[#221C16]' : 'border-[#EBE4D6]/20 bg-[#18161E]/95 text-[#F2ECE1]'
+      }`}>
+        <div className={`relative inline-flex border ${
+          isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'
+        }`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           {(
             [
               ['dome', '01 · CELESTIAL DOME'],
@@ -790,7 +797,9 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               key={v}
               onClick={() => setView(v)}
               className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
-                view === v ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                view === v
+                  ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
               }`}
             >
               {label}
@@ -800,50 +809,58 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
 
         {view === 'dome' && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+            <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
               <button
                 onClick={() => setHemisphere('north')}
-                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase ${
-                  hemisphere === 'north' ? 'bg-[#38bdf8] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase transition-colors ${
+                  hemisphere === 'north'
+                    ? isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'bg-[#80C6F2] text-[#141218] font-bold'
+                    : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 NORTH
               </button>
               <button
                 onClick={() => setHemisphere('south')}
-                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase ${
-                  hemisphere === 'south' ? 'bg-[#38bdf8] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase transition-colors ${
+                  hemisphere === 'south'
+                    ? isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'bg-[#80C6F2] text-[#141218] font-bold'
+                    : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 SOUTH
               </button>
             </div>
-            <div className="flex items-center gap-2 px-2.5 py-1 border border-[#2c2244] bg-[#110d1b] font-mono text-[0.58rem] text-[#c4b8e0]">
-              <span className="text-[#facc15]">MONTH {['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][skyMonth - 1]}</span>
+            <div className={`flex items-center gap-2 px-2.5 py-1 border font-mono text-[0.58rem] ${
+              isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+            }`}>
+              <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>MONTH {['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][skyMonth - 1]}</span>
               <input
                 type="range"
                 min={1}
                 max={12}
                 value={skyMonth}
                 onChange={(e) => setSkyMonth(Number(e.target.value))}
-                className="w-16 accent-[#facc15]"
+                className="w-16 accent-[#E69F52]"
               />
-              <span className="text-[#38bdf8]">{skyHourOffset >= 0 ? `+${skyHourOffset}h` : `${skyHourOffset}h`}</span>
+              <span className="font-bold opacity-85">{skyHourOffset >= 0 ? `+${skyHourOffset}h` : `${skyHourOffset}h`}</span>
               <input
                 type="range"
                 min={-12}
                 max={12}
                 value={skyHourOffset}
                 onChange={(e) => setSkyHourOffset(Number(e.target.value))}
-                className="w-16 accent-[#38bdf8]"
+                className="w-16 accent-[#E69F52]"
               />
             </div>
             <button
               onClick={() => setNightVision((v) => !v)}
               className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
                 nightVision
-                  ? 'border-[#ef4444] bg-[#ef4444] text-[#0b0812] font-bold'
-                  : 'border-[#2c2244] bg-[#110d1b] text-[#f87171] hover:border-[#ef4444]'
+                  ? 'border-[#ef4444] bg-[#ef4444] text-[#141218] font-bold'
+                  : isCream
+                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#9E2A2B] hover:border-[#9E2A2B]'
+                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#f87171] hover:border-[#ef4444]'
               }`}
             >
               RED NIGHT
@@ -858,8 +875,11 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                 { value: 'autumn', label: 'AUTUMN' },
                 { value: 'winter', label: 'WINTER' },
               ]}
-              btnClass="h-7 px-2.5 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase rounded"
-              menuClass="bg-[#110d1b] border border-[#34284f] text-white font-mono text-[0.65rem] rounded-lg"
+              btnClass={`h-7 px-2.5 border font-mono text-[0.6rem] uppercase ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+              menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/60 text-[#221C16] font-mono text-[0.65rem]' : 'bg-[#18161E] border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-[0.65rem]'}
+              activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
               align="right"
             />
           </div>
@@ -882,16 +902,21 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
         {view === 'dome' && (
           <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
             <div className="flex justify-end">
-              <div className="pointer-events-auto w-64 bg-[#0b0812]/90 border border-[#3a2d57] p-3 backdrop-blur-sm space-y-1">
-                <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#facc15]">
+              <div className={`pointer-events-auto relative w-64 border p-3 backdrop-blur-sm space-y-1 ${
+                isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/55 text-[#221C16]' : 'bg-[#18161E]/92 border-[#EBE4D6]/30 text-[#F2ECE1]'
+              }`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                <div className={`flex items-center justify-between font-mono text-[0.58rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
                   <span>{activeConst.seasonLabel}</span>
-                  <span className="text-[#8f84ab]">RA {activeConst.ra}</span>
+                  <span className="opacity-65">RA {activeConst.ra}</span>
                 </div>
-                <div className="text-xs font-bold text-white">{activeConst.name}</div>
-                <p className="text-[0.65rem] text-[#c4b8e0] leading-relaxed">{activeConst.guideRole}</p>
+                <div className="text-xs font-bold">{activeConst.name}</div>
+                <p className="text-[0.65rem] opacity-80 leading-relaxed">{activeConst.guideRole}</p>
               </div>
             </div>
-            <div className="pointer-events-auto self-start flex flex-wrap gap-1 bg-[#0b0812]/85 border border-[#241b38] p-2">
+            <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
+              isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
+            }`}>
               {visibleConstellations.map((c) => (
                 <button
                   key={c.id}
@@ -900,8 +925,12 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                   onMouseLeave={() => setHoveredConstId(null)}
                   className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border transition-colors ${
                     c.id === activeConst.id
-                      ? 'border-[#facc15] bg-[#facc15] text-[#0b0812] font-bold'
-                      : 'border-[#2c2244] text-[#c4b8e0] hover:border-[#facc15]'
+                      ? isCream
+                        ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold'
+                        : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                      : isCream
+                        ? 'border-[#2B241C]/35 bg-[#F3E5C8]/80 text-[#221C16] hover:border-[#2B241C]'
+                        : 'border-[#EBE4D6]/20 text-[#F2ECE1]/80 hover:border-[#F0CC66]'
                   }`}
                 >
                   {c.name}
@@ -912,13 +941,18 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
         )}
 
         {view === 'systems' && (
-          <div className="pointer-events-none absolute top-4 right-4 w-64 bg-[#0b0812]/90 border border-[#facc15]/70 p-3.5 backdrop-blur-sm space-y-2">
-            <div className="font-mono text-[0.6rem] text-[#facc15]">{activeSystem.spectral}</div>
-            <div className="text-sm font-bold text-white">{activeSystem.name}</div>
-            <p className="text-[0.65rem] text-[#b8add1]">{activeSystem.subtitle}</p>
+          <div className={`pointer-events-none absolute top-4 right-4 w-64 border p-3.5 backdrop-blur-sm space-y-2 ${
+            isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/55 text-[#221C16]' : 'bg-[#18161E]/92 border-[#EBE4D6]/30 text-[#F2ECE1]'
+          }`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+            <div className={`font-mono text-[0.6rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{activeSystem.spectral}</div>
+            <div className="text-sm font-bold">{activeSystem.name}</div>
+            <p className="text-[0.65rem] opacity-75">{activeSystem.subtitle}</p>
             <button
               onClick={() => setView('orbital')}
-              className="pointer-events-auto w-full py-1.5 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+              className={`pointer-events-auto w-full py-1.5 border font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+                isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+              }`}
             >
               ENTER ORBITAL VIEW ↗
             </button>
@@ -928,29 +962,36 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
         {view === 'orbital' && (
           <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
             <div className="flex justify-end">
-              <div className="pointer-events-auto w-64 bg-[#0b0812]/90 border border-[#facc15]/70 p-3 backdrop-blur-sm space-y-1.5">
-                <div className="font-mono text-[0.58rem] text-[#facc15]">
+              <div className={`pointer-events-auto relative w-64 border p-3 backdrop-blur-sm space-y-1.5 ${
+                isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/55 text-[#221C16]' : 'bg-[#18161E]/92 border-[#EBE4D6]/30 text-[#F2ECE1]'
+              }`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                <div className={`font-mono text-[0.58rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
                   {activeBody.code} · {activeBody.au}
                 </div>
-                <div className="text-xs font-bold text-white">{activeBody.name}</div>
-                <p className="text-[0.65rem] text-[#c4b8e0]">{activeBody.desc}</p>
+                <div className="text-xs font-bold">{activeBody.name}</div>
+                <p className="text-[0.65rem] opacity-80">{activeBody.desc}</p>
                 <button
                   onClick={() => setView('planet')}
-                  className="w-full py-1.5 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+                  className={`w-full py-1.5 border font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+                    isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                  }`}
                 >
                   PLANET CLOSE-UP ↗
                 </button>
               </div>
             </div>
-            <div className="pointer-events-auto self-start flex flex-wrap gap-1 bg-[#0b0812]/85 border border-[#241b38] p-2">
+            <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
+              isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
+            }`}>
               {sysForPlanet.bodies.map((b) => (
                 <button
                   key={b.id}
                   onClick={() => setSelectedBodyId(b.id)}
-                  className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border ${
+                  className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border transition-colors ${
                     b.id === focusBody.id
-                      ? 'border-[#facc15] bg-[#facc15] text-[#0b0812] font-bold'
-                      : 'border-[#2c2244] text-[#c4b8e0]'
+                      ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                      : isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]/80 text-[#221C16]' : 'border-[#EBE4D6]/20 text-[#F2ECE1]/80'
                   }`}
                 >
                   {b.name}

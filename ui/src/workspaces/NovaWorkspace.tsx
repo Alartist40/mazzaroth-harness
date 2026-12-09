@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
+import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 
 interface MeshNode {
   id: string;
@@ -19,6 +21,8 @@ const INITIAL_SCENE: MeshNode[] = [
 ];
 
 const NovaWorkspace: React.FC = () => {
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
   const [scene, setScene] = useState<MeshNode[]>(INITIAL_SCENE);
   const [selectedId, setSelectedId] = useState<string>('m2');
   const [wireframe, setWireframe] = useState(false);
@@ -168,16 +172,18 @@ const NovaWorkspace: React.FC = () => {
   }, [scene, selectedId, wireframe, canvasActive]);
 
   return (
-    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
-      <aside className="lg:col-span-3 border-r border-[#241b38] bg-[#0b0812] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <div className="font-mono text-xs font-bold text-[#facc15] uppercase">NOVA · 3D SCENE TREE ({scene.length})</div>
+    <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
+      <aside className={`lg:col-span-3 border-r p-4 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
+        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>NOVA · 3D SCENE TREE ({scene.length})</div>
         <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
           {scene.map((m) => (
             <button
               key={m.id}
               onClick={() => setSelectedId(m.id)}
-              className={`w-full text-left p-2.5 rounded-xl border text-xs flex items-center justify-between ${
-                selectedId === m.id ? 'border-[#facc15] bg-[#181229]' : 'border-[#241b38] bg-[#100c1a]'
+              className={`w-full text-left p-2.5 border text-xs flex items-center justify-between transition-colors ${
+                selectedId === m.id
+                  ? isCream ? 'border-[#2B241C]/65 bg-[#E4D1AD]' : 'border-[#F0CC66]/70 bg-[#22202B]'
+                  : isCream ? 'border-[#2B241C]/30 bg-[#EFE1C6] hover:bg-[#E4D1AD]/60' : 'border-[#EBE4D6]/15 bg-[#141218] hover:border-[#EBE4D6]/40'
               }`}
             >
               <span className="truncate font-semibold">{m.name}</span>
@@ -185,20 +191,29 @@ const NovaWorkspace: React.FC = () => {
             </button>
           ))}
         </div>
-        <form onSubmit={generateFromPrompt} className="space-y-2 pt-2 border-t border-[#241b38]">
+        <form onSubmit={generateFromPrompt} className={`space-y-2 pt-2 border-t ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Describe a 3D shape (ring, spire, cube)..."
-            className="w-full h-9 px-3 rounded-lg border border-[#2c2244] bg-[#130e20] text-xs text-white focus:outline-none focus:border-[#facc15]"
+            className={`w-full h-9 px-3 border text-xs focus:outline-none ${
+              isCream
+                ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
+                : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
+            }`}
           />
-          <button type="submit" className="w-full py-1.5 rounded-lg bg-[#facc15] text-[#07050c] font-mono text-xs font-bold uppercase">
+          <button
+            type="submit"
+            className={`w-full py-1.5 border font-mono text-xs font-bold uppercase transition-colors ${
+              isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+            }`}
+          >
             + Synthesize Mesh
           </button>
         </form>
       </aside>
 
-      <main className="lg:col-span-6 relative min-h-0 overflow-hidden">
+      <main className={`lg:col-span-6 relative min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6]' : 'bg-[#121215]'}`}>
         <canvas
           ref={canvasRef}
           onMouseDown={(e) => { rotRef.current.dragging = true; rotRef.current.lx = e.clientX; rotRef.current.ly = e.clientY; }}
@@ -214,26 +229,41 @@ const NovaWorkspace: React.FC = () => {
           className="w-full h-full block cursor-grab"
         />
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-          <span className="px-2.5 py-1 rounded bg-[#0b0812]/85 border border-[#241b38] font-mono text-[10px] text-[#988eb0]">{status}</span>
+          <span className={`relative px-2.5 py-1 border font-mono text-[10px] ${
+            isCream ? 'bg-[#EAD9B7]/90 border-[#2B241C]/45 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]/75'
+          }`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+            {status}
+          </span>
           <div className="flex gap-2 pointer-events-auto">
-            <button onClick={() => setWireframe((w) => !w)} className="px-2.5 py-1 rounded bg-[#110d1b] border border-[#2c2244] font-mono text-[10px] text-white">
+            <button
+              onClick={() => setWireframe((w) => !w)}
+              className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
               {wireframe ? 'SOLID' : 'WIREFRAME'}
             </button>
-            <button onClick={exportObj} className="px-2.5 py-1 rounded bg-[#34d399] text-[#07050c] font-mono text-[10px] font-bold">
+            <button
+              onClick={exportObj}
+              className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/20 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]' : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
+              }`}
+            >
               EXPORT .OBJ ↓
             </button>
           </div>
         </div>
       </main>
 
-      <aside className="lg:col-span-3 border-l border-[#241b38] bg-[#0b0812] p-4 space-y-3">
-        <div className="font-mono text-xs font-bold text-[#38bdf8] uppercase">TRANSFORM INSPECTOR</div>
+      <aside className={`lg:col-span-3 border-l p-4 space-y-3 ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
+        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>TRANSFORM INSPECTOR</div>
         {selected && (
           <div className="space-y-3 text-xs">
-            <div className="font-bold text-white">{selected.name}</div>
+            <div className="font-bold">{selected.name}</div>
             {(['x', 'y', 'z', 'scale'] as const).map((prop) => (
               <label key={prop} className="block space-y-1">
-                <div className="flex justify-between font-mono text-[10px] text-[#988eb0] uppercase">
+                <div className="flex justify-between font-mono text-[10px] opacity-65 uppercase">
                   <span>{prop}</span>
                   <span>{selected[prop].toFixed(2)}</span>
                 </div>
@@ -246,14 +276,14 @@ const NovaWorkspace: React.FC = () => {
                   onChange={(e) =>
                     setScene((prev) => prev.map((m) => (m.id === selected.id ? { ...m, [prop]: Number(e.target.value) } : m)))
                   }
-                  className="w-full"
+                  className="w-full accent-[#E69F52]"
                 />
               </label>
             ))}
             {scene.length > 1 && (
               <button
                 onClick={() => setScene((prev) => prev.filter((m) => m.id !== selected.id))}
-                className="w-full py-1.5 rounded-lg border border-[#f87171]/50 text-[#f87171] font-mono text-[11px]"
+                className="w-full py-1.5 border border-[#c2410c]/55 text-[#c2410c] font-mono text-[11px] uppercase hover:bg-[#c2410c]/10"
               >
                 Remove Mesh
               </button>

@@ -200,20 +200,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       const sinP = Math.sin(rotRef.current.pitch);
 
       if (isCream) {
-        // Subtle architectural orbital rings & crosshair axes on parchment
-        ctx.strokeStyle = 'rgba(43, 36, 28, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - radius * 1.12, cy);
-        ctx.lineTo(cx + radius * 1.12, cy);
-        ctx.moveTo(cx, cy - radius * 0.72);
-        ctx.lineTo(cx, cy + radius * 0.72);
-        ctx.stroke();
-        [0.35, 0.65, 0.98].forEach((rMul) => {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, radius * rMul, radius * rMul * 0.44, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        });
+        // Clean parchment backdrop — no overlay rings or axes
       } else if (morph < 0.5) {
         const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius * 0.64);
         coreGlow.addColorStop(0, `rgba(250, 204, 21, ${(0.34 * (1 - morph * 2)).toFixed(3)})`);

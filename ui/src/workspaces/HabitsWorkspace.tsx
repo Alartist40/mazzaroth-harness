@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
+import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -25,6 +27,8 @@ const DEFAULT_SQUARE_HABITS: SquareHabit[] = [
 ];
 
 const HabitsWorkspace: React.FC = () => {
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
   const [habitsView, setHabitsView] = useState<'squares' | 'rpg'>('squares');
   const [squareHabits, setSquareHabits] = useState<SquareHabit[]>(DEFAULT_SQUARE_HABITS);
   const [newSquareTitle, setNewSquareTitle] = useState('');
@@ -154,36 +158,43 @@ const HabitsWorkspace: React.FC = () => {
   const level = Math.floor(xp / 200) + 1;
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+    <div className={`flex-1 flex flex-col min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       {/* Top Habit Mode Switcher */}
-      <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+      <div className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${
+        isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/90' : 'border-[#EBE4D6]/20 bg-[#18161E]/90'
+      }`}>
+        <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           <button
             onClick={() => setHabitsView('squares')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-              habitsView === 'squares' ? 'bg-[#a78bfa] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              habitsView === 'squares'
+                ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             HABIT MATRIX (SQUARES)
           </button>
           <button
             onClick={() => setHabitsView('rpg')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-              habitsView === 'rpg' ? 'bg-[#a78bfa] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              habitsView === 'rpg'
+                ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
+                : 'opacity-70 hover:opacity-100'
             }`}
           >
             RPG QUEUE &amp; GOALS
           </button>
         </div>
         <div className="flex items-center gap-3 font-mono text-[0.62rem]">
-          <span className="text-[#a78bfa]">LVL {level}</span>
-          <span className="text-[#facc15] font-bold">{gp} GP</span>
-          <span className="text-[#34d399]">{xp} XP</span>
+          <span className={isCream ? 'text-[#5b3fa3] font-bold' : 'text-[#C4ACF5] font-bold'}>LVL {level}</span>
+          <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{gp} GP</span>
+          <span className={isCream ? 'text-[#2F6F4E] font-bold' : 'text-[#6FE0A4] font-bold'}>{xp} XP</span>
         </div>
       </div>
 
       {habitsView === 'squares' ? (
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 bg-[#0b0b0e]">
+        <div className={`flex-1 overflow-y-auto p-5 sm:p-7 ${isCream ? 'bg-[#EFE1C6]' : 'bg-[#141218]'}`}>
           <div className="max-w-6xl mx-auto space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {squareHabits.map((h) => {
@@ -191,21 +202,28 @@ const HabitsWorkspace: React.FC = () => {
                 return (
                   <div
                     key={h.id}
-                    className="rounded-2xl border border-[#242429] bg-[#16161a] p-4 flex flex-col gap-3 shadow-md"
+                    className={`relative border p-4 flex flex-col gap-3 shadow-md ${
+                      isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8]' : 'border-[#EBE4D6]/20 bg-[#18161E]'
+                    }`}
                   >
+                    <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-bold text-white flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: h.color }} />
+                        <div className="text-sm font-bold flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: h.color }} />
                           <span>{h.title}</span>
                         </div>
-                        <div className="text-[11px] text-[#8e8e98] mt-0.5 font-mono">
+                        <div className="text-[11px] opacity-65 mt-0.5 font-mono">
                           {h.streak} streak · {h.steps} steps · {activeDays} days
                         </div>
                       </div>
                       <button
                         onClick={() => toggleSquareDay(h.id, 20)}
-                        className="px-2 py-1 rounded-lg border border-[#2c2c34] hover:border-white/40 text-[10px] font-mono text-white"
+                        className={`px-2 py-1 border text-[10px] font-mono font-bold transition-colors ${
+                          isCream
+                            ? 'border-[#2B241C]/50 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]'
+                            : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] hover:border-[#F0CC66]'
+                        }`}
                       >
                         +1 DAY
                       </button>
@@ -220,10 +238,10 @@ const HabitsWorkspace: React.FC = () => {
                           title={`Day ${dIdx + 1}: click to toggle`}
                           style={{
                             backgroundColor:
-                              val === 2 ? h.color : val === 1 ? `${h.color}66` : '#25252b',
+                              val === 2 ? h.color : val === 1 ? `${h.color}66` : isCream ? 'rgba(43, 36, 28, 0.14)' : '#25252b',
                             outline: dIdx === 20 && val === 0 ? `1.5px solid ${h.color}` : 'none',
                           }}
-                          className="aspect-square rounded-[5px] transition-transform hover:scale-110"
+                          className="aspect-square rounded-[2px] transition-transform hover:scale-110"
                         />
                       ))}
                     </div>
@@ -249,15 +267,21 @@ const HabitsWorkspace: React.FC = () => {
                   ]);
                   setNewSquareTitle('');
                 }}
-                className="rounded-2xl border border-dashed border-[#34343d] bg-[#121216] p-4 flex flex-col justify-center gap-2.5"
+                className={`border border-dashed p-4 flex flex-col justify-center gap-2.5 ${
+                  isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/60' : 'border-[#EBE4D6]/25 bg-[#18161E]/60'
+                }`}
               >
-                <div className="text-xs font-bold text-[#9ca3af] uppercase font-mono">+ New Habit Matrix</div>
+                <div className="text-xs font-bold opacity-75 uppercase font-mono">+ New Habit Matrix</div>
                 <input
                   type="text"
                   value={newSquareTitle}
                   onChange={(e) => setNewSquareTitle(e.target.value)}
                   placeholder="Habit name (e.g. Memorize Verse)..."
-                  className="h-8 px-3 rounded-lg bg-[#1c1c22] border border-[#2e2e38] text-xs text-white focus:outline-none"
+                  className={`h-8 px-3 border text-xs focus:outline-none ${
+                    isCream
+                      ? 'bg-[#EFE1C6] border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/45'
+                      : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#F2ECE1]/40'
+                  }`}
                 />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">

@@ -63,25 +63,25 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     <div
       className={`h-full flex-1 flex flex-col min-h-0 overflow-hidden ${
         powerMode === 'field' ? 'field-power-mode' : ''
-      } ${isCream ? 'bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#07050c] text-[#f6f3ff]'} ${className}`}
+      } ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'} ${className}`}
     >
       {header && <div className="shrink-0">{header}</div>}
 
       {tabs.length > 1 && (
         <div
           className={`lg:hidden flex items-center gap-1 px-3 py-1.5 border-b shrink-0 ${
-            isCream ? 'border-[#1e1b18]/15 bg-[#f4ebd9]' : 'border-[#241b38] bg-[#0b0812]'
+            isCream ? 'border-[#2B241C]/35 bg-[#E9D7B2]' : 'border-[#EBE4D6]/20 bg-[#18161E]'
           }`}
         >
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setActiveMobile(t.id)}
-              className={`flex-1 py-1 rounded-lg text-[11px] font-mono font-bold transition-colors ${
+              className={`flex-1 py-1 text-[11px] font-mono font-bold transition-colors ${
                 activeMobile === t.id
                   ? isCream
-                    ? 'bg-[#f97316] text-white'
-                    : 'bg-[#facc15] text-[#07050c]'
+                    ? 'bg-[#D7C094] text-[#221C16] border border-[#2B241C]/50'
+                    : 'bg-[#F0CC66] text-[#141218]'
                   : 'opacity-70'
               }`}
             >
@@ -95,7 +95,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         {sidebarLeft && (
           <aside
             className={`${leftColClass} min-h-0 overflow-hidden flex-col border-b lg:border-b-0 lg:border-r ${
-              isCream ? 'border-[#1e1b18]/15 bg-[#f8f0df]' : 'border-[#241b38] bg-[#0b0812]'
+              isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/80'
             } ${activeMobile === 'left' ? 'flex' : 'hidden lg:flex'}`}
           >
             {sidebarLeft}
@@ -113,7 +113,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         {sidebarRight && (
           <aside
             className={`${rightColClass} min-h-0 overflow-hidden flex-col border-t lg:border-t-0 lg:border-l ${
-              isCream ? 'border-[#1e1b18]/15 bg-[#f8f0df]' : 'border-[#241b38] bg-[#0b0812]'
+              isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/80'
             } ${activeMobile === 'right' ? 'flex' : 'hidden lg:flex'}`}
           >
             {sidebarRight}

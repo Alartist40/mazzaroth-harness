@@ -610,8 +610,8 @@ export default function App() {
     >
       {/* TOP BAR: ARCHITECTURAL PARCHMENT / OBSIDIAN NIGHT HARNESS HEADER */}
       <header
-        className={`h-11 border-b flex items-center justify-between shrink-0 backdrop-blur-sm ${
-          isCream ? 'border-[#2B241C]/50 bg-[#E9D7B2]/92 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E]/92 text-[#F2ECE1]'
+        className={`relative z-50 h-11 border-b flex items-center justify-between shrink-0 backdrop-blur-sm ${
+          isCream ? 'border-[#2B241C]/50 bg-[#E9D7B2]/95 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E]/95 text-[#F2ECE1]'
         }`}
       >
         <div className="flex items-center h-full">
@@ -632,23 +632,23 @@ export default function App() {
 
         <div className="flex items-center h-full">
           {/* Global Command Palette Trigger (⌘K) */}
-          <div className={`h-full px-3 border-l flex items-center ${!activeModule && isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
+          <div className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <button
               onClick={() => setCmdOpen(true)}
-              className={`px-2.5 py-1 border font-mono text-[0.62rem] rounded flex items-center gap-1.5 transition-colors ${
-                !activeModule && isCream
-                  ? 'border-[#1e1b18] bg-[#fdf9f0] text-[#1e1b18] hover:bg-white'
-                  : 'border-[#34284f] hover:border-[#facc15] bg-[#110d1b] text-[#c4b8e0] hover:text-[#facc15]'
+              className={`px-2.5 py-1 border font-mono text-[0.62rem] flex items-center gap-1.5 transition-colors ${
+                isCream
+                  ? 'border-[#2B241C]/55 bg-[#EFE1C6] text-[#221C16] hover:bg-[#E4D1AD]'
+                  : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] bg-[#141218] text-[#F2ECE1] hover:text-[#F0CC66]'
               }`}
               title="Open Command Palette (Ctrl+K / ⌘K)"
             >
               <span>Search Suite</span>
-              <span className={`px-1 py-0.5 text-[0.55rem] rounded ${!activeModule && isCream ? 'bg-[#1e1b18] text-[#facc15]' : 'bg-[#1b142b] text-[#facc15]'}`}>⌘K</span>
+              <span className={`px-1 py-0.5 text-[0.55rem] ${isCream ? 'bg-[#221C16] text-[#EFE1C6]' : 'bg-[#22202B] text-[#F0CC66]'}`}>⌘K</span>
             </button>
           </div>
 
           {/* Language Dropdown */}
-          <div className={`h-full px-3 border-l flex items-center ${!activeModule && isCream ? 'border-[#1e1b18]' : 'border-[#281f3d]'}`}>
+          <div className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <ThemedSelect
               value={lang}
               onChange={(v) => setLang(v as LangCode)}
@@ -659,16 +659,17 @@ export default function App() {
                 { value: 'ja', label: 'JA · 日本語' },
                 { value: 'ar', label: 'AR · العربية' },
               ]}
-              btnClass={`h-7 px-2.5 font-mono text-[0.65rem] tracking-wider rounded ${
-                !activeModule && isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18]' : 'bg-transparent hover:bg-[#171126] text-[#e5def7]'
+              btnClass={`h-7 px-2.5 font-mono text-[0.65rem] tracking-wider border ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/55 text-[#221C16] hover:bg-[#E4D1AD]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1] hover:border-[#F0CC66]'
               }`}
-              menuClass={!activeModule && isCream ? 'bg-[#fdf9f0] border border-[#1e1b18] text-[#1e1b18] font-mono text-[0.65rem] rounded-lg' : 'bg-[#110d1b] border border-[#34284f] text-[#e5def7] font-mono text-[0.65rem] rounded-lg'}
+              menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16] font-mono text-[0.65rem]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1] font-mono text-[0.65rem]'}
+              activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
               align="right"
             />
           </div>
 
           {/* Readability Font Scaling + Tactile SFX + Launcher Theme Toggle */}
-          <div className={`h-full px-3 border-l hidden md:flex items-center gap-2 font-mono text-[0.65rem] ${!activeModule && isCream ? 'border-[#1e1b18] text-[#1e1b18]' : 'border-[#281f3d] text-[#988eb0]'}`}>
+          <div className={`h-full px-3 border-l hidden md:flex items-center gap-2 font-mono text-[0.65rem] ${isCream ? 'border-[#2B241C]/35 text-[#221C16]' : 'border-[#EBE4D6]/20 text-[#F2ECE1]/75'}`}>
             <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:opacity-70">
               A-
             </button>
@@ -682,12 +683,12 @@ export default function App() {
                 playToggle();
               }}
               title="Toggle Power Mode: Performance (full 3D) vs Field / Low-Power (75% fewer particles, no glow blurs)"
-              className={`px-2 py-0.5 border rounded text-[0.58rem] font-bold transition-colors ${
+              className={`px-2 py-0.5 border text-[0.58rem] font-bold transition-colors ${
                 powerMode === 'field'
-                  ? 'border-[#34d399] bg-[#34d399]/15 text-[#34d399]'
+                  ? 'border-[#34d399]/70 bg-[#34d399]/15 text-[#1f8f63] dark:text-[#34d399]'
                   : isCream
-                    ? 'border-[#1e1b18]/40 bg-[#fdf9f0] text-[#1e1b18]'
-                    : 'border-[#34284f] bg-[#161026] text-[#c4b8e0] hover:border-[#facc15]'
+                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16] hover:bg-[#E4D1AD]'
+                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] hover:border-[#F0CC66]'
               }`}
             >
               {powerMode === 'field' ? '🔋 FIELD' : '⚡ PERF'}
@@ -714,11 +715,11 @@ export default function App() {
             <button
               onClick={cycleSfxProfile}
               title="Cycle Sound Theme (Crystal / Mechanical / Soft Wood / Muted)"
-              className={`px-2 py-0.5 border rounded text-[0.58rem] transition-colors ${
+              className={`px-2 py-0.5 border text-[0.58rem] transition-colors ${
                 sfxProfile !== 'muted'
                   ? isCream
-                    ? 'border-[#1e1b18] bg-[#1e1b18] text-[#facc15]'
-                    : 'border-[#34d399]/60 text-[#34d399] bg-[#34d399]/10'
+                    ? 'border-[#2B241C]/55 bg-[#D7C094] text-[#221C16] font-bold'
+                    : 'border-[#EBE4D6]/30 text-[#F0CC66] bg-[#22202B]'
                   : 'border-current/30 opacity-60'
               }`}
             >
@@ -731,7 +732,7 @@ export default function App() {
       {/* ACTIVE MODULE WORKSPACE OR LAUNCHER GRID */}
       {activeModule ? (
         <div key={activeModule.id} className="mazzaroth-enter flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className={`h-11 px-4 border-b flex items-center justify-between shrink-0 ${isCream ? 'border-[#1e1b18] bg-[#f4ebd9]' : 'border-[#281f3d] bg-[#110d1b]'}`}>
+          <div className={`h-10 px-4 border-b flex items-center justify-between shrink-0 ${isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/90 text-[#221C16]' : 'border-[#EBE4D6]/20 bg-[#16141C] text-[#F2ECE1]'}`}>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => {
@@ -739,16 +740,16 @@ export default function App() {
                   setActiveModuleId(null);
                 }}
                 className={`px-3 py-1 border font-mono text-[0.65rem] tracking-wider transition-colors ${
-                  isCream ? 'border-[#1e1b18] bg-[#fdf9f0] text-[#1e1b18] hover:bg-[#f97316] hover:text-white' : 'border-[#34284f] hover:border-[#facc15] text-[#e5def7] hover:text-[#facc15]'
+                  isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#1C1922] hover:border-[#F0CC66] text-[#F2ECE1] hover:text-[#F0CC66]'
                 }`}
               >
                 {t.backLauncher}
               </button>
-              <span className={`text-sm font-bold ${isCream ? 'text-[#c2410c]' : 'text-[#facc15]'}`}>{activeModule.name}</span>
-              <span className={`font-mono text-[0.65rem] ${isCream ? 'text-[#57534e]' : 'text-[#8f84ab]'}`}>V{activeModule.version}</span>
+              <span className={`text-sm font-bold ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>{activeModule.name}</span>
+              <span className={`font-mono text-[0.65rem] opacity-65`}>V{activeModule.version}</span>
             </div>
-            <span className="font-mono text-[0.6rem] tracking-widest text-[#34d399] hidden sm:inline">
-              OFFLINE NODE ACTIVE
+            <span className={`font-mono text-[0.6rem] tracking-widest hidden sm:inline ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>
+              ● OFFLINE NODE ACTIVE
             </span>
           </div>
 

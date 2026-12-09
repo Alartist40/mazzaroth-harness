@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as api from '../api';
 import { WORLD_PLACES } from '../data/worldPlaces';
+import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
 
 export interface CommandTarget {
   moduleId: string;
@@ -42,6 +44,8 @@ export const CommandPalette: React.FC<{
   onClose: () => void;
   onNavigate: (target: CommandTarget) => void;
 }> = ({ open, onClose, onNavigate }) => {
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
   const [query, setQuery] = useState('');
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -185,14 +189,27 @@ export const CommandPalette: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className={`fixed inset-0 z-[100] backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4 ${
+        isCream ? 'bg-[#221C16]/40' : 'bg-black/70'
+      }`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl bg-[#0e0a18] border border-[#34284f] rounded-2xl shadow-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#241b38] flex items-center gap-3">
-          <span className="font-mono text-xs text-[#facc15] font-bold">⌘K</span>
+      <div
+        className={`relative w-full max-w-xl border shadow-2xl ${
+          isCream
+            ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]'
+            : 'bg-[#18161E] border-[#EBE4D6]/30 text-[#F2ECE1]'
+        }`}
+      >
+        <ArchitecturalCrosshairs isDark={!isCream} arm={7} />
+        <div
+          className={`px-4 py-3 border-b flex items-center gap-3 ${
+            isCream ? 'border-[#2B241C]/35 bg-[#E9D7B2]/75' : 'border-[#EBE4D6]/20 bg-[#141218]'
+          }`}
+        >
+          <span className={`font-mono text-xs font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>⌘K</span>
           <input
             ref={inputRef}
             type="text"
@@ -213,11 +230,17 @@ export const CommandPalette: React.FC<{
               }
             }}
             placeholder="Jump to app, verse (Psalms 23:1), country (Cuba), city (Kyoto), star, or vault..."
-            className="flex-1 bg-transparent text-sm text-white placeholder-[#7c7099] focus:outline-none"
+            className={`flex-1 bg-transparent text-sm focus:outline-none ${
+              isCream ? 'text-[#221C16] placeholder-[#221C16]/50' : 'text-[#F2ECE1] placeholder-[#F2ECE1]/45'
+            }`}
           />
           <button
             onClick={onClose}
-            className="px-2 py-0.5 border border-[#2c2244] rounded text-[10px] font-mono text-[#988eb0] hover:text-white"
+            className={`px-2 py-0.5 border text-[10px] font-mono transition-colors ${
+              isCream
+                ? 'border-[#2B241C]/50 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]'
+                : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1]/70 hover:text-[#F2ECE1]'
+            }`}
           >
             ESC
           </button>
@@ -225,7 +248,7 @@ export const CommandPalette: React.FC<{
 
         <div className="max-h-[52vh] overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
-            <div className="py-8 text-center text-xs font-mono text-[#7c7099]">
+            <div className="py-8 text-center text-xs font-mono opacity-60">
               No matches in offline suite.
             </div>
           ) : (
@@ -237,17 +260,25 @@ export const CommandPalette: React.FC<{
                   onNavigate(item.target);
                   onClose();
                 }}
-                className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-3 transition-colors ${
-                  idx === activeIdx ? 'bg-[#1a132b] border border-[#facc15]/50' : 'border border-transparent hover:bg-[#140f21]'
+                className={`w-full text-left px-3 py-2 flex items-center justify-between gap-3 border transition-colors ${
+                  idx === activeIdx
+                    ? isCream
+                      ? 'bg-[#E4D1AD] border-[#2B241C]/55'
+                      : 'bg-[#22202B] border-[#F0CC66]/55'
+                    : isCream
+                      ? 'border-transparent hover:bg-[#E9D7B2]/60'
+                      : 'border-transparent hover:bg-[#1E1B26]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-white truncate">{item.title}</div>
-                  <div className="text-[11px] text-[#988eb0] truncate">{item.subtitle}</div>
+                  <div className="text-xs font-bold truncate">{item.title}</div>
+                  <div className="text-[11px] opacity-70 truncate">{item.subtitle}</div>
                 </div>
                 <span
-                  className="px-2 py-0.5 rounded font-mono text-[9px] font-bold tracking-wider shrink-0"
-                  style={{ backgroundColor: `${item.color}22`, color: item.color }}
+                  className={`px-2 py-0.5 border font-mono text-[9px] font-bold tracking-wider shrink-0 ${
+                    isCream ? 'border-[#2B241C]/35 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/20 bg-[#141218]'
+                  }`}
+                  style={isCream ? undefined : { color: item.color }}
                 >
                   {item.badge}
                 </span>
@@ -256,7 +287,11 @@ export const CommandPalette: React.FC<{
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[#1e1630] bg-[#0b0812] flex items-center justify-between font-mono text-[10px] text-[#7c7099]">
+        <div
+          className={`px-4 py-2 border-t flex items-center justify-between font-mono text-[10px] opacity-70 ${
+            isCream ? 'border-[#2B241C]/35 bg-[#E9D7B2]/80' : 'border-[#EBE4D6]/20 bg-[#141218]'
+          }`}
+        >
           <span>↑↓ Navigate · ↵ Jump</span>
           <span>100% OFFLINE COMMAND PALETTE</span>
         </div>

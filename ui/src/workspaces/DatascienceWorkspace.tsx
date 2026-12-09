@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import {
   PROPHECIES_OF_CHRIST,
   GENEALOGY_SHARED,
@@ -265,23 +266,30 @@ const DatascienceWorkspace: React.FC<{
   const activeProphecy = hoveredProphecy || selectedProphecy;
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+    <div className={`flex-1 flex flex-col min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       {/* Top Section Bar: Bible Data Science vs Vault Notebook */}
-      <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${
+        isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/90 text-[#221C16]' : 'border-[#EBE4D6]/20 bg-[#18161E]/95 text-[#F2ECE1]'
+      }`}>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+          <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
             <button
               onClick={() => setSection('bible')}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-                section === 'bible' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                section === 'bible'
+                  ? isCream ? 'bg-[#EEB082]/60 text-[#221C16]' : 'bg-[#F0A474] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
               }`}
             >
               BIBLE DATA SCIENCE
             </button>
             <button
               onClick={() => setSection('notebook')}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase ${
-                section === 'notebook' ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                section === 'notebook'
+                  ? isCream ? 'bg-[#EEB082]/60 text-[#221C16]' : 'bg-[#F0A474] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
               }`}
             >
               VAULT NOTEBOOK &amp; TELEMETRY
@@ -289,7 +297,7 @@ const DatascienceWorkspace: React.FC<{
           </div>
 
           {section === 'bible' && (
-            <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+            <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
               {([
                 ['chord', 'CROSS-REFERENCES (66)'],
                 ['prophecies', 'PROPHECIES OF CHRIST'],
@@ -298,8 +306,10 @@ const DatascienceWorkspace: React.FC<{
                 <button
                   key={id}
                   onClick={() => setBibleChart(id)}
-                  className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
-                    bibleChart === id ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                  className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase transition-colors ${
+                    bibleChart === id
+                      ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                      : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   {lbl}
@@ -309,7 +319,7 @@ const DatascienceWorkspace: React.FC<{
           )}
         </div>
 
-        <span className="font-mono text-[0.6rem] text-[#8f84ab]">
+        <span className="font-mono text-[0.6rem] opacity-70">
           {section === 'bible' && bibleChart === 'chord' && `${CHORD_BOOKS.length} BOOKS · ${chordGeo.links.length} CHORDS`}
           {section === 'bible' && bibleChart === 'prophecies' && `${PROPHECIES_OF_CHRIST.length} MESSIANIC PROPHECY LINKS`}
           {section === 'bible' && bibleChart === 'genealogy' && `ADAM → DAVID → MATTHEW 1 & LUKE 3 → JESUS`}

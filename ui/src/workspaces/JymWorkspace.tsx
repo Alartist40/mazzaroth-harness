@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { EditorialShell } from '../components/EditorialShell';
+import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 
 interface JymClass {
   id: string;
@@ -89,6 +91,8 @@ const JYM_CLASSES: JymClass[] = [
 ];
 
 const JymWorkspace: React.FC = () => {
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
   const [division, setDivision] = useState<'all' | 'pathfinder' | 'adventurer'>('all');
   const [selectedId, setSelectedId] = useState<string>('friend');
   const [searchQuery, setSearchQuery] = useState('pathfinder');
@@ -162,12 +166,12 @@ const JymWorkspace: React.FC = () => {
         },
       ]}
     >
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
         {/* Left: Classes */}
-        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <aside className={`lg:col-span-3 border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-bold text-[#38bdf8]">JYM CLASSES</span>
-            <span className="font-mono text-[10px] text-[#8f84ab]">{filteredClasses.length}</span>
+            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>JYM CLASSES</span>
+            <span className="font-mono text-[10px] opacity-65">{filteredClasses.length}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
@@ -178,19 +182,25 @@ const JymWorkspace: React.FC = () => {
                   key={c.id}
                   onClick={() => setSelectedId(c.id)}
                   className={`w-full text-left p-2.5 border transition-colors flex items-center justify-between gap-2 ${
-                    c.id === activeClass.id ? 'border-[#38bdf8] bg-[#131829]' : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
+                    c.id === activeClass.id
+                      ? isCream
+                        ? 'border-[#2B241C]/65 bg-[#E4D1AD]'
+                        : 'border-[#80C6F2]/70 bg-[#22202B]'
+                      : isCream
+                        ? 'border-[#2B241C]/30 bg-[#EFE1C6] hover:bg-[#E4D1AD]/60'
+                        : 'border-[#EBE4D6]/15 bg-[#141218] hover:border-[#EBE4D6]/40'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white flex items-center gap-2">
+                    <div className="text-xs font-bold flex items-center gap-2">
                       <span>{c.name}</span>
                       <span className="font-mono text-[10px] opacity-65">{c.age}</span>
                     </div>
-                    <div className="font-mono text-[10px] text-[#8f84ab] mt-0.5 uppercase">
+                    <div className="font-mono text-[10px] opacity-65 mt-0.5 uppercase">
                       {c.division} · {doneCount}/{c.requirements.length} DONE
                     </div>
                   </div>
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                  <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: c.color }} />
                 </button>
               );
             })}
@@ -200,19 +210,22 @@ const JymWorkspace: React.FC = () => {
         {/* Center: Class Curriculum & Interactive Checklist */}
         <main className="lg:col-span-5 p-5 flex flex-col gap-4 min-h-0 overflow-y-auto">
           <div
-            className="rounded-2xl border border-[#2c2244] p-5 shrink-0"
-            style={{ background: `linear-gradient(135deg, ${activeClass.color}24 0%, #110d1b 75%)` }}
+            className={`relative border p-5 shrink-0 ${
+              isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]/90' : 'border-[#EBE4D6]/25 bg-[#18161E]/90'
+            }`}
+            style={{ borderTopWidth: '3px', borderTopColor: activeClass.color }}
           >
+            <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
-              <span style={{ color: activeClass.color }}>{activeClass.division} CLASS</span>
-              <span className="text-[#988eb0]">{activeClass.age}</span>
+              <span className="font-bold" style={{ color: isCream ? '#221C16' : activeClass.color }}>{activeClass.division} CLASS</span>
+              <span className="opacity-65">{activeClass.age}</span>
             </div>
-            <h2 className="text-2xl font-extrabold text-white mt-1.5">{activeClass.name} Curriculum</h2>
-            <p className="text-xs text-[#c4b8e0] mt-2 leading-relaxed">{activeClass.focus}</p>
+            <h2 className="text-2xl font-extrabold mt-1.5">{activeClass.name} Curriculum</h2>
+            <p className="text-xs opacity-80 mt-2 leading-relaxed">{activeClass.focus}</p>
           </div>
 
           <div className="space-y-2">
-            <div className="font-mono text-[10px] text-[#facc15] uppercase tracking-wider">
+            <div className={`font-mono text-[10px] uppercase tracking-wider font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
               REQUIREMENTS CHECKLIST (+25 XP EACH TO HABITS)
             </div>
             {activeClass.requirements.map((req, idx) => {
@@ -221,14 +234,26 @@ const JymWorkspace: React.FC = () => {
                 <button
                   key={idx}
                   onClick={() => toggleReq(idx, req)}
-                  className={`w-full text-left p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
-                    done ? 'border-[#34d399]/60 bg-[#34d399]/10' : 'border-[#241b38] bg-[#100c1a] hover:border-[#38bdf8]/50'
+                  className={`w-full text-left p-3.5 border flex items-center justify-between gap-3 transition-colors ${
+                    done
+                      ? isCream
+                        ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15'
+                        : 'border-[#6FE0A4]/60 bg-[#6FE0A4]/10'
+                      : isCream
+                        ? 'border-[#2B241C]/35 bg-[#F3E5C8]/75 hover:bg-[#E4D1AD]'
+                        : 'border-[#EBE4D6]/20 bg-[#18161E] hover:border-[#F0CC66]/50'
                   }`}
                 >
-                  <span className={`text-xs font-medium ${done ? 'line-through text-[#988eb0]' : 'text-white'}`}>{req}</span>
+                  <span className={`text-xs font-medium ${done ? 'line-through opacity-60' : ''}`}>{req}</span>
                   <span
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
-                      done ? 'border-[#34d399] bg-[#34d399] text-[#0b0812]' : 'border-[#3d2f5e] text-transparent'
+                    className={`w-5 h-5 border flex items-center justify-center text-xs font-bold shrink-0 ${
+                      done
+                        ? isCream
+                          ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6]'
+                          : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
+                        : isCream
+                          ? 'border-[#2B241C]/40 text-transparent'
+                          : 'border-[#EBE4D6]/30 text-transparent'
                     }`}
                   >
                     ✓
@@ -240,23 +265,27 @@ const JymWorkspace: React.FC = () => {
         </main>
 
         {/* Right: Live Pathfinder & Honors Vault */}
-        <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <aside className={`lg:col-span-4 border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
           <div className="flex items-center justify-between shrink-0">
-            <span className="font-mono text-xs font-bold text-[#34d399]">HONORS &amp; JYM ARCHIVE</span>
-            <span className="font-mono text-[10px] text-[#8f84ab]">{vaultDocs.length} HITS</span>
+            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>HONORS &amp; JYM ARCHIVE</span>
+            <span className="font-mono text-[10px] opacity-65">{vaultDocs.length} HITS</span>
           </div>
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Pathfinder honors, knots, camping, stars..."
-            className="h-8 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#34d399] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
+            className={`h-8 px-3 border text-xs focus:outline-none shrink-0 ${
+              isCream
+                ? 'bg-[#F3E5C8] border-[#2B241C]/45 focus:border-[#2B241C] text-[#221C16] placeholder-[#221C16]/45'
+                : 'bg-[#141218] border-[#EBE4D6]/25 focus:border-[#6FE0A4] text-[#F2ECE1] placeholder-[#F2ECE1]/40'
+            }`}
           />
           <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
             {vaultDocs.map((hit) => (
-              <div key={hit.chunk_id} className="p-3 border border-[#241b38] bg-[#100c1a] space-y-1">
-                <div className="font-mono text-[10px] text-[#facc15] truncate">{hit.doc_title} · {hit.title_path}</div>
-                <p className="text-[11px] text-[#d4cceb] line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
+              <div key={hit.chunk_id} className={`p-3 border space-y-1 ${isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]' : 'border-[#EBE4D6]/20 bg-[#141218]'}`}>
+                <div className={`font-mono text-[10px] font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{hit.doc_title} · {hit.title_path}</div>
+                <p className="text-[11px] opacity-80 line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
               </div>
             ))}
           </div>
