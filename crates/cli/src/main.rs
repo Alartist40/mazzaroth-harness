@@ -42,6 +42,10 @@ struct Cli {
 
     #[arg(long, global = true, default_value = "ecliptic-2b:latest")]
     llm_model: String,
+
+    /// Do not automatically open Mazzaroth in the default browser on launch
+    #[arg(long, global = true, default_value_t = false)]
+    no_open: bool,
 }
 
 #[derive(Subcommand, Debug)]
@@ -228,6 +232,7 @@ async fn main() -> anyhow::Result<()> {
                 cli.constellations_dir,
                 cli.llm_endpoint,
                 cli.llm_model,
+                cli.no_open,
             )
             .await?;
         }
@@ -336,6 +341,15 @@ fn chrono_like_timestamp() -> u64 {
         .unwrap_or(0)
 }
 
+fn open_browser_url(url: &str) {
+    #[cfg(target_os = "linux")]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_server(
     bind: String,
@@ -348,6 +362,7 @@ async fn run_server(
     constellations_dir: PathBuf,
     llm_endpoint: String,
     llm_model: String,
+    no_open: bool,
 ) -> anyhow::Result<()> {
     let database = LibrarianDb::open(&db)?;
 
@@ -377,6 +392,19 @@ async fn run_server(
     let local_url = format!("http://{}", addr);
 
     info!(url = %local_url, profile = %profile.as_str(), "📚 Mazzaroth Knowledge Sphere listening on {}", local_url);
+
+    // Auto-start bundled llama.cpp server if data/bin/llama-server + a .gguf model exist
+    if profile.supports_llm() && !librarian_server::routes::llm::is_llama_cpp_online().await {
+        if let Some(first_gguf) = librarian_server::routes::llm::list_gguf_models().into_iter().next() {
+            if let Ok(m) = librarian_server::routes::llm::spawn_llama_server(&first_gguf) {
+                info!("✦ Auto-started local llama.cpp server on 127.0.0.1:8081 ({})", m);
+            }
+        }
+    }
+
+    if !no_open {
+        open_browser_url(&local_url);
+    }
 
     if profile.supports_llm() {
         if state.is_llm_reachable().await {

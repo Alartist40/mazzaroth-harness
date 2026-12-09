@@ -689,26 +689,41 @@ RULES:\n\
             "content": q
         }));
 
-        let ollama_chat_url = format!("{}/api/chat", endpoint.trim_end_matches('/'));
+        let use_llama_cpp = crate::routes::llm::is_llama_cpp_online().await;
+        let ollama_chat_url = if use_llama_cpp {
+            format!("{}/v1/chat/completions", crate::routes::llm::LLAMA_CPP_ENDPOINT)
+        } else {
+            format!("{}/api/chat", endpoint.trim_end_matches('/'))
+        };
         let req_lower = q.to_lowercase();
         let is_a2ui = req_lower.contains("checklist")
             || req_lower.contains("a2ui")
             || req_lower.contains("quiz")
             || req_lower.contains("flashcard")
             || req_lower.contains("json");
-        let req_body = serde_json::json!({
-            "model": resolved_model,
-            "messages": messages,
-            "stream": true,
-            "think": false,
-            "reasoning_budget_tokens": if is_a2ui { 0 } else { 256 },
-            "keep_alive": "10m",
-            "options": {
+        let req_body = if use_llama_cpp {
+            serde_json::json!({
+                "model": resolved_model,
+                "messages": messages,
+                "stream": true,
                 "temperature": if is_a2ui { 0.1 } else { 0.15 },
-                "repeat_penalty": 1.15,
-                "num_ctx": effective_ctx
-            }
-        });
+                "repeat_penalty": 1.15
+            })
+        } else {
+            serde_json::json!({
+                "model": resolved_model,
+                "messages": messages,
+                "stream": true,
+                "think": false,
+                "reasoning_budget_tokens": if is_a2ui { 0 } else { 256 },
+                "keep_alive": "10m",
+                "options": {
+                    "temperature": if is_a2ui { 0.1 } else { 0.15 },
+                    "repeat_penalty": 1.15,
+                    "num_ctx": effective_ctx
+                }
+            })
+        };
 
         match client.post(&ollama_chat_url).json(&req_body).send().await {
             Ok(resp) if resp.status().is_success() => {
@@ -725,11 +740,12 @@ RULES:\n\
                             while let Some(pos) = raw_byte_buffer.iter().position(|&b| b == b'\n') {
                                 let line_bytes = raw_byte_buffer.drain(..=pos).collect::<Vec<u8>>();
                                 if let Ok(line_str) = std::str::from_utf8(&line_bytes) {
-                                    let line = line_str.trim();
-                                    if !line.is_empty() {
+                                    let line = line_str.trim().strip_prefix("data:").map(|s| s.trim()).unwrap_or(line_str.trim());
+                                    if !line.is_empty() && line != "[DONE]" {
                                         if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
-                                            let token = val["message"]["content"]
+                                            let token = val["choices"][0]["delta"]["content"]
                                                 .as_str()
+                                                .or_else(|| val["message"]["content"].as_str())
                                                 .or_else(|| val["response"].as_str());
                                             if let Some(tok) = token {
                                                 if !tok.is_empty() {

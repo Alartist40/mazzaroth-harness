@@ -185,6 +185,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       }
       const morph = morphRef.current;
       pulsePhase = (pulsePhase + 0.018) % 1;
+      if (!rotRef.current.dragging && powerMode !== 'field') {
+        rotRef.current.yaw += 0.0022;
+      }
 
       const cx = w * 0.5;
       const cy = h * 0.48;
@@ -314,9 +317,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       }
       ctx.globalAlpha = 1;
 
-      // Only keep running 60fps loop while dragging or morphing (Galaxy <-> Neuron); stationary frames render on demand
+      // Performance mode keeps smooth rotation + link pulse while visible; Field mode renders stationary frames on demand
       const isMorphing = Math.abs(targetMorph - morphRef.current) > 0.002;
-      if (canvasActive && (rotRef.current.dragging || isMorphing)) {
+      if (canvasActive && (powerMode !== 'field' || rotRef.current.dragging || isMorphing)) {
         animId = requestAnimationFrame(render);
       }
     };
