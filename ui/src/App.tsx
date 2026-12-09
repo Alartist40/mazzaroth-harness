@@ -604,10 +604,20 @@ export default function App() {
     >
     <div
       dir={t.dir}
-      className={`${powerMode === 'field' ? 'field-power-mode ' : ''}${
+      className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
       } ${isCream ? 'suite-cream bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
+      {/* LAUNCHER ARTWORK BACKGROUND (Cream & Dark Theme) */}
+      {!activeModule && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300"
+          style={{
+            backgroundImage: `url(${isCream ? '/resources/mazzaroth_cream.jpeg' : '/resources/mazzaroth_dark_theme.jpeg'})`,
+          }}
+        />
+      )}
       {/* TOP BAR: ARCHITECTURAL PARCHMENT / OBSIDIAN NIGHT HARNESS HEADER */}
       <header
         className={`relative z-50 h-11 border-b flex items-center justify-between shrink-0 backdrop-blur-sm ${
@@ -784,7 +794,7 @@ export default function App() {
       ) : (
         <>
           {/* LAUNCHER CONTROL TOOLBAR (Architectural Parchment / Night) */}
-          <div className="px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative z-10 px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
             <div className={`relative inline-flex items-center border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/75' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
               <button
@@ -928,7 +938,7 @@ export default function App() {
           {/* LAUNCHER CATALOG (5-Column Compact Uniform Cards) */}
           {activeTab === 'apps' ? (
             viewMode === 'grid' ? (
-              <main className="flex-1 px-4 sm:px-6 pt-3 pb-8">
+              <main className="relative z-10 flex-1 px-4 sm:px-6 pt-3 pb-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
                 {filteredModules.map((mod) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
@@ -1045,7 +1055,8 @@ export default function App() {
                 </div>
               </main>
             ) : (
-              <main className="flex-1 divide-y divide-[#281f3d] border-b border-[#281f3d]">
+              <main className={`relative z-10 flex-1 px-4 sm:px-6 pt-3 pb-8`}>
+                <div className={`border divide-y ${isCream ? 'border-[#2B241C]/45 divide-[#2B241C]/25' : 'border-[#EBE4D6]/25 divide-[#EBE4D6]/15'}`}>
                 {filteredModules.map((mod) => (
                   <div
                     key={mod.id}
@@ -1053,24 +1064,21 @@ export default function App() {
                       setModalModuleId(mod.id);
                       setModalSlideIdx(0);
                     }}
-                    className="px-5 py-3.5 bg-[#110d1b] hover:bg-[#191329] flex items-center justify-between gap-4 cursor-pointer transition-colors"
+                    className={`px-5 py-3.5 backdrop-blur-[2px] flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                      isCream ? 'bg-[#F3E6CB]/45 hover:bg-[#E4D1AD]/65' : 'bg-[#14121A]/50 hover:bg-[#1E1B26]/70'
+                    }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: mod.accent }}
-                      >
-                        <ModuleEmblem id={mod.id} />
-                      </div>
+                      <EngravedAppIcon id={mod.id} isDark={!isCream} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-white">{mod.name}</span>
-                          <span className="font-mono text-[0.6rem] text-[#facc15]">V{mod.version}</span>
-                          <span className="px-1.5 py-0.5 border border-[#34284f] font-mono text-[0.55rem] text-[#988eb0]">
+                          <span className="font-bold text-sm">{mod.name}</span>
+                          <span className="font-mono text-[0.6rem] opacity-75">V{mod.version}</span>
+                          <span className={`px-1.5 py-0.5 border font-mono text-[0.55rem] opacity-75 ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/25'}`}>
                             BY {mod.author}
                           </span>
                         </div>
-                        <p className="text-xs text-[#988eb0] truncate">{mod.description}</p>
+                        <p className="text-xs opacity-70 truncate">{mod.description}</p>
                       </div>
                     </div>
                     <button
@@ -1078,16 +1086,21 @@ export default function App() {
                         e.stopPropagation();
                         setActiveModuleId(mod.id);
                       }}
-                      className="px-5 h-8 border border-[#34284f] hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#0b0812] font-mono text-[0.65rem] font-bold uppercase shrink-0"
+                      className={`px-5 h-8 border font-mono text-[0.65rem] font-bold uppercase shrink-0 transition-colors ${
+                        isCream
+                          ? 'border-[#2B241C]/60 bg-[#EFE1C6]/80 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                          : 'border-[#EBE4D6]/35 bg-[#18161E]/80 text-[#F2ECE1] hover:bg-[#F0CC66] hover:text-[#141218]'
+                      }`}
                     >
                       {t.openBtn}
                     </button>
                   </div>
                 ))}
+                </div>
               </main>
             )
           ) : (
-            <div className="flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
+            <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
               {/* Modular Data Packs Toolbar */}
               <div className={`px-3.5 py-2 mb-4 border flex flex-wrap items-center justify-between gap-2 ${isCream ? 'border-[#2B241C]/45 bg-[#EFE0BF]/75 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1]'}`}>
                 <span className="font-mono text-[10px] opacity-75">
@@ -1203,11 +1216,11 @@ export default function App() {
             </div>
           )}
 
-          {/* ARCHITECTURAL FOOTER (Flanking Thin Rules, Zero White Lines) */}
+          {/* ARCHITECTURAL FOOTER (Wide-Spaced Flanking Rules for Center Artwork) */}
           <footer className="relative z-20 w-full px-4 sm:px-6 pb-2.5 pt-2 shrink-0">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-1.5 opacity-45">
-              <div className={`h-[1px] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
-              <div className={`hidden md:block h-[1px] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
+            <div className="flex items-center justify-between gap-8 mb-1.5 opacity-45">
+              <div className={`h-[1px] w-[28%] sm:w-[30%] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
+              <div className={`hidden md:block h-[1px] w-[28%] sm:w-[30%] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
             </div>
             <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] opacity-65">
               <span>{t.statusReady}</span>

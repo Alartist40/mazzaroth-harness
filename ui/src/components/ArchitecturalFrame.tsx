@@ -121,17 +121,17 @@ export const SketchedCard: React.FC<{
   const [hovered, setHovered] = useState(false);
   const bg = hovered && pastel
     ? isDark ? pastel.hoverTintDark : pastel.hoverTintLight
-    : isDark ? '#1C1922' : 'rgba(243, 230, 203, 0.82)';
+    : isDark ? 'rgba(20, 18, 26, 0.46)' : 'rgba(243, 230, 203, 0.40)';
   const border = hovered && pastel
     ? isDark ? pastel.borderHoverDark : pastel.borderHoverLight
-    : isDark ? 'rgba(235, 228, 214, 0.24)' : 'rgba(43, 36, 28, 0.50)';
+    : isDark ? 'rgba(235, 228, 214, 0.28)' : 'rgba(43, 36, 28, 0.50)';
 
   return (
     <div
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`relative border transition-all duration-200 ${className}`}
+      className={`relative border backdrop-blur-[2px] transition-all duration-200 ${className}`}
       style={{ backgroundColor: bg, borderColor: border }}
     >
       <ArchitecturalCrosshairs
