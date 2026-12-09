@@ -636,7 +636,7 @@ export default function App() {
             MAZZAROTH
           </button>
           <span className="px-4 font-mono text-[0.65rem] tracking-[0.2em] opacity-70 hidden sm:inline">
-            {activeModule ? `${activeModule.name.toUpperCase()} · OFFLINE MODULE` : t.suiteSub}
+            {activeModule ? `${activeModule.name.toUpperCase()} · ${lang === 'ja' ? 'オフラインモジュール' : 'OFFLINE MODULE'}` : t.suiteSub}
           </span>
         </div>
 
@@ -652,7 +652,7 @@ export default function App() {
               }`}
               title="Open Command Palette (Ctrl+K / ⌘K)"
             >
-              <span>Search Suite</span>
+              <span>{lang === 'ja' ? 'スイート検索' : 'Search Suite'}</span>
               <span className={`px-1 py-0.5 text-[0.55rem] ${isCream ? 'bg-[#221C16] text-[#EFE1C6]' : 'bg-[#22202B] text-[#F0CC66]'}`}>⌘K</span>
             </button>
           </div>
@@ -759,7 +759,7 @@ export default function App() {
               <span className={`font-mono text-[0.65rem] opacity-65`}>V{activeModule.version}</span>
             </div>
             <span className={`font-mono text-[0.6rem] tracking-widest hidden sm:inline ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>
-              ● OFFLINE NODE ACTIVE
+              ● {lang === 'ja' ? 'オフラインノード稼働中' : 'OFFLINE NODE ACTIVE'}
             </span>
           </div>
 

@@ -9,7 +9,7 @@ const AstrolabeWorkspace: React.FC<{ initialPlaceId?: string; initialConstellati
   initialPlaceId,
   initialConstellation,
 }) => {
-  const { pinnedCoords, theme } = useSuite();
+  const { pinnedCoords, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'maps' | 'sky'>(initialConstellation ? 'sky' : 'maps');
 
@@ -31,7 +31,7 @@ const AstrolabeWorkspace: React.FC<{ initialPlaceId?: string; initialConstellati
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            01 · EARTH MAPS
+            {tr('astrolabeTab1')}
           </button>
           <button
             onClick={() => setSub('sky')}
@@ -41,13 +41,13 @@ const AstrolabeWorkspace: React.FC<{ initialPlaceId?: string; initialConstellati
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            02 · CELESTIAL DOME
+            {tr('astrolabeTab2')}
           </button>
         </div>
         <span className="font-mono text-[0.58rem] opacity-75 uppercase tracking-widest">
           {pinnedCoords
             ? `GPS SYNC: ${pinnedCoords.label || ''} (${pinnedCoords.lat.toFixed(2)}°, ${pinnedCoords.lon.toFixed(2)}°)`
-            : 'ASTROLABE · EARTH & SKY WAYFINDER'}
+            : tr('astrolabeSub')}
         </span>
       </div>
 

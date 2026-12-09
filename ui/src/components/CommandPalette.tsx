@@ -44,7 +44,7 @@ export const CommandPalette: React.FC<{
   onClose: () => void;
   onNavigate: (target: CommandTarget) => void;
 }> = ({ open, onClose, onNavigate }) => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [query, setQuery] = useState('');
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
@@ -229,7 +229,7 @@ export const CommandPalette: React.FC<{
                 onClose();
               }
             }}
-            placeholder="Jump to app, verse (Psalms 23:1), country (Cuba), city (Kyoto), star, or vault..."
+            placeholder={tr('cmdPlaceholder')}
             className={`flex-1 bg-transparent text-sm focus:outline-none ${
               isCream ? 'text-[#221C16] placeholder-[#221C16]/50' : 'text-[#F2ECE1] placeholder-[#F2ECE1]/45'
             }`}
@@ -249,7 +249,7 @@ export const CommandPalette: React.FC<{
         <div className="max-h-[52vh] overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
             <div className="py-8 text-center text-xs font-mono opacity-60">
-              No matches in offline suite.
+              {tr('cmdEmpty')}
             </div>
           ) : (
             items.map((item, idx) => (
@@ -292,8 +292,8 @@ export const CommandPalette: React.FC<{
             isCream ? 'border-[#2B241C]/35 bg-[#E9D7B2]/80' : 'border-[#EBE4D6]/20 bg-[#141218]'
           }`}
         >
-          <span>↑↓ Navigate · ↵ Jump</span>
-          <span>100% OFFLINE COMMAND PALETTE</span>
+          <span>{tr('cmdNavigate')}</span>
+          <span>{tr('cmdFooter')}</span>
         </div>
       </div>
     </div>

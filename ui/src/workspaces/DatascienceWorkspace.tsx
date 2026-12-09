@@ -161,7 +161,7 @@ const CORE_CHORD_LINKS: [string, string, number, string][] = [
 const DatascienceWorkspace: React.FC<{
   onOpenBibleRef?: (book: string, chapter: number, verse: number) => void;
 }> = ({ onOpenBibleRef }) => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [section, setSection] = useState<'bible' | 'notebook'>('bible');
   const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy'>('chord');
@@ -282,7 +282,7 @@ const DatascienceWorkspace: React.FC<{
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              BIBLE DATA SCIENCE
+              {tr('dsBible')}
             </button>
             <button
               onClick={() => setSection('notebook')}
@@ -292,16 +292,16 @@ const DatascienceWorkspace: React.FC<{
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              VAULT NOTEBOOK &amp; TELEMETRY
+              {tr('dsNotebook')}
             </button>
           </div>
 
           {section === 'bible' && (
             <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6]' : 'border-[#EBE4D6]/25 bg-[#141218]'}`}>
               {([
-                ['chord', 'CROSS-REFERENCES (66)'],
-                ['prophecies', 'PROPHECIES OF CHRIST'],
-                ['genealogy', 'GENEALOGY OF JESUS'],
+                ['chord', tr('dsChord')],
+                ['prophecies', tr('dsProphecies')],
+                ['genealogy', tr('dsGenealogy')],
               ] as const).map(([id, lbl]) => (
                 <button
                   key={id}

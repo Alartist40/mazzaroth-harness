@@ -9,7 +9,7 @@ import type {
 } from '../types';
 
 const ResearchWorkspace: React.FC = () => {
-  const { sendToAcademy, theme } = useSuite();
+  const { sendToAcademy, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [savedEntryIdx, setSavedEntryIdx] = useState<Record<number, boolean>>({});
   const [model, setModel] = useState('ecliptic-2b:latest');
@@ -105,7 +105,7 @@ const ResearchWorkspace: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 ${isCream ? 'bg-[#9E5B14]' : 'bg-[#80C6F2]'}`} />
             <span className="font-mono text-xs font-bold tracking-wider uppercase">
-              PERPLEXICA LOCAL RESEARCH
+              {tr('researchHdr')}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -128,7 +128,7 @@ const ResearchWorkspace: React.FC = () => {
                     : 'border-[#EBE4D6]/20 text-[#F2ECE1]/70'
               }`}
             >
-              {strictGrounded ? 'STRICT GROUNDED ✓' : 'OPEN MODE'}
+              {strictGrounded ? tr('strictGrounded') : tr('openMode')}
             </button>
             <ThemedSelect
               value={model}
@@ -181,7 +181,7 @@ const ResearchWorkspace: React.FC = () => {
                         : 'border-[#EBE4D6]/25 text-[#F2ECE1]/80 hover:border-[#F0CC66] hover:text-[#F0CC66]'
                   }`}
                 >
-                  {savedEntryIdx[idx] ? 'Saved to mazzaroth.db ✓' : 'Save to Database ↗'}
+                  {savedEntryIdx[idx] ? tr('savedToDb') : tr('saveToDb')}
                 </button>
                 <button
                   onClick={() => sendToAcademy({ title: item.q, content: item.answer, source: item.sources.join(' · ') })}
@@ -191,7 +191,7 @@ const ResearchWorkspace: React.FC = () => {
                       : 'border-[#EBE4D6]/25 text-[#F2ECE1]/80 hover:border-[#80C6F2] hover:text-[#80C6F2]'
                   }`}
                 >
-                  Study in Academy ↗
+                  {tr('studyInAcademy')}
                 </button>
               </div>
             </div>
@@ -203,7 +203,7 @@ const ResearchWorkspace: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask anything across your local research index..."
+            placeholder={tr('askResearch')}
             className={`flex-1 h-10 px-4 border text-sm focus:outline-none ${
               isCream
                 ? 'bg-[#F3E5C8] border-[#2B241C]/50 focus:border-[#2B241C] text-[#221C16] placeholder-[#221C16]/45'
@@ -218,7 +218,7 @@ const ResearchWorkspace: React.FC = () => {
                 : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
             }`}
           >
-            SEARCH
+            {tr('searchBtn')}
           </button>
         </form>
       </div>

@@ -10,7 +10,7 @@ const VesperWorkspace: React.FC<{
   initialRef?: { book: string; chapter: number; verse?: number };
   initialTab?: 'bible' | 'egw' | 'jym';
 }> = ({ initialRef, initialTab = 'bible' }) => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'bible' | 'egw' | 'jym'>(initialRef ? 'bible' : initialTab);
 
@@ -24,9 +24,9 @@ const VesperWorkspace: React.FC<{
         <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/80' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
           <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           {([
-            ['bible', '01 · BIBLE'],
-            ['egw', '02 · EGW ARCHIVE (122)'],
-            ['jym', '03 · JYM CURRICULUM'],
+            ['bible', tr('vesperTab1')],
+            ['egw', tr('vesperTab2')],
+            ['jym', tr('vesperTab3')],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}
@@ -41,7 +41,7 @@ const VesperWorkspace: React.FC<{
             </button>
           ))}
         </div>
-        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">VESPER · SCRIPTURE &amp; SPIRIT LIBRARY</span>
+        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">{tr('vesperSub')}</span>
       </div>
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Vesper...</div>}>

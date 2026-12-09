@@ -9,7 +9,7 @@ import type { OfflineMapPack } from '../types';
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
-  const { setPinnedCoords, theme } = useSuite();
+  const { setPinnedCoords, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
@@ -541,7 +541,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search places or offline regions..."
+            placeholder={tr('mapsSearch')}
             className={`flex-1 bg-transparent text-xs focus:outline-none ${
               isCream ? 'text-[#221C16] placeholder-[#221C16]/45' : 'text-[#F2ECE1] placeholder-[#F2ECE1]/45'
             }`}
@@ -558,7 +558,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
                   : 'border-[#EBE4D6]/25 text-[#F2ECE1]/70'
             }`}
           >
-            OFFLINE
+            {tr('offline')}
           </button>
         </div>
 
@@ -626,7 +626,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            3D GLOBE
+            {tr('globe3d')}
           </button>
           <button
             onClick={() => setMapMode('streets')}
@@ -636,7 +636,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            ROAD HUES
+            {tr('roadHues')}
           </button>
           <button
             onClick={() => setShowDownloads(!showDownloads)}
@@ -646,7 +646,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
                 : 'border-[#6FE0A4]/50 text-[#6FE0A4] hover:bg-[#6FE0A4]/15'
             }`}
           >
-            PACKS ({packs.filter((p) => p.downloaded).length})
+            {tr('packs')} ({packs.filter((p) => p.downloaded).length})
           </button>
         </div>
 
@@ -769,7 +769,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 hover:border-[#80C6F2] text-[#80C6F2]'
             }`}
           >
-            IMPORT GPX
+            {tr('importGpx')}
           </button>
           <button
             onClick={exportGeoJson}
@@ -777,14 +777,14 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               isCream ? 'border-[#2F6F4E]/50 bg-[#2F6F4E]/15 text-[#2F6F4E] hover:bg-[#2F6F4E]/25' : 'border-[#EBE4D6]/25 hover:border-[#6FE0A4] text-[#6FE0A4]'
             }`}
           >
-            EXPORT GEOJSON
+            {tr('exportGeojson')}
           </button>
           {pins.length > 2 && (
             <button
               onClick={() => setPins((prev) => prev.slice(-2))}
               className="px-2 py-0.5 border border-[#c2410c]/50 hover:border-[#c2410c] text-[#c2410c] text-[0.55rem] uppercase"
             >
-              RESET
+              {tr('reset')}
             </button>
           )}
         </div>

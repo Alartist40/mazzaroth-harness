@@ -6,7 +6,7 @@ const AcademyWorkspace = lazy(() => import('./AcademyWorkspace'));
 const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
 
 const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits' }> = ({ initialTab = 'academy' }) => {
-  const { academySeed, theme } = useSuite();
+  const { academySeed, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'academy' | 'habits'>(initialTab);
 
@@ -27,7 +27,7 @@ const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits' }> = ({ in
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            01 · ACADEMY STUDIO
+            {tr('solsticeTab1')}
           </button>
           <button
             onClick={() => setSub('habits')}
@@ -37,10 +37,10 @@ const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits' }> = ({ in
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            02 · HABITS &amp; STREAKS
+            {tr('solsticeTab2')}
           </button>
         </div>
-        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">SOLSTICE · STUDY &amp; DISCIPLINE</span>
+        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">{tr('solsticeSub')}</span>
       </div>
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Solstice...</div>}>

@@ -11,7 +11,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
   initialQuery = '',
   initialTab = 'galaxy',
 }) => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'galaxy' | 'librarian' | 'research' | 'wiki'>(initialTab);
   const [wikiTitle, setWikiTitle] = useState('');
@@ -52,10 +52,10 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
         <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/80' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
           <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           {([
-            ['galaxy', '01 · GALAXY & NEURON'],
-            ['librarian', '02 · LIBRARIAN'],
-            ['research', '03 · RESEARCH'],
-            ['wiki', '04 · DROP-TO-WIKI'],
+            ['galaxy', tr('nebulaTab1')],
+            ['librarian', tr('nebulaTab2')],
+            ['research', tr('nebulaTab3')],
+            ['wiki', tr('nebulaTab4')],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}
@@ -70,7 +70,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
             </button>
           ))}
         </div>
-        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">NEBULA · SOVEREIGN KNOWLEDGE CORE</span>
+        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">{tr('nebulaSub')}</span>
       </div>
 
       <Suspense fallback={<div className={`flex-1 flex items-center justify-center font-mono text-xs ${isCream ? 'bg-[#EFE1C6] text-[#221C16]/70' : 'bg-[#141218] text-[#F2ECE1]/70'}`}>Loading Nebula module...</div>}>
@@ -82,8 +82,8 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
             <form onSubmit={handleWikiSubmit} className={`relative max-w-3xl mx-auto p-6 border space-y-4 ${isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]/85' : 'border-[#EBE4D6]/25 bg-[#18161E]/90'}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={6} />
               <div>
-                <h2 className={`text-lg font-mono font-bold uppercase tracking-wider ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>Drop-to-Wiki Knowledge Builder</h2>
-                <p className="text-xs opacity-75 mt-1">Drop a Markdown/Text document or paste notes below. Headings (# / ##) are split into searchable FTS5 wiki sections &amp; Galaxy nodes.</p>
+                <h2 className={`text-lg font-mono font-bold uppercase tracking-wider ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>{tr('wikiTitle')}</h2>
+                <p className="text-xs opacity-75 mt-1">{tr('wikiDesc')}</p>
               </div>
               <div
                 onDragOver={(e) => e.preventDefault()}
@@ -96,13 +96,13 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                   isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6]/80' : 'border-[#F0CC66]/45 bg-[#141218]/75'
                 }`}
               >
-                <span className="font-mono text-xs opacity-75">Drag &amp; drop a .md / .txt file here</span>
+                <span className="font-mono text-xs opacity-75">{tr('wikiDrop')}</span>
                 <label className={`px-3 py-1 border font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
                   isCream
                     ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
                     : 'border-[#F0CC66]/50 bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
                 }`}>
-                  Choose File
+                  {tr('wikiChoose')}
                   <input
                     type="file"
                     accept=".md,.txt,.json"
@@ -158,7 +158,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                       : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] hover:bg-[#F5D97F]'
                   }`}
                 >
-                  {ingesting ? 'Indexing...' : 'Ingest to Nebula Vault'}
+                  {ingesting ? `${tr('loading')}...` : tr('wikiIngest')}
                 </button>
               </div>
             </form>

@@ -21,7 +21,7 @@ const INITIAL_SCENE: MeshNode[] = [
 ];
 
 const NovaWorkspace: React.FC = () => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [scene, setScene] = useState<MeshNode[]>(INITIAL_SCENE);
   const [selectedId, setSelectedId] = useState<string>('m2');
@@ -174,7 +174,7 @@ const NovaWorkspace: React.FC = () => {
   return (
     <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       <aside className={`lg:col-span-3 border-r p-4 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
-        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>NOVA · 3D SCENE TREE ({scene.length})</div>
+        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('novaTree')} ({scene.length})</div>
         <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
           {scene.map((m) => (
             <button
@@ -208,7 +208,7 @@ const NovaWorkspace: React.FC = () => {
               isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
             }`}
           >
-            + Synthesize Mesh
+            {tr('synthMesh')}
           </button>
         </form>
       </aside>
@@ -242,7 +242,7 @@ const NovaWorkspace: React.FC = () => {
                 isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
               }`}
             >
-              {wireframe ? 'SOLID' : 'WIREFRAME'}
+              {wireframe ? tr('solid') : tr('wireframe')}
             </button>
             <button
               onClick={exportObj}
@@ -250,14 +250,14 @@ const NovaWorkspace: React.FC = () => {
                 isCream ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/20 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]' : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
               }`}
             >
-              EXPORT .OBJ ↓
+              {tr('exportObj')}
             </button>
           </div>
         </div>
       </main>
 
       <aside className={`lg:col-span-3 border-l p-4 space-y-3 ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
-        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>TRANSFORM INSPECTOR</div>
+        <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>{tr('inspector')}</div>
         {selected && (
           <div className="space-y-3 text-xs">
             <div className="font-bold">{selected.name}</div>
@@ -285,7 +285,7 @@ const NovaWorkspace: React.FC = () => {
                 onClick={() => setScene((prev) => prev.filter((m) => m.id !== selected.id))}
                 className="w-full py-1.5 border border-[#c2410c]/55 text-[#c2410c] font-mono text-[11px] uppercase hover:bg-[#c2410c]/10"
               >
-                Remove Mesh
+                {tr('removeMesh')}
               </button>
             )}
           </div>

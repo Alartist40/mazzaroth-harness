@@ -11,7 +11,7 @@ import type {
 let cachedAstronomy: { constellations: ConstellationDef[]; starSystems: StarSystemDef[] } | null = null;
 
 const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ initialConstellation }) => {
-  const { pinnedCoords, powerMode, theme } = useSuite();
+  const { pinnedCoords, powerMode, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [constellations, setConstellations] = useState<ConstellationDef[]>(() => cachedAstronomy?.constellations || []);
   const [starSystems, setStarSystems] = useState<StarSystemDef[]>(() => cachedAstronomy?.starSystems || []);
@@ -787,10 +787,10 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           {(
             [
-              ['dome', '01 · CELESTIAL DOME'],
-              ['systems', '02 · STAR SYSTEMS'],
-              ['orbital', '03 · PLANETARY ORBIT'],
-              ['planet', '04 · PLANET FOCUS']
+              ['dome', tr('skyTab1')],
+              ['systems', tr('skyTab2')],
+              ['orbital', tr('skyTab3')],
+              ['planet', tr('skyTab4')]
             ] as const
           ).map(([v, label]) => (
             <button
@@ -818,7 +818,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                     : 'opacity-70 hover:opacity-100'
                 }`}
               >
-                NORTH
+                {tr('north')}
               </button>
               <button
                 onClick={() => setHemisphere('south')}
@@ -828,13 +828,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                     : 'opacity-70 hover:opacity-100'
                 }`}
               >
-                SOUTH
+                {tr('south')}
               </button>
             </div>
             <div className={`flex items-center gap-2 px-2.5 py-1 border font-mono text-[0.58rem] ${
               isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
             }`}>
-              <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>MONTH {['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][skyMonth - 1]}</span>
+              <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{tr('month')} {['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][skyMonth - 1]}</span>
               <input
                 type="range"
                 min={1}
@@ -863,17 +863,17 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                     : 'border-[#EBE4D6]/25 bg-[#141218] text-[#f87171] hover:border-[#ef4444]'
               }`}
             >
-              RED NIGHT
+              {tr('redNight')}
             </button>
             <ThemedSelect
               value={season}
               onChange={(v) => setSeason(v as typeof season)}
               options={[
-                { value: 'all', label: 'ALL SEASONS' },
-                { value: 'spring', label: 'SPRING' },
-                { value: 'summer', label: 'SUMMER' },
-                { value: 'autumn', label: 'AUTUMN' },
-                { value: 'winter', label: 'WINTER' },
+                { value: 'all', label: tr('allSeasons') },
+                { value: 'spring', label: tr('spring') },
+                { value: 'summer', label: tr('summer') },
+                { value: 'autumn', label: tr('autumn') },
+                { value: 'winter', label: tr('winter') },
               ]}
               btnClass={`h-7 px-2.5 border font-mono text-[0.6rem] uppercase ${
                 isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'

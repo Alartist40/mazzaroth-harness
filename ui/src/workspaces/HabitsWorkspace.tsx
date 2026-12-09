@@ -27,7 +27,7 @@ const DEFAULT_SQUARE_HABITS: SquareHabit[] = [
 ];
 
 const HabitsWorkspace: React.FC = () => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [habitsView, setHabitsView] = useState<'squares' | 'rpg'>('squares');
   const [squareHabits, setSquareHabits] = useState<SquareHabit[]>(DEFAULT_SQUARE_HABITS);
@@ -173,7 +173,7 @@ const HabitsWorkspace: React.FC = () => {
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            HABIT MATRIX (SQUARES)
+            {tr('habitMatrix')}
           </button>
           <button
             onClick={() => setHabitsView('rpg')}
@@ -183,7 +183,7 @@ const HabitsWorkspace: React.FC = () => {
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            RPG QUEUE &amp; GOALS
+            {tr('habitRpg')}
           </button>
         </div>
         <div className="flex items-center gap-3 font-mono text-[0.62rem]">
@@ -225,7 +225,7 @@ const HabitsWorkspace: React.FC = () => {
                             : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] hover:border-[#F0CC66]'
                         }`}
                       >
-                        +1 DAY
+                        {tr('plusOneDay')}
                       </button>
                     </div>
 
@@ -271,7 +271,7 @@ const HabitsWorkspace: React.FC = () => {
                   isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/60' : 'border-[#EBE4D6]/25 bg-[#18161E]/60'
                 }`}
               >
-                <div className="text-xs font-bold opacity-75 uppercase font-mono">+ New Habit Matrix</div>
+                <div className="text-xs font-bold opacity-75 uppercase font-mono">{tr('newHabitMatrix')}</div>
                 <input
                   type="text"
                   value={newSquareTitle}

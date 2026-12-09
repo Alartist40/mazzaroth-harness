@@ -5,7 +5,7 @@ import { awardHabitsXp } from '../utils/habitsReward';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 
 const AcademyWorkspace: React.FC = () => {
-  const { academySeed, clearAcademySeed, theme } = useSuite();
+  const { academySeed, clearAcademySeed, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
   const [availableVaults, setAvailableVaults] = useState<{ id: string; title: string }[]>([
@@ -126,7 +126,7 @@ const AcademyWorkspace: React.FC = () => {
           {/* Top Half: Add Sources */}
           <div className={`flex-1 p-3.5 border-b flex flex-col gap-2 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              + ADD SOURCES FROM DB
+              {tr('addSources')}
             </div>
             <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
               {availableVaults.map((v) => {
@@ -155,7 +155,7 @@ const AcademyWorkspace: React.FC = () => {
           {/* Bottom Half: Added Sources */}
           <div className="flex-1 p-3.5 flex flex-col gap-2 min-h-0 overflow-hidden">
             <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#221C16]' : 'text-[#CCAEF0]'}`}>
-              ADDED SOURCES ({addedSources.length})
+              {tr('addedSources')} ({addedSources.length})
             </div>
             <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
               {addedSources.map((s) => (
@@ -236,7 +236,7 @@ const AcademyWorkspace: React.FC = () => {
                 isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
               }`}
             >
-              STUDY
+              {tr('studyBtn')}
             </button>
           </form>
         </main>
@@ -252,7 +252,7 @@ const AcademyWorkspace: React.FC = () => {
           {/* Top Half: Study Tools */}
           <div className={`flex-1 p-3.5 border-b flex flex-col gap-2 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              STUDY TOOLS
+              {tr('studyTools')}
             </div>
             <div className="grid grid-cols-1 gap-1.5">
               <button
@@ -264,7 +264,7 @@ const AcademyWorkspace: React.FC = () => {
                   isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#E4D1AD]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#F0CC66]'
                 }`}
               >
-                <span>+ MAKE SELF-QUIZ</span>
+                <span>{tr('makeQuiz')}</span>
                 <span className={`text-[10px] font-bold ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>+35 XP</span>
               </button>
               <button
@@ -276,7 +276,7 @@ const AcademyWorkspace: React.FC = () => {
                   isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#E4D1AD]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#F0CC66]'
                 }`}
               >
-                <span>+ MAKE FLASHCARDS</span>
+                <span>{tr('makeCards')}</span>
                 <span className={`text-[10px] font-bold ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>+20 XP</span>
               </button>
               <button
@@ -285,7 +285,7 @@ const AcademyWorkspace: React.FC = () => {
                   isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#E4D1AD]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#F0CC66]'
                 }`}
               >
-                + SYNTHESIZE BRIEFING
+                {tr('makeBriefing')}
               </button>
             </div>
           </div>
@@ -293,7 +293,7 @@ const AcademyWorkspace: React.FC = () => {
           {/* Bottom Half: Already Created Materials */}
           <div className="flex-1 p-3.5 flex flex-col gap-2 min-h-0 overflow-hidden">
             <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>
-              CREATED MATERIALS ({artifacts.length})
+              {tr('createdMaterials')} ({artifacts.length})
             </div>
             <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
               {artifacts.map((art) => (

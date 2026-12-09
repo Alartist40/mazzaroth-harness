@@ -91,7 +91,7 @@ const JYM_CLASSES: JymClass[] = [
 ];
 
 const JymWorkspace: React.FC = () => {
-  const { theme } = useSuite();
+  const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [division, setDivision] = useState<'all' | 'pathfinder' | 'adventurer'>('all');
   const [selectedId, setSelectedId] = useState<string>('friend');
@@ -151,17 +151,17 @@ const JymWorkspace: React.FC = () => {
       navItems={[
         {
           id: 'all',
-          label: 'All',
+          label: tr('all'),
           icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
         },
         {
           id: 'pathfinder',
-          label: 'Pathfinder',
+          label: tr('pathfinder'),
           icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 3 21 20 3 20"/><line x1="12" y1="10" x2="12" y2="17"/></svg>,
         },
         {
           id: 'adventurer',
-          label: 'Adventurer',
+          label: tr('adventurer'),
           icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>,
         },
       ]}
@@ -170,7 +170,7 @@ const JymWorkspace: React.FC = () => {
         {/* Left: Classes */}
         <aside className={`lg:col-span-3 border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
           <div className="flex items-center justify-between">
-            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>JYM CLASSES</span>
+            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>{tr('jymClasses')}</span>
             <span className="font-mono text-[10px] opacity-65">{filteredClasses.length}</span>
           </div>
 
@@ -226,7 +226,7 @@ const JymWorkspace: React.FC = () => {
 
           <div className="space-y-2">
             <div className={`font-mono text-[10px] uppercase tracking-wider font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              REQUIREMENTS CHECKLIST (+25 XP EACH TO HABITS)
+              {tr('jymChecklist')}
             </div>
             {activeClass.requirements.map((req, idx) => {
               const done = Boolean(checkedReqs[`${activeClass.id}-${idx}`]);
@@ -267,7 +267,7 @@ const JymWorkspace: React.FC = () => {
         {/* Right: Live Pathfinder & Honors Vault */}
         <aside className={`lg:col-span-4 border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
           <div className="flex items-center justify-between shrink-0">
-            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>HONORS &amp; JYM ARCHIVE</span>
+            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('jymArchive')}</span>
             <span className="font-mono text-[10px] opacity-65">{vaultDocs.length} HITS</span>
           </div>
           <input
