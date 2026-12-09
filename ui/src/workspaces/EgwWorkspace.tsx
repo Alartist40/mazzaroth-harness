@@ -364,13 +364,13 @@ const EgwWorkspace: React.FC = () => {
             />
           </div>
 
-          {/* 2:3 Portrait Book Cover Shelf (Images 3 & 4) */}
+          {/* 2:3 Portrait Book Cover Shelf (Matched to Bible 6-Column Compact Ratio) */}
           <div className="flex-1 overflow-y-auto pr-1 min-h-0">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6">
               {visibleBooks.map((b) => (
                 <article
                   key={b.id}
-                  className={`rounded-2xl border p-2.5 flex flex-col gap-2.5 shadow-xs transition-all ${
+                  className={`rounded-2xl border p-2 flex flex-col gap-2 shadow-xs transition-all ${
                     isCream ? 'border-[#1e1b18]/25 hover:border-[#1e1b18] bg-[#fdf9f0]' : 'border-[#241b38] hover:border-[#f59e0b] bg-[#100c1a]'
                   }`}
                 >
@@ -393,15 +393,13 @@ const EgwWorkspace: React.FC = () => {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30 pointer-events-none" />
                     <span className="relative z-10 px-2 py-0.5 rounded bg-black/45 text-[9px] font-mono uppercase tracking-wider self-start">
-                      {b.code} · {b.year}
+                      {b.code}
                     </span>
                     <div className="relative z-10">
-                      <div className="text-base font-serif font-extrabold leading-tight line-clamp-3">{b.title}</div>
+                      <div className="text-sm font-serif font-extrabold leading-tight line-clamp-2">{b.title}</div>
                       <div className="text-[10px] opacity-80 mt-0.5">{b.chapters > 0 ? `${b.chapters} Chapters` : 'Full Archive'}</div>
                     </div>
                   </button>
-
-                  <p className={`text-[11px] line-clamp-2 leading-snug px-0.5 ${isCream ? 'text-[#4a443c]' : 'text-[#988eb0]'}`}>{b.summary}</p>
 
                   <button
                     onClick={() => {

@@ -117,3 +117,47 @@ pub async fn handle_llm_start(
         "endpoint": LLAMA_CPP_ENDPOINT
     })))
 }
+
+/// Checks ggml-org/llama.cpp latest GitHub Release for a matching prebuilt binary (no C++ pull needed).
+pub async fn handle_llm_update() -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    let client = reqwest::Client::builder()
+        .user_agent("mazzaroth-updater")
+        .timeout(std::time::Duration::from_secs(12))
+        .build()
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let rel: serde_json::Value = client
+        .get("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest")
+        .send()
+        .await
+        .map_err(|e| (StatusCode::BAD_GATEWAY, e.to_string()))?
+        .error_for_status()
+        .map_err(|e| (StatusCode::BAD_GATEWAY, e.to_string()))?
+        .json()
+        .await
+        .map_err(|e| (StatusCode::BAD_GATEWAY, e.to_string()))?;
+
+    let tag = rel["tag_name"].as_str().unwrap_or("unknown").to_string();
+    let needle = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("linux", "x86_64") => "bin-ubuntu-x64",
+        ("windows", "x86_64") => "bin-win-cpu-x64",
+        ("macos", "aarch64") => "bin-macos-arm64",
+        _ => "bin-ubuntu-x64",
+    };
+    let asset = rel["assets"]
+        .as_array()
+        .and_then(|arr| {
+            arr.iter().find(|a| {
+                a["name"].as_str().map(|n| n.contains(needle) && (n.ends_with(".zip") || n.ends_with(".tar.gz"))).unwrap_or(false)
+            })
+        });
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "latest_tag": tag,
+        "platform_match": needle,
+        "asset_name": asset.and_then(|a| a["name"].as_str()),
+        "download_url": asset.and_then(|a| a["browser_download_url"].as_str()),
+        "install_dir": "data/bin/"
+    })))
+}

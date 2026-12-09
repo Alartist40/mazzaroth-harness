@@ -85,6 +85,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/updates/apply", post(routes::updater::handle_apply_update))
         .route("/llm/status", get(routes::llm::handle_llm_status))
         .route("/llm/start", post(routes::llm::handle_llm_start))
+        .route("/llm/update", post(routes::llm::handle_llm_update))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-store, must-revalidate"),

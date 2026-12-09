@@ -1,0 +1,5031 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+
+// ============================================================================
+// 1. STRICT TYPESCRIPT INTERFACES & DOMAIN MODELS
+// ============================================================================
+
+type LangCode = 'en' | 'es' | 'fr' | 'ja' | 'ar';
+type ModuleId =
+  | 'database'
+  | 'constellations'
+  | 'librarian'
+  | 'maps'
+  | 'datascience'
+  | 'academy'
+  | 'bible'
+  | 'research'
+  | 'habits';
+
+interface ModuleFeature {
+  num: string;
+  title: string;
+  desc: string;
+}
+
+interface MazzarothModule {
+  id: ModuleId;
+  name: string;
+  author: string;
+  version: string;
+  nextVersion: string | null;
+  updated: string;
+  accent: string;
+  hoverBg: string;
+  tagline: string;
+  description: string;
+  overview: string;
+  bundleSize: string;
+  releaseNote: string;
+  updating: boolean;
+  downloadedMb: number;
+  totalMb: number;
+  slides: string[];
+  features: ModuleFeature[];
+}
+
+interface DbNode {
+  id: number;
+  title: string;
+  snippet: string;
+  folderId: string;
+  folderName: string;
+  color: string;
+  date: string;
+  gx: number;
+  gy: number;
+  gz: number;
+  nx: number;
+  ny: number;
+  nz: number;
+  links: number[];
+}
+
+interface ConstellationStar {
+  id: string;
+  label: string;
+  r: number;
+  a: number;
+  primary?: boolean;
+}
+
+interface ConstellationDef {
+  id: string;
+  name: string;
+  latin: string;
+  hemisphere: 'north' | 'south' | 'both';
+  season: 'spring' | 'summer' | 'autumn' | 'winter' | 'circumpolar';
+  seasonLabel: string;
+  latRange: string;
+  ra: string;
+  dec: string;
+  guideRole: string;
+  color: string;
+  stars: ConstellationStar[];
+  lines: [number, number][];
+  pointerTo?: { targetConstellation: string; targetStarIdx: number; fromStarIdx: number; label: string } | null;
+}
+
+interface PlanetaryBody {
+  id: string;
+  name: string;
+  code: string;
+  orbitR: number;
+  speed: number;
+  angle: number;
+  size: number;
+  color: string;
+  au: string;
+  period: string;
+  gravity: string;
+  moons: number;
+  moonNames: string[];
+  hasRings?: boolean;
+  temp: string;
+  desc: string;
+}
+
+interface StarSystemDef {
+  id: string;
+  name: string;
+  subtitle: string;
+  x: number;
+  y: number;
+  starColor: string;
+  glowColor: string;
+  spectral: string;
+  distance: string;
+  habitableZone: string;
+  age: string;
+  energyGhz: number;
+  bodies: PlanetaryBody[];
+}
+
+interface MapPlace {
+  id: string;
+  name: string;
+  country: string;
+  lat: number;
+  lon: number;
+  regionId: string;
+  elevation: string;
+  roads: number;
+}
+
+interface OfflineMapPack {
+  id: string;
+  name: string;
+  sizeMb: number;
+  downloaded: boolean;
+  progress: number;
+  centerLat: number;
+  centerLon: number;
+}
+
+interface HabitTask {
+  id: string;
+  title: string;
+  type: 'habit' | 'daily' | 'todo';
+  recurrence: 'one-time' | 'daily' | 'weekly' | 'monthly';
+  difficulty: 'trivial' | 'easy' | 'medium' | 'hard';
+  dueDate: string;
+  status: 'active' | 'completed' | 'trash';
+  plusCount: number;
+  minusCount: number;
+  streak: number;
+}
+
+interface StepGoal {
+  id: string;
+  title: string;
+  rewardXp: number;
+  rewardGp: number;
+  claimed: boolean;
+  steps: { id: string; text: string; done: boolean }[];
+}
+
+interface BibleVerseEntry {
+  book: string;
+  chapter: number;
+  verse: number;
+  versions: Record<string, string>;
+  lexicon: { lemma: string; translit: string; root: string; note: string };
+}
+
+interface DevotionalItem {
+  id: string;
+  tag: string;
+  title: string;
+  gradient: string;
+  illustration: 'faith' | 'gifts' | 'sin' | 'promises';
+  verseRef: string;
+  prayer: string;
+  wisdom: string;
+  reflection: string;
+}
+
+// ============================================================================
+// 2. LOCALIZATION DICTIONARY & SUITE CATALOG
+// ============================================================================
+
+const I18N: Record<
+  LangCode,
+  {
+    code: string;
+    label: string;
+    dir: 'ltr' | 'rtl';
+    suiteSub: string;
+    appsTab: string;
+    packsTab: string;
+    updateBtn: (n: number) => string;
+    upToDate: string;
+    sortLabel: string;
+    searchPlaceholder: string;
+    openBtn: string;
+    appDetails: string;
+    featuresHdr: string;
+    releaseHdr: string;
+    statusReady: string;
+    backLauncher: string;
+  }
+> = {
+  en: {
+    code: 'EN',
+    label: 'ENGLISH',
+    dir: 'ltr',
+    suiteSub: 'OFFLINE HARNESS SUITE',
+    appsTab: 'APPS',
+    packsTab: 'DATA PACKS',
+    updateBtn: (n) => `UPDATE ${n} APP${n === 1 ? '' : 'S'}`,
+    upToDate: 'ALL UP TO DATE',
+    sortLabel: 'SORT',
+    searchPlaceholder: 'Search apps',
+    openBtn: 'OPEN',
+    appDetails: 'APP DETAILS',
+    featuresHdr: '01 / FEATURES',
+    releaseHdr: '02 / LATEST RELEASE',
+    statusReady: 'LOCAL NODE READY · MAZZAROTH HARNESS BY ALARTIST40',
+    backLauncher: '← MAZZAROTH LAUNCHER'
+  },
+  es: {
+    code: 'ES',
+    label: 'ESPAÑOL',
+    dir: 'ltr',
+    suiteSub: 'SUITE OFFLINE MAZZAROTH',
+    appsTab: 'APLICACIONES',
+    packsTab: 'PAQUETES',
+    updateBtn: (n) => `ACTUALIZAR ${n} APP`,
+    upToDate: 'TODO ACTUALIZADO',
+    sortLabel: 'ORDENAR',
+    searchPlaceholder: 'Buscar aplicaciones',
+    openBtn: 'ABRIR',
+    appDetails: 'DETALLES DE LA APP',
+    featuresHdr: '01 / CARACTERÍSTICAS',
+    releaseHdr: '02 / ÚLTIMA VERSIÓN',
+    statusReady: 'NODO LOCAL LISTO · MAZZAROTH POR ALARTIST40',
+    backLauncher: '← LANZADOR MAZZAROTH'
+  },
+  fr: {
+    code: 'FR',
+    label: 'FRANÇAIS',
+    dir: 'ltr',
+    suiteSub: 'SUITE HORS-LIGNE MAZZAROTH',
+    appsTab: 'APPLICATIONS',
+    packsTab: 'PACKS DATA',
+    updateBtn: (n) => `METTRE À JOUR (${n})`,
+    upToDate: 'TOUT EST À JOUR',
+    sortLabel: 'TRIER',
+    searchPlaceholder: 'Rechercher',
+    openBtn: 'OUVRIR',
+    appDetails: "DÉTAILS DE L'APPLICATION",
+    featuresHdr: '01 / FONCTIONNALITÉS',
+    releaseHdr: '02 / DERNIÈRE VERSION',
+    statusReady: 'NŒUD LOCAL PRÊT · MAZZAROTH PAR ALARTIST40',
+    backLauncher: '← LANCEUR MAZZAROTH'
+  },
+  ja: {
+    code: 'JA',
+    label: '日本語',
+    dir: 'ltr',
+    suiteSub: 'オフライン統合スイート',
+    appsTab: 'アプリ',
+    packsTab: 'データパック',
+    updateBtn: (n) => `${n}件の更新`,
+    upToDate: '最新状態です',
+    sortLabel: '並び替え',
+    searchPlaceholder: 'アプリを検索',
+    openBtn: '開く',
+    appDetails: 'アプリ詳細',
+    featuresHdr: '01 / 主な機能',
+    releaseHdr: '02 / 最新リリース',
+    statusReady: 'ローカルノード準備完了 · MAZZAROTH BY ALARTIST40',
+    backLauncher: '← ランチャーへ戻る'
+  },
+  ar: {
+    code: 'AR',
+    label: 'العربية',
+    dir: 'rtl',
+    suiteSub: 'حزمة مازاروث المستقلة',
+    appsTab: 'التطبيقات',
+    packsTab: 'حزم البيانات',
+    updateBtn: (n) => `تحديث (${n})`,
+    upToDate: 'محدّث بالكامل',
+    sortLabel: 'ترتيب',
+    searchPlaceholder: 'البحث في التطبيقات',
+    openBtn: 'فتح',
+    appDetails: 'تفاصيل التطبيق',
+    featuresHdr: '01 / المميزات',
+    releaseHdr: '02 / أحدث إصدار',
+    statusReady: 'العقدة المحلية جاهزة · MAZZAROTH BY ALARTIST40',
+    backLauncher: 'العودة إلى المشغّل ←'
+  }
+};
+
+const MAZZAROTH_MODULES: MazzarothModule[] = [
+  {
+    id: 'database',
+    name: 'Database',
+    author: 'ALARTIST40',
+    version: '0.14.0',
+    nextVersion: null,
+    updated: 'Dec 4, 2026',
+    accent: '#facc15',
+    hoverBg: '#1c1812',
+    tagline: 'Offline Galaxy & Neuron RAG knowledge engine',
+    description: 'Spatial 3D spiral galaxy & cortex RAG store for local archives.',
+    overview:
+      'Visualizes your offline knowledge graph as an interactive 3D Spiral Galaxy and Neuron Cortex with curved synaptic links and instant local search.',
+    bundleSize: '64 MB',
+    releaseNote: 'Added 1,350-node organic spiral galaxy dispersion and synaptic link pulsing.',
+    updating: false,
+    downloadedMb: 64,
+    totalMb: 64,
+    slides: ['3D Spiral Galaxy Knowledge Topology', 'Neuron Cortex Synaptic Links', 'Local Graph Search Engine'],
+    features: [
+      { num: '01', title: 'Galaxy & Neuron Topologies', desc: 'Morph smoothly between a 3D Spiral Galaxy and a cerebral Neuron Cortex.' },
+      { num: '02', title: 'Synaptic Link Illumination', desc: 'Click any node to illuminate connected records and inspect structured data.' },
+      { num: '03', title: 'Google-Style Local Search', desc: 'Instant offline keyword search across indexed notes, schematics, and manuals.' }
+    ]
+  },
+  {
+    id: 'constellations',
+    name: 'Constellations',
+    author: 'ALARTIST40',
+    version: '0.9.2',
+    nextVersion: null,
+    updated: 'Dec 2, 2026',
+    accent: '#38bdf8',
+    hoverBg: '#111a26',
+    tagline: 'Celestial dome, star systems & 3D planetary telemetry',
+    description: 'Interactive star charts, seasonal wayfinding, and orbital close-ups.',
+    overview:
+      'Comprehensive offline astronomy atlas featuring a seasonal celestial dome, multi-system star charts, orbital mechanics, and detailed planet focus.',
+    bundleSize: '42 MB',
+    releaseNote: 'Added procedural planet shaders, Saturn ring stones, and full moon rosters.',
+    updating: false,
+    downloadedMb: 42,
+    totalMb: 42,
+    slides: ['Polar Celestial Dome & Wayfinding', 'Local Star Systems Sector Chart', '3D Planetary Focus & Moons'],
+    features: [
+      { num: '01', title: '12-Constellation Seasonal Atlas', desc: 'Hover any constellation to boost luminescence and reveal directional lore.' },
+      { num: '02', title: 'Star Systems & Orbits', desc: 'Explore neighboring stellar clusters and real-time Keplerian planetary orbits.' },
+      { num: '03', title: '3D Planet Focus Close-Up', desc: 'Inspect procedural surfaces, Saturn’s stone rings, and named moon rosters.' }
+    ]
+  },
+  {
+    id: 'librarian',
+    name: 'Librarian',
+    author: 'ALARTIST40',
+    version: '0.11.0',
+    nextVersion: '0.12.0',
+    updated: 'Dec 6, 2026',
+    accent: '#c084fc',
+    hoverBg: '#1b1229',
+    tagline: 'Tiny local AI agents for deep archive recall',
+    description: 'MindCorpus-inspired 3-pane recall with animated pixel worker agents.',
+    overview:
+      'Deploys lightweight local AI agents across massive offline book collections to cross-reference volumes and return cited answers.',
+    bundleSize: '184 MB',
+    releaseNote: 'Added live Claude-Office tiny pixel agent floor for multi-book synthesis.',
+    updating: true,
+    downloadedMb: 92,
+    totalMb: 184,
+    slides: ['Claude-Office Tiny Agent Floor', 'Multi-Book Citation Recall', 'Conversation Vault History'],
+    features: [
+      { num: '01', title: 'Tiny Pixel Agent Floor', desc: 'Watch Archivist, Embed, and Citer agents collaborate across local stacks.' },
+      { num: '02', title: 'Inline Book Citations', desc: 'Every answer links directly back to exact offline volumes and pages.' },
+      { num: '03', title: 'Zero-Cloud Privacy', desc: 'Runs quantized local models completely offline on low-RAM hardware.' }
+    ]
+  },
+  {
+    id: 'maps',
+    name: 'Maps',
+    author: 'ALARTIST40',
+    version: '0.18.4',
+    nextVersion: null,
+    updated: 'Dec 5, 2026',
+    accent: '#34d399',
+    hoverBg: '#10211c',
+    tagline: '3D spherical globe & highlighted offline street hues',
+    description: 'Orthographic Earth globe, geodesic pins, and offline road networks.',
+    overview:
+      'Seamless 3D spherical globe with place search, downloadable regional map packs, point-to-point distance pins, and highlighted structural road hues.',
+    bundleSize: '210 MB',
+    releaseNote: 'Unified full-screen globe and highlighted street hue canvas.',
+    updating: false,
+    downloadedMb: 210,
+    totalMb: 210,
+    slides: ['3D Orthographic Earth Globe', 'Point-to-Point Geodesic Pins', 'Highlighted Offline Road Hues'],
+    features: [
+      { num: '01', title: '3D Spherical Globe', desc: 'Rotate smoothly across continents with zero flat-map edge repetition.' },
+      { num: '02', title: 'Geodesic Pin Distance', desc: 'Drop two pins anywhere to compute exact Haversine distance and bearing.' },
+      { num: '03', title: 'Highlighted Street Hues', desc: 'Inspect local city grids in Gold/Obsidian, Violet/Magenta, or Cyan hues.' }
+    ]
+  },
+  {
+    id: 'datascience',
+    name: 'Datascience',
+    author: 'ALARTIST40',
+    version: '0.8.5',
+    nextVersion: null,
+    updated: 'Nov 30, 2026',
+    accent: '#fb923c',
+    hoverBg: '#241710',
+    tagline: 'Local notebook cells & interactive chart studio',
+    description: 'Colab-inspired local code cells, statistics, and SVG visualizations.',
+    overview:
+      'Self-contained offline workbench for executing data cells, inspecting summary statistics, and rendering interactive Line, Bar, and Scatter plots.',
+    bundleSize: '96 MB',
+    releaseNote: 'Added interactive multi-series chart builder and dataframe summary cards.',
+    updating: false,
+    downloadedMb: 96,
+    totalMb: 96,
+    slides: ['Interactive Notebook Cells', 'Multi-Mode SVG Chart Studio', 'Offline Statistical Inspector'],
+    features: [
+      { num: '01', title: 'Executable Notebook Cells', desc: 'Run Python/SQL-style transformation cells directly against local tables.' },
+      { num: '02', title: 'Interactive Chart Builder', desc: 'Switch between Line Trend, Bar Distribution, and Scatter views live.' },
+      { num: '03', title: 'Summary Telemetry', desc: 'Instant mean, median, variance, and correlation readouts.' }
+    ]
+  },
+  {
+    id: 'academy',
+    name: 'Academy',
+    author: 'ALARTIST40',
+    version: '0.7.1',
+    nextVersion: null,
+    updated: 'Dec 3, 2026',
+    accent: '#f472b6',
+    hoverBg: '#24121d',
+    tagline: 'Sourcebook-style active study & flashcard studio',
+    description: 'Turn database sources into briefings, flashcards, and self-quizzes.',
+    overview:
+      'Sourcebook and NotebookLM-inspired study environment with split source/tool rails for synthesizing briefings, flashcards, and active-recall quizzes.',
+    bundleSize: '52 MB',
+    releaseNote: 'Split source ingestion from added sources and study tools from artifacts.',
+    updating: false,
+    downloadedMb: 52,
+    totalMb: 52,
+    slides: ['Split Source & Artifact Rails', 'Interactive Active-Recall Quiz', 'Synthesized Study Briefings'],
+    features: [
+      { num: '01', title: 'Two-Tier Source Rail', desc: 'Attach new database vaults on top and manage active study sources below.' },
+      { num: '02', title: 'Study Tool Generators', desc: 'Generate quizzes, flashcards, and concept briefings in one click.' },
+      { num: '03', title: 'Artifact Library', desc: 'Revisit every generated quiz and flashcard deck inside the bottom rail.' }
+    ]
+  },
+  {
+    id: 'bible',
+    name: 'Bible',
+    author: 'ALARTIST40',
+    version: '1.1.0',
+    nextVersion: null,
+    updated: 'Dec 6, 2026',
+    accent: '#eab308',
+    hoverBg: '#1f1a10',
+    tagline: 'Parallel Scripture reader, lexicon & devotionals',
+    description: 'Dual-language comparison, verse highlights, notes, posters & devotionals.',
+    overview:
+      'Tranquil rounded-corner Scripture study suite with dual-language parallel reading, root lexicon insights, highlights, notes, devotionals, and poster creation.',
+    bundleSize: '38 MB',
+    releaseNote: 'Added Sage/Sandstone/Obsidian themes and illustrated devotional cards.',
+    updating: false,
+    downloadedMb: 38,
+    totalMb: 38,
+    slides: ['Dual-Language Parallel Reader', 'Illustrated Devotional Cards', 'Shareable Verse Poster Studio'],
+    features: [
+      { num: '01', title: 'Dual-Language Parallel Study', desc: 'Compare any two languages and versions side-by-side with root word notes.' },
+      { num: '02', title: 'Illustrated Devotionals', desc: 'Read guided reflections with Prayer, Wisdom, Quiz, and Audio tabs.' },
+      { num: '03', title: 'Highlights, Notes & Posters', desc: 'Highlight verses in 4 tones, write study notes, and design shareable posters.' }
+    ]
+  },
+  {
+    id: 'research',
+    name: 'Research',
+    author: 'ALARTIST40',
+    version: '0.6.4',
+    nextVersion: null,
+    updated: 'Dec 5, 2026',
+    accent: '#60a5fa',
+    hoverBg: '#111929',
+    tagline: 'Perplexica-style local search & synthesis chat',
+    description: 'Clean local-model research stream with numbered source cards.',
+    overview:
+      'Focused, distraction-free Perplexica-inspired research engine running local language models to synthesize cited answers from your offline corpus.',
+    bundleSize: '78 MB',
+    releaseNote: 'Streamlined pure research chatbox with local model selector.',
+    updating: false,
+    downloadedMb: 78,
+    totalMb: 78,
+    slides: ['Cited Synthesis Stream', 'Local Model Switcher', 'Follow-Up Inquiry Prompts'],
+    features: [
+      { num: '01', title: 'Perplexica-Style Synthesis', desc: 'Clean conversational search stream backed by numbered citation cards.' },
+      { num: '02', title: 'Local Model Selection', desc: 'Switch between Llama-3.2, Qwen-2.5, and Phi-3.5 offline runtimes.' },
+      { num: '03', title: 'Follow-Up Exploration', desc: 'Drill deeper into any topic with suggested investigative queries.' }
+    ]
+  },
+  {
+    id: 'habits',
+    name: 'Habits',
+    author: 'ALARTIST40',
+    version: '1.0.2',
+    nextVersion: null,
+    updated: 'Dec 6, 2026',
+    accent: '#a78bfa',
+    hoverBg: '#191329',
+    tagline: 'Habitica-inspired RPG progression & step goals',
+    description: 'One-time & repetitive habits, multi-step goals, XP/Gold & queues.',
+    overview:
+      'Gamified personal discipline tracker featuring one-time tasks, daily/weekly/monthly habits, multi-step goals with unlimited subtasks, and Pending/Completed/Trash queues.',
+    bundleSize: '29 MB',
+    releaseNote: 'Added one-time vs repetitive cadences and multi-step goal subtasks.',
+    updating: false,
+    downloadedMb: 29,
+    totalMb: 29,
+    slides: ['RPG Character & Armory', 'One-Time & Repetitive Queues', 'Multi-Step Goal Subtasks'],
+    features: [
+      { num: '01', title: 'One-Time & Repetitive Tasks', desc: 'Separate one-off assignments from Daily, Weekly, and Monthly routines.' },
+      { num: '02', title: 'Multi-Step Goals', desc: 'Create milestone goals with unlimited subtasks and bonus XP/GP rewards.' },
+      { num: '03', title: 'Pending, Completed & Trash', desc: 'Keep your active queue clean with restoreable Trash and Completed logs.' }
+    ]
+  }
+];
+
+const DATA_PACKS = [
+  { id: 'pack-wiki', name: 'Offline Encyclopedia Core', size: '1.8 GB', status: 'INSTALLED', desc: 'Compressed 120,000-article reference index for Librarian & Research.' },
+  { id: 'pack-stars', name: 'Hipparcos & Gaia Star Catalog', size: '340 MB', status: 'INSTALLED', desc: 'High-precision stellar coordinates and ephemeris tables for Constellations.' },
+  { id: 'pack-osm', name: 'Global Vector Terrain & Roads', size: '2.4 GB', status: 'INSTALLED', desc: 'Offline coastlines, elevation contours, and urban road networks for Maps.' },
+  { id: 'pack-lex', name: 'Multilingual Interlinear Lexicon', size: '195 MB', status: 'INSTALLED', desc: 'Hebrew, Greek, English, Spanish, and Japanese morphological roots for Bible.' }
+];
+
+// ============================================================================
+// 3. CUSTOM INLINE VECTOR EMBLEMS & PREVIEW ART
+// ============================================================================
+
+const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
+  switch (id) {
+    case 'database':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <ellipse cx="18" cy="10" rx="9" ry="4" />
+          <path d="M9 10v8c0 2.2 4 4 9 4s9-1.8 9-4v-8" />
+          <path d="M9 18v8c0 2.2 4 4 9 4s9-1.8 9-4v-8" />
+        </svg>
+      );
+    case 'constellations':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="18" cy="18" r="8" />
+          <ellipse cx="18" cy="18" rx="14" ry="5" transform="rotate(-28 18 18)" />
+          <circle cx="26" cy="12" r="2" fill="#0b0812" />
+        </svg>
+      );
+    case 'librarian':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <path d="M8 9h8a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H8V9z" />
+          <path d="M28 9h-8a2 2 0 0 0-2 2v16a2 2 0 0 1 2-2h8V9z" />
+        </svg>
+      );
+    case 'maps':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="18" cy="18" r="11" />
+          <ellipse cx="18" cy="18" rx="5" ry="11" />
+          <line x1="7" y1="18" x2="29" y2="18" />
+        </svg>
+      );
+    case 'datascience':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <rect x="8" y="8" width="20" height="20" rx="2" />
+          <line x1="13" y1="23" x2="13" y2="17" />
+          <line x1="18" y1="23" x2="18" y2="13" />
+          <line x1="23" y1="23" x2="23" y2="15" />
+        </svg>
+      );
+    case 'academy':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polygon points="18,9 30,15 18,21 6,15" />
+          <path d="M11 18v6c0 2 3.1 4 7 4s7-2 7-4v-6" />
+        </svg>
+      );
+    case 'bible':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <rect x="9" y="7" width="18" height="22" rx="2" />
+          <line x1="18" y1="12" x2="18" y2="23" />
+          <line x1="14" y1="16" x2="22" y2="16" />
+        </svg>
+      );
+    case 'research':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="16" cy="16" r="7" />
+          <line x1="21.5" y1="21.5" x2="28" y2="28" />
+          <circle cx="16" cy="16" r="2" fill="#0b0812" />
+        </svg>
+      );
+    case 'habits':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polygon points="18,7 21.5,14 29,15 23.5,20.5 25,28 18,24.5 11,28 12.5,20.5 7,15 14.5,14" />
+        </svg>
+      );
+  }
+};
+
+const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({ mod, slideIdx }) => {
+  return (
+    <svg viewBox="0 0 420 220" className="w-full h-full" fill="none">
+      <rect width="420" height="220" fill="#090710" />
+      <g stroke="#241b38" strokeWidth="1">
+        <line x1="0" y1="36" x2="420" y2="36" />
+        <line x1="96" y1="36" x2="96" y2="220" />
+        <line x1="316" y1="36" x2="316" y2="220" />
+      </g>
+      <circle cx="18" cy="18" r="4" fill={mod.accent} />
+      <rect x="30" y="14" width="84" height="8" rx="1" fill="#2c2244" />
+      <rect x="330" y="13" width="74" height="10" rx="1" fill={mod.accent} fillOpacity="0.25" />
+      {[0, 1, 2, 3, 4].map((row) => (
+        <rect
+          key={row}
+          x="14"
+          y={50 + row * 24}
+          width={row === slideIdx ? 68 : 52}
+          height="10"
+          rx="1"
+          fill={row === slideIdx ? mod.accent : '#1e1633'}
+        />
+      ))}
+      <circle cx="206" cy="126" r={44 + slideIdx * 8} stroke={mod.accent} strokeOpacity="0.45" strokeDasharray="4 4" />
+      <circle cx="206" cy="126" r={22 + slideIdx * 4} fill={mod.accent} fillOpacity="0.22" stroke={mod.accent} />
+      <line x1="150" y1="102" x2="262" y2="148" stroke={mod.accent} strokeOpacity="0.5" />
+      <circle cx="150" cy="102" r="4" fill="#ffffff" />
+      <circle cx="262" cy="148" r="4" fill={mod.accent} />
+      {[0, 1, 2].map((card) => (
+        <g key={card}>
+          <rect x="328" y={50 + card * 48} width="78" height="38" rx="2" fill="#130e20" stroke="#2c2244" />
+          <rect x="336" y={58 + card * 48} width="44" height="6" fill={mod.accent} fillOpacity="0.7" />
+          <rect x="336" y={70 + card * 48} width="60" height="5" fill="#463869" />
+        </g>
+      ))}
+    </svg>
+  );
+};
+
+// ============================================================================
+// 4. MODULE 1: DATABASE WORKSPACE (3D Spiral Galaxy <-> Neuron Morph + Search)
+// ============================================================================
+
+const DB_FOLDERS = [
+  { id: 'celestial', name: 'Celestial & Star Lore', color: '#facc15', count: 320 },
+  { id: 'botany', name: 'Field Botany & Medicine', color: '#34d399', count: 240 },
+  { id: 'radio', name: 'Mechanical & Radio', color: '#c084fc', count: 290 },
+  { id: 'topo', name: 'Regional Topography', color: '#38bdf8', count: 260 },
+  { id: 'water', name: 'Water & Soil Systems', color: '#fb923c', count: 240 }
+];
+
+const DatabaseWorkspace: React.FC = () => {
+  const [topology, setTopology] = useState<'galaxy' | 'neuron'>('galaxy');
+  const [activeFolder, setActiveFolder] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedNodeId, setSelectedNodeId] = useState<number>(42);
+  const [hoveredNodeId, setHoveredNodeId] = useState<number | null>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rotRef = useRef({ yaw: 0.42, pitch: 0.46, zoom: 1.05, dragging: false, lastX: 0, lastY: 0 });
+  const morphRef = useRef<number>(0);
+  const topologyRef = useRef<'galaxy' | 'neuron'>(topology);
+  const projectedRef = useRef<{ node: DbNode; x: number; y: number; z: number; scale: number }[]>([]);
+
+  useEffect(() => {
+    topologyRef.current = topology;
+  }, [topology]);
+
+  const nodes = useMemo<DbNode[]>(() => {
+    const snippets: Record<string, [string, string][]> = {
+      celestial: [
+        ['Polaris Latitude Sighting', 'Altitude of Alpha Ursae Minoris above horizon yields observer northern latitude within 0.4°.'],
+        ['Lunar Distance Table', 'Angular separation between Moon limb and bright ecliptic stars for chronometer-free longitude.']
+      ],
+      botany: [
+        ['Salix Bark Extraction', 'Inner willow cambium decoction protocol for field analgesic preparation and storage.'],
+        ['Edible Boreal Lichens', 'Identification keys and leaching steps for Cetraria islandica in sub-arctic terrain.']
+      ],
+      radio: [
+        ['Half-Wave Dipole Cut', 'Wire length L(m) = 143 / f(MHz) with balun impedance matching for 40m NVIS propagation.'],
+        ['Lead-Acid Desulfation', 'Controlled pulse-charging cycle to recover deep-cycle solar storage banks.']
+      ],
+      topo: [
+        ['Great-Circle Bearing', 'Spherical law of cosines azimuth solver for overland navigation without GNSS satellites.'],
+        ['Watershed Ridge Tracing', 'Reading contour saddles and spur lines to locate perennial spring seepage.']
+      ],
+      water: [
+        ['Biosand Column Layering', 'Graded silica sand and activated charcoal filtration bed removing 99.4% turbidity.'],
+        ['Seed Vault Desiccation', 'Silica-gel equilibrium target of 15% RH doubles orthodox seed viability per 5°C drop.']
+      ]
+    };
+
+    const list: DbNode[] = [];
+    const total = 1350;
+    for (let i = 0; i < total; i++) {
+      const f = DB_FOLDERS[i % DB_FOLDERS.length];
+      const pair = snippets[f.id][i % 2];
+
+      // Organic 4-arm logarithmic spiral galaxy with central bulge & natural dispersion
+      const isBulge = i < 240;
+      let gx = 0;
+      let gy = 0;
+      let gz = 0;
+      if (isBulge) {
+        const u = Math.random() * Math.PI * 2;
+        const v = Math.acos(2 * Math.random() - 1);
+        const rB = Math.pow(Math.random(), 0.72) * 0.25;
+        gx = Math.sin(v) * Math.cos(u) * rB * 1.25;
+        gy = Math.sin(v) * Math.sin(u) * rB * 0.48;
+        gz = Math.cos(v) * rB * 1.25;
+      } else {
+        const arm = i % 4;
+        const dist = 0.14 + Math.pow(Math.random(), 0.85) * 0.88;
+        const scatter = (Math.random() - 0.5) * (0.34 + dist * 0.28);
+        const spin = dist * 4.5 + arm * (Math.PI * 0.5) + scatter;
+        gx = Math.cos(spin) * dist + (Math.random() - 0.5) * 0.06;
+        gz = Math.sin(spin) * dist + (Math.random() - 0.5) * 0.06;
+        gy = (Math.random() - 0.5) * (0.16 * (1 - dist * 0.55));
+      }
+
+      // Folded two-hemisphere cerebral neuron cortex
+      const hemi = i % 2 === 0 ? 1 : -1;
+      const u = Math.random() * Math.PI * 2;
+      const v = Math.acos(2 * Math.random() - 1);
+      const rad = 0.26 + Math.random() * 0.7;
+      const fold = 1 + 0.08 * Math.sin(u * 5) * Math.cos(v * 4);
+      const nx = Math.sin(v) * Math.cos(u) * rad * 1.22 * fold;
+      const ny = Math.sin(v) * Math.sin(u) * rad * 0.72 * fold - 0.04;
+      const nz = (Math.abs(Math.cos(v)) * rad * 0.74 + 0.07) * hemi;
+
+      const links = [
+        (i + 37) % total,
+        (i + 113) % total,
+        (i + 251) % total,
+        (i + 419) % total,
+        (i + 617) % total
+      ];
+
+      list.push({
+        id: i,
+        title: `${pair[0]} [REC-${1000 + i}]`,
+        snippet: pair[1],
+        folderId: f.id,
+        folderName: f.name,
+        color: f.color,
+        date: `2026-0${(i % 9) + 1}-${String((i % 27) + 1).padStart(2, '0')}`,
+        gx,
+        gy,
+        gz,
+        nx,
+        ny,
+        nz,
+        links
+      });
+    }
+    return list;
+  }, []);
+
+  const selectedNode = useMemo(
+    () => nodes.find((n) => n.id === selectedNodeId) || nodes[0],
+    [nodes, selectedNodeId]
+  );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return nodes
+      .filter((n) => {
+        const folderOk = activeFolder === 'all' || n.folderId === activeFolder;
+        const qOk =
+          !q ||
+          n.title.toLowerCase().includes(q) ||
+          n.snippet.toLowerCase().includes(q) ||
+          n.folderName.toLowerCase().includes(q);
+        return folderOk && qOk;
+      })
+      .slice(0, 28);
+  }, [nodes, activeFolder, searchQuery]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    let pulsePhase = 0;
+
+    const syncSize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+
+    const render = () => {
+      syncSize();
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const targetMorph = topologyRef.current === 'galaxy' ? 0 : 1;
+      morphRef.current += (targetMorph - morphRef.current) * 0.065;
+      const morph = morphRef.current;
+      pulsePhase = (pulsePhase + 0.018) % 1;
+
+      if (!rotRef.current.dragging) {
+        rotRef.current.yaw += 0.0022;
+      }
+
+      const cx = w * 0.5;
+      const cy = h * 0.48;
+      const radius = Math.min(w, h) * 0.42 * rotRef.current.zoom;
+      const cosY = Math.cos(rotRef.current.yaw);
+      const sinY = Math.sin(rotRef.current.yaw);
+      const cosP = Math.cos(rotRef.current.pitch);
+      const sinP = Math.sin(rotRef.current.pitch);
+
+      if (morph < 0.5) {
+        const coreGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius * 0.64);
+        coreGlow.addColorStop(0, `rgba(250, 204, 21, ${(0.34 * (1 - morph * 2)).toFixed(3)})`);
+        coreGlow.addColorStop(0.28, `rgba(192, 132, 252, ${(0.16 * (1 - morph * 2)).toFixed(3)})`);
+        coreGlow.addColorStop(0.62, `rgba(56, 189, 248, ${(0.06 * (1 - morph * 2)).toFixed(3)})`);
+        coreGlow.addColorStop(1, 'rgba(6, 4, 10, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const alphaScale = (morph - 0.5) * 2;
+        const cortexGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, radius * 0.78);
+        cortexGlow.addColorStop(0, `rgba(168, 85, 247, ${(0.16 * alphaScale).toFixed(3)})`);
+        cortexGlow.addColorStop(0.6, `rgba(56, 189, 248, ${(0.05 * alphaScale).toFixed(3)})`);
+        cortexGlow.addColorStop(1, 'rgba(6, 4, 10, 0)');
+        ctx.fillStyle = cortexGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const projected: { node: DbNode; x: number; y: number; z: number; scale: number }[] = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const px0 = n.gx + (n.nx - n.gx) * morph;
+        const py0 = n.gy + (n.ny - n.gy) * morph;
+        const pz0 = n.gz + (n.nz - n.gz) * morph;
+
+        const x1 = px0 * cosY - pz0 * sinY;
+        const z1 = px0 * sinY + pz0 * cosY;
+        const y2 = py0 * cosP - z1 * sinP;
+        const z2 = py0 * sinP + z1 * cosP;
+
+        const persp = 2.6 / (2.6 + z2);
+        projected.push({
+          node: n,
+          x: cx + x1 * radius * persp,
+          y: cy + y2 * radius * persp,
+          z: z2,
+          scale: persp
+        });
+      }
+
+      projectedRef.current = projected;
+      const byId = new Map<number, { node: DbNode; x: number; y: number; z: number; scale: number }>();
+      projected.forEach((p) => byId.set(p.node.id, p));
+
+      const focusId = hoveredNodeId !== null ? hoveredNodeId : selectedNodeId;
+      const focusItem = byId.get(focusId);
+      const linkedSet = new Set<number>(focusItem ? focusItem.node.links : []);
+
+      // MindCorpus-style curved synaptic filaments + traveling pulse dots
+      if (focusItem) {
+        focusItem.node.links.forEach((targetId, idx) => {
+          const target = byId.get(targetId);
+          if (!target) return;
+          const midX = (focusItem.x + target.x) * 0.5;
+          const midY = (focusItem.y + target.y) * 0.5 - 26 - idx * 6;
+
+          ctx.save();
+          ctx.strokeStyle = focusItem.node.color;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(focusItem.x, focusItem.y);
+          ctx.quadraticCurveTo(midX, midY, target.x, target.y);
+          ctx.stroke();
+
+          const t = (pulsePhase + idx * 0.18) % 1;
+          const inv = 1 - t;
+          const bx = inv * inv * focusItem.x + 2 * inv * t * midX + t * t * target.x;
+          const by = inv * inv * focusItem.y + 2 * inv * t * midY + t * t * target.y;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      const sorted = [...projected].sort((a, b) => b.z - a.z);
+      const q = searchQuery.trim().toLowerCase();
+
+      for (let i = 0; i < sorted.length; i++) {
+        const p = sorted[i];
+        const n = p.node;
+        const folderOk = activeFolder === 'all' || n.folderId === activeFolder;
+        const queryOk = !q || n.title.toLowerCase().includes(q) || n.snippet.toLowerCase().includes(q);
+        const isFocus = n.id === focusId;
+        const isLinked = linkedSet.has(n.id);
+
+        const baseR = (isFocus ? 4.4 : isLinked ? 3.2 : 1.65) * p.scale;
+
+        if (isFocus || isLinked || n.id % 9 === 0) {
+          ctx.globalAlpha = isFocus ? 0.35 : isLinked ? 0.25 : 0.12;
+          ctx.fillStyle = n.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(3.5, baseR * 2.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = folderOk && queryOk ? (isFocus || isLinked ? 1.0 : 0.84) : 0.12;
+        ctx.fillStyle = isFocus ? '#ffffff' : n.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(1.2, baseR), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isFocus) {
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, baseR + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(animId);
+      ro.disconnect();
+    };
+  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId]);
+
+  const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (rotRef.current.dragging) {
+      rotRef.current.yaw += (mx - rotRef.current.lastX) * 0.007;
+      rotRef.current.pitch = Math.max(
+        -1.2,
+        Math.min(1.2, rotRef.current.pitch + (my - rotRef.current.lastY) * 0.007)
+      );
+      rotRef.current.lastX = mx;
+      rotRef.current.lastY = my;
+      return;
+    }
+
+    let nearest: number | null = null;
+    let minDist = 14;
+    for (const p of projectedRef.current) {
+      const d = Math.hypot(p.x - mx, p.y - my);
+      if (d < minDist) {
+        minDist = d;
+        nearest = p.node.id;
+      }
+    }
+    setHoveredNodeId(nearest);
+  };
+
+  const handleCanvasClick = () => {
+    if (hoveredNodeId !== null) {
+      setSelectedNodeId(hoveredNodeId);
+    }
+  };
+
+  return (
+    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Left Rail: Minimal Topology & Folder Filter */}
+      <aside className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col justify-between min-h-0 overflow-hidden">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs font-bold tracking-wider text-[#facc15]">mazzaroth.db</span>
+            <span className="font-mono text-[0.6rem] text-[#7c7099]">1,350 NODES</span>
+          </div>
+
+          <div className="grid grid-cols-2 border border-[#2c2244] bg-[#110d1b]">
+            <button
+              onClick={() => setTopology('galaxy')}
+              className={`py-1.5 font-mono text-[0.65rem] font-bold uppercase transition-colors ${
+                topology === 'galaxy' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              GALAXY
+            </button>
+            <button
+              onClick={() => setTopology('neuron')}
+              className={`py-1.5 font-mono text-[0.65rem] font-bold uppercase transition-colors ${
+                topology === 'neuron' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              NEURON
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <button
+              onClick={() => setActiveFolder('all')}
+              className={`w-full text-left px-2.5 py-1.5 font-mono text-[0.65rem] flex items-center justify-between transition-colors ${
+                activeFolder === 'all' ? 'bg-[#1a132b] text-[#facc15] font-bold' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              <span>ALL CLUSTERS</span>
+              <span>1350</span>
+            </button>
+            {DB_FOLDERS.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setActiveFolder(f.id)}
+                className={`w-full text-left px-2.5 py-1.5 text-xs flex items-center justify-between transition-colors ${
+                  activeFolder === f.id ? 'bg-[#1a132b] text-white font-semibold' : 'text-[#988eb0] hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: f.color }} />
+                  <span className="truncate">{f.name}</span>
+                </span>
+                <span className="font-mono text-[0.6rem] opacity-70">{f.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="hidden lg:block font-mono text-[0.6rem] text-[#7c7099] leading-relaxed pt-2 border-t border-[#1e1630]">
+          Drag to orbit · Scroll to zoom · Click any node to illuminate synaptic links.
+        </div>
+      </aside>
+
+      {/* Center Stage: Interactive 3D Galaxy / Neuron Canvas + Node Inspector */}
+      <main className="lg:col-span-6 relative min-h-0 overflow-hidden bg-[#06040a]">
+        <canvas
+          ref={canvasRef}
+          onMouseDown={(e) => {
+            rotRef.current.dragging = true;
+            rotRef.current.lastX = e.clientX - e.currentTarget.getBoundingClientRect().left;
+            rotRef.current.lastY = e.clientY - e.currentTarget.getBoundingClientRect().top;
+          }}
+          onMouseUp={() => {
+            rotRef.current.dragging = false;
+          }}
+          onMouseLeave={() => {
+            rotRef.current.dragging = false;
+            setHoveredNodeId(null);
+          }}
+          onMouseMove={handleCanvasMove}
+          onClick={handleCanvasClick}
+          onWheel={(e) => {
+            rotRef.current.zoom = Math.max(0.6, Math.min(1.9, rotRef.current.zoom - e.deltaY * 0.0008));
+          }}
+          className={`w-full h-full block ${hoveredNodeId !== null ? 'cursor-pointer' : 'cursor-grab'}`}
+        />
+
+        {/* Minimal Floating Node Data Card at Bottom */}
+        <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-[#0b0812]/90 border border-[#facc15]/60 p-3.5 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 font-mono text-[0.6rem] uppercase">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedNode.color }} />
+              <span className="text-[#facc15]">{selectedNode.folderName}</span>
+              <span className="text-[#7c7099]">· {selectedNode.date}</span>
+            </div>
+            <div className="text-sm font-bold text-white truncate">{selectedNode.title}</div>
+            <p className="text-xs text-[#c4b8e0] line-clamp-2">{selectedNode.snippet}</p>
+          </div>
+          <div className="flex flex-wrap sm:flex-col gap-1 shrink-0">
+            <span className="font-mono text-[0.58rem] text-[#8f84ab] uppercase">LINKED NODES</span>
+            <div className="flex gap-1">
+              {selectedNode.links.slice(0, 3).map((lid) => (
+                <button
+                  key={lid}
+                  onClick={() => setSelectedNodeId(lid)}
+                  className="px-2 py-0.5 bg-[#161026] hover:bg-[#facc15] hover:text-[#0b0812] border border-[#2c2244] font-mono text-[0.6rem] text-[#e5def7] transition-colors"
+                >
+                  #{1000 + lid}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Right Rail: Google-Style Local Search Engine */}
+      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between shrink-0">
+          <span className="text-xs font-bold text-white">
+            <span className="text-[#facc15]">Mazzaroth</span> Local Search
+          </span>
+          <span className="font-mono text-[0.6rem] text-[#7c7099]">{searchResults.length} MATCHES</span>
+        </div>
+
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search offline database records..."
+          className="w-full h-9 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#facc15] text-xs text-white placeholder-[#7c7099] focus:outline-none shrink-0"
+        />
+
+        <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+          {searchResults.map((item) => {
+            const active = item.id === selectedNodeId;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setSelectedNodeId(item.id)}
+                className={`w-full text-left p-2.5 border transition-colors ${
+                  active
+                    ? 'border-[#facc15] bg-[#181229]'
+                    : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#8f84ab]">
+                  <span style={{ color: item.color }}>{item.folderName}</span>
+                  <span>{item.date}</span>
+                </div>
+                <div className="text-xs font-bold text-[#facc15] mt-0.5 truncate">{item.title}</div>
+                <p className="text-[0.7rem] text-[#b8add1] mt-1 line-clamp-2 leading-relaxed">{item.snippet}</p>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
+  );
+};
+
+// ============================================================================
+// 5. MODULE 2: CONSTELLATIONS & ASTRONOMY SUITE (4-Mode Atlas + Planet Focus)
+// ============================================================================
+
+const CONSTELLATIONS_DATA: ConstellationDef[] = [
+  {
+    id: 'ursa_minor',
+    name: 'Ursa Minor',
+    latin: 'Little Bear · Polar Anchor',
+    hemisphere: 'north',
+    season: 'circumpolar',
+    seasonLabel: 'YEAR-ROUND (N)',
+    latRange: '0° to +90° N',
+    ra: '15h 00m',
+    dec: '+77° 42′',
+    guideRole: 'Polaris marks True North (000°). Its altitude above the horizon equals your exact Northern latitude.',
+    color: '#facc15',
+    stars: [
+      { id: 'polaris', label: 'Polaris', r: 0.03, a: 0.0, primary: true },
+      { id: 'yildun', label: 'Yildun', r: 0.12, a: 0.45 },
+      { id: 'urodelus', label: 'ε UMi', r: 0.20, a: 0.62 },
+      { id: 'kochab', label: 'Kochab', r: 0.29, a: 0.85, primary: true },
+      { id: 'pherkad', label: 'Pherkad', r: 0.30, a: 0.68 },
+      { id: 'zeta', label: 'ζ UMi', r: 0.23, a: 0.78 }
+    ],
+    lines: [[0, 1], [1, 2], [2, 5], [5, 3], [3, 4], [4, 2]],
+    pointerTo: null
+  },
+  {
+    id: 'ursa_major',
+    name: 'Ursa Major',
+    latin: 'Great Bear · Spring Zenith',
+    hemisphere: 'north',
+    season: 'spring',
+    seasonLabel: 'SPRING PEAK',
+    latRange: '-30° to +90° N',
+    ra: '11h 18m',
+    dec: '+55° 22′',
+    guideRole: 'Merak & Dubhe point 5× their separation directly to Polaris.',
+    color: '#38bdf8',
+    stars: [
+      { id: 'alkaid', label: 'Alkaid', r: 0.56, a: 1.48 },
+      { id: 'mizar', label: 'Mizar', r: 0.49, a: 1.32 },
+      { id: 'alioth', label: 'Alioth', r: 0.43, a: 1.15 },
+      { id: 'megrez', label: 'Megrez', r: 0.38, a: 0.96 },
+      { id: 'phecda', label: 'Phecda', r: 0.42, a: 0.80 },
+      { id: 'merak', label: 'Merak', r: 0.36, a: 0.64, primary: true },
+      { id: 'dubhe', label: 'Dubhe', r: 0.31, a: 0.78, primary: true }
+    ],
+    lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]],
+    pointerTo: { targetConstellation: 'ursa_minor', targetStarIdx: 0, fromStarIdx: 6, label: '5× → POLARIS' }
+  },
+  {
+    id: 'cassiopeia',
+    name: 'Cassiopeia',
+    latin: 'The Queen · Autumn Zenith',
+    hemisphere: 'north',
+    season: 'autumn',
+    seasonLabel: 'AUTUMN PEAK',
+    latRange: '-20° to +90° N',
+    ra: '01h 19m',
+    dec: '+60° 43′',
+    guideRole: 'Opposes Ursa Major across Polaris; bisecting its W-angle points North.',
+    color: '#c084fc',
+    stars: [
+      { id: 'caph', label: 'Caph', r: 0.34, a: 3.65 },
+      { id: 'schedar', label: 'Schedar', r: 0.39, a: 3.84, primary: true },
+      { id: 'gamma', label: 'Gamma Cas', r: 0.35, a: 4.02 },
+      { id: 'ruchbah', label: 'Ruchbah', r: 0.40, a: 4.21 },
+      { id: 'segin', label: 'Segin', r: 0.33, a: 4.42 }
+    ],
+    lines: [[0, 1], [1, 2], [2, 3], [3, 4]],
+    pointerTo: { targetConstellation: 'ursa_minor', targetStarIdx: 0, fromStarIdx: 2, label: 'BISECTOR → POLARIS' }
+  },
+  {
+    id: 'orion',
+    name: 'Orion',
+    latin: 'The Hunter · Winter Equatorial',
+    hemisphere: 'both',
+    season: 'winter',
+    seasonLabel: 'WINTER PEAK',
+    latRange: '+85° N to -75° S',
+    ra: '05h 35m',
+    dec: '-01° 12′',
+    guideRole: 'Mintaka on Orion’s Belt lies on the celestial equator, rising due East (090°) and setting due West (270°).',
+    color: '#fb923c',
+    stars: [
+      { id: 'betelgeuse', label: 'Betelgeuse', r: 0.64, a: 2.35, primary: true },
+      { id: 'bellatrix', label: 'Bellatrix', r: 0.66, a: 2.55 },
+      { id: 'mintaka', label: 'Mintaka', r: 0.73, a: 2.49, primary: true },
+      { id: 'alnilam', label: 'Alnilam', r: 0.74, a: 2.45 },
+      { id: 'alnitak', label: 'Alnitak', r: 0.75, a: 2.41 },
+      { id: 'saiph', label: 'Saiph', r: 0.84, a: 2.36 },
+      { id: 'rigel', label: 'Rigel', r: 0.85, a: 2.56, primary: true }
+    ],
+    lines: [[0, 1], [0, 4], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [5, 6]],
+    pointerTo: null
+  },
+  {
+    id: 'cygnus',
+    name: 'Cygnus',
+    latin: 'Northern Cross · Summer',
+    hemisphere: 'north',
+    season: 'summer',
+    seasonLabel: 'SUMMER PEAK',
+    latRange: '-40° S to +90° N',
+    ra: '20h 37m',
+    dec: '+42° 02′',
+    guideRole: 'Deneb anchors the Summer Triangle; the cross axis flies southwest along the Milky Way.',
+    color: '#34d399',
+    stars: [
+      { id: 'deneb', label: 'Deneb', r: 0.44, a: 5.55, primary: true },
+      { id: 'sadr', label: 'Sadr', r: 0.52, a: 5.65 },
+      { id: 'albireo', label: 'Albireo', r: 0.65, a: 5.76, primary: true },
+      { id: 'gienah', label: 'Gienah', r: 0.50, a: 5.48 },
+      { id: 'fawaris', label: 'Fawaris', r: 0.55, a: 5.82 }
+    ],
+    lines: [[0, 1], [1, 2], [3, 1], [1, 4]],
+    pointerTo: null
+  },
+  {
+    id: 'crux',
+    name: 'Crux',
+    latin: 'Southern Cross · Australis',
+    hemisphere: 'south',
+    season: 'autumn',
+    seasonLabel: 'AUTUMN PEAK',
+    latRange: '+20° N to -90° S',
+    ra: '12h 26m',
+    dec: '-60° 11′',
+    guideRole: 'Extend the long beam (Gacrux → Acrux) 4.5× southward to locate True South (180°).',
+    color: '#f87171',
+    stars: [
+      { id: 'gacrux', label: 'Gacrux', r: 0.30, a: 1.15 },
+      { id: 'acrux', label: 'Acrux', r: 0.21, a: 1.18, primary: true },
+      { id: 'mimosa', label: 'Mimosa', r: 0.26, a: 1.04, primary: true },
+      { id: 'imai', label: 'Imai', r: 0.27, a: 1.31 }
+    ],
+    lines: [[0, 1], [2, 3]],
+    pointerTo: null
+  }
+];
+
+const STAR_SYSTEMS: StarSystemDef[] = [
+  {
+    id: 'sol',
+    name: 'SOL SYSTEM',
+    subtitle: 'G2V Main Sequence · 8 Major Planets',
+    x: 0.50,
+    y: 0.48,
+    starColor: '#facc15',
+    glowColor: 'rgba(250, 204, 21, 0.34)',
+    spectral: 'G2V · 5,778 K',
+    distance: '0.00 LY',
+    habitableZone: '0.95 – 1.37 AU',
+    age: '4.60 Gyr',
+    energyGhz: 245,
+    bodies: [
+      { id: 'mercury', name: 'Mercury', code: 'SOL-01', orbitR: 54, speed: 0.026, angle: 0.4, size: 4.5, color: '#a8a29e', au: '0.39 AU', period: '88 d', gravity: '0.38 g', moons: 0, moonNames: [], temp: '440 K', desc: 'Innermost silicate-iron terrestrial world.' },
+      { id: 'venus', name: 'Venus', code: 'SOL-02', orbitR: 80, speed: 0.019, angle: 1.9, size: 6.4, color: '#fde047', au: '0.72 AU', period: '225 d', gravity: '0.90 g', moons: 0, moonNames: [], temp: '737 K', desc: 'Supercritical CO₂ greenhouse atmosphere.' },
+      { id: 'earth', name: 'Earth', code: 'SOL-03', orbitR: 110, speed: 0.015, angle: 3.1, size: 7.4, color: '#38bdf8', au: '1.00 AU', period: '365.25 d', gravity: '1.00 g', moons: 1, moonNames: ['Luna'], temp: '288 K', desc: 'Liquid hydrosphere, N₂/O₂ atmosphere, and geomagnetic shield.' },
+      { id: 'mars', name: 'Mars', code: 'SOL-04', orbitR: 140, speed: 0.012, angle: 4.7, size: 5.6, color: '#f97316', au: '1.52 AU', period: '687 d', gravity: '0.38 g', moons: 2, moonNames: ['Phobos', 'Deimos'], temp: '210 K', desc: 'Ferric-oxide world with Valles Marineris and polar ice caps.' },
+      { id: 'jupiter', name: 'Jupiter', code: 'SOL-05', orbitR: 186, speed: 0.007, angle: 0.9, size: 12.2, color: '#fbbf24', au: '5.20 AU', period: '11.86 yr', gravity: '2.53 g', moons: 6, moonNames: ['Io', 'Europa', 'Ganymede', 'Callisto', 'Amalthea', 'Himalia'], temp: '165 K', desc: 'Banded hydrogen-helium gas giant with the Great Red Spot.' },
+      { id: 'saturn', name: 'Saturn', code: 'SOL-06', orbitR: 230, speed: 0.005, angle: 2.5, size: 10.4, color: '#eab308', au: '9.58 AU', period: '29.45 yr', gravity: '1.07 g', moons: 8, moonNames: ['Titan', 'Enceladus', 'Rhea', 'Mimas', 'Dione', 'Tethys', 'Iapetus', 'Hyperion'], hasRings: true, temp: '134 K', desc: 'Ringed giant framed by multi-band ice & stone rings.' },
+      { id: 'uranus', name: 'Uranus', code: 'SOL-07', orbitR: 268, speed: 0.0038, angle: 5.2, size: 8.0, color: '#22d3ee', au: '19.2 AU', period: '84.0 yr', gravity: '0.89 g', moons: 5, moonNames: ['Titania', 'Oberon', 'Umbriel', 'Ariel', 'Miranda'], hasRings: true, temp: '76 K', desc: 'Ice giant tilted 97.8° onto its orbital ecliptic plane.' },
+      { id: 'neptune', name: 'Neptune', code: 'SOL-08', orbitR: 304, speed: 0.003, angle: 3.9, size: 7.8, color: '#6366f1', au: '30.1 AU', period: '164.8 yr', gravity: '1.14 g', moons: 3, moonNames: ['Triton', 'Proteus', 'Nereid'], temp: '72 K', desc: 'Supersonic methane winds and retrograde moon Triton.' }
+    ]
+  },
+  {
+    id: 'aethon',
+    name: 'AETHON BINARY',
+    subtitle: 'K2V / M1V Flare Pair · 3 Planets',
+    x: 0.28,
+    y: 0.28,
+    starColor: '#fb7185',
+    glowColor: 'rgba(251, 113, 133, 0.34)',
+    spectral: 'K2V + M1V · 4,850 K',
+    distance: '14.2 LY',
+    habitableZone: '0.62 – 0.94 AU',
+    age: '6.10 Gyr',
+    energyGhz: 412,
+    bodies: [
+      { id: 'aet_1', name: 'Vespera', code: 'AET-01', orbitR: 118, speed: 0.015, angle: 1.4, size: 8.4, color: '#fbbf24', au: '0.78 AU', period: '241 d', gravity: '1.08 g', moons: 2, moonNames: ['Cinder', 'Ash'], temp: '295 K', desc: 'Temperate circumbinary ocean world.' },
+      { id: 'aet_2', name: 'Boreas', code: 'AET-02', orbitR: 184, speed: 0.008, angle: 3.8, size: 11.2, color: '#c084fc', au: '2.40 AU', period: '3.9 yr', gravity: '1.90 g', moons: 3, moonNames: ['Krios', 'Nyx', 'Aether'], hasRings: true, temp: '140 K', desc: 'Ringed sub-Jovian outer giant.' }
+    ]
+  },
+  {
+    id: 'khione',
+    name: 'KHIONE GIANT',
+    subtitle: 'B8V Blue Giant · High-Flux Sector',
+    x: 0.72,
+    y: 0.26,
+    starColor: '#38bdf8',
+    glowColor: 'rgba(56, 189, 248, 0.36)',
+    spectral: 'B8V · 11,400 K',
+    distance: '48.6 LY',
+    habitableZone: '6.40 – 9.80 AU',
+    age: '0.28 Gyr',
+    energyGhz: 890,
+    bodies: [
+      { id: 'khi_1', name: 'Cryos Major', code: 'KHI-01', orbitR: 148, speed: 0.011, angle: 2.1, size: 11.5, color: '#38bdf8', au: '7.50 AU', period: '11.4 yr', gravity: '2.15 g', moons: 3, moonNames: ['Rime', 'Frost', 'Halo'], hasRings: true, temp: '155 K', desc: 'Deep azure ice giant with shepherd rings.' }
+    ]
+  },
+  {
+    id: 'zharkov',
+    name: 'ZHARKOV RING',
+    subtitle: 'F8V Yellow-White Star · Concentric Belts',
+    x: 0.74,
+    y: 0.70,
+    starColor: '#34d399',
+    glowColor: 'rgba(52, 211, 153, 0.34)',
+    spectral: 'F8V · 6,250 K',
+    distance: '29.4 LY',
+    habitableZone: '1.35 – 1.95 AU',
+    age: '3.20 Gyr',
+    energyGhz: 318,
+    bodies: [
+      { id: 'zha_1', name: 'Solstice', code: 'ZHA-01', orbitR: 128, speed: 0.014, angle: 2.7, size: 8.2, color: '#34d399', au: '1.58 AU', period: '660 d', gravity: '1.02 g', moons: 2, moonNames: ['Dawn', 'Dusk'], temp: '284 K', desc: 'Habitable-zone continent world.' }
+    ]
+  },
+  {
+    id: 'drake',
+    name: 'DRAKE SECTOR',
+    subtitle: 'A5V Astrometric Beacon',
+    x: 0.25,
+    y: 0.72,
+    starColor: '#c084fc',
+    glowColor: 'rgba(192, 132, 252, 0.34)',
+    spectral: 'A5V · 8,200 K',
+    distance: '36.1 LY',
+    habitableZone: '2.80 – 4.10 AU',
+    age: '0.95 Gyr',
+    energyGhz: 530,
+    bodies: [
+      { id: 'drk_1', name: 'Meridian', code: 'DRK-01', orbitR: 136, speed: 0.013, angle: 3.8, size: 8.4, color: '#a78bfa', au: '3.25 AU', period: '4.4 yr', gravity: '0.98 g', moons: 2, moonNames: ['Compass', 'Vane'], temp: '276 K', desc: 'Archipelago ocean world.' }
+    ]
+  }
+];
+
+const ConstellationsWorkspace: React.FC = () => {
+  const [view, setView] = useState<'dome' | 'systems' | 'orbital' | 'planet'>('dome');
+  const [hemisphere, setHemisphere] = useState<'north' | 'south'>('north');
+  const [season, setSeason] = useState<'all' | 'spring' | 'summer' | 'autumn' | 'winter'>('all');
+  const [selectedConstId, setSelectedConstId] = useState<string>('ursa_major');
+  const [hoveredConstId, setHoveredConstId] = useState<string | null>(null);
+  const [selectedSysId, setSelectedSysId] = useState<string>('sol');
+  const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
+  const [selectedBodyId, setSelectedBodyId] = useState<string>('saturn');
+  const [hoveredBodyId, setHoveredBodyId] = useState<string | null>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef(0);
+  const hitRef = useRef<{ type: 'const' | 'sys' | 'body'; id: string; x: number; y: number; r: number }[]>([]);
+
+  const visibleConstellations = useMemo(
+    () =>
+      CONSTELLATIONS_DATA.filter((c) => {
+        const hOk = c.hemisphere === hemisphere || c.hemisphere === 'both';
+        const sOk = season === 'all' || c.season === season || c.season === 'circumpolar';
+        return hOk && sOk;
+      }),
+    [hemisphere, season]
+  );
+
+  const activeConst = useMemo(
+    () =>
+      visibleConstellations.find((c) => c.id === (hoveredConstId || selectedConstId)) ||
+      visibleConstellations[0] ||
+      CONSTELLATIONS_DATA[0],
+    [visibleConstellations, hoveredConstId, selectedConstId]
+  );
+
+  const activeSystem = useMemo(
+    () => STAR_SYSTEMS.find((s) => s.id === (hoveredSysId || selectedSysId)) || STAR_SYSTEMS[0],
+    [hoveredSysId, selectedSysId]
+  );
+
+  const activeBody = useMemo(() => {
+    const sys = STAR_SYSTEMS.find((s) => s.id === selectedSysId) || STAR_SYSTEMS[0];
+    return sys.bodies.find((b) => b.id === (hoveredBodyId || selectedBodyId)) || sys.bodies[0];
+  }, [selectedSysId, hoveredBodyId, selectedBodyId]);
+
+  const cycleFocusPlanet = (dir: number) => {
+    const sys = STAR_SYSTEMS.find((s) => s.id === selectedSysId) || STAR_SYSTEMS[0];
+    const idx = Math.max(0, sys.bodies.findIndex((b) => b.id === selectedBodyId));
+    const next = sys.bodies[(idx + dir + sys.bodies.length) % sys.bodies.length];
+    setSelectedBodyId(next.id);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    const bgStars = Array.from({ length: 180 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.2 + 0.3,
+      a: Math.random() * 0.5 + 0.15
+    }));
+
+    const ringStones = Array.from({ length: 190 }, (_, i) => ({
+      ang: (i / 190) * Math.PI * 2 + Math.random() * 0.2,
+      band: 1.52 + (i % 5) * 0.14 + Math.random() * 0.06,
+      size: 1.1 + (i % 3) * 0.85,
+      speed: 0.004 + (i % 4) * 0.0012
+    }));
+
+    const syncSize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+
+    const draw = () => {
+      syncSize();
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      hitRef.current = [];
+      phaseRef.current += 0.015;
+
+      for (const s of bgStars) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (view === 'dome') {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxR = Math.min(w, h) * 0.42;
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+        ctx.lineWidth = 1;
+        for (let r = 1; r <= 5; r++) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, (maxR / 5) * r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let sp = 0; sp < 12; sp++) {
+          const ang = (sp / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+          ctx.stroke();
+        }
+
+        const coordsMap: Record<string, { x: number; y: number }[]> = {};
+        const focusId = hoveredConstId || selectedConstId;
+
+        visibleConstellations.forEach((c) => {
+          const isPotent = c.id === focusId;
+          const pts = c.stars.map((st) => ({
+            x: cx + Math.cos(st.a + 0.25) * (st.r * maxR),
+            y: cy + Math.sin(st.a + 0.25) * (st.r * maxR),
+            star: st
+          }));
+          coordsMap[c.id] = pts;
+
+          ctx.save();
+          ctx.strokeStyle = c.color;
+          ctx.globalAlpha = isPotent ? 0.95 : 0.28;
+          ctx.lineWidth = isPotent ? 2.2 : 1.0;
+          if (isPotent) {
+            ctx.shadowColor = c.color;
+            ctx.shadowBlur = 10;
+          }
+          c.lines.forEach(([i1, i2]) => {
+            ctx.beginPath();
+            ctx.moveTo(pts[i1].x, pts[i1].y);
+            ctx.lineTo(pts[i2].x, pts[i2].y);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          pts.forEach((p) => {
+            ctx.globalAlpha = isPotent ? 1.0 : 0.5;
+            ctx.fillStyle = isPotent ? '#ffffff' : c.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.star.primary ? (isPotent ? 3.8 : 2.4) : 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isPotent && p.star.primary) {
+              ctx.font = '500 10px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#cbd5e1';
+              ctx.fillText(p.star.label, p.x + 7, p.y + 3);
+            }
+          });
+
+          const avgX = pts.reduce((acc, p) => acc + p.x, 0) / pts.length;
+          const avgY = pts.reduce((acc, p) => acc + p.y, 0) / pts.length;
+          if (isPotent) {
+            ctx.font = '700 11px "Inter", sans-serif';
+            ctx.fillStyle = c.color;
+            ctx.fillText(c.name.toUpperCase(), avgX + 10, avgY - 10);
+          }
+
+          hitRef.current.push({ type: 'const', id: c.id, x: avgX, y: avgY, r: 36 });
+        });
+
+        const focusedConst = visibleConstellations.find((c) => c.id === focusId);
+        if (focusedConst?.pointerTo && coordsMap[focusedConst.id] && coordsMap[focusedConst.pointerTo.targetConstellation]) {
+          const from = coordsMap[focusedConst.id][focusedConst.pointerTo.fromStarIdx];
+          const to = coordsMap[focusedConst.pointerTo.targetConstellation][focusedConst.pointerTo.targetStarIdx];
+          if (from && to) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(to.x, to.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      if (view === 'systems') {
+        const links: [string, string, string][] = [
+          ['aethon', 'sol', '14.2 LY'],
+          ['sol', 'khione', '48.6 LY'],
+          ['sol', 'zharkov', '29.4 LY'],
+          ['drake', 'sol', '36.1 LY']
+        ];
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 1;
+        links.forEach(([aId, bId, distTxt]) => {
+          const a = STAR_SYSTEMS.find((s) => s.id === aId)!;
+          const b = STAR_SYSTEMS.find((s) => s.id === bId)!;
+          const ax = a.x * w;
+          const ay = a.y * h;
+          const bx = b.x * w;
+          const by = b.y * h;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+          ctx.font = '400 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#7c7099';
+          ctx.fillText(distTxt, (ax + bx) * 0.5 + 4, (ay + by) * 0.5 - 4);
+        });
+
+        STAR_SYSTEMS.forEach((sys) => {
+          const sx = sys.x * w;
+          const sy = sys.y * h;
+          const isPotent = sys.id === (hoveredSysId || selectedSysId);
+          const glowR = isPotent ? 74 : 52;
+
+          const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, glowR);
+          grad.addColorStop(0, sys.starColor);
+          grad.addColorStop(0.35, sys.glowColor);
+          grad.addColorStop(1, 'rgba(5, 3, 9, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cross-flare stellar diffraction spikes
+          ctx.strokeStyle = sys.starColor;
+          ctx.globalAlpha = isPotent ? 0.8 : 0.35;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sx - glowR * 0.85, sy);
+          ctx.lineTo(sx + glowR * 0.85, sy);
+          ctx.moveTo(sx, sy - glowR * 0.55);
+          ctx.lineTo(sx, sy + glowR * 0.55);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          // Concentric planetary orbits + live mini-planets
+          sys.bodies.slice(0, 4).forEach((b, idx) => {
+            const orbitR = 20 + idx * 10;
+            ctx.strokeStyle = isPotent ? 'rgba(250, 204, 21, 0.32)' : 'rgba(148, 163, 184, 0.16)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, orbitR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const ang = b.angle + phaseRef.current * (1.2 - idx * 0.2);
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(sx + Math.cos(ang) * orbitR, sy + Math.sin(ang) * orbitR, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          if (isPotent) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 62, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = isPotent ? '#facc15' : '#cbd5e1';
+          ctx.textAlign = 'center';
+          ctx.fillText(sys.name, sx, sy + 68);
+          ctx.textAlign = 'left';
+
+          hitRef.current.push({ type: 'sys', id: sys.id, x: sx, y: sy, r: 58 });
+        });
+      }
+
+      if (view === 'orbital') {
+        const sys = STAR_SYSTEMS.find((s) => s.id === selectedSysId) || STAR_SYSTEMS[0];
+        const cx = w * 0.46;
+        const cy = h * 0.50;
+        const tilt = 0.45;
+        const scale = (Math.min(w, h) / 680) * 1.05;
+
+        const starGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 78 * scale);
+        starGlow.addColorStop(0, '#ffffff');
+        starGlow.addColorStop(0.28, sys.starColor);
+        starGlow.addColorStop(0.68, sys.glowColor);
+        starGlow.addColorStop(1, 'rgba(5, 3, 9, 0)');
+        ctx.fillStyle = starGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 78 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        sys.bodies.forEach((b) => {
+          const rx = b.orbitR * scale;
+          const ry = b.orbitR * scale * tilt;
+          const isPotent = b.id === (hoveredBodyId || selectedBodyId);
+
+          ctx.strokeStyle = isPotent ? 'rgba(250, 204, 21, 0.7)' : 'rgba(148, 163, 184, 0.16)';
+          ctx.lineWidth = isPotent ? 1.5 : 0.9;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const ang = b.angle + phaseRef.current * b.speed * 18;
+          const px = cx + Math.cos(ang) * rx;
+          const py = cy + Math.sin(ang) * ry;
+          const pr = b.size * Math.max(0.85, scale);
+
+          if (b.hasRings) {
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(px, py, pr * 2.1, pr * 0.72, -0.25, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isPotent) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(px, py, pr + 6, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#facc15';
+            ctx.fillText(`${b.name.toUpperCase()} · ${b.au}`, px + pr + 10, py + 3);
+          }
+
+          hitRef.current.push({ type: 'body', id: b.id, x: px, y: py, r: Math.max(18, pr + 10) });
+        });
+      }
+
+      if (view === 'planet') {
+        const sys = STAR_SYSTEMS.find((s) => s.id === selectedSysId) || STAR_SYSTEMS[0];
+        const body = sys.bodies.find((b) => b.id === selectedBodyId) || sys.bodies[0];
+        const cx = w * 0.50;
+        const cy = h * 0.50;
+        const pr = Math.min(w, h) * 0.23;
+
+        // Atmospheric glow
+        const atmo = ctx.createRadialGradient(cx, cy, pr * 0.85, cx, cy, pr * 1.25);
+        atmo.addColorStop(0, body.color);
+        atmo.addColorStop(0.55, 'rgba(250, 204, 21, 0.14)');
+        atmo.addColorStop(1, 'rgba(5, 3, 9, 0)');
+        ctx.fillStyle = atmo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pr * 1.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Back half of Saturn/Uranus ring stones
+        if (body.hasRings) {
+          ringStones.forEach((st) => {
+            const a = st.ang + phaseRef.current * st.speed * 15;
+            if (Math.sin(a) < 0) {
+              const rx = Math.cos(a) * pr * st.band;
+              const ry = Math.sin(a) * pr * st.band * 0.28;
+              const rot = -0.22;
+              const sx = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
+              const sy = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
+              ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+              ctx.beginPath();
+              ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+        }
+
+        // Sculpted 3D Planet Sphere
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+        ctx.clip();
+
+        const sphereGrad = ctx.createRadialGradient(
+          cx - pr * 0.36,
+          cy - pr * 0.34,
+          pr * 0.08,
+          cx + pr * 0.14,
+          cy + pr * 0.14,
+          pr * 1.25
+        );
+        sphereGrad.addColorStop(0, '#ffffff');
+        sphereGrad.addColorStop(0.24, body.color);
+        sphereGrad.addColorStop(0.68, '#1e1633');
+        sphereGrad.addColorStop(1, '#040208');
+        ctx.fillStyle = sphereGrad;
+        ctx.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
+
+        // Zonal atmospheric bands
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = '#090611';
+        for (let b = -4; b <= 4; b++) {
+          ctx.fillRect(cx - pr, cy + b * (pr * 0.2), pr * 2, pr * 0.08);
+        }
+        ctx.restore();
+
+        // Front half of ring bands & orbiting individual stones
+        if (body.hasRings) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, pr * 1.85, pr * 0.52, -0.22, 0, Math.PI);
+          ctx.stroke();
+          ctx.restore();
+
+          ringStones.forEach((st) => {
+            const a = st.ang + phaseRef.current * st.speed * 15;
+            if (Math.sin(a) >= 0) {
+              const rx = Math.cos(a) * pr * st.band;
+              const ry = Math.sin(a) * pr * st.band * 0.28;
+              const rot = -0.22;
+              const sx = cx + rx * Math.cos(rot) - ry * Math.sin(rot);
+              const sy = cy + rx * Math.sin(rot) + ry * Math.cos(rot);
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+        }
+
+        // Orbiting Named Moons
+        const moons = body.moonNames.length ? body.moonNames : ['Survey Probe'];
+        moons.forEach((mName, idx) => {
+          const mAng = phaseRef.current * 0.45 + idx * ((Math.PI * 2) / moons.length) + 0.5;
+          const ex = Math.cos(mAng) * pr * 1.65;
+          const ey = Math.sin(mAng) * pr * 0.92;
+          const rot = -0.3;
+          const mx = cx + ex * Math.cos(rot) - ey * Math.sin(rot);
+          const my = cy + ex * Math.sin(rot) + ey * Math.cos(rot);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(mx, my, 8, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillText(mName, mx + 12, my + 3);
+        });
+      }
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      ro.disconnect();
+    };
+  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId]);
+
+  const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    let cHit: string | null = null;
+    let sHit: string | null = null;
+    let bHit: string | null = null;
+    for (const t of hitRef.current) {
+      if (Math.hypot(t.x - mx, t.y - my) <= t.r) {
+        if (t.type === 'const') cHit = t.id;
+        if (t.type === 'sys') sHit = t.id;
+        if (t.type === 'body') bHit = t.id;
+      }
+    }
+    setHoveredConstId(cHit);
+    setHoveredSysId(sHit);
+    setHoveredBodyId(bHit);
+  };
+
+  const handleCanvasClick = () => {
+    if (view === 'dome' && hoveredConstId) setSelectedConstId(hoveredConstId);
+    if (view === 'systems' && hoveredSysId) {
+      if (selectedSysId === hoveredSysId) setView('orbital');
+      else setSelectedSysId(hoveredSysId);
+    }
+    if (view === 'orbital' && hoveredBodyId) {
+      if (selectedBodyId === hoveredBodyId) setView('planet');
+      else setSelectedBodyId(hoveredBodyId);
+    }
+  };
+
+  const sysForPlanet = STAR_SYSTEMS.find((s) => s.id === selectedSysId) || STAR_SYSTEMS[0];
+  const pIdx = Math.max(0, sysForPlanet.bodies.findIndex((b) => b.id === selectedBodyId));
+  const focusBody = sysForPlanet.bodies[pIdx];
+  const prevBody = sysForPlanet.bodies[(pIdx - 1 + sysForPlanet.bodies.length) % sysForPlanet.bodies.length];
+  const nextBody = sysForPlanet.bodies[(pIdx + 1) % sysForPlanet.bodies.length];
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#050309] text-[#f6f3ff]">
+      <div className="px-4 py-2 border-b border-[#241b38] bg-[#0b0812] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+          {(
+            [
+              ['dome', '01 · CELESTIAL DOME'],
+              ['systems', '02 · STAR SYSTEMS'],
+              ['orbital', '03 · PLANETARY ORBIT'],
+              ['planet', '04 · PLANET FOCUS']
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                view === v ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {view === 'dome' && (
+          <div className="flex items-center gap-2">
+            <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+              <button
+                onClick={() => setHemisphere('north')}
+                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase ${
+                  hemisphere === 'north' ? 'bg-[#38bdf8] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                }`}
+              >
+                NORTH
+              </button>
+              <button
+                onClick={() => setHemisphere('south')}
+                className={`px-2.5 py-1 font-mono text-[0.6rem] uppercase ${
+                  hemisphere === 'south' ? 'bg-[#38bdf8] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                }`}
+              >
+                SOUTH
+              </button>
+            </div>
+            <select
+              value={season}
+              onChange={(e) => setSeason(e.target.value as typeof season)}
+              className="h-7 px-2 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase focus:outline-none"
+            >
+              <option value="all">ALL SEASONS</option>
+              <option value="spring">SPRING</option>
+              <option value="summer">SUMMER</option>
+              <option value="autumn">AUTUMN</option>
+              <option value="winter">WINTER</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 relative min-h-0 overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          onMouseMove={handleCanvasMove}
+          onClick={handleCanvasClick}
+          className={`w-full h-full block ${
+            hoveredConstId || hoveredSysId || hoveredBodyId ? 'cursor-pointer' : 'cursor-crosshair'
+          }`}
+        />
+
+        {view === 'dome' && (
+          <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
+            <div className="flex justify-end">
+              <div className="pointer-events-auto w-64 bg-[#0b0812]/90 border border-[#3a2d57] p-3 backdrop-blur-sm space-y-1">
+                <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#facc15]">
+                  <span>{activeConst.seasonLabel}</span>
+                  <span className="text-[#8f84ab]">RA {activeConst.ra}</span>
+                </div>
+                <div className="text-xs font-bold text-white">{activeConst.name}</div>
+                <p className="text-[0.65rem] text-[#c4b8e0] leading-relaxed">{activeConst.guideRole}</p>
+              </div>
+            </div>
+            <div className="pointer-events-auto self-start flex flex-wrap gap-1 bg-[#0b0812]/85 border border-[#241b38] p-2">
+              {visibleConstellations.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedConstId(c.id)}
+                  onMouseEnter={() => setHoveredConstId(c.id)}
+                  onMouseLeave={() => setHoveredConstId(null)}
+                  className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border transition-colors ${
+                    c.id === activeConst.id
+                      ? 'border-[#facc15] bg-[#facc15] text-[#0b0812] font-bold'
+                      : 'border-[#2c2244] text-[#c4b8e0] hover:border-[#facc15]'
+                  }`}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {view === 'systems' && (
+          <div className="pointer-events-none absolute top-4 right-4 w-64 bg-[#0b0812]/90 border border-[#facc15]/70 p-3.5 backdrop-blur-sm space-y-2">
+            <div className="font-mono text-[0.6rem] text-[#facc15]">{activeSystem.spectral}</div>
+            <div className="text-sm font-bold text-white">{activeSystem.name}</div>
+            <p className="text-[0.65rem] text-[#b8add1]">{activeSystem.subtitle}</p>
+            <button
+              onClick={() => setView('orbital')}
+              className="pointer-events-auto w-full py-1.5 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+            >
+              ENTER ORBITAL VIEW ↗
+            </button>
+          </div>
+        )}
+
+        {view === 'orbital' && (
+          <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
+            <div className="flex justify-end">
+              <div className="pointer-events-auto w-64 bg-[#0b0812]/90 border border-[#facc15]/70 p-3 backdrop-blur-sm space-y-1.5">
+                <div className="font-mono text-[0.58rem] text-[#facc15]">
+                  {activeBody.code} · {activeBody.au}
+                </div>
+                <div className="text-xs font-bold text-white">{activeBody.name}</div>
+                <p className="text-[0.65rem] text-[#c4b8e0]">{activeBody.desc}</p>
+                <button
+                  onClick={() => setView('planet')}
+                  className="w-full py-1.5 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+                >
+                  PLANET CLOSE-UP ↗
+                </button>
+              </div>
+            </div>
+            <div className="pointer-events-auto self-start flex flex-wrap gap-1 bg-[#0b0812]/85 border border-[#241b38] p-2">
+              {sysForPlanet.bodies.map((b) => (
+                <button
+                  key={b.id}
+                  onClick={() => setSelectedBodyId(b.id)}
+                  className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border ${
+                    b.id === focusBody.id
+                      ? 'border-[#facc15] bg-[#facc15] text-[#0b0812] font-bold'
+                      : 'border-[#2c2244] text-[#c4b8e0]'
+                  }`}
+                >
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {view === 'planet' && (
+          <div className="pointer-events-none absolute inset-0 p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => setView('orbital')}
+                className="pointer-events-auto px-3 py-1.5 border border-[#34284f] bg-[#0b0812]/90 font-mono text-[0.6rem] text-white hover:border-[#facc15]"
+              >
+                ← ORBITAL SYSTEM
+              </button>
+              <span className="font-mono text-[0.6rem] text-[#988eb0]">{sysForPlanet.name}</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 items-center my-auto gap-4">
+              <div className="hidden md:block md:col-span-3 space-y-1">
+                <div className="font-mono text-[0.58rem] text-[#8f84ab]">NEARBY BODY</div>
+                <div className="font-mono text-xs font-bold text-white">3201 JUNG · TROJAN</div>
+                <div className="text-[0.65rem] text-[#988eb0]">Silicate-iron chondrite · 14.2 km</div>
+              </div>
+
+              <div className="md:col-span-6 text-center">
+                <h2 className="text-4xl sm:text-5xl font-extrabold tracking-widest text-white uppercase drop-shadow">
+                  {focusBody.name}
+                </h2>
+                <div className="font-mono text-[0.65rem] tracking-[0.22em] text-[#facc15] uppercase mt-1">
+                  {focusBody.hasRings ? 'RINGED GIANT' : focusBody.au}
+                </div>
+                <button
+                  onClick={() => setView('orbital')}
+                  className="pointer-events-auto mt-5 px-5 py-1.5 rounded-full bg-[#facc15] text-[#0b0812] font-mono text-[0.62rem] font-bold uppercase"
+                >
+                  VIEW IN ORBIT
+                </button>
+              </div>
+
+              <div className="md:col-span-3 text-right space-y-2.5">
+                <div>
+                  <div className="font-mono text-[0.55rem] text-[#8f84ab]">MOONS ({focusBody.moons})</div>
+                  <div className="text-xs font-semibold text-white">
+                    {focusBody.moonNames.length ? focusBody.moonNames.join(', ') : 'None'}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-mono text-[0.55rem] text-[#8f84ab]">DISTANCE · TEMP</div>
+                  <div className="font-mono text-xs text-white">
+                    {focusBody.au} · {focusBody.temp}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-mono text-[0.55rem] text-[#8f84ab]">ORBITAL PERIOD</div>
+                  <div className="font-mono text-xs text-white">{focusBody.period}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => cycleFocusPlanet(-1)}
+                className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 border border-[#281f3d] bg-[#0b0812]/90 hover:border-[#facc15] font-mono text-[0.62rem] text-white"
+              >
+                <span className="text-[#facc15]">‹</span>
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: prevBody.color }} />
+                <span>{prevBody.name.toUpperCase()}</span>
+              </button>
+              <button
+                onClick={() => cycleFocusPlanet(1)}
+                className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 border border-[#281f3d] bg-[#0b0812]/90 hover:border-[#facc15] font-mono text-[0.62rem] text-white"
+              >
+                <span>{nextBody.name.toUpperCase()}</span>
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: nextBody.color }} />
+                <span className="text-[#facc15]">›</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 6. MODULE 3: LIBRARIAN WORKSPACE (MindCorpus 3-Pane + Claude-Office Tiny Agents)
+// ============================================================================
+
+const LibrarianWorkspace: React.FC = () => {
+  const [threads, setThreads] = useState([
+    { id: 't1', title: 'Solar Storage & Lead-Acid Recovery', books: 14, time: '12m ago' },
+    { id: 't2', title: 'Celestial Latitude Sighting Methods', books: 8, time: '2h ago' },
+    { id: 't3', title: 'Biosand Water Filtration Ratios', books: 19, time: 'Yesterday' }
+  ]);
+  const [activeThreadId, setActiveThreadId] = useState('t1');
+  const [prompt, setPrompt] = useState('');
+  const [messages, setMessages] = useState([
+    {
+      role: 'user' as const,
+      text: 'Cross-reference our electrical manuals for recovering a sulfated 12V lead-acid bank.'
+    },
+    {
+      role: 'ai' as const,
+      text: 'Synthesized across 14 local engineering volumes: Apply a controlled constant-current pulse charge at C/20 (5A for a 100Ah cell) up to 15.6V while monitoring electrolyte temperature below 45°C.',
+      citations: ['Field Power Systems Vol. II · p. 114', 'Off-Grid Battery Manual · p. 42']
+    }
+  ]);
+
+  const officeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pulseBoostRef = useRef(0);
+
+  useEffect(() => {
+    const canvas = officeCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    let tick = 0;
+    const agents = [
+      { name: 'ARCHIVIST-01', role: 'Book Stacks', color: '#facc15', ax: 0.24, ay: 0.34, bx: 0.48, by: 0.52, phase: 0 },
+      { name: 'EMBED-02', role: 'Vector Index', color: '#38bdf8', ax: 0.74, ay: 0.32, bx: 0.52, by: 0.52, phase: 1.6 },
+      { name: 'CITER-03', role: 'Page Verifier', color: '#c084fc', ax: 0.28, ay: 0.72, bx: 0.50, by: 0.56, phase: 3.1 },
+      { name: 'SYNTH-04', role: 'Local LLM', color: '#34d399', ax: 0.72, ay: 0.72, bx: 0.54, by: 0.54, phase: 4.5 }
+    ];
+
+    const syncSize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+
+    const draw = () => {
+      syncSize();
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      tick += 0.025 + pulseBoostRef.current * 0.06;
+      pulseBoostRef.current = Math.max(0, pulseBoostRef.current - 0.015);
+
+      // Subtle isometric floor grid
+      ctx.strokeStyle = '#1b142b';
+      ctx.lineWidth = 1;
+      for (let gx = 24; gx < w; gx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 24; gy < h; gy += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Central Synthesis Desk
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      ctx.fillStyle = '#161026';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(cx - 46, cy - 26, 92, 52);
+      ctx.strokeRect(cx - 46, cy - 26, 92, 52);
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#facc15';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOCAL SYNTHESIS CORE', cx, cy + 3);
+
+      // Corner workstations & tiny pixel worker agents
+      agents.forEach((ag) => {
+        const sx = ag.ax * w;
+        const sy = ag.ay * h;
+        ctx.fillStyle = '#120d1f';
+        ctx.strokeStyle = '#2f2447';
+        ctx.fillRect(sx - 34, sy - 18, 68, 36);
+        ctx.strokeRect(sx - 34, sy - 18, 68, 36);
+        ctx.font = '600 8px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#988eb0';
+        ctx.fillText(ag.role.toUpperCase(), sx, sy + 3);
+
+        const s = (Math.sin(tick + ag.phase) + 1) * 0.5;
+        const px = sx + (ag.bx * w - sx) * s;
+        const py = sy + (ag.by * h - sy) * s;
+
+        // Data tether line
+        ctx.strokeStyle = ag.color;
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Pixel character sprite
+        ctx.fillStyle = ag.color;
+        ctx.fillRect(px - 6, py - 10, 12, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px - 4, py - 16, 8, 6);
+        ctx.fillStyle = '#0b0812';
+        ctx.fillRect(px - 2, py - 14, 2, 2);
+        ctx.fillRect(px + 1, py - 14, 2, 2);
+
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = ag.color;
+        ctx.fillText(ag.name, px, py + 12);
+      });
+      ctx.textAlign = 'left';
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      ro.disconnect();
+    };
+  }, []);
+
+  const handleAsk = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = prompt.trim();
+    if (!q) return;
+    pulseBoostRef.current = 1.0;
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text: q },
+      {
+        role: 'ai',
+        text: `Tiny agents scanned 420 indexed local books for "${q}". Relevant sections cross-referenced and verified against offline vault checksums.`,
+        citations: ['Mazzaroth Archive Index · Sec. 4.2', 'Local Reference Compendium · p. 88']
+      }
+    ]);
+    setPrompt('');
+  };
+
+  return (
+    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Left: Past Conversations */}
+      <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs font-bold text-[#c084fc]">LIBRARIAN VAULT</span>
+          <button
+            onClick={() => {
+              const id = `t${Date.now()}`;
+              setThreads((prev) => [{ id, title: 'New Archive Inquiry', books: 420, time: 'Just now' }, ...prev]);
+              setActiveThreadId(id);
+            }}
+            className="px-2 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+          >
+            + NEW
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+          {threads.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveThreadId(t.id)}
+              className={`w-full text-left p-2.5 border transition-colors ${
+                t.id === activeThreadId
+                  ? 'border-[#c084fc] bg-[#181129]'
+                  : 'border-[#241b38] bg-[#100c1a] hover:border-[#3d2f5e]'
+              }`}
+            >
+              <div className="text-xs font-semibold text-white truncate">{t.title}</div>
+              <div className="flex items-center justify-between font-mono text-[0.58rem] text-[#8f84ab] mt-1">
+                <span>{t.books} VOLUMES</span>
+                <span>{t.time}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      {/* Center: Claude-Office Tiny Pixel Agent Floor */}
+      <main className="lg:col-span-5 relative min-h-0 overflow-hidden bg-[#06040a]">
+        <div className="absolute top-3 left-3.5 z-10 font-mono text-[0.6rem] tracking-widest text-[#c084fc] uppercase bg-[#0b0812]/85 px-2.5 py-1 border border-[#241b38]">
+          TINY AGENT WORKSPACE · 4 ACTIVE WORKERS
+        </div>
+        <canvas ref={officeCanvasRef} className="w-full h-full block" />
+      </main>
+
+      {/* Right: Queries & Cited Recall */}
+      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between shrink-0">
+          <span className="text-xs font-bold text-white">Cited Book Recall</span>
+          <span className="font-mono text-[0.58rem] text-[#34d399]">OFFLINE MODEL READY</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
+          {messages.map((m, idx) => (
+            <div
+              key={idx}
+              className={`p-3 border ${
+                m.role === 'user'
+                  ? 'border-[#3a2d57] bg-[#161026] ml-6'
+                  : 'border-[#241b38] bg-[#100c1a] mr-4'
+              }`}
+            >
+              <div className="font-mono text-[0.55rem] uppercase text-[#8f84ab] mb-1">
+                {m.role === 'user' ? 'QUERY' : 'LIBRARIAN RECALL'}
+              </div>
+              <p className="text-xs text-[#e5def7] leading-relaxed">{m.text}</p>
+              {m.citations && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {m.citations.map((c) => (
+                    <span
+                      key={c}
+                      className="px-2 py-0.5 bg-[#1b142b] border border-[#2f2447] font-mono text-[0.55rem] text-[#facc15]"
+                    >
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleAsk} className="flex gap-2 shrink-0">
+          <input
+            type="text"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Ask Librarian to search your books..."
+            className="flex-1 h-9 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#c084fc] text-xs text-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="px-4 h-9 bg-[#c084fc] text-[#0b0812] font-mono text-xs font-bold uppercase"
+          >
+            ASK
+          </button>
+        </form>
+      </aside>
+    </div>
+  );
+};
+
+// ============================================================================
+// 7. MODULE 4: MAPS WORKSPACE (3D Spherical Globe, Pins, Offline Packs & Road Hues)
+// ============================================================================
+
+const MAP_PLACES: MapPlace[] = [
+  { id: 'dhaka', name: 'Dhaka', country: 'Bangladesh', lat: 23.81, lon: 90.41, regionId: 'south-asia', elevation: '4 m', roads: 14820 },
+  { id: 'bacolod', name: 'Bacolod', country: 'Philippines', lat: 10.67, lon: 122.95, regionId: 'se-asia', elevation: '10 m', roads: 8940 },
+  { id: 'tokyo', name: 'Tokyo', country: 'Japan', lat: 35.68, lon: 139.69, regionId: 'east-asia', elevation: '40 m', roads: 32400 },
+  { id: 'zurich', name: 'Zurich', country: 'Switzerland', lat: 47.37, lon: 8.54, regionId: 'europe', elevation: '408 m', roads: 11200 },
+  { id: 'casablanca', name: 'Casablanca', country: 'Morocco', lat: 33.57, lon: -7.59, regionId: 'north-africa', elevation: '27 m', roads: 9650 },
+  { id: 'nairobi', name: 'Nairobi', country: 'Kenya', lat: -1.29, lon: 36.82, regionId: 'east-africa', elevation: '1,795 m', roads: 7810 }
+];
+
+const MapsWorkspace: React.FC = () => {
+  const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
+  const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
+  const [offlineOnly, setOfflineOnly] = useState(false);
+  const [showDownloads, setShowDownloads] = useState(false);
+  const [query, setQuery] = useState('');
+  const [selectedPlace, setSelectedPlace] = useState<MapPlace>(MAP_PLACES[0]);
+  const [pins, setPins] = useState<[MapPlace, MapPlace]>([MAP_PLACES[4], MAP_PLACES[3]]);
+  const [packs, setPacks] = useState<OfflineMapPack[]>([
+    { id: 'south-asia', name: 'South Asia · Dhaka Vector Grid', sizeMb: 145, downloaded: true, progress: 100, centerLat: 23.81, centerLon: 90.41 },
+    { id: 'se-asia', name: 'Philippines · Bacolod & Visayas', sizeMb: 118, downloaded: true, progress: 100, centerLat: 10.67, centerLon: 122.95 },
+    { id: 'europe', name: 'Central Europe · Alpine Corridor', sizeMb: 210, downloaded: true, progress: 100, centerLat: 47.37, centerLon: 8.54 },
+    { id: 'east-asia', name: 'Japan · Kanto & Honshu', sizeMb: 260, downloaded: false, progress: 0, centerLat: 35.68, centerLon: 139.69 }
+  ]);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rotRef = useRef({ lon: 25, lat: 22, dragging: false, lastX: 0, lastY: 0 });
+
+  const filteredPlaces = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return MAP_PLACES.filter((p) => {
+      const isDl = packs.some((pk) => pk.id === p.regionId && pk.downloaded);
+      if (offlineOnly && !isDl) return false;
+      return !q || p.name.toLowerCase().includes(q) || p.country.toLowerCase().includes(q);
+    });
+  }, [query, offlineOnly, packs]);
+
+  const distanceKm = useMemo(() => {
+    const [a, b] = pins;
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLon = toRad(b.lon - a.lon);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return Math.round(6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)));
+  }, [pins]);
+
+  const focusPlace = (p: MapPlace) => {
+    setSelectedPlace(p);
+    rotRef.current.lon = p.lon;
+    rotRef.current.lat = p.lat;
+    setPins((prev) => [prev[1], p]);
+  };
+
+  const downloadPack = (id: string) => {
+    setPacks((prev) => prev.map((pk) => (pk.id === id ? { ...pk, downloaded: true, progress: 100 } : pk)));
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+
+    // Simplified continental polygons (lon, lat)
+    const continents: [number, number][][] = [
+      [[-15, 35], [10, 37], [32, 31], [43, 12], [40, -12], [28, -33], [18, -34], [12, -6], [-8, 5], [-17, 15]],
+      [[-10, 36], [0, 44], [12, 54], [28, 60], [50, 56], [42, 42], [26, 38], [14, 41]],
+      [[35, 42], [60, 58], [105, 64], [140, 52], [122, 24], [102, 14], [78, 8], [66, 25], [48, 30]],
+      [[-125, 49], [-95, 58], [-68, 46], [-80, 25], [-98, 19], [-115, 32]],
+      [[-78, 9], [-52, 4], [-36, -8], [-48, -26], [-68, -52], [-75, -18]],
+      [[114, -22], [132, -12], [152, -26], [146, -38], [116, -34]]
+    ];
+
+    const syncSize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+
+    const projectOrtho = (lat: number, lon: number, cx: number, cy: number, r: number) => {
+      const toRad = (d: number) => (d * Math.PI) / 180;
+      const phi = toRad(lat);
+      const lam = toRad(lon - rotRef.current.lon);
+      const phi0 = toRad(rotRef.current.lat);
+
+      const cosc = Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(lam);
+      const x = cx + r * Math.cos(phi) * Math.sin(lam);
+      const y = cy - r * (Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * Math.cos(phi) * Math.cos(lam));
+      return { x, y, visible: cosc >= 0 };
+    };
+
+    const draw = () => {
+      syncSize();
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (mapMode === 'globe') {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const r = Math.min(w, h) * 0.39;
+
+        const oceanGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+        oceanGrad.addColorStop(0, '#1c172e');
+        oceanGrad.addColorStop(0.7, '#0d0a17');
+        oceanGrad.addColorStop(1, '#06040a');
+        ctx.fillStyle = oceanGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Graticule lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 0.8;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lon = -180; lon <= 180; lon += 6) {
+            const pt = projectOrtho(lat, lon, cx, cy, r);
+            if (pt.visible) {
+              if (!started) {
+                ctx.moveTo(pt.x, pt.y);
+                started = true;
+              } else ctx.lineTo(pt.x, pt.y);
+            } else started = false;
+          }
+          ctx.stroke();
+        }
+
+        // Continental landmasses
+        continents.forEach((poly) => {
+          ctx.beginPath();
+          let first = true;
+          poly.forEach(([lon, lat]) => {
+            const pt = projectOrtho(lat, lon, cx, cy, r);
+            if (first) {
+              ctx.moveTo(pt.x, pt.y);
+              first = false;
+            } else {
+              ctx.lineTo(pt.x, pt.y);
+            }
+          });
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.48)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        });
+
+        // Great-circle arc between Pin A and Pin B
+        const pA = projectOrtho(pins[0].lat, pins[0].lon, cx, cy, r);
+        const pB = projectOrtho(pins[1].lat, pins[1].lon, cx, cy, r);
+        if (pA.visible && pB.visible) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.quadraticCurveTo((pA.x + pB.x) * 0.5, (pA.y + pB.y) * 0.5 - 32, pB.x, pB.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Place markers
+        MAP_PLACES.forEach((pl) => {
+          const pt = projectOrtho(pl.lat, pl.lon, cx, cy, r);
+          if (!pt.visible) return;
+          const isPin = pins.some((pin) => pin.id === pl.id);
+          ctx.fillStyle = isPin ? '#facc15' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, isPin ? 5 : 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = isPin ? '#facc15' : '#cbd5e1';
+          ctx.fillText(pl.name, pt.x + 8, pt.y + 3);
+        });
+      } else {
+        // Highlighted Offline Vector Road & Structural Hues (Dhaka Gold / Bacolod Violet / Cyan)
+        const palette =
+          streetHue === 'gold'
+            ? { bg: '#070b14', arterial: '#eab308', block: '#1e293b', label: '#facc15' }
+            : streetHue === 'violet'
+            ? { bg: '#080614', arterial: '#ec4899', block: '#2e1065', label: '#38bdf8' }
+            : { bg: '#050d14', arterial: '#22d3ee', block: '#0f293a', label: '#22d3ee' };
+
+        ctx.fillStyle = palette.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Dense urban block lattice
+        ctx.strokeStyle = palette.block;
+        ctx.lineWidth = 1;
+        for (let x = 20; x < w; x += 26) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + Math.sin(x * 0.02) * 35, h);
+          ctx.stroke();
+        }
+        for (let y = 20; y < h; y += 22) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y + Math.cos(y * 0.02) * 28);
+          ctx.stroke();
+        }
+
+        // Highlighted Arterial Highways & Ring Corridors
+        ctx.strokeStyle = palette.arterial;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.15, h * 0.85);
+        ctx.quadraticCurveTo(w * 0.48, h * 0.46, w * 0.86, h * 0.16);
+        ctx.moveTo(w * 0.22, h * 0.18);
+        ctx.quadraticCurveTo(w * 0.52, h * 0.52, w * 0.82, h * 0.84);
+        ctx.stroke();
+
+        ctx.font = '800 22px "Inter", sans-serif';
+        ctx.fillStyle = palette.label;
+        ctx.textAlign = 'center';
+        ctx.fillText(selectedPlace.name.toUpperCase().split('').join(' '), w * 0.5, h - 46);
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(
+          `${selectedPlace.country.toUpperCase()} · ${selectedPlace.lat.toFixed(2)}° N / ${selectedPlace.lon.toFixed(2)}° E · ${selectedPlace.roads.toLocaleString()} VECTOR SEGMENTS`,
+          w * 0.5,
+          h - 26
+        );
+        ctx.textAlign = 'left';
+      }
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    animId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(animId);
+      ro.disconnect();
+    };
+  }, [mapMode, streetHue, pins, selectedPlace]);
+
+  return (
+    <div className="flex-1 relative min-h-0 overflow-hidden bg-[#06040a] text-[#f6f3ff]">
+      <canvas
+        ref={canvasRef}
+        onMouseDown={(e) => {
+          rotRef.current.dragging = true;
+          rotRef.current.lastX = e.clientX;
+          rotRef.current.lastY = e.clientY;
+        }}
+        onMouseUp={() => {
+          rotRef.current.dragging = false;
+        }}
+        onMouseLeave={() => {
+          rotRef.current.dragging = false;
+        }}
+        onMouseMove={(e) => {
+          if (!rotRef.current.dragging) return;
+          rotRef.current.lon -= (e.clientX - rotRef.current.lastX) * 0.35;
+          rotRef.current.lat = Math.max(-75, Math.min(75, rotRef.current.lat + (e.clientY - rotRef.current.lastY) * 0.35));
+          rotRef.current.lastX = e.clientX;
+          rotRef.current.lastY = e.clientY;
+        }}
+        className="w-full h-full block cursor-grab active:cursor-grabbing"
+      />
+
+      {/* Top-Left Google-Maps-Style Floating Search Bar */}
+      <div className="absolute top-4 left-4 w-72 sm:w-80 space-y-1.5 z-10">
+        <div className="flex items-center bg-[#0b0812]/95 border border-[#34284f] px-3 h-10 shadow-xl">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search places or offline regions..."
+            className="flex-1 bg-transparent text-xs text-white placeholder-[#7c7099] focus:outline-none"
+          />
+          <button
+            onClick={() => setOfflineOnly(!offlineOnly)}
+            className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase border ${
+              offlineOnly ? 'border-[#34d399] bg-[#34d399] text-[#0b0812] font-bold' : 'border-[#2c2244] text-[#988eb0]'
+            }`}
+          >
+            OFFLINE
+          </button>
+        </div>
+
+        <div className="bg-[#0b0812]/90 border border-[#241b38] divide-y divide-[#1b142b] max-h-48 overflow-y-auto">
+          {filteredPlaces.map((pl) => (
+            <button
+              key={pl.id}
+              onClick={() => focusPlace(pl)}
+              className="w-full text-left px-3 py-2 hover:bg-[#171126] flex items-center justify-between text-xs"
+            >
+              <span>
+                <strong className="text-white">{pl.name}</strong>{' '}
+                <span className="text-[#8f84ab]">· {pl.country}</span>
+              </span>
+              <span className="font-mono text-[0.58rem] text-[#facc15]">PIN ↗</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Top-Right Mode & Offline Downloads Switcher */}
+      <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-10">
+        <div className="flex items-center gap-1.5 bg-[#0b0812]/95 border border-[#34284f] p-1">
+          <button
+            onClick={() => setMapMode('globe')}
+            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
+              mapMode === 'globe' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+            }`}
+          >
+            3D GLOBE
+          </button>
+          <button
+            onClick={() => setMapMode('streets')}
+            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
+              mapMode === 'streets' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+            }`}
+          >
+            ROAD HUES
+          </button>
+          <button
+            onClick={() => setShowDownloads(!showDownloads)}
+            className="px-2.5 py-1 border border-[#2c2244] font-mono text-[0.6rem] text-[#34d399] uppercase"
+          >
+            PACKS ({packs.filter((p) => p.downloaded).length})
+          </button>
+        </div>
+
+        {mapMode === 'streets' && (
+          <div className="flex items-center gap-1 bg-[#0b0812]/95 border border-[#2c2244] p-1">
+            {(
+              [
+                ['gold', 'GOLD / OBSIDIAN'],
+                ['violet', 'VIOLET / MAGENTA'],
+                ['cyan', 'TACTICAL CYAN']
+              ] as const
+            ).map(([h, lbl]) => (
+              <button
+                key={h}
+                onClick={() => setStreetHue(h)}
+                className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase ${
+                  streetHue === h ? 'bg-[#facc15] text-[#0b0812] font-bold' : 'text-[#988eb0]'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {showDownloads && (
+          <div className="w-72 bg-[#0b0812]/95 border border-[#34284f] p-3 space-y-2 shadow-2xl">
+            <div className="font-mono text-[0.6rem] text-[#facc15] uppercase">OFFLINE REGIONAL MAP PACKS</div>
+            {packs.map((pk) => (
+              <div key={pk.id} className="p-2 border border-[#241b38] bg-[#110d1b] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-white truncate">{pk.name}</div>
+                  <div className="font-mono text-[0.55rem] text-[#8f84ab]">{pk.sizeMb} MB</div>
+                </div>
+                {pk.downloaded ? (
+                  <span className="font-mono text-[0.58rem] text-[#34d399] font-bold">CACHED</span>
+                ) : (
+                  <button
+                    onClick={() => downloadPack(pk.id)}
+                    className="px-2 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.58rem] font-bold uppercase"
+                  >
+                    DOWNLOAD
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom-Center Geodesic Pin Distance Bar */}
+      {mapMode === 'globe' && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#0b0812]/95 border border-[#facc15]/70 px-4 py-2 flex items-center gap-4 font-mono text-[0.65rem] shadow-xl">
+          <span>
+            PIN A: <strong className="text-[#facc15]">{pins[0].name}</strong>
+          </span>
+          <span className="text-[#7c7099]">→</span>
+          <span>
+            PIN B: <strong className="text-[#facc15]">{pins[1].name}</strong>
+          </span>
+          <span className="border-l border-[#2c2244] pl-4 text-white font-bold">
+            {distanceKm.toLocaleString()} KM
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// 8. MODULE 5: ACADEMY WORKSPACE (Sourcebook / NotebookLM + Split Sidebars)
+// ============================================================================
+
+const AcademyWorkspace: React.FC = () => {
+  const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
+  const [availableVaults] = useState([
+    'Celestial Navigation Compendium.md',
+    'Field Botany & Herbal Pharmacology.pdf',
+    'Off-Grid Solar & Radio Schematics.db',
+    'Water Purification & Soil Vaults.txt'
+  ]);
+  const [addedSources, setAddedSources] = useState([
+    { id: 's1', title: 'Celestial Navigation Compendium.md', selected: true },
+    { id: 's2', title: 'Off-Grid Solar & Radio Schematics.db', selected: true }
+  ]);
+  const [artifacts, setArtifacts] = useState([
+    {
+      id: 'a1',
+      type: 'QUIZ',
+      title: 'Polaris & Latitude Mastery Check',
+      content: 'Q1: How does Polaris altitude correspond to observer latitude? A: Altitude in degrees equals Northern latitude.'
+    },
+    {
+      id: 'a2',
+      type: 'FLASHCARDS',
+      title: 'NVIS Dipole & Battery Deck',
+      content: 'Card 1: Half-wave dipole formula → L(m) = 143 / f(MHz). Card 2: Desulfation rate → C/20 controlled pulse.'
+    }
+  ]);
+  const [activeArtifactId, setActiveArtifactId] = useState('a1');
+  const [chatInput, setChatInput] = useState('');
+  const [notes, setNotes] = useState([
+    'Selected 2 active sources from Mazzaroth Database. Ready to synthesize study guides, flashcards, or active-recall quizzes.'
+  ]);
+
+  const activeArtifact = artifacts.find((a) => a.id === activeArtifactId) || artifacts[0];
+
+  const generateArtifact = (type: 'QUIZ' | 'FLASHCARDS' | 'BRIEFING') => {
+    const activeNames = addedSources.filter((s) => s.selected).map((s) => s.title.split('.')[0]).join(' + ') || 'Selected Sources';
+    const id = `art-${Date.now()}`;
+    const newItem = {
+      id,
+      type,
+      title: `${type}: ${activeNames}`,
+      content: `Synthesized ${type.toLowerCase()} generated offline from ${activeNames}. Key concepts structured for active recall and mastery.`
+    };
+    setArtifacts((prev) => [newItem, ...prev]);
+    setActiveArtifactId(id);
+  };
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Narrow/Minimized Window Auto-Layout Bar */}
+      <div className="lg:hidden px-3 py-2 border-b border-[#241b38] bg-[#0b0812] flex gap-1 shrink-0">
+        {(['sources', 'studio', 'tools'] as const).map((p) => (
+          <button
+            key={p}
+            onClick={() => setMobilePane(p)}
+            className={`flex-1 py-1.5 font-mono text-[0.62rem] font-bold uppercase ${
+              mobilePane === p ? 'bg-[#facc15] text-[#0b0812]' : 'bg-[#130e20] text-[#988eb0]'
+            }`}
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
+        {/* LEFT BAR SPLIT INTO TWO: TOP = ADD SOURCES, BOTTOM = ADDED SOURCES */}
+        <aside
+          className={`${
+            mobilePane === 'sources' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-3 border-r border-[#241b38] bg-[#0b0812] flex-col min-h-0 overflow-hidden`}
+        >
+          {/* Top Half: Add Sources */}
+          <div className="flex-1 p-3.5 border-b border-[#241b38] flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div className="font-mono text-[0.62rem] font-bold tracking-wider text-[#facc15] uppercase shrink-0">
+              + ADD SOURCES FROM DB
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+              {availableVaults.map((v) => {
+                const already = addedSources.some((s) => s.title === v);
+                return (
+                  <button
+                    key={v}
+                    disabled={already}
+                    onClick={() =>
+                      setAddedSources((prev) => [...prev, { id: `src-${Date.now()}`, title: v, selected: true }])
+                    }
+                    className={`w-full text-left px-2.5 py-2 border text-xs flex items-center justify-between ${
+                      already
+                        ? 'border-[#1d162e] text-[#685d85] cursor-default'
+                        : 'border-[#2c2244] bg-[#120d1f] hover:border-[#facc15] text-white'
+                    }`}
+                  >
+                    <span className="truncate">{v}</span>
+                    <span className="font-mono text-[0.6rem] text-[#facc15]">{already ? 'ADDED' : '+ ADD'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bottom Half: Added Sources */}
+          <div className="flex-1 p-3.5 flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div className="font-mono text-[0.62rem] font-bold tracking-wider text-[#f472b6] uppercase shrink-0">
+              ADDED SOURCES ({addedSources.length})
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+              {addedSources.map((s) => (
+                <label
+                  key={s.id}
+                  className="flex items-center justify-between gap-2 px-2.5 py-2 border border-[#241b38] bg-[#100c1a] text-xs cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <input
+                      type="checkbox"
+                      checked={s.selected}
+                      onChange={() =>
+                        setAddedSources((prev) =>
+                          prev.map((item) => (item.id === s.id ? { ...item, selected: !item.selected } : item))
+                        )
+                      }
+                      className="accent-[#facc15]"
+                    />
+                    <span className="truncate">{s.title}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* CENTER: STUDY STUDIO */}
+        <main
+          className={`${
+            mobilePane === 'studio' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-6 p-4 flex-col justify-between gap-3 min-h-0 overflow-hidden bg-[#07050c]`}
+        >
+          <div className="border border-[#2c2244] bg-[#0e0a17] p-4 space-y-2 shrink-0">
+            <div className="flex items-center justify-between font-mono text-[0.6rem] text-[#f472b6]">
+              <span>ACTIVE STUDY ARTIFACT · {activeArtifact.type}</span>
+              <span>SOURCEBOOK ENGINE</span>
+            </div>
+            <div className="text-sm font-bold text-white">{activeArtifact.title}</div>
+            <p className="text-xs text-[#d4cceb] leading-relaxed">{activeArtifact.content}</p>
+          </div>
+
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+            {notes.map((n, i) => (
+              <div key={i} className="p-3 border border-[#241b38] bg-[#0b0812] text-xs text-[#c4b8e0] leading-relaxed">
+                {n}
+              </div>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!chatInput.trim()) return;
+              setNotes((prev) => [...prev, `Study Synthesis for "${chatInput}": Key principles cross-checked across active sources.`]);
+              setChatInput('');
+            }}
+            className="flex gap-2 shrink-0"
+          >
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Ask a study question across your selected sources..."
+              className="flex-1 h-9 px-3 bg-[#130e20] border border-[#2c2244] focus:border-[#facc15] text-xs text-white focus:outline-none"
+            />
+            <button type="submit" className="px-4 h-9 bg-[#facc15] text-[#0b0812] font-mono text-xs font-bold uppercase">
+              STUDY
+            </button>
+          </form>
+        </main>
+
+        {/* RIGHT BAR SPLIT INTO TWO: TOP = TOOLS, BOTTOM = SOURCES/ARTIFACTS ALREADY MADE */}
+        <aside
+          className={`${
+            mobilePane === 'tools' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-3 border-l border-[#241b38] bg-[#0b0812] flex-col min-h-0 overflow-hidden`}
+        >
+          {/* Top Half: Study Tools */}
+          <div className="flex-1 p-3.5 border-b border-[#241b38] flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div className="font-mono text-[0.62rem] font-bold tracking-wider text-[#facc15] uppercase shrink-0">
+              STUDY TOOLS
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              <button
+                onClick={() => generateArtifact('QUIZ')}
+                className="px-3 py-2 border border-[#2c2244] bg-[#130e20] hover:border-[#facc15] text-left font-mono text-xs text-white"
+              >
+                + MAKE SELF-QUIZ
+              </button>
+              <button
+                onClick={() => generateArtifact('FLASHCARDS')}
+                className="px-3 py-2 border border-[#2c2244] bg-[#130e20] hover:border-[#facc15] text-left font-mono text-xs text-white"
+              >
+                + MAKE FLASHCARDS
+              </button>
+              <button
+                onClick={() => generateArtifact('BRIEFING')}
+                className="px-3 py-2 border border-[#2c2244] bg-[#130e20] hover:border-[#facc15] text-left font-mono text-xs text-white"
+              >
+                + SYNTHESIZE BRIEFING
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Half: Already Created Materials */}
+          <div className="flex-1 p-3.5 flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div className="font-mono text-[0.62rem] font-bold tracking-wider text-[#38bdf8] uppercase shrink-0">
+              CREATED MATERIALS ({artifacts.length})
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+              {artifacts.map((art) => (
+                <button
+                  key={art.id}
+                  onClick={() => setActiveArtifactId(art.id)}
+                  className={`w-full text-left p-2.5 border text-xs ${
+                    art.id === activeArtifactId
+                      ? 'border-[#38bdf8] bg-[#151226] text-white'
+                      : 'border-[#241b38] bg-[#100c1a] text-[#988eb0] hover:text-white'
+                  }`}
+                >
+                  <div className="font-mono text-[0.55rem] text-[#38bdf8]">{art.type}</div>
+                  <div className="truncate font-semibold mt-0.5">{art.title}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 9. MODULE 6: RESEARCH WORKSPACE (Perplexica-Style Clean Local Chatbox)
+// ============================================================================
+
+const ResearchWorkspace: React.FC = () => {
+  const [model, setModel] = useState('Qwen-2.5-7B-Offline');
+  const [query, setQuery] = useState('');
+  const [entries, setEntries] = useState([
+    {
+      q: 'How do biosand slow-filtration columns remove biological pathogens offline?',
+      answer:
+        'A biological layer (schmutzdecke) forms in the top 2 cm of fine graded sand over 10–14 days, trapping and predating 99% of bacteria and protozoa while activated charcoal below adsorbs organic compounds.',
+      sources: ['Water Sanitation Field Guide', 'Civil Engineering Vault #14', 'Hydrology Tables']
+    }
+  ]);
+
+  const submitQuery = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setEntries((prev) => [
+      ...prev,
+      {
+        q: trimmed,
+        answer: `[${model}] Synthesized offline findings for "${trimmed}": Cross-referenced local technical encyclopedias and verified structural parameters with zero external network calls.`,
+        sources: ['Mazzaroth Local Corpus', 'Technical Reference Vol. 3']
+      }
+    ]);
+    setQuery('');
+  };
+
+  return (
+    <div className="flex-1 flex flex-col items-center min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff] p-4">
+      <div className="w-full max-w-3xl flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between pb-3 border-b border-[#241b38] shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#60a5fa]" />
+            <span className="font-mono text-xs font-bold tracking-wider text-white uppercase">
+              PERPLEXICA LOCAL RESEARCH
+            </span>
+          </div>
+          <select
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="h-7 px-2.5 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] focus:outline-none"
+          >
+            <option>Qwen-2.5-7B-Offline</option>
+            <option>Llama-3.2-3B-Local</option>
+            <option>Phi-3.5-Mini-Offline</option>
+          </select>
+        </div>
+
+        <div className="flex-1 overflow-y-auto py-4 space-y-5 pr-1 min-h-0">
+          {entries.map((item, idx) => (
+            <div key={idx} className="space-y-2.5 border-b border-[#1c152b] pb-4">
+              <h3 className="text-base font-bold text-white">{item.q}</h3>
+              <div className="flex flex-wrap gap-1.5">
+                {item.sources.map((s, sIdx) => (
+                  <span
+                    key={sIdx}
+                    className="px-2.5 py-1 bg-[#110d1b] border border-[#2c2244] font-mono text-[0.58rem] text-[#60a5fa]"
+                  >
+                    [{sIdx + 1}] {s}
+                  </span>
+                ))}
+              </div>
+              <p className="text-sm text-[#d4cceb] leading-relaxed">{item.answer}</p>
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={submitQuery} className="pt-2 flex gap-2 shrink-0">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ask anything across your local research index..."
+            className="flex-1 h-11 px-4 bg-[#110d1b] border border-[#34284f] focus:border-[#60a5fa] text-sm text-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="px-5 h-11 bg-[#60a5fa] text-[#0b0812] font-mono text-xs font-bold uppercase"
+          >
+            SEARCH
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 10. MODULE 7: HABITS WORKSPACE (Habitica RPG + One-Time/Repetitive + Step Goals)
+// ============================================================================
+
+const HabitsWorkspace: React.FC = () => {
+  const [xp, setXp] = useState(340);
+  const [gp, setGp] = useState(125);
+  const [queueTab, setQueueTab] = useState<'active' | 'completed' | 'trash'>('active');
+  const [newTitle, setNewTitle] = useState('');
+  const [newRecurrence, setNewRecurrence] = useState<'one-time' | 'daily' | 'weekly' | 'monthly'>('daily');
+  const [newDifficulty, setNewDifficulty] = useState<'trivial' | 'easy' | 'medium' | 'hard'>('medium');
+  const [newDueDate, setNewDueDate] = useState('');
+
+  const [tasks, setTasks] = useState<HabitTask[]>([
+    { id: 'h1', title: 'Morning Reading & Scripture Reflection', type: 'daily', recurrence: 'daily', difficulty: 'easy', dueDate: '', status: 'active', plusCount: 14, minusCount: 0, streak: 14 },
+    { id: 'h2', title: 'Submit Systems Architecture Assignment', type: 'todo', recurrence: 'one-time', difficulty: 'hard', dueDate: '2026-12-12', status: 'active', plusCount: 0, minusCount: 0, streak: 0 },
+    { id: 'h3', title: 'Monthly Offline Vault Checksum Audit', type: 'daily', recurrence: 'monthly', difficulty: 'medium', dueDate: '2026-12-30', status: 'active', plusCount: 4, minusCount: 0, streak: 4 },
+    { id: 'h4', title: 'Calibrate Star Chart Declination Table', type: 'todo', recurrence: 'one-time', difficulty: 'medium', dueDate: '', status: 'completed', plusCount: 1, minusCount: 0, streak: 1 }
+  ]);
+
+  const [goals, setGoals] = useState<StepGoal[]>([
+    {
+      id: 'g1',
+      title: 'Master Celestial Wayfinding Without GPS',
+      rewardXp: 150,
+      rewardGp: 60,
+      claimed: false,
+      steps: [
+        { id: 'st1', text: 'Locate Polaris via Ursa Major pointer stars', done: true },
+        { id: 'st2', text: 'Measure horizon altitude to verify latitude', done: true },
+        { id: 'st3', text: 'Identify Orion Belt East/West azimuth line', done: false }
+      ]
+    }
+  ]);
+  const [newStepTexts, setNewStepTexts] = useState<Record<string, string>>({});
+  const [newGoalTitle, setNewGoalTitle] = useState('');
+
+  const diffReward = { trivial: 10, easy: 20, medium: 35, hard: 60 };
+
+  const addTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    setTasks((prev) => [
+      {
+        id: `t-${Date.now()}`,
+        title: newTitle.trim(),
+        type: newRecurrence === 'one-time' ? 'todo' : 'daily',
+        recurrence: newRecurrence,
+        difficulty: newDifficulty,
+        dueDate: newDueDate,
+        status: 'active',
+        plusCount: 0,
+        minusCount: 0,
+        streak: 0
+      },
+      ...prev
+    ]);
+    setNewTitle('');
+    setNewDueDate('');
+  };
+
+  const completeTask = (id: string) => {
+    const t = tasks.find((item) => item.id === id);
+    if (!t) return;
+    const pts = diffReward[t.difficulty];
+    setXp((prev) => prev + pts);
+    setGp((prev) => prev + Math.round(pts * 0.4));
+    setTasks((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: 'completed', streak: item.streak + 1 } : item))
+    );
+  };
+
+  const toggleGoalStep = (goalId: string, stepId: string) => {
+    setGoals((prev) =>
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const steps = g.steps.map((s) => (s.id === stepId ? { ...s, done: !s.done } : s));
+        const allDone = steps.length > 0 && steps.every((s) => s.done);
+        if (allDone && !g.claimed) {
+          setXp((x) => x + g.rewardXp);
+          setGp((gold) => gold + g.rewardGp);
+          return { ...g, steps, claimed: true };
+        }
+        return { ...g, steps };
+      })
+    );
+  };
+
+  const visibleTasks = tasks.filter((t) => t.status === queueTab);
+  const level = Math.floor(xp / 200) + 1;
+
+  return (
+    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Left: RPG Character Sheet */}
+      <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#241b38] bg-[#0b0812] p-4 flex flex-col justify-between min-h-0 overflow-hidden">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-mono text-[0.6rem] text-[#a78bfa]">NAVIGATOR CLASS</div>
+              <div className="text-base font-bold text-white">Level {level} Scholar</div>
+            </div>
+            <div className="px-2.5 py-1 bg-[#181229] border border-[#facc15] font-mono text-xs font-bold text-[#facc15]">
+              {gp} GP
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div>
+              <div className="flex justify-between font-mono text-[0.6rem] text-[#988eb0] mb-1">
+                <span>EXPERIENCE (XP)</span>
+                <span>{xp % 200} / 200</span>
+              </div>
+              <div className="h-2 bg-[#161026] overflow-hidden">
+                <div className="h-full bg-[#facc15]" style={{ width: `${((xp % 200) / 200) * 100}%` }} />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between font-mono text-[0.6rem] text-[#988eb0] mb-1">
+                <span>HEALTH (HP)</span>
+                <span>50 / 50</span>
+              </div>
+              <div className="h-2 bg-[#161026] overflow-hidden">
+                <div className="h-full bg-[#34d399]" style={{ width: '100%' }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+            {[
+              ['STR', 14],
+              ['INT', 22],
+              ['CON', 17],
+              ['PER', 19]
+            ].map(([stat, val]) => (
+              <div key={stat} className="p-2 border border-[#241b38] bg-[#110d1b] flex justify-between">
+                <span className="text-[#8f84ab]">{stat}</span>
+                <span className="text-white font-bold">{val}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="hidden lg:block font-mono text-[0.6rem] text-[#7c7099] pt-2 border-t border-[#1e1630]">
+          Completed items move out of Active into Completed; deleted items move to Trash for recovery.
+        </div>
+      </aside>
+
+      {/* Center: Pending / Completed / Trash Queue */}
+      <main className="lg:col-span-5 p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <form onSubmit={addTask} className="p-3 border border-[#2c2244] bg-[#0b0812] space-y-2 shrink-0">
+          <input
+            type="text"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="New one-time assignment or repetitive habit..."
+            className="w-full h-8 px-2.5 bg-[#130e20] border border-[#2c2244] text-xs text-white focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              value={newRecurrence}
+              onChange={(e) => setNewRecurrence(e.target.value as typeof newRecurrence)}
+              className="h-7 px-2 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-white uppercase"
+            >
+              <option value="one-time">ONE-TIME TASK</option>
+              <option value="daily">DAILY HABIT</option>
+              <option value="weekly">WEEKLY HABIT</option>
+              <option value="monthly">MONTHLY HABIT</option>
+            </select>
+            <select
+              value={newDifficulty}
+              onChange={(e) => setNewDifficulty(e.target.value as typeof newDifficulty)}
+              className="h-7 px-2 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-[#facc15] uppercase"
+            >
+              <option value="trivial">TRIVIAL (+10 XP)</option>
+              <option value="easy">EASY (+20 XP)</option>
+              <option value="medium">MEDIUM (+35 XP)</option>
+              <option value="hard">HARD (+60 XP)</option>
+            </select>
+            <input
+              type="date"
+              value={newDueDate}
+              onChange={(e) => setNewDueDate(e.target.value)}
+              className="h-7 px-2 bg-[#130e20] border border-[#2c2244] font-mono text-[0.6rem] text-[#c4b8e0]"
+            />
+            <button
+              type="submit"
+              className="ml-auto px-3 h-7 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+            >
+              + ADD
+            </button>
+          </div>
+        </form>
+
+        {/* Queue Tabs */}
+        <div className="flex border border-[#2c2244] bg-[#0b0812] shrink-0">
+          {(['active', 'completed', 'trash'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setQueueTab(tab)}
+              className={`flex-1 py-1.5 font-mono text-[0.62rem] font-bold uppercase ${
+                queueTab === tab ? 'bg-[#a78bfa] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+              }`}
+            >
+              {tab} ({tasks.filter((t) => t.status === tab).length})
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+          {visibleTasks.map((t) => (
+            <div key={t.id} className="p-3 border border-[#241b38] bg-[#0b0812] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 font-mono text-[0.55rem] uppercase">
+                  <span className="px-1.5 py-0.5 bg-[#1a132b] text-[#a78bfa]">{t.recurrence}</span>
+                  <span className="text-[#facc15]">{t.difficulty}</span>
+                  {t.dueDate && <span className="text-[#38bdf8]">DUE {t.dueDate}</span>}
+                </div>
+                <div className="text-xs font-semibold text-white mt-1 truncate">{t.title}</div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {queueTab === 'active' && (
+                  <>
+                    <button
+                      onClick={() => completeTask(t.id)}
+                      className="px-2.5 py-1 bg-[#34d399] text-[#0b0812] font-mono text-[0.6rem] font-bold uppercase"
+                    >
+                      DONE
+                    </button>
+                    <button
+                      onClick={() =>
+                        setTasks((prev) => prev.map((item) => (item.id === t.id ? { ...item, status: 'trash' } : item)))
+                      }
+                      className="px-2 py-1 border border-[#2c2244] font-mono text-[0.6rem] text-[#988eb0] hover:text-white"
+                    >
+                      DEL
+                    </button>
+                  </>
+                )}
+                {queueTab !== 'active' && (
+                  <button
+                    onClick={() =>
+                      setTasks((prev) => prev.map((item) => (item.id === t.id ? { ...item, status: 'active' } : item)))
+                    }
+                    className="px-2.5 py-1 border border-[#facc15] font-mono text-[0.6rem] text-[#facc15] uppercase"
+                  >
+                    RESTORE
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+
+      {/* Right: Multi-Step Milestone Goals with Unlimited Subtasks */}
+      <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0b0812] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="font-mono text-xs font-bold text-[#facc15] uppercase shrink-0">
+          MULTI-STEP MILESTONE GOALS
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newGoalTitle.trim()) return;
+            setGoals((prev) => [
+              { id: `g-${Date.now()}`, title: newGoalTitle.trim(), rewardXp: 120, rewardGp: 50, claimed: false, steps: [] },
+              ...prev
+            ]);
+            setNewGoalTitle('');
+          }}
+          className="flex gap-1.5 shrink-0"
+        >
+          <input
+            type="text"
+            value={newGoalTitle}
+            onChange={(e) => setNewGoalTitle(e.target.value)}
+            placeholder="Create new step goal..."
+            className="flex-1 h-8 px-2.5 bg-[#130e20] border border-[#2c2244] text-xs text-white focus:outline-none"
+          />
+          <button type="submit" className="px-3 h-8 bg-[#facc15] text-[#0b0812] font-mono text-[0.6rem] font-bold">
+            + GOAL
+          </button>
+        </form>
+
+        <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-0">
+          {goals.map((g) => {
+            const doneCount = g.steps.filter((s) => s.done).length;
+            const pct = g.steps.length ? Math.round((doneCount / g.steps.length) * 100) : 0;
+            return (
+              <div key={g.id} className="p-3 border border-[#2c2244] bg-[#110d1b] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">{g.title}</span>
+                  <span className="font-mono text-[0.58rem] text-[#facc15]">
+                    +{g.rewardXp} XP · +{g.rewardGp} GP
+                  </span>
+                </div>
+                <div className="h-1.5 bg-[#1b142b]">
+                  <div className="h-full bg-[#34d399]" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="space-y-1">
+                  {g.steps.map((s) => (
+                    <label key={s.id} className="flex items-center gap-2 text-xs text-[#d4cceb] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={s.done}
+                        onChange={() => toggleGoalStep(g.id, s.id)}
+                        className="accent-[#34d399]"
+                      />
+                      <span className={s.done ? 'line-through opacity-55' : ''}>{s.text}</span>
+                    </label>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const txt = (newStepTexts[g.id] || '').trim();
+                    if (!txt) return;
+                    setGoals((prev) =>
+                      prev.map((item) =>
+                        item.id === g.id
+                          ? { ...item, steps: [...item.steps, { id: `st-${Date.now()}`, text: txt, done: false }] }
+                          : item
+                      )
+                    );
+                    setNewStepTexts((prev) => ({ ...prev, [g.id]: '' }));
+                  }}
+                  className="flex gap-1 pt-1"
+                >
+                  <input
+                    type="text"
+                    value={newStepTexts[g.id] || ''}
+                    onChange={(e) => setNewStepTexts((prev) => ({ ...prev, [g.id]: e.target.value }))}
+                    placeholder="+ Add subtask step..."
+                    className="flex-1 h-7 px-2 bg-[#0b0812] border border-[#241b38] text-[0.7rem] text-white focus:outline-none"
+                  />
+                  <button type="submit" className="px-2 h-7 border border-[#2c2244] font-mono text-[0.58rem] text-[#facc15]">
+                    ADD
+                  </button>
+                </form>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
+  );
+};
+
+// ============================================================================
+// 11. MODULE 8: DATASCIENCE WORKSPACE (Colab / Jupyter Notebook & Chart Studio)
+// ============================================================================
+
+const DatascienceWorkspace: React.FC = () => {
+  const [chartType, setChartType] = useState<'line' | 'bar' | 'scatter'>('line');
+  const [cellCode, setCellCode] = useState(
+    `import mazzaroth.db as db\ndf = db.query("SELECT elevation, temp_c FROM alpine_stations")\ndf.describe()`
+  );
+  const [cellOutput, setCellOutput] = useState(
+    `count: 6 stations | mean_temp: 14.8°C | std: 4.12 | R²: 0.94`
+  );
+  const [series, setSeries] = useState([18, 24, 15, 29, 22, 34]);
+
+  const runCell = () => {
+    const next = series.map((v) => Math.max(8, Math.min(38, v + Math.round((Math.random() - 0.45) * 8))));
+    setSeries(next);
+    const mean = (next.reduce((a, b) => a + b, 0) / next.length).toFixed(1);
+    setCellOutput(`Executed in 14ms · count: ${next.length} | mean: ${mean} | min: ${Math.min(...next)} | max: ${Math.max(...next)}`);
+  };
+
+  return (
+    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      {/* Left: Notebook Code Cells */}
+      <section className="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-[#241b38] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between shrink-0">
+          <span className="font-mono text-xs font-bold text-[#fb923c] uppercase">LOCAL NOTEBOOK · CELL [01]</span>
+          <button
+            onClick={runCell}
+            className="px-3.5 py-1 bg-[#facc15] text-[#0b0812] font-mono text-[0.65rem] font-bold uppercase"
+          >
+            ▶ RUN CELL
+          </button>
+        </div>
+
+        <textarea
+          value={cellCode}
+          onChange={(e) => setCellCode(e.target.value)}
+          className="h-36 p-3 bg-[#0b0812] border border-[#2c2244] font-mono text-xs text-[#e5def7] focus:border-[#fb923c] focus:outline-none resize-none shrink-0"
+        />
+
+        <div className="p-3 bg-[#110d1b] border border-[#241b38] font-mono text-xs text-[#34d399] shrink-0">
+          {cellOutput}
+        </div>
+
+        <div className="flex-1 overflow-y-auto border border-[#241b38] bg-[#0b0812] p-3 min-h-0">
+          <div className="font-mono text-[0.6rem] text-[#8f84ab] uppercase mb-2">DATAFRAME PREVIEW</div>
+          <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+            {series.map((val, idx) => (
+              <div key={idx} className="p-2 bg-[#130e20] border border-[#241b38] flex justify-between">
+                <span className="text-[#8f84ab]">ROW #{idx + 1}</span>
+                <span className="text-white font-bold">{val}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Right: Interactive Chart Builder */}
+      <section className="lg:col-span-6 p-4 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
+        <div className="flex items-center justify-between shrink-0">
+          <span className="font-mono text-xs font-bold text-white uppercase">VISUALIZATION CANVAS</span>
+          <div className="inline-flex border border-[#2c2244] bg-[#0b0812]">
+            {(['line', 'bar', 'scatter'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setChartType(t)}
+                className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase ${
+                  chartType === t ? 'bg-[#fb923c] text-[#0b0812]' : 'text-[#988eb0]'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 border border-[#241b38] bg-[#0b0812] p-4 flex items-center justify-center min-h-0">
+          <svg viewBox="0 0 420 220" className="w-full h-full max-h-72" fill="none">
+            <line x1="36" y1="190" x2="396" y2="190" stroke="#2c2244" />
+            <line x1="36" y1="20" x2="36" y2="190" stroke="#2c2244" />
+            {chartType === 'line' && (
+              <>
+                <polyline
+                  fill="none"
+                  stroke="#fb923c"
+                  strokeWidth="2.5"
+                  points={series
+                    .map((v, i) => `${54 + i * 64},${190 - v * 4}`)
+                    .join(' ')}
+                />
+                {series.map((v, i) => (
+                  <circle key={i} cx={54 + i * 64} cy={190 - v * 4} r="4.5" fill="#facc15" />
+                ))}
+              </>
+            )}
+            {chartType === 'bar' &&
+              series.map((v, i) => (
+                <rect
+                  key={i}
+                  x={44 + i * 64}
+                  y={190 - v * 4}
+                  width="32"
+                  height={v * 4}
+                  fill="#fb923c"
+                  fillOpacity="0.85"
+                />
+              ))}
+            {chartType === 'scatter' &&
+              series.map((v, i) => (
+                <g key={i}>
+                  <circle cx={54 + i * 64} cy={190 - v * 4} r="8" fill="#38bdf8" fillOpacity="0.25" />
+                  <circle cx={54 + i * 64} cy={190 - v * 4} r="4" fill="#38bdf8" />
+                </g>
+              ))}
+          </svg>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+// ============================================================================
+// 12. MODULE 9: BIBLE WORKSPACE (Custom SVG Icons, Complementary Themes,
+//     Responsive 3-Pane Parallel Reader & Image-5 Illustrated Devotional Cards)
+// ============================================================================
+
+const BibleIcon: React.FC<{ name: string; className?: string }> = ({ name, className = 'w-4 h-4' }) => {
+  switch (name) {
+    case 'book':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4V5z" />
+          <path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6V5z" />
+        </svg>
+      );
+    case 'spark':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" />
+        </svg>
+      );
+    case 'poster':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="4" y="3" width="16" height="18" rx="3" />
+          <line x1="8" y1="9" x2="16" y2="9" />
+          <line x1="8" y1="13" x2="14" y2="13" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M6 4h12v16l-6-4-6 4V4z" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <circle cx="11" cy="11" r="6" />
+          <line x1="16" y1="16" x2="20" y2="20" />
+        </svg>
+      );
+    case 'bulb':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3z" />
+        </svg>
+      );
+    case 'note':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.9">
+          <circle cx="12" cy="12" r="8" />
+        </svg>
+      );
+  }
+};
+
+const DevotionalIllustration: React.FC<{ kind: DevotionalItem['illustration'] }> = ({ kind }) => {
+  if (kind === 'faith') {
+    return (
+      <svg viewBox="0 0 140 110" className="w-32 h-24 shrink-0" fill="none">
+        <polygon points="78,0 112,0 92,56" fill="#ffffff" fillOpacity="0.45" />
+        <circle cx="92" cy="66" r="8" fill="#1e293b" />
+        <path d="M80 76c4-6 20-6 24 0l4 18H76l4-18z" fill="#ffffff" />
+      </svg>
+    );
+  }
+  if (kind === 'gifts') {
+    return (
+      <svg viewBox="0 0 140 110" className="w-32 h-24 shrink-0" fill="none">
+        <rect x="26" y="34" width="88" height="34" rx="17" fill="#ffffff" fillOpacity="0.45" />
+        <text x="70" y="56" textAnchor="middle" fill="#64748b" fontSize="14" fontWeight="700" fontFamily="sans-serif">
+          HOPE
+        </text>
+      </svg>
+    );
+  }
+  if (kind === 'sin') {
+    return (
+      <svg viewBox="0 0 140 110" className="w-32 h-24 shrink-0" fill="none">
+        <path d="M62 96V76h20V56h20V36h24" stroke="#ffffff" strokeWidth="8" strokeOpacity="0.7" />
+        <circle cx="52" cy="48" r="7" fill="#1e293b" />
+        <rect x="46" y="56" width="12" height="24" rx="4" fill="#6366f1" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 140 110" className="w-32 h-24 shrink-0" fill="none">
+      <circle cx="54" cy="42" r="14" fill="#ffffff" fillOpacity="0.55" />
+      <circle cx="72" cy="40" r="18" fill="#ffffff" fillOpacity="0.65" />
+      <circle cx="92" cy="44" r="13" fill="#ffffff" fillOpacity="0.5" />
+      <path d="M56 102L70 62l14 40" fill="#ffffff" fillOpacity="0.4" />
+    </svg>
+  );
+};
+
+const SAMPLE_VERSES: BibleVerseEntry[] = [
+  {
+    book: 'Genesis',
+    chapter: 1,
+    verse: 1,
+    versions: {
+      'EN · Standard': 'In the beginning, the Creator formed the heavens and the earth.',
+      'HE · Masoretic': 'בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ',
+      'GR · Septuagint': 'Ἐν ἀρχῇ ἐποίησεν ὁ Θεὸς τὸν οὐρανὸν καὶ τὴν γῆν.',
+      'ES · Clásica': 'En el principio creó Dios los cielos y la tierra.',
+      'JA · 口語訳': 'はじめに神は天と地とを創造された。'
+    },
+    lexicon: {
+      lemma: 'בְּרֵאשִׁית (Bereshit)',
+      translit: 'be-re-sheet',
+      root: 'רֹאשׁ (Rosh · Head / First)',
+      note: 'Denotes the absolute origin of time and ordered creation.'
+    }
+  },
+  {
+    book: 'Psalms',
+    chapter: 23,
+    verse: 1,
+    versions: {
+      'EN · Standard': 'The Shepherd guides my path; I shall not lack any good provision.',
+      'HE · Masoretic': 'מִזְמוֹר לְדָוִד יְהוָה רֹעִי לֹא אֶחְסָר',
+      'GR · Septuagint': 'Κύριος ποιμαίνει με καὶ οὐδέν με ὑστερήσει.',
+      'ES · Clásica': 'El Señor es mi pastor; nada me faltará.',
+      'JA · 口語訳': '主はわたしの牧者であって、わたしには乏しいことがない。'
+    },
+    lexicon: {
+      lemma: 'רֹעִי (Ro’i)',
+      translit: 'ro-ee',
+      root: 'רָעָה (Ra’ah · Tend / Pasture)',
+      note: 'Active participle meaning "the One continually shepherding and tending me."'
+    }
+  },
+  {
+    book: 'Proverbs',
+    chapter: 3,
+    verse: 5,
+    versions: {
+      'EN · Standard': 'Trust with your whole heart, and do not lean upon your own understanding.',
+      'HE · Masoretic': 'בְּטַח אֶל־יְהוָה בְּכָל־לִבֶּךָ וְאֶל־בִּינָתְךָ אַל־תִּשָּׁעֵן',
+      'GR · Septuagint': 'Ἴσθι πεποιθὼς ἐν ὅλῃ καρδίᾳ ἐπὶ Θεῷ.',
+      'ES · Clásica': 'Fíate de todo tu corazón, y no te apoyes en tu propia prudencia.',
+      'JA · 口語訳': '心をつくして主に信頼せよ、自分の知識にたよってはならない。'
+    },
+    lexicon: {
+      lemma: 'בְּטַח (Betach)',
+      translit: 'be-takh',
+      root: 'בָּטַח (Batach · Rest Securely)',
+      note: 'Conveys resting one’s full weight onto a solid, unmoving refuge.'
+    }
+  },
+  {
+    book: 'John',
+    chapter: 1,
+    verse: 5,
+    versions: {
+      'EN · Standard': 'The light shines in the darkness, and the darkness has not overcome it.',
+      'HE · Masoretic': 'וְהָאוֹר בַּחֹשֶׁךְ יָאִיר וְהַחֹשֶׁךְ לֹא הִשִּׂיגוֹ',
+      'GR · Septuagint': 'Καὶ τὸ φῶς ἐν τῇ σκοτίᾳ φαίνει, καὶ ἡ σκοτία αὐτὸ οὐ κατέλαβεν.',
+      'ES · Clásica': 'La luz en las tinieblas resplandece, y las tinieblas no prevalecieron contra ella.',
+      'JA · 口語訳': '光はやみの中に輝いている。そして、やみはこれに勝たなかった。'
+    },
+    lexicon: {
+      lemma: 'κατέλαβεν (Katelaben)',
+      translit: 'ka-te-la-ben',
+      root: 'καταλαμβάνω (Grasp / Extinguish)',
+      note: 'Carries the dual sense of neither extinguishing nor comprehending the light.'
+    }
+  }
+];
+
+const DEVOTIONALS_LIST: DevotionalItem[] = [
+  {
+    id: 'dev1',
+    tag: 'Devotional 1',
+    title: 'Walking by Faith, Not by Sight',
+    gradient: 'linear-gradient(135deg, #c7c5df 0%, #dcdbe9 100%)',
+    illustration: 'faith',
+    verseRef: '2 Corinthians 5:7 · Proverbs 3:5',
+    prayer: 'As I begin this study today, quiet my anxieties and teach me to walk steadily even when the path ahead is only illuminated one step at a time.',
+    wisdom: 'Sight measures immediate obstacles; faith anchors itself to unchanging character.',
+    reflection: 'Where are you waiting for full visibility before taking a faithful step?'
+  },
+  {
+    id: 'dev2',
+    tag: 'Devotional 2',
+    title: 'How Gifts Reveal God’s Signs',
+    gradient: 'linear-gradient(135deg, #c5d7e3 0%, #e4eaee 100%)',
+    illustration: 'gifts',
+    verseRef: 'James 1:17 · Romans 12:6',
+    prayer: 'Open my eyes to recognize quiet mercies and steward the gifts placed in my hands for the encouragement of others.',
+    wisdom: 'Every enduring gift is given not for isolation, but to build hope in a weary community.',
+    reflection: 'Which ordinary strength in your life can serve someone around you today?'
+  },
+  {
+    id: 'dev3',
+    tag: 'Devotional 3',
+    title: 'What to Do After Sinning',
+    gradient: 'linear-gradient(135deg, #cbc3e3 0%, #e5e1f0 100%)',
+    illustration: 'sin',
+    verseRef: 'Psalm 51:10 · 1 John 1:9',
+    prayer: 'Cleanse my heart, restore a steadfast spirit within me, and lift me back onto the upward path without shame.',
+    wisdom: 'Conviction draws you upward toward restoration; condemnation tries to keep you at the bottom of the stairs.',
+    reflection: 'Bring one honest confession into the light and receive fresh grace to continue.'
+  },
+  {
+    id: 'dev4',
+    tag: 'Devotional 4',
+    title: 'Holding Onto God’s Promises',
+    gradient: 'linear-gradient(135deg, #c7d3cb 0%, #e2e6e3 100%)',
+    illustration: 'promises',
+    verseRef: 'Hebrews 10:23 · Psalm 23:1',
+    prayer: 'Anchor my thoughts in what You have spoken rather than the shifting weather of circumstances.',
+    wisdom: 'Promises are forged to hold weight during seasons of waiting.',
+    reflection: 'Write down one promise you want to carry through this week.'
+  }
+];
+
+const BibleWorkspace: React.FC = () => {
+  const [tab, setTab] = useState<'read' | 'devotionals' | 'poster' | 'saved'>('read');
+  const [theme, setTheme] = useState<'sage' | 'sandstone' | 'obsidian'>('sage');
+  const [book, setBook] = useState('Psalms');
+  const [chapter, setChapter] = useState(23);
+  const [verseNum, setVerseNum] = useState(1);
+  const [langA, setLangA] = useState('EN · Standard');
+  const [langB, setLangB] = useState('HE · Masoretic');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [highlights, setHighlights] = useState<Record<string, string>>({ 'Psalms-23-1': '#fef08a' });
+  const [notes, setNotes] = useState<Record<string, string>>({
+    'Psalms-23-1': 'Active participle Ro’i emphasizes continual personal guidance.'
+  });
+  const [noteDraft, setNoteDraft] = useState('Active participle Ro’i emphasizes continual personal guidance.');
+  const [leftNavTab, setLeftNavTab] = useState<'books' | 'search'>('books');
+  const [rightNavTab, setRightNavTab] = useState<'lexicon' | 'notes'>('lexicon');
+  const [mobileReaderPane, setMobileReaderPane] = useState<'books' | 'reader' | 'study'>('reader');
+  const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem | null>(null);
+  const [devSubTab, setDevSubTab] = useState<'Prayer' | 'Wisdom' | 'Quiz' | 'Reflection'>('Wisdom');
+  const [posterBg, setPosterBg] = useState('linear-gradient(135deg, #2d3a36 0%, #526860 100%)');
+
+  const currentVerse = useMemo(
+    () => SAMPLE_VERSES.find((v) => v.book === book) || SAMPLE_VERSES[1],
+    [book]
+  );
+
+  const verseKey = `${currentVerse.book}-${chapter}-${verseNum}`;
+
+  const recalledVerses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return SAMPLE_VERSES;
+    return SAMPLE_VERSES.filter(
+      (v) =>
+        v.book.toLowerCase().includes(q) ||
+        Object.values(v.versions).some((txt) => txt.toLowerCase().includes(q))
+    );
+  }, [searchQuery]);
+
+  // Harmonious Complementary Palettes (Sage + Terracotta | Sandstone + Slate | Obsidian + Amber)
+  const shellClasses =
+    theme === 'sage'
+      ? 'bg-[#f2f4f1] text-[#1f2924]'
+      : theme === 'sandstone'
+      ? 'bg-[#f7f3eb] text-[#2b2620]'
+      : 'bg-[#121316] text-[#f1efe9]';
+
+  const cardClasses =
+    theme === 'sage'
+      ? 'bg-white border-[#dce3dd]'
+      : theme === 'sandstone'
+      ? 'bg-[#fffdf9] border-[#e6decb]'
+      : 'bg-[#1a1c20] border-[#2c2f36]';
+
+  const accentBtnClass =
+    theme === 'sage'
+      ? 'bg-[#3d5a4c] text-white'
+      : theme === 'sandstone'
+      ? 'bg-[#8c583a] text-white'
+      : 'bg-[#d9a441] text-[#121316]';
+
+  const accentTextClass =
+    theme === 'sage'
+      ? 'text-[#3d5a4c]'
+      : theme === 'sandstone'
+      ? 'text-[#8c583a]'
+      : 'text-[#d9a441]';
+
+  const versionKeys = Object.keys(currentVerse.versions);
+
+  return (
+    <div className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-colors ${shellClasses}`}>
+      {/* Rounded Top Navigation Pill Bar */}
+      <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className={`inline-flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
+          {(
+            [
+              ['read', 'Reader', 'book'],
+              ['devotionals', 'Devotionals', 'spark'],
+              ['poster', 'Poster', 'poster'],
+              ['saved', `Saved (${Object.keys(highlights).length})`, 'bookmark']
+            ] as const
+          ).map(([id, label, icon]) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                tab === id ? accentBtnClass : 'opacity-75 hover:opacity-100'
+              }`}
+            >
+              <BibleIcon name={icon} className="w-3.5 h-3.5" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className={`inline-flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
+          {(
+            [
+              ['sage', 'Sage Light'],
+              ['sandstone', 'Sandstone'],
+              ['obsidian', 'Obsidian']
+            ] as const
+          ).map(([th, lbl]) => (
+            <button
+              key={th}
+              onClick={() => setTheme(th)}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                theme === th ? accentBtnClass : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TAB 1: PARALLEL READER WITH BALANCED LEFT & RIGHT NAV BARS (Full-height pane switch on small screens) */}
+      {tab === 'read' && (
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div className="lg:hidden px-3 pt-1 flex items-center gap-1.5 shrink-0">
+            <div className={`w-full flex items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
+              {(
+                [
+                  ['books', 'Books & Recall', 'book'],
+                  ['reader', 'Reader', 'spark'],
+                  ['study', 'Meaning & Notes', 'bulb']
+                ] as const
+              ).map(([p, lbl, ic]) => (
+                <button
+                  key={p}
+                  onClick={() => setMobileReaderPane(p)}
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    mobileReaderPane === p ? accentBtnClass : 'opacity-75'
+                  }`}
+                >
+                  <BibleIcon name={ic} className="w-3.5 h-3.5" />
+                  <span>{lbl}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0 overflow-hidden">
+            {/* Left Nav Bar: Books & Semantic Recall */}
+            <aside
+              className={`${
+                mobileReaderPane === 'books' ? 'flex' : 'hidden'
+              } lg:flex lg:col-span-3 rounded-3xl border p-3.5 flex-col gap-2.5 min-h-0 overflow-hidden ${cardClasses}`}
+            >
+              <div className="flex items-center gap-1 p-1 rounded-full bg-black/5 shrink-0">
+                <button
+                  onClick={() => setLeftNavTab('books')}
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                    leftNavTab === 'books' ? accentBtnClass : 'opacity-75'
+                  }`}
+                >
+                  <BibleIcon name="book" className="w-3.5 h-3.5" />
+                  <span>Books</span>
+                </button>
+                <button
+                  onClick={() => setLeftNavTab('search')}
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                    leftNavTab === 'search' ? accentBtnClass : 'opacity-75'
+                  }`}
+                >
+                  <BibleIcon name="search" className="w-3.5 h-3.5" />
+                  <span>Recall</span>
+                </button>
+              </div>
+
+              {leftNavTab === 'books' ? (
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
+                  {SAMPLE_VERSES.map((v) => {
+                    const active = v.book === currentVerse.book;
+                    return (
+                      <button
+                        key={v.book}
+                        onClick={() => {
+                          setBook(v.book);
+                          setChapter(v.chapter);
+                          setVerseNum(v.verse);
+                          setNoteDraft(notes[`${v.book}-${v.chapter}-${v.verse}`] || '');
+                          setMobileReaderPane('reader');
+                        }}
+                        className={`w-full text-left px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors ${
+                          active ? accentBtnClass : 'bg-black/[0.03] hover:bg-black/[0.07]'
+                        }`}
+                      >
+                        <span>{v.book}</span>
+                        <span className="text-xs opacity-75">
+                          {v.chapter}:{v.verse} ›
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-hidden">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search words you recall..."
+                    className="px-3.5 py-2 rounded-full bg-black/5 text-sm focus:outline-none shrink-0"
+                  />
+                  <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+                    {recalledVerses.map((v) => (
+                      <button
+                        key={`${v.book}-${v.chapter}-${v.verse}`}
+                        onClick={() => {
+                          setBook(v.book);
+                          setChapter(v.chapter);
+                          setVerseNum(v.verse);
+                          setMobileReaderPane('reader');
+                        }}
+                        className="w-full text-left p-2.5 rounded-2xl bg-black/[0.03] hover:bg-black/[0.07]"
+                      >
+                        <div className={`text-xs font-bold ${accentTextClass}`}>
+                          {v.book} {v.chapter}:{v.verse}
+                        </div>
+                        <div className="text-sm truncate">{v.versions['EN · Standard']}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </aside>
+
+            {/* Center Parallel Reader */}
+            <main
+              className={`${
+                mobileReaderPane === 'reader' ? 'flex' : 'hidden'
+              } lg:flex lg:col-span-6 rounded-3xl border p-4 sm:p-5 flex-col justify-between min-h-0 overflow-hidden ${cardClasses}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/5 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${accentBtnClass}`}>{currentVerse.book}</span>
+                  <select
+                    value={chapter}
+                    onChange={(e) => setChapter(Number(e.target.value))}
+                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
+                  >
+                    {[1, 3, 23].map((ch) => (
+                      <option key={ch} value={ch}>
+                        Ch {ch}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={verseNum}
+                    onChange={(e) => setVerseNum(Number(e.target.value))}
+                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
+                  >
+                    {[1, 5].map((vn) => (
+                      <option key={vn} value={vn}>
+                        v{vn}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={langA}
+                    onChange={(e) => setLangA(e.target.value)}
+                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
+                  >
+                    {versionKeys.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={langB}
+                    onChange={(e) => setLangB(e.target.value)}
+                    className="px-2.5 py-1 rounded-full bg-black/5 text-xs font-semibold focus:outline-none"
+                  >
+                    {versionKeys.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto py-4 space-y-4 min-h-0">
+                <div
+                  className="p-4 rounded-2xl transition-colors"
+                  style={{
+                    backgroundColor: highlights[verseKey]
+                      ? theme === 'obsidian'
+                        ? 'rgba(217, 164, 65, 0.16)'
+                        : highlights[verseKey]
+                      : 'rgba(0,0,0,0.03)'
+                  }}
+                >
+                  <div className="text-[0.65rem] font-bold uppercase tracking-wider opacity-60 mb-1.5">{langA}</div>
+                  <p className="text-base sm:text-lg leading-relaxed font-medium">{currentVerse.versions[langA]}</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-black/[0.03]">
+                  <div className="text-[0.65rem] font-bold uppercase tracking-wider opacity-60 mb-1.5">{langB}</div>
+                  <p
+                    dir={langB.startsWith('HE') ? 'rtl' : 'ltr'}
+                    className="text-base sm:text-lg leading-relaxed font-medium"
+                  >
+                    {currentVerse.versions[langB]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs opacity-65 mr-1">Highlight:</span>
+                  {['#fef08a', '#bbf7d0', '#ddd6fe', '#fbcfe8'].map((col) => (
+                    <button
+                      key={col}
+                      onClick={() => setHighlights((prev) => ({ ...prev, [verseKey]: col }))}
+                      className="w-5 h-5 rounded-full border border-black/15"
+                      style={{ backgroundColor: col }}
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={() => setTab('poster')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 ${accentBtnClass}`}
+                >
+                  <BibleIcon name="spark" className="w-3.5 h-3.5" />
+                  <span>Make Poster</span>
+                </button>
+              </div>
+            </main>
+
+            {/* Right Nav Bar: Lexicon Meaning & Study Notes */}
+            <aside
+              className={`${
+                mobileReaderPane === 'study' ? 'flex' : 'hidden'
+              } lg:flex lg:col-span-3 rounded-3xl border p-3.5 flex-col gap-2.5 min-h-0 overflow-hidden ${cardClasses}`}
+            >
+              <div className="flex items-center gap-1 p-1 rounded-full bg-black/5 shrink-0">
+                <button
+                  onClick={() => setRightNavTab('lexicon')}
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                    rightNavTab === 'lexicon' ? accentBtnClass : 'opacity-75'
+                  }`}
+                >
+                  <BibleIcon name="bulb" className="w-3.5 h-3.5" />
+                  <span>Meaning</span>
+                </button>
+                <button
+                  onClick={() => setRightNavTab('notes')}
+                  className={`flex-1 py-1.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
+                    rightNavTab === 'notes' ? accentBtnClass : 'opacity-75'
+                  }`}
+                >
+                  <BibleIcon name="note" className="w-3.5 h-3.5" />
+                  <span>Notes</span>
+                </button>
+              </div>
+
+              {rightNavTab === 'lexicon' ? (
+                <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 min-h-0">
+                  <div className="p-3 rounded-2xl bg-black/[0.03] space-y-1">
+                    <div className="text-[0.65rem] font-bold uppercase opacity-60">KEY LEMMA</div>
+                    <div className={`text-sm font-bold ${accentTextClass}`}>{currentVerse.lexicon.lemma}</div>
+                    <div className="text-xs opacity-75">{currentVerse.lexicon.root}</div>
+                  </div>
+                  <p className="text-sm leading-relaxed opacity-90">{currentVerse.lexicon.note}</p>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col gap-2 min-h-0">
+                  <textarea
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder="Write study notes..."
+                    className="flex-1 p-3 rounded-2xl bg-black/5 text-sm leading-relaxed focus:outline-none resize-none"
+                  />
+                  <button
+                    onClick={() => setNotes((prev) => ({ ...prev, [verseKey]: noteDraft }))}
+                    className={`py-2 rounded-full text-xs font-bold shrink-0 ${accentBtnClass}`}
+                  >
+                    Save Note
+                  </button>
+                </div>
+              )}
+            </aside>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: COMPACT ILLUSTRATED DEVOTIONAL CARDS (Image 5 Style) */}
+      {tab === 'devotionals' && (
+        <div className="flex-1 flex flex-col items-center p-4 min-h-0 overflow-hidden">
+          {!selectedDevotional ? (
+            <div className="w-full max-w-lg flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1 min-h-0">
+                {DEVOTIONALS_LIST.map((dev) => (
+                  <button
+                    key={dev.id}
+                    onClick={() => setSelectedDevotional(dev)}
+                    style={{ background: dev.gradient }}
+                    className="w-full rounded-3xl p-4 flex items-center justify-between text-left text-[#1e293b] shadow-sm hover:scale-[1.01] transition-transform"
+                  >
+                    <div className="space-y-2 pr-3">
+                      <span className="inline-block px-3 py-0.5 rounded-full bg-white/80 text-[0.68rem] font-semibold text-[#475569]">
+                        {dev.tag}
+                      </span>
+                      <h3 className="text-base sm:text-lg font-bold leading-snug">{dev.title}</h3>
+                    </div>
+                    <DevotionalIllustration kind={dev.illustration} />
+                  </button>
+                ))}
+              </div>
+
+              <div className="pt-3 flex items-center gap-3 shrink-0">
+                <button
+                  onClick={() => setTab('read')}
+                  className={`flex-1 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
+                >
+                  Back
+                </button>
+                <button
+                  onClick={() => setSelectedDevotional(DEVOTIONALS_LIST[0])}
+                  className={`flex-1 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
+                >
+                  Okay
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full max-w-lg flex-1 flex flex-col justify-between gap-3 min-h-0 overflow-hidden">
+              <div
+                style={{ background: selectedDevotional.gradient }}
+                className="rounded-3xl p-5 flex items-center justify-between text-[#1e293b] shrink-0"
+              >
+                <div className="space-y-1.5">
+                  <span className="inline-block px-3 py-0.5 rounded-full bg-white/80 text-xs font-semibold">
+                    {selectedDevotional.tag}
+                  </span>
+                  <div className="text-xs font-semibold opacity-75">{selectedDevotional.verseRef}</div>
+                </div>
+                <DevotionalIllustration kind={selectedDevotional.illustration} />
+              </div>
+
+              <div className={`p-1.5 rounded-full border flex items-center justify-around shrink-0 ${cardClasses}`}>
+                {(['Prayer', 'Wisdom', 'Quiz', 'Reflection'] as const).map((sub) => (
+                  <button
+                    key={sub}
+                    onClick={() => setDevSubTab(sub)}
+                    className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
+                      devSubTab === sub ? accentBtnClass : 'opacity-70'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                ))}
+              </div>
+
+              <div className={`flex-1 rounded-3xl border p-5 overflow-y-auto space-y-2 min-h-0 ${cardClasses}`}>
+                <h3 className="text-lg font-bold">{selectedDevotional.title}</h3>
+                <p className="text-sm leading-relaxed opacity-90">
+                  {devSubTab === 'Prayer'
+                    ? selectedDevotional.prayer
+                    : devSubTab === 'Wisdom'
+                    ? selectedDevotional.wisdom
+                    : devSubTab === 'Reflection'
+                    ? selectedDevotional.reflection
+                    : `Quick Check: Reflect on ${selectedDevotional.verseRef} and summarize its core promise in one sentence.`}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  onClick={() => setSelectedDevotional(null)}
+                  className={`flex-1 py-2.5 rounded-full border text-sm font-semibold ${cardClasses}`}
+                >
+                  Back
+                </button>
+                <button
+                  onClick={() => setDevSubTab(devSubTab === 'Wisdom' ? 'Prayer' : 'Wisdom')}
+                  className={`flex-1 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: SHAREABLE VERSE POSTER DESIGNER */}
+      {tab === 'poster' && (
+        <div className="flex-1 flex flex-col items-center justify-center p-4 gap-4 min-h-0 overflow-hidden">
+          <div
+            style={{ background: posterBg }}
+            className="w-full max-w-md aspect-[4/3] rounded-3xl p-7 flex flex-col justify-between text-white shadow-lg"
+          >
+            <span className="text-xs font-semibold uppercase tracking-widest opacity-80">
+              {currentVerse.book} {chapter}:{verseNum}
+            </span>
+            <p className="text-lg sm:text-xl font-bold leading-relaxed">“{currentVerse.versions[langA]}”</p>
+            <span className="text-xs opacity-75">Mazzaroth Scripture Studio</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {[
+              'linear-gradient(135deg, #2d3a36 0%, #526860 100%)',
+              'linear-gradient(135deg, #6b442e 0%, #a36f50 100%)',
+              'linear-gradient(135deg, #3b3556 0%, #685f8c 100%)'
+            ].map((bg, i) => (
+              <button
+                key={i}
+                onClick={() => setPosterBg(bg)}
+                className="w-8 h-8 rounded-full border-2 border-white shadow"
+                style={{ background: bg }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: SAVED HIGHLIGHTS & STUDY NOTES */}
+      {tab === 'saved' && (
+        <div className="flex-1 flex flex-col items-center p-4 min-h-0 overflow-hidden">
+          <div className="w-full max-w-2xl flex-1 overflow-y-auto space-y-2.5 min-h-0">
+            {Object.entries(highlights).map(([k, color]) => (
+              <div key={k} className={`p-4 rounded-3xl border flex items-center justify-between ${cardClasses}`}>
+                <div>
+                  <div className="text-xs font-bold uppercase opacity-65">{k}</div>
+                  <div className="text-sm font-medium mt-1">{notes[k] || 'Highlighted passage saved to vault.'}</div>
+                </div>
+                <span className="w-5 h-5 rounded-full" style={{ backgroundColor: color }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// 13. MAIN LAUNCHER SHELL (ArtCraft-Inspired Royal Purple & Gold Suite)
+// ============================================================================
+
+export default function App() {
+  const [lang, setLang] = useState<LangCode>('en');
+  const [activeTab, setActiveTab] = useState<'apps' | 'packs'>('apps');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent'>('suite');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [fontScale, setFontScale] = useState(100);
+  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>({ database: true, constellations: true });
+  const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
+  const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
+  const [modalModuleId, setModalModuleId] = useState<ModuleId | null>(null);
+  const [modalSlideIdx, setModalSlideIdx] = useState(0);
+
+  const t = I18N[lang];
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontScale}%`;
+  }, [fontScale]);
+
+  // Smooth non-glitching progress ticker for Librarian update
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setModules((prev) =>
+        prev.map((m) => {
+          if (!m.updating) return m;
+          const nextMb = m.downloadedMb + 4;
+          if (nextMb >= m.totalMb) {
+            return {
+              ...m,
+              updating: false,
+              version: m.nextVersion || m.version,
+              nextVersion: null,
+              downloadedMb: m.totalMb
+            };
+          }
+          return { ...m, downloadedMb: nextMb };
+        })
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const updatingCount = modules.filter((m) => m.updating).length;
+
+  const filteredModules = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = modules.filter(
+      (m) =>
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.tagline.toLowerCase().includes(q) ||
+        m.description.toLowerCase().includes(q)
+    );
+    if (sortBy === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === 'recent') return [...list].sort((a, b) => b.updated.localeCompare(a.updated));
+    return list;
+  }, [modules, searchQuery, sortBy]);
+
+  const activeModule = useMemo(
+    () => modules.find((m) => m.id === activeModuleId) || null,
+    [modules, activeModuleId]
+  );
+
+  const modalModule = useMemo(
+    () => modules.find((m) => m.id === modalModuleId) || null,
+    [modules, modalModuleId]
+  );
+
+  const cycleModalModule = (dir: number) => {
+    if (!modalModule) return;
+    const idx = modules.findIndex((m) => m.id === modalModule.id);
+    const next = modules[(idx + dir + modules.length) % modules.length];
+    setModalModuleId(next.id);
+    setModalSlideIdx(0);
+  };
+
+  return (
+    <div
+      dir={t.dir}
+      className={`${
+        activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
+      } flex flex-col bg-[#0b0812] text-[#f6f3ff] font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
+    >
+      {/* TOP BAR: MAZZAROTH BRANDING + LANGUAGE DROPDOWN + READABILITY SCALE */}
+      <header className="h-12 border-b border-[#281f3d] bg-[#0e0a17] flex items-center justify-between shrink-0">
+        <div className="flex items-center h-full">
+          <button
+            onClick={() => setActiveModuleId(null)}
+            className="h-full px-5 border-r border-[#281f3d] flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm text-[#facc15] hover:bg-[#161026] transition-colors"
+          >
+            MAZZAROTH
+          </button>
+          <span className="px-4 font-mono text-[0.65rem] tracking-[0.2em] text-[#8f84ab] hidden sm:inline">
+            {activeModule ? `${activeModule.name.toUpperCase()} · OFFLINE MODULE` : t.suiteSub}
+          </span>
+        </div>
+
+        <div className="flex items-center h-full">
+          {/* Language Dropdown */}
+          <div className="h-full px-3 border-l border-[#281f3d] flex items-center">
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as LangCode)}
+              aria-label="Language"
+              className="bg-transparent font-mono text-[0.65rem] tracking-wider text-[#e5def7] focus:outline-none cursor-pointer"
+            >
+              <option value="en" className="bg-[#0e0a17]">EN · ENGLISH</option>
+              <option value="es" className="bg-[#0e0a17]">ES · ESPAÑOL</option>
+              <option value="fr" className="bg-[#0e0a17]">FR · FRANÇAIS</option>
+              <option value="ja" className="bg-[#0e0a17]">JA · 日本語</option>
+              <option value="ar" className="bg-[#0e0a17]">AR · العربية</option>
+            </select>
+          </div>
+
+          {/* Readability Font Scaling */}
+          <div className="h-full px-3 border-l border-[#281f3d] hidden md:flex items-center gap-2 font-mono text-[0.65rem] text-[#988eb0]">
+            <button onClick={() => setFontScale((s) => Math.max(85, s - 5))} className="hover:text-[#facc15]">
+              A-
+            </button>
+            <span>{fontScale}%</span>
+            <button onClick={() => setFontScale((s) => Math.min(125, s + 5))} className="hover:text-[#facc15]">
+              A+
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ACTIVE MODULE WORKSPACE OR LAUNCHER GRID */}
+      {activeModule ? (
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div className="h-11 px-4 border-b border-[#281f3d] bg-[#110d1b] flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setActiveModuleId(null)}
+                className="px-3 py-1 border border-[#34284f] hover:border-[#facc15] font-mono text-[0.65rem] tracking-wider text-[#e5def7] hover:text-[#facc15] transition-colors"
+              >
+                {t.backLauncher}
+              </button>
+              <span className="text-sm font-bold text-[#facc15]">{activeModule.name}</span>
+              <span className="font-mono text-[0.65rem] text-[#8f84ab]">V{activeModule.version}</span>
+            </div>
+            <span className="font-mono text-[0.6rem] tracking-widest text-[#34d399] hidden sm:inline">
+              OFFLINE NODE ACTIVE
+            </span>
+          </div>
+
+          {activeModule.id === 'database' && <DatabaseWorkspace />}
+          {activeModule.id === 'constellations' && <ConstellationsWorkspace />}
+          {activeModule.id === 'librarian' && <LibrarianWorkspace />}
+          {activeModule.id === 'maps' && <MapsWorkspace />}
+          {activeModule.id === 'academy' && <AcademyWorkspace />}
+          {activeModule.id === 'research' && <ResearchWorkspace />}
+          {activeModule.id === 'habits' && <HabitsWorkspace />}
+          {activeModule.id === 'datascience' && <DatascienceWorkspace />}
+          {activeModule.id === 'bible' && <BibleWorkspace />}
+        </div>
+      ) : (
+        <>
+          {/* LAUNCHER CONTROL TOOLBAR */}
+          <div className="px-4 py-3 border-b border-[#281f3d] bg-[#0b0812] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+                <button
+                  onClick={() => setActiveTab('apps')}
+                  className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
+                    activeTab === 'apps' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                  }`}
+                >
+                  {t.appsTab}
+                </button>
+                <button
+                  onClick={() => setActiveTab('packs')}
+                  className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
+                    activeTab === 'packs' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0] hover:text-white'
+                  }`}
+                >
+                  {t.packsTab}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={() =>
+                  setModules((prev) =>
+                    prev.map((m) =>
+                      m.updating
+                        ? { ...m, updating: false, version: m.nextVersion || m.version, nextVersion: null, downloadedMb: m.totalMb }
+                        : m
+                    )
+                  )
+                }
+                className={`px-3.5 py-1.5 font-mono text-[0.65rem] font-bold tracking-[0.14em] uppercase transition-colors ${
+                  updatingCount > 0
+                    ? 'bg-[#facc15] text-[#0b0812] hover:bg-[#fde047]'
+                    : 'bg-[#2a2315] text-[#eab308] border border-[#4d3f1d]'
+                }`}
+              >
+                {updatingCount > 0 ? t.updateBtn(updatingCount) : t.upToDate}
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[0.6rem] tracking-widest text-[#7c7099]">{t.sortLabel}</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  className="h-8 px-2.5 bg-[#110d1b] border border-[#2c2244] text-xs text-white focus:outline-none focus:border-[#facc15]"
+                >
+                  <option value="suite">Suite Order</option>
+                  <option value="az">Name (A–Z)</option>
+                  <option value="recent">Recently Updated</option>
+                </select>
+              </div>
+
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="h-8 w-44 sm:w-56 px-3 bg-[#110d1b] border border-[#2c2244] text-xs text-white placeholder-[#7c7099] focus:outline-none focus:border-[#facc15]"
+              />
+
+              <div className="inline-flex border border-[#2c2244] bg-[#110d1b]">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`w-8 h-8 flex items-center justify-center ${
+                    viewMode === 'grid' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+                  }`}
+                  title="Grid View"
+                >
+                  <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor">
+                    <rect x="2" y="2" width="5" height="5" />
+                    <rect x="9" y="2" width="5" height="5" />
+                    <rect x="2" y="9" width="5" height="5" />
+                    <rect x="9" y="9" width="5" height="5" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`w-8 h-8 flex items-center justify-center ${
+                    viewMode === 'list' ? 'bg-[#facc15] text-[#0b0812]' : 'text-[#988eb0]'
+                  }`}
+                  title="List View"
+                >
+                  <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor">
+                    <rect x="2" y="3" width="12" height="2" />
+                    <rect x="2" y="7" width="12" height="2" />
+                    <rect x="2" y="11" width="12" height="2" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* LAUNCHER CATALOG */}
+          {activeTab === 'apps' ? (
+            viewMode === 'grid' ? (
+              <main className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 auto-rows-[18.25rem] border-l border-[#281f3d]">
+                {filteredModules.map((mod) => {
+                  const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
+                  return (
+                    <article
+                      key={mod.id}
+                      onClick={() => {
+                        setModalModuleId(mod.id);
+                        setModalSlideIdx(0);
+                      }}
+                      style={
+                        {
+                          '--card-accent': mod.accent,
+                          '--card-hover': mod.hoverBg
+                        } as React.CSSProperties
+                      }
+                      className="group relative border-r border-b border-[#281f3d] bg-[#110d1b] hover:bg-[var(--card-hover)] flex flex-col justify-between cursor-pointer transition-colors overflow-hidden"
+                    >
+                      {/* ArtCraft Hover Top Highlight Accent Bar */}
+                      <div
+                        className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{ backgroundColor: mod.accent }}
+                      />
+
+                      <div>
+                        {/* Card Top Metadata Header */}
+                        <div className="px-4 py-2.5 border-b border-[#231b36] flex items-center justify-between font-mono text-[0.65rem]">
+                          <span style={{ color: mod.updating ? '#988eb0' : mod.accent }}>
+                            {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
+                          </span>
+                          <a
+                            href="https://github.com/Alartist40/mazzaroth-harness"
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-[#8f84ab] hover:text-[#facc15] tracking-wider"
+                          >
+                            GITHUB ↗
+                          </a>
+                        </div>
+
+                        {/* App Tile + Title + BY ALARTIST40 */}
+                        <div className="p-4 space-y-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: mod.accent }}
+                            >
+                              <ModuleEmblem id={mod.id} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-nowrap">
+                                <h2 className="text-base font-bold text-white truncate">{mod.name}</h2>
+                                <span className="px-1.5 py-0.5 border border-[#3a2d57] font-mono text-[0.55rem] tracking-wider text-[#facc15] shrink-0">
+                                  BY {mod.author}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#988eb0] truncate mt-0.5">{mod.tagline}</p>
+                            </div>
+                          </div>
+
+                          {mod.updating && (
+                            <span className="inline-block px-2 py-0.5 border border-[#3a2d57] font-mono text-[0.58rem] tracking-widest text-[#e5def7]">
+                              UPDATING...
+                            </span>
+                          )}
+
+                          <p className="text-xs text-[#c4b8e0] line-clamp-2 leading-relaxed">{mod.description}</p>
+                          <div className="font-mono text-[0.65rem] text-[#7c7099]">Last updated: {mod.updated}</div>
+                        </div>
+                      </div>
+
+                      {/* Card Footer: Uniform OPEN Button or Compact Download Progress */}
+                      <div className="px-4 pb-4 pt-1" onClick={(e) => e.stopPropagation()}>
+                        {mod.updating ? (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between font-mono text-[0.6rem] text-[#b8add1]">
+                              <span>
+                                Downloading {mod.downloadedMb} MB of {mod.totalMb} MB · {pct}%
+                              </span>
+                            </div>
+                            <div className="h-1 bg-[#231b36] overflow-hidden">
+                              <div className="h-full bg-[#facc15] transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setActiveModuleId(mod.id)}
+                              className="flex-1 h-8 border border-[#34284f] group-hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#0b0812] font-mono text-[0.65rem] font-bold tracking-[0.16em] uppercase transition-colors"
+                            >
+                              {t.openBtn}
+                            </button>
+                            <button
+                              onClick={() => setBookmarked((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))}
+                              className={`w-8 h-8 border flex items-center justify-center transition-colors ${
+                                bookmarked[mod.id]
+                                  ? 'border-[#facc15] text-[#facc15]'
+                                  : 'border-[#34284f] text-[#8f84ab] hover:text-white'
+                              }`}
+                              title="Bookmark"
+                            >
+                              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                <path d="M4 2.5h8v11l-4-2.8-4 2.8v-11z" />
+                              </svg>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setModalModuleId(mod.id);
+                                setModalSlideIdx(0);
+                              }}
+                              className="w-8 h-8 border border-[#34284f] text-[#8f84ab] hover:text-white font-mono text-xs flex items-center justify-center"
+                              title="App Details"
+                            >
+                              ···
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </main>
+            ) : (
+              <main className="flex-1 divide-y divide-[#281f3d] border-b border-[#281f3d]">
+                {filteredModules.map((mod) => (
+                  <div
+                    key={mod.id}
+                    onClick={() => {
+                      setModalModuleId(mod.id);
+                      setModalSlideIdx(0);
+                    }}
+                    className="px-5 py-3.5 bg-[#110d1b] hover:bg-[#191329] flex items-center justify-between gap-4 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: mod.accent }}
+                      >
+                        <ModuleEmblem id={mod.id} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-white">{mod.name}</span>
+                          <span className="font-mono text-[0.6rem] text-[#facc15]">V{mod.version}</span>
+                          <span className="px-1.5 py-0.5 border border-[#34284f] font-mono text-[0.55rem] text-[#988eb0]">
+                            BY {mod.author}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#988eb0] truncate">{mod.description}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveModuleId(mod.id);
+                      }}
+                      className="px-5 h-8 border border-[#34284f] hover:border-[#facc15] hover:bg-[#facc15] hover:text-[#0b0812] font-mono text-[0.65rem] font-bold uppercase shrink-0"
+                    >
+                      {t.openBtn}
+                    </button>
+                  </div>
+                ))}
+              </main>
+            )
+          ) : (
+            <main className="flex-1 grid grid-cols-1 md:grid-cols-2 border-l border-[#281f3d]">
+              {DATA_PACKS.map((pk) => (
+                <div key={pk.id} className="p-5 border-r border-b border-[#281f3d] bg-[#110d1b] flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[0.62rem]">
+                      <span className="text-[#34d399]">{pk.status}</span>
+                      <span className="text-[#facc15]">{pk.size}</span>
+                    </div>
+                    <h3 className="text-base font-bold text-white mt-2">{pk.name}</h3>
+                    <p className="text-xs text-[#b8add1] mt-1">{pk.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </main>
+          )}
+
+          {/* LAUNCHER FOOTER */}
+          <footer className="h-8 px-4 border-t border-[#281f3d] bg-[#0e0a17] flex items-center justify-between font-mono text-[0.6rem] tracking-widest text-[#7c7099] shrink-0">
+            <span>{t.statusReady}</span>
+            <span className="hidden sm:inline">9 OFFLINE MODULES · ZERO TELEMETRY</span>
+          </footer>
+        </>
+      )}
+
+      {/* ARTCRAFT-STYLE APP DETAILS POPUP MODAL WITH PREVIEW GALLERY */}
+      {modalModule && (
+        <div
+          onClick={() => setModalModuleId(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ borderRightColor: modalModule.accent }}
+            className="w-full max-w-5xl max-h-[90vh] bg-[#0e0a17] border border-[#2c2244] border-r-4 flex flex-col overflow-hidden shadow-2xl"
+          >
+            {/* Tinted Hero Header */}
+            <div
+              style={{ backgroundColor: modalModule.hoverBg }}
+              className="p-6 border-b border-[#281f3d] space-y-4 shrink-0"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[0.62rem] tracking-[0.18em] text-[#988eb0] uppercase">
+                  {t.appDetails}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => cycleModalModule(-1)}
+                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => cycleModalModule(1)}
+                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white"
+                  >
+                    ›
+                  </button>
+                  <button
+                    onClick={() => setModalModuleId(null)}
+                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white ml-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div
+                    className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: modalModule.accent }}
+                  >
+                    <ModuleEmblem id={modalModule.id} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-2xl font-bold text-white">{modalModule.name}</h2>
+                      <span className="px-2 py-0.5 border border-[#3a2d57] font-mono text-[0.6rem] text-[#facc15]">
+                        BY {modalModule.author}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#c4b8e0] mt-0.5">{modalModule.tagline}</p>
+                    <div className="font-mono text-[0.65rem] text-[#8f84ab] mt-1">
+                      Version {modalModule.version} · {modalModule.updated}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const id = modalModule.id;
+                      setModalModuleId(null);
+                      setActiveModuleId(id);
+                    }}
+                    className="px-8 h-9 bg-[#facc15] hover:bg-[#fde047] text-[#0b0812] font-mono text-xs font-bold tracking-[0.16em] uppercase"
+                  >
+                    {t.openBtn}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href="https://github.com/Alartist40/mazzaroth-harness"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
+                >
+                  HARNESS DOCS ↗
+                </a>
+                <a
+                  href="https://github.com/Alartist40/mazzaroth-harness"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
+                >
+                  GITHUB ↗
+                </a>
+                <a
+                  href="https://github.com/Alartist40/mazzaroth-harness/releases"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
+                >
+                  RELEASES ↗
+                </a>
+              </div>
+            </div>
+
+            {/* Modal Body: Left Interactive Preview Showcase + Right Features & Release */}
+            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left Showcase Gallery */}
+              <div className="lg:col-span-6 space-y-3">
+                <div className="relative aspect-video border border-[#2c2244] bg-[#090710] overflow-hidden">
+                  <SlidePreviewSvg mod={modalModule} slideIdx={modalSlideIdx} />
+                  <button
+                    onClick={() => setModalSlideIdx((i) => (i + 2) % 3)}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#0b0812]/90 border border-[#34284f] text-white font-mono text-xs"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => setModalSlideIdx((i) => (i + 1) % 3)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#0b0812]/90 border border-[#34284f] text-white font-mono text-xs"
+                  >
+                    ›
+                  </button>
+                </div>
+
+                <div className="font-mono text-[0.6rem] tracking-widest text-[#8f84ab] uppercase">
+                  {modalModule.slides[modalSlideIdx]} · {modalSlideIdx + 1}/3
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[0, 1, 2].map((idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setModalSlideIdx(idx)}
+                      className={`aspect-video border overflow-hidden ${
+                        modalSlideIdx === idx ? 'border-[#facc15]' : 'border-[#241b38] opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <SlidePreviewSvg mod={modalModule} slideIdx={idx} />
+                    </button>
+                  ))}
+                </div>
+
+                <p className="text-xs text-[#c4b8e0] leading-relaxed pt-1">{modalModule.overview}</p>
+              </div>
+
+              {/* Right Features & Release Metadata */}
+              <div className="lg:col-span-6 space-y-5">
+                <div className="space-y-2.5">
+                  <div className="font-mono text-[0.62rem] tracking-[0.16em] text-[#facc15] uppercase">
+                    {t.featuresHdr}
+                  </div>
+                  {modalModule.features.map((feat) => (
+                    <div key={feat.num} className="p-3.5 border border-[#241b38] bg-[#110d1b] space-y-1">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-xs font-bold" style={{ color: modalModule.accent }}>
+                          {feat.num}
+                        </span>
+                        <span className="text-xs font-bold text-white">{feat.title}</span>
+                      </div>
+                      <p className="text-xs text-[#b8add1] leading-relaxed pl-6">{feat.desc}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="font-mono text-[0.62rem] tracking-[0.16em] text-[#facc15] uppercase">
+                    {t.releaseHdr}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                    <div className="p-3 border border-[#241b38] bg-[#110d1b]">
+                      <div className="text-[0.58rem] text-[#8f84ab]">VERSION</div>
+                      <div className="text-white font-bold mt-0.5">{modalModule.version}</div>
+                    </div>
+                    <div className="p-3 border border-[#241b38] bg-[#110d1b]">
+                      <div className="text-[0.58rem] text-[#8f84ab]">BUNDLE SIZE</div>
+                      <div className="text-white font-bold mt-0.5">{modalModule.bundleSize}</div>
+                    </div>
+                  </div>
+                  <div className="p-3 border border-[#241b38] bg-[#110d1b] text-xs text-[#b8add1]">
+                    {modalModule.releaseNote}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
