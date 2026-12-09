@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Syncs each Mazzaroth module's standalone code into its dedicated GitHub repo.
+# Syncs each of the 6 unified Mazzaroth pillar modules into its dedicated GitHub repo.
 # Usage: ./tools/sync-app-repos.sh [--push] [module_id]
-# Without --push, stages repos locally under /tmp/mazzaroth-repos/<id> for review.
 set -euo pipefail
 
 PUSH=false
@@ -14,18 +13,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="/tmp/mazzaroth-repos"
 mkdir -p "$STAGE"
 
-# id|WorkspaceFile|ExtraFiles (space-separated relative to ui/src)
+# id|EntryWorkspace|IncludedFiles (space-separated relative to ui/src)
 MODULES=(
-  "database|workspaces/DatabaseWorkspace.tsx|workers/galaxyLayout.worker.ts"
-  "constellations|workspaces/ConstellationsWorkspace.tsx|"
-  "librarian|workspaces/LibrarianWorkspace.tsx|"
-  "maps|workspaces/MapsWorkspace.tsx|data/worldPlaces.ts"
-  "datascience|workspaces/DatascienceWorkspace.tsx|data/bibleDataScience.ts"
-  "academy|workspaces/AcademyWorkspace.tsx|"
-  "bible|workspaces/BibleWorkspace.tsx|data/bibleLocale.ts"
-  "research|workspaces/ResearchWorkspace.tsx|"
-  "habits|workspaces/HabitsWorkspace.tsx|utils/habitsReward.ts"
-  "egw|workspaces/EgwWorkspace.tsx|"
+  "nebula|workspaces/NebulaWorkspace.tsx|workspaces/DatabaseWorkspace.tsx workspaces/LibrarianWorkspace.tsx workspaces/ResearchWorkspace.tsx workers/galaxyLayout.worker.ts"
+  "astrolabe|workspaces/AstrolabeWorkspace.tsx|workspaces/MapsWorkspace.tsx workspaces/ConstellationsWorkspace.tsx data/worldPlaces.ts"
+  "vesper|workspaces/VesperWorkspace.tsx|workspaces/BibleWorkspace.tsx workspaces/EgwWorkspace.tsx workspaces/JymWorkspace.tsx data/bibleLocale.ts"
+  "spectra|workspaces/DatascienceWorkspace.tsx|data/bibleDataScience.ts"
+  "solstice|workspaces/SolsticeWorkspace.tsx|workspaces/AcademyWorkspace.tsx workspaces/HabitsWorkspace.tsx utils/habitsReward.ts"
+  "nova|workspaces/NovaWorkspace.tsx|"
 )
 
 for entry in "${MODULES[@]}"; do
@@ -37,7 +32,7 @@ for entry in "${MODULES[@]}"; do
   rm -rf "$REPO_DIR"
   git clone --depth 1 "$URL" "$REPO_DIR" 2>/dev/null || { mkdir -p "$REPO_DIR" && git -C "$REPO_DIR" init -b main && git -C "$REPO_DIR" remote add origin "$URL"; }
 
-  mkdir -p "$REPO_DIR/src"
+  rm -rf "$REPO_DIR/src" && mkdir -p "$REPO_DIR/src"
   cp "$ROOT/ui/src/$ws" "$REPO_DIR/src/"
   for ex in $extras; do
     [ -f "$ROOT/ui/src/$ex" ] && cp "$ROOT/ui/src/$ex" "$REPO_DIR/src/"
@@ -46,6 +41,7 @@ for entry in "${MODULES[@]}"; do
   cat > "$REPO_DIR/module.json" <<EOF
 {
   "id": "$id",
+  "version": "1.0.0",
   "harness": "https://github.com/Alartist40/mazzaroth-harness",
   "entry": "src/$(basename "$ws")",
   "updated": "$(date -u +%Y-%m-%d)"
@@ -53,22 +49,22 @@ for entry in "${MODULES[@]}"; do
 EOF
 
   cat > "$REPO_DIR/README.md" <<EOF
-# Mazzaroth Module: \`$id\`
+# Mazzaroth Pillar: \`$id\`
 
-Standalone module repository for the [Mazzaroth Offline Harness Suite](https://github.com/Alartist40/mazzaroth-harness).
+Official standalone module repository for the [Mazzaroth Offline Harness Suite](https://github.com/Alartist40/mazzaroth-harness).
 
 - Entry: \`src/$(basename "$ws")\`
-- Installable via Mazzaroth Launcher \`manifest.json\` updater.
+- Installable & SHA-256 updatable via Mazzaroth Launcher \`manifest.json\`.
 EOF
 
   git -C "$REPO_DIR" add -A
   if ! git -C "$REPO_DIR" diff --cached --quiet; then
-    git -C "$REPO_DIR" commit -m "sync($id): update module source from mazzaroth-harness"
+    git -C "$REPO_DIR" commit -m "sync($id): publish consolidated v1.0.0 pillar module from mazzaroth-harness"
     if [ "$PUSH" = true ]; then
       git -C "$REPO_DIR" push -u origin HEAD
       echo "✓ Pushed $id -> $URL"
     else
-      echo "✓ Staged $id at $REPO_DIR (run with --push to push)"
+      echo "✓ Staged $id at $REPO_DIR"
     fi
   else
     echo "• $id already up to date"

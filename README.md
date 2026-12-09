@@ -61,11 +61,15 @@ cargo run --release --bin mazzaroth -- ingest content/egw
 
 ---
 
-## 5. Modular App Ecosystem
+## 5. Modular 6-Pillar App Ecosystem
 
-Core harness: `Alartist40/mazzaroth-harness`. Individual standalone app repositories:
-- `database` · `constellations` · `librarian` · `maps` · `datascience`
-- `academy` · `bible` · `research` · `habits` · `egw`
+Core harness: `Alartist40/mazzaroth-harness`. Standalone pillar repositories:
+- **`nebula`** — 3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki
+- **`astrolabe`** — Offline PMTiles Earth Globe & Celestial Alt/Az Sky Dome
+- **`vesper`** — 66-Book Bible + Strong's Lexicon, 122 EGW Books & JYM Curriculum
+- **`spectra`** — Bible Diagrams & Live Read-Only SQLite SQL Workbench
+- **`solstice`** — Academy Flashcards/Quizzes & Daily Habit Streaks
+- **`nova`** — Procedural 3D AI Creation Studio & `.OBJ` Export
 
 Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** (up to 2 GB per release asset) and indexed in `manifest.json` rather than committed into git history.
 

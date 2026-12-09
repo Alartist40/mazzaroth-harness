@@ -8,18 +8,13 @@ import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } fr
 import { usePersistedState } from './hooks/usePersistedState';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
-// Lazy-loaded sovereign workspaces (cuts initial bundle from ~413 kB to <100 kB)
-const DatabaseWorkspace = lazy(() => import('./workspaces/DatabaseWorkspace'));
-const ConstellationsWorkspace = lazy(() => import('./workspaces/ConstellationsWorkspace'));
-const LibrarianWorkspace = lazy(() => import('./workspaces/LibrarianWorkspace'));
-const MapsWorkspace = lazy(() => import('./workspaces/MapsWorkspace'));
-const AcademyWorkspace = lazy(() => import('./workspaces/AcademyWorkspace'));
-const ResearchWorkspace = lazy(() => import('./workspaces/ResearchWorkspace'));
-const HabitsWorkspace = lazy(() => import('./workspaces/HabitsWorkspace'));
+// Lazy-loaded unified 6-pillar sovereign workspaces
+const NebulaWorkspace = lazy(() => import('./workspaces/NebulaWorkspace'));
+const AstrolabeWorkspace = lazy(() => import('./workspaces/AstrolabeWorkspace'));
+const VesperWorkspace = lazy(() => import('./workspaces/VesperWorkspace'));
 const DatascienceWorkspace = lazy(() => import('./workspaces/DatascienceWorkspace'));
-const BibleWorkspace = lazy(() => import('./workspaces/BibleWorkspace'));
-const EgwWorkspace = lazy(() => import('./workspaces/EgwWorkspace'));
-const JymWorkspace = lazy(() => import('./workspaces/JymWorkspace'));
+const SolsticeWorkspace = lazy(() => import('./workspaces/SolsticeWorkspace'));
+const NovaWorkspace = lazy(() => import('./workspaces/NovaWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -136,333 +131,182 @@ const I18N: Record<
 
 const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tagline: string; description: string }>>> = {
   ja: {
-    database: { name: 'データベース', tagline: 'オフライン銀河＆ニューロンRAG知識エンジン', description: 'ローカルアーカイブを3D渦巻銀河と大脳皮質ニューロンで可視化・検索。' },
-    constellations: { name: '星座・天体ドーム', tagline: '全天ドーム・星系チャート・3D惑星観測', description: 'リアルタイム経緯度投影の星座早見盤、星系マップ、精密惑星フォーカス。' },
-    librarian: { name: '司書室 AI', tagline: '超軽量ローカルAIエージェントによる出典付き検索', description: 'Ecliptic-2Bがローカル蔵書を横断検索し、正確な出典付きで回答。' },
-    maps: { name: 'オフライン地図', tagline: 'オフライン地球儀＆高コントラスト街路マップ', description: 'PMTilesによる完全オフライン地図、地域パック管理、距離計測。' },
-    datascience: { name: 'データサイエンス', tagline: 'ローカルSQLite統計・可視化ノートブック', description: 'オフライン蔵書のカテゴリ・言語統計をリアルタイム集計・グラフ化。' },
-    academy: { name: 'アカデミー学習', tagline: 'SourceBook式アクティブ学習・単語帳・ポッドキャスト', description: '資料から要点・フラッシュカード・確認クイズ・2音声ポッドキャストを生成。' },
-    bible: { name: '聖書スタディ', tagline: '66言語・226翻訳の並列比較リーダー＆AI解説', description: '多言語の並列比較、ハイライト・メモ保存、ディボーション、ポスター作成。' },
-    research: { name: 'ローカル検索', tagline: '全文FTS5検索＆出典付きオフラインリサーチ', description: 'ローカルモデルとSQLite FTS5で高速・根拠付きの調査を実行。' },
-    habits: { name: '習慣トラッカー', tagline: 'RPG風XP・ゴールド・ステップ目標管理', description: '日課・単発タスク・ステップ目標をローカルSQLiteに自動保存。' },
-    egw: { name: 'EGWライブラリー', tagline: '各時代の争いシリーズ・教育・健康書籍コレクション', description: 'オフライン書籍閲覧、引用検索、個人メモ管理。' },
-    jym: { name: 'JYM 青年・パスファインダー', tagline: 'クラス別カリキュラム・技能章・教育アーカイブ', description: 'パスファインダー＆アドベンチャラーの学習進捗とアーカイブ。' },
+    nebula: { name: 'Nebula (ネビュラ)', tagline: '銀河データベース・司書AI・リサーチ・Wiki生成', description: '3D銀河＆ニューロン検索、ローカルAI回答、Drop-to-Wiki知識構築。' },
+    astrolabe: { name: 'Astrolabe (アストロラーベ)', tagline: 'オフライン地球地図＆全天ドーム・惑星観測', description: 'PMTiles地図とGPS連動のリアルタイム星座早見盤・星系マップ。' },
+    vesper: { name: 'Vesper (ベスパー)', tagline: '聖書66書・ストロング辞典・EGW122冊・JYM', description: '多言語並列聖書、原語辞典、EGWオフライン書庫、JYMカリキュラム。' },
+    spectra: { name: 'Spectra (スペクトラ)', tagline: '聖書データ可視化＆SQLite SQLワークベンチ', description: '相互参照・預言・系図グラフとリアルタイムSQLiteクエリ実行。' },
+    solstice: { name: 'Solstice (ソルスティス)', tagline: 'アカデミー単語帳・クイズ＆習慣トラッカー', description: '蔵書から単語帳＆クイズを自動生成し、日々の習慣とXPに連動。' },
+    nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
   },
   es: {
-    database: { name: 'Base de Datos', tagline: 'Motor RAG Galaxia y Neuronas sin conexión', description: 'Explora archivos locales como galaxia 3D y corteza neuronal.' },
-    constellations: { name: 'Constelaciones', tagline: 'Domo celeste, sistemas estelares y planetas 3D', description: 'Cartas estelares interactivas, navegación y vista planetaria.' },
-    librarian: { name: 'Bibliotecario IA', tagline: 'Agentes locales con citas verificadas', description: 'Consulta libros locales con Ecliptic-2B sin conexión.' },
-    maps: { name: 'Mapas Offline', tagline: 'Globo 3D y mapas vectoriales PMTiles', description: 'Mapas callejeros sin conexión y gestión de regiones.' },
-    datascience: { name: 'Ciencia de Datos', tagline: 'Cuadernos locales y gráficos SVG', description: 'Estadísticas en vivo de la bóveda SQLite.' },
-    academy: { name: 'Academia', tagline: 'Estudio activo, tarjetas y pódcast', description: 'Genera guías, tarjetas y cuestionarios desde tus documentos.' },
-    bible: { name: 'Biblia', tagline: 'Lector paralelo en 66 idiomas y 226 versiones', description: 'Comparación paralela, notas, resaltados y consulta IA.' },
-    research: { name: 'Investigación', tagline: 'Búsqueda local FTS5 y síntesis citada', description: 'Investiga tu bóveda offline con fuentes numeradas.' },
-    habits: { name: 'Hábitos', tagline: 'Progreso RPG con XP, oro y metas', description: 'Rutinas diarias y objetivos guardados en SQLite.' },
-    egw: { name: 'Biblioteca EGW', tagline: 'Colección de libros y escritos offline', description: 'Lectura sin conexión, citas y notas de estudio.' },
-    jym: { name: 'JYM Ministerio Juvenil', tagline: 'Clases, especialidades y currículo juvenil', description: 'Guías de Conquistadores, Aventureros y archivo local.' },
+    nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
+    astrolabe: { name: 'Astrolabe', tagline: 'Mapas PMTiles Offline y Domo Celeste sincronizado por GPS', description: 'Globo terrestre y cartas estelares calibradas a tus coordenadas.' },
+    vesper: { name: 'Vesper', tagline: 'Biblia 66 libros + Strong, 122 libros EGW y JYM', description: 'Estudio paralelo de las Escrituras, léxico Strong y biblioteca EGW.' },
+    spectra: { name: 'Spectra', tagline: 'Diagramas bíblicos y banco SQL SQLite en vivo', description: 'Gráficos de profecías/genealogía y consultas SQLite de solo lectura.' },
+    solstice: { name: 'Solstice', tagline: 'Academia (tarjetas y quiz) y Hábitos diarios', description: 'Convierte pasajes en estudio activo ligado a rachas y XP.' },
+    nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
   },
   fr: {
-    database: { name: 'Base de Données', tagline: 'Moteur RAG Galaxie & Neurones hors-ligne', description: 'Visualisez vos archives locales en galaxie 3D et cortex neuronal.' },
-    constellations: { name: 'Constellations', tagline: 'Dôme céleste, systèmes stellaires et planètes 3D', description: 'Cartes du ciel interactives et exploration planétaire.' },
-    librarian: { name: 'Bibliothécaire IA', tagline: 'Agents locaux avec citations vérifiées', description: 'Interrogez vos livres locaux hors-ligne avec Ecliptic-2B.' },
-    maps: { name: 'Cartes Hors-Ligne', tagline: 'Globe 3D et cartes vectorielles PMTiles', description: 'Cartes de rues hors-ligne et packs régionaux.' },
-    datascience: { name: 'Science des Données', tagline: 'Carnets locaux et graphiques SVG', description: 'Analytique en direct de votre base SQLite.' },
-    academy: { name: 'Académie', tagline: 'Étude active, cartes mémoire et podcast', description: 'Créez des fiches, quiz et synthèses depuis vos sources.' },
-    bible: { name: 'Bible', tagline: 'Lecteur parallèle 66 langues / 226 versions', description: 'Comparaison côte à côte, notes, surlignages et IA.' },
-    research: { name: 'Recherche', tagline: 'Recherche locale FTS5 et synthèse citée', description: 'Explorez vos documents hors-ligne avec citations.' },
-    habits: { name: 'Habitudes', tagline: 'Progression RPG avec XP, or et objectifs', description: 'Habitudes quotidiennes et étapes sauvegardées en SQLite.' },
-    egw: { name: 'Bibliothèque EGW', tagline: 'Collection de livres hors-ligne', description: 'Lecture, recherche FTS5 et notes personnelles.' },
-    jym: { name: 'JYM Ministère Jeunesse', tagline: 'Classes, distinctions et programme éducatif', description: 'Suivi Explorateurs, Aventuriers et ressources locales.' },
+    nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
+    astrolabe: { name: 'Astrolabe', tagline: 'Cartes PMTiles hors-ligne et Dôme céleste GPS', description: 'Globe terrestre et ciel étoilé calibrés automatiquement par GPS.' },
+    vesper: { name: 'Vesper', tagline: 'Bible 66 livres + Strong, 122 livres EGW & JYM', description: 'Lecteur parallèle, lexique Strong, bibliothèque EGW et programme JYM.' },
+    spectra: { name: 'Spectra', tagline: 'Diagrammes bibliques & atelier SQL SQLite en direct', description: 'Graphiques prophétiques, généalogie et requêtes SQLite lecture seule.' },
+    solstice: { name: 'Solstice', tagline: 'Académie (fiches/quiz) & Suivi des habitudes', description: 'Étude active reliée aux séries quotidiennes et points XP.' },
+    nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
   },
   ar: {
-    database: { name: 'قاعدة البيانات', tagline: 'محرك المعرفة المجري والعصبي دون إنترنت', description: 'استكشف الأرشيف المحلي كمجرة ثلاثية الأبعاد وقشرة عصبية.' },
-    constellations: { name: 'الأبراج والنجوم', tagline: 'القبة السماوية والأنظمة النجمية والكواكب', description: 'خرائط نجمية تفاعلية وتفاصيل الكواكب والأقمار.' },
-    librarian: { name: 'أمين المكتبة الذكي', tagline: 'وكلاء ذكاء محليون بمصادر موثقة', description: 'استعلم من الكتب المحلية عبر Ecliptic-2B دون إنترنت.' },
-    maps: { name: 'الخرائط المحلية', tagline: 'خرائط PMTiles دون إنترنت', description: 'تصفح الخرائط وحزم المناطق محلياً.' },
-    datascience: { name: 'علم البيانات', tagline: 'دفاتر تحليل وإحصاءات محلية', description: 'إحصاءات فورية لقاعدة بيانات SQLite.' },
-    academy: { name: 'الأكاديمية', tagline: 'دراسة تفاعلية وبطاقات واختبارات', description: 'حوّل مستنداتك إلى ملخصات وبطاقات مراجعة.' },
-    bible: { name: 'الكتاب المقدس', tagline: 'قارئ متوازٍ بـ 66 لغة و226 ترجمة', description: 'مقارنة فورية، ملاحظات، تظليل، وأسئلة للذكاء المحلي.' },
-    research: { name: 'البحث المحلي', tagline: 'بحث نصي كامل وتوليف موثق', description: 'ابحث في خزينتك المحلية مع مصادر مرقمة.' },
-    habits: { name: 'العادات', tagline: 'تقدم بأسلوب الألعاب ونقاط خبرة', description: 'مهام يومية وأهداف محفوظة في SQLite.' },
-    egw: { name: 'مكتبة EGW', tagline: 'مجموعة كتب ومؤلفات دون إنترنت', description: 'قراءة محلية وبحث نصي وملاحظات دراسة.' },
-    jym: { name: 'خدمة الناشئة JYM', tagline: 'مناهج وفصول ومهارات كشفية وتعليمية', description: 'تقدم الفصول والأوسمة والمواد التعليمية المحلية.' },
+    nebula: { name: 'Nebula', tagline: 'المجرة المعرفية وأمين المكتبة والبحث وباني الويكي', description: 'نواة معرفة محلية مع بحث نصي كامل وإدراج مباشر في mazzaroth.db.' },
+    astrolabe: { name: 'Astrolabe', tagline: 'خرائط PMTiles المحلية والقبة السماوية عبر GPS', description: 'خرائط الأرض وقبة النجوم متزامنة تلقائياً مع إحداثياتك.' },
+    vesper: { name: 'Vesper', tagline: 'الكتاب المقدس ومعجم سترونج ومكتبة EGW وJYM', description: 'قراءة متوازية مع 8,674 مدخلاً في سترونج و122 كتاباً محلياً.' },
+    spectra: { name: 'Spectra', tagline: 'مخططات الكتاب المقدس ومنصة SQLite SQL المباشرة', description: 'تحليل النبوات والأنساب وتشغيل استعلامات SQL للقراءة فقط.' },
+    solstice: { name: 'Solstice', tagline: 'الأكاديمية والبطاقات التعليمية ومتتبع العادات', description: 'حوّل النصوص إلى اختبارات مرتبطة بسلاسل العادات اليومية.' },
+    nova: { name: 'Nova', tagline: 'استوديو التصميم ثلاثي الأبعاد وتصدير .OBJ', description: 'توليد وتعديل الأشكال ثلاثية الأبعاد محلياً وتصديرها بصيغة .OBJ.' },
   },
 };
 
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
-    id: 'database',
-    name: 'Database',
+    id: 'nebula',
+    name: 'Nebula',
     author: 'ALARTIST40',
-    version: '0.14.0',
+    version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 4, 2026',
+    updated: 'Dec 9, 2026',
     accent: '#facc15',
     hoverBg: '#1c1812',
-    tagline: 'Offline Galaxy & Neuron RAG knowledge engine',
-    description: 'Spatial 3D spiral galaxy & cortex RAG store for local archives.',
-    overview:
-      'Visualizes your offline knowledge graph as an interactive 3D Spiral Galaxy and Neuron Cortex with curved synaptic links and instant local search.',
-    bundleSize: '64 MB',
-    releaseNote: 'Added 1,350-node organic spiral galaxy dispersion and synaptic link pulsing.',
+    tagline: '3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki',
+    description: 'Unified knowledge core: 8-cluster 3D spiral galaxy, grounded RAG recall, and Drop-to-Wiki ingestion.',
+    overview: 'Combines Database, Librarian, Research, and Drop-to-Wiki into one sovereign knowledge engine backed by mazzaroth.db (708 docs, 55k+ FTS5 chunks).',
+    bundleSize: '68 MB',
+    releaseNote: 'Unified Database + Librarian + Research + Rust Drop-to-Wiki.',
     updating: false,
-    downloadedMb: 64,
-    totalMb: 64,
-    slides: ['3D Spiral Galaxy Knowledge Topology', 'Neuron Cortex Synaptic Links', 'Local Graph Search Engine'],
+    downloadedMb: 68,
+    totalMb: 68,
+    slides: ['8-Cluster 3D Galaxy & Neuron Cortex', 'Local Librarian AI & Research Synthesis', 'Drop-to-Wiki Markdown Ingestion'],
     features: [
-      { num: '01', title: 'Galaxy & Neuron Topologies', desc: 'Morph smoothly between a 3D Spiral Galaxy and a cerebral Neuron Cortex.' },
-      { num: '02', title: 'Synaptic Link Illumination', desc: 'Click any node to illuminate connected records and inspect structured data.' },
-      { num: '03', title: 'Google-Style Local Search', desc: 'Instant offline keyword search across indexed notes, schematics, and manuals.' }
+      { num: '01', title: 'Galaxy & Neuron Topologies', desc: 'Interactive 3D spiral galaxy & neural cortex with live cluster counts.' },
+      { num: '02', title: 'Librarian & Grounded Research', desc: 'Offline llama.cpp / FTS5 synthesis with direct citations.' },
+      { num: '03', title: 'Drop-to-Wiki Builder', desc: 'Drop Markdown or text files to auto-chunk into searchable wiki articles.' }
     ]
   },
   {
-    id: 'constellations',
-    name: 'Constellations',
-    author: 'ALARTIST40',
-    version: '0.9.2',
-    nextVersion: null,
-    updated: 'Dec 2, 2026',
-    accent: '#38bdf8',
-    hoverBg: '#111a26',
-    tagline: 'Celestial dome, star systems & 3D planetary telemetry',
-    description: 'Interactive star charts, seasonal wayfinding, and orbital close-ups.',
-    overview:
-      'Comprehensive offline astronomy atlas featuring a seasonal celestial dome, multi-system star charts, orbital mechanics, and detailed planet focus.',
-    bundleSize: '42 MB',
-    releaseNote: 'Added procedural planet shaders, Saturn ring stones, and full moon rosters.',
-    updating: false,
-    downloadedMb: 42,
-    totalMb: 42,
-    slides: ['Polar Celestial Dome & Wayfinding', 'Local Star Systems Sector Chart', '3D Planetary Focus & Moons'],
-    features: [
-      { num: '01', title: '12-Constellation Seasonal Atlas', desc: 'Hover any constellation to boost luminescence and reveal directional lore.' },
-      { num: '02', title: 'Star Systems & Orbits', desc: 'Explore neighboring stellar clusters and real-time Keplerian planetary orbits.' },
-      { num: '03', title: '3D Planet Focus Close-Up', desc: 'Inspect procedural surfaces, Saturn’s stone rings, and named moon rosters.' }
-    ]
-  },
-  {
-    id: 'librarian',
-    name: 'Librarian',
-    author: 'ALARTIST40',
-    version: '0.12.0',
-    nextVersion: null,
-    updated: 'Dec 6, 2026',
-    accent: '#c084fc',
-    hoverBg: '#1b1229',
-    tagline: 'Tiny local AI agents for deep archive recall',
-    description: 'MindCorpus-inspired 3-pane recall with animated pixel worker agents.',
-    overview:
-      'Deploys lightweight local AI agents across massive offline book collections to cross-reference volumes and return cited answers.',
-    bundleSize: '184 MB',
-    releaseNote: 'Added live Claude-Office tiny pixel agent floor for multi-book synthesis.',
-    updating: false,
-    downloadedMb: 184,
-    totalMb: 184,
-    slides: ['Claude-Office Tiny Agent Floor', 'Multi-Book Citation Recall', 'Conversation Vault History'],
-    features: [
-      { num: '01', title: 'Tiny Pixel Agent Floor', desc: 'Watch Archivist, Embed, and Citer agents collaborate across local stacks.' },
-      { num: '02', title: 'Inline Book Citations', desc: 'Every answer links directly back to exact offline volumes and pages.' },
-      { num: '03', title: 'Zero-Cloud Privacy', desc: 'Runs quantized local models completely offline on low-RAM hardware.' }
-    ]
-  },
-  {
-    id: 'maps',
-    name: 'Maps',
-    author: 'ALARTIST40',
-    version: '0.18.4',
-    nextVersion: null,
-    updated: 'Dec 5, 2026',
-    accent: '#34d399',
-    hoverBg: '#10211c',
-    tagline: '3D spherical globe & highlighted offline street hues',
-    description: 'Orthographic Earth globe, geodesic pins, and offline road networks.',
-    overview:
-      'Seamless 3D spherical globe with place search, downloadable regional map packs, point-to-point distance pins, and highlighted structural road hues.',
-    bundleSize: '210 MB',
-    releaseNote: 'Unified full-screen globe and highlighted street hue canvas.',
-    updating: false,
-    downloadedMb: 210,
-    totalMb: 210,
-    slides: ['3D Orthographic Earth Globe', 'Point-to-Point Geodesic Pins', 'Highlighted Offline Road Hues'],
-    features: [
-      { num: '01', title: '3D Spherical Globe', desc: 'Rotate smoothly across continents with zero flat-map edge repetition.' },
-      { num: '02', title: 'Geodesic Pin Distance', desc: 'Drop two pins anywhere to compute exact Haversine distance and bearing.' },
-      { num: '03', title: 'Highlighted Street Hues', desc: 'Inspect local city grids in Gold/Obsidian, Violet/Magenta, or Cyan hues.' }
-    ]
-  },
-  {
-    id: 'datascience',
-    name: 'Datascience',
-    author: 'ALARTIST40',
-    version: '0.8.5',
-    nextVersion: null,
-    updated: 'Nov 30, 2026',
-    accent: '#fb923c',
-    hoverBg: '#241710',
-    tagline: 'Local notebook cells & interactive chart studio',
-    description: 'Colab-inspired local code cells, statistics, and SVG visualizations.',
-    overview:
-      'Self-contained offline workbench for executing data cells, inspecting summary statistics, and rendering interactive Line, Bar, and Scatter plots.',
-    bundleSize: '96 MB',
-    releaseNote: 'Added interactive multi-series chart builder and dataframe summary cards.',
-    updating: false,
-    downloadedMb: 96,
-    totalMb: 96,
-    slides: ['Interactive Notebook Cells', 'Multi-Mode SVG Chart Studio', 'Offline Statistical Inspector'],
-    features: [
-      { num: '01', title: 'Executable Notebook Cells', desc: 'Run Python/SQL-style transformation cells directly against local tables.' },
-      { num: '02', title: 'Interactive Chart Builder', desc: 'Switch between Line Trend, Bar Distribution, and Scatter views live.' },
-      { num: '03', title: 'Summary Telemetry', desc: 'Instant mean, median, variance, and correlation readouts.' }
-    ]
-  },
-  {
-    id: 'academy',
-    name: 'Academy',
-    author: 'ALARTIST40',
-    version: '0.7.1',
-    nextVersion: null,
-    updated: 'Dec 3, 2026',
-    accent: '#f472b6',
-    hoverBg: '#24121d',
-    tagline: 'Sourcebook-style active study & flashcard studio',
-    description: 'Turn database sources into briefings, flashcards, and self-quizzes.',
-    overview:
-      'Sourcebook and NotebookLM-inspired study environment with split source/tool rails for synthesizing briefings, flashcards, and active-recall quizzes.',
-    bundleSize: '52 MB',
-    releaseNote: 'Split source ingestion from added sources and study tools from artifacts.',
-    updating: false,
-    downloadedMb: 52,
-    totalMb: 52,
-    slides: ['Split Source & Artifact Rails', 'Interactive Active-Recall Quiz', 'Synthesized Study Briefings'],
-    features: [
-      { num: '01', title: 'Two-Tier Source Rail', desc: 'Attach new database vaults on top and manage active study sources below.' },
-      { num: '02', title: 'Study Tool Generators', desc: 'Generate quizzes, flashcards, and concept briefings in one click.' },
-      { num: '03', title: 'Artifact Library', desc: 'Revisit every generated quiz and flashcard deck inside the bottom rail.' }
-    ]
-  },
-  {
-    id: 'bible',
-    name: 'Bible',
-    author: 'ALARTIST40',
-    version: '1.1.0',
-    nextVersion: null,
-    updated: 'Dec 6, 2026',
-    accent: '#eab308',
-    hoverBg: '#1f1a10',
-    tagline: 'Parallel Scripture reader, lexicon & devotionals',
-    description: 'Dual-language comparison, verse highlights, notes, posters & devotionals.',
-    overview:
-      'Tranquil rounded-corner Scripture study suite with dual-language parallel reading, root lexicon insights, highlights, notes, devotionals, and poster creation.',
-    bundleSize: '38 MB',
-    releaseNote: 'Added Sage/Sandstone/Obsidian themes and illustrated devotional cards.',
-    updating: false,
-    downloadedMb: 38,
-    totalMb: 38,
-    slides: ['Dual-Language Parallel Reader', 'Illustrated Devotional Cards', 'Shareable Verse Poster Studio'],
-    features: [
-      { num: '01', title: 'Dual-Language Parallel Study', desc: 'Compare any two languages and versions side-by-side with root word notes.' },
-      { num: '02', title: 'Illustrated Devotionals', desc: 'Read guided reflections with Prayer, Wisdom, Quiz, and Audio tabs.' },
-      { num: '03', title: 'Highlights, Notes & Posters', desc: 'Highlight verses in 4 tones, write study notes, and design shareable posters.' }
-    ]
-  },
-  {
-    id: 'research',
-    name: 'Research',
-    author: 'ALARTIST40',
-    version: '0.6.4',
-    nextVersion: null,
-    updated: 'Dec 5, 2026',
-    accent: '#60a5fa',
-    hoverBg: '#111929',
-    tagline: 'Perplexica-style local search & synthesis chat',
-    description: 'Clean local-model research stream with numbered source cards.',
-    overview:
-      'Focused, distraction-free Perplexica-inspired research engine running local language models to synthesize cited answers from your offline corpus.',
-    bundleSize: '78 MB',
-    releaseNote: 'Streamlined pure research chatbox with local model selector.',
-    updating: false,
-    downloadedMb: 78,
-    totalMb: 78,
-    slides: ['Cited Synthesis Stream', 'Local Model Switcher', 'Follow-Up Inquiry Prompts'],
-    features: [
-      { num: '01', title: 'Perplexica-Style Synthesis', desc: 'Clean conversational search stream backed by numbered citation cards.' },
-      { num: '02', title: 'Local Model Selection', desc: 'Switch between Llama-3.2, Qwen-2.5, and Phi-3.5 offline runtimes.' },
-      { num: '03', title: 'Follow-Up Exploration', desc: 'Drill deeper into any topic with suggested investigative queries.' }
-    ]
-  },
-  {
-    id: 'habits',
-    name: 'Habits',
-    author: 'ALARTIST40',
-    version: '1.0.2',
-    nextVersion: null,
-    updated: 'Dec 6, 2026',
-    accent: '#a78bfa',
-    hoverBg: '#191329',
-    tagline: 'Habitica-inspired RPG progression & step goals',
-    description: 'One-time & repetitive habits, multi-step goals, XP/Gold & queues.',
-    overview:
-      'Gamified personal discipline tracker featuring one-time tasks, daily/weekly/monthly habits, multi-step goals with unlimited subtasks, and Pending/Completed/Trash queues.',
-    bundleSize: '29 MB',
-    releaseNote: 'Added one-time vs repetitive cadences and multi-step goal subtasks.',
-    updating: false,
-    downloadedMb: 29,
-    totalMb: 29,
-    slides: ['RPG Character & Armory', 'One-Time & Repetitive Queues', 'Multi-Step Goal Subtasks'],
-    features: [
-      { num: '01', title: 'One-Time & Repetitive Tasks', desc: 'Separate one-off assignments from Daily, Weekly, and Monthly routines.' },
-      { num: '02', title: 'Multi-Step Goals', desc: 'Create milestone goals with unlimited subtasks and bonus XP/GP rewards.' },
-      { num: '03', title: 'Pending, Completed & Trash', desc: 'Keep your active queue clean with restoreable Trash and Completed logs.' }
-    ]
-  },
-  {
-    id: 'egw',
-    name: 'EGW',
+    id: 'astrolabe',
+    name: 'Astrolabe',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 7, 2026',
+    updated: 'Dec 9, 2026',
+    accent: '#38bdf8',
+    hoverBg: '#101b24',
+    tagline: 'Offline PMTiles Earth Globe & Celestial Alt/Az Sky Dome',
+    description: 'Earth maps and celestial star dome unified with live GPS coordinate calibration.',
+    overview: 'Pin any location on offline vector maps and Astrolabe automatically calibrates your celestial sky dome, constellations, and planetary orbits.',
+    bundleSize: '44 MB',
+    releaseNote: 'Unified Maps + Constellations with lazy astronomy catalog and GPS sync.',
+    updating: false,
+    downloadedMb: 44,
+    totalMb: 44,
+    slides: ['Offline 3D Globe & Street Packs', 'Celestial Planisphere Dome', 'Planetary Orbits & Moons'],
+    features: [
+      { num: '01', title: 'Offline PMTiles Vector Maps', desc: 'World overview + z14 street packs with region downloads.' },
+      { num: '02', title: 'Live GPS Sky Calibration', desc: 'Pinned map coordinates automatically set sky hemisphere & lat/lon.' },
+      { num: '03', title: '28 Constellations & 5 Star Systems', desc: 'Lazy-loaded astronomy catalog with planet close-ups.' }
+    ]
+  },
+  {
+    id: 'vesper',
+    name: 'Vesper',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 9, 2026',
     accent: '#f59e0b',
-    hoverBg: '#1c150e',
-    tagline: 'Conflict of the Ages, Devotional & Health Book Collection',
-    description: 'Offline EGW library with FTS5 archive recall, Scripture anchors, and study notes.',
-    overview:
-      'Dedicated offline reader and study workspace for the Conflict of the Ages series, Steps to Christ, Education, and Ministry of Healing.',
-    bundleSize: '42 MB',
-    releaseNote: 'Initial release with 10 core volumes, local FTS5 search, and personal study notes.',
+    hoverBg: '#1e160d',
+    tagline: '66-Book Bible + Strong’s Lexicon, 122 EGW Books & JYM',
+    description: 'Unified Scripture, 122-book EGW archive, Strong’s Hebrew/Greek lexicon & JYM classes.',
+    overview: 'Complete offline reading studio unifying 66-language parallel Bible reading, 8,674 Strong’s entries, 122 Ellen G. White books with covers, and JYM curriculum.',
+    bundleSize: '58 MB',
+    releaseNote: 'Unified Bible + EGW + JYM with live Strong’s Lexicon and compact 6-col covers.',
     updating: false,
-    downloadedMb: 42,
-    totalMb: 42,
-    slides: ['Conflict of the Ages Shelf', 'Scripture-Anchored Reading', 'Local FTS5 & AI Synthesis'],
+    downloadedMb: 58,
+    totalMb: 58,
+    slides: ['66-Book Parallel Bible & Strong’s Lexicon', '122-Book Offline EGW Library', 'Junior Youth Ministry Classes & Honors'],
     features: [
-      { num: '01', title: 'Curated EGW Shelf', desc: 'Filter across Conflict, Devotional, and Education & Health series.' },
-      { num: '02', title: 'Vault FTS5 Search', desc: 'Cross-search your local SQLite archive for matching chapters and quotes.' },
-      { num: '03', title: 'Offline Study Notes', desc: 'Persist personal notes per volume locally without internet.' }
+      { num: '01', title: 'Parallel Bible & Strong’s', desc: 'Full-chapter parallel reader with 8,674-entry Hebrew/Greek Strong’s lookup.' },
+      { num: '02', title: '122-Book EGW Archive', desc: 'Full offline chapters, book covers, and FTS5 recall.' },
+      { num: '03', title: 'JYM Curriculum & Devotionals', desc: 'Pathfinder/Adventurer honors, devotionals, and Scripture Poster Studio.' }
     ]
   },
   {
-    id: 'jym',
-    name: 'JYM',
+    id: 'spectra',
+    name: 'Spectra',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 7, 2026',
-    accent: '#38bdf8',
-    hoverBg: '#0f1926',
-    tagline: 'Junior Youth Ministry books, classes & educational curriculum',
-    description: 'Pathfinder & Adventurer classes, honors archive, and XP-linked checklists.',
-    overview:
-      'Interactive curriculum hub for Junior Youth Ministry—covering Friend through Guide and Adventurer classes, outdoor honors, and educational books.',
-    bundleSize: '36 MB',
-    releaseNote: 'Added 8 class tracks, live Pathfinder honors search, and Habits XP integration.',
+    updated: 'Dec 9, 2026',
+    accent: '#fb923c',
+    hoverBg: '#22140d',
+    tagline: 'Bible Diagrams & Live Read-Only SQLite SQL Workbench',
+    description: 'Interactive Bible chord, prophecy & kinship diagrams plus real SQLite SQL analytics.',
+    overview: 'Explore 66-book cross-references, 32 Messianic prophecies, expandable anthropological genealogy, and run live read-only SQL queries against mazzaroth.db.',
+    bundleSize: '26 MB',
+    releaseNote: 'Added live read-only SQLite SQL execution, dark Prophecies Sankey & expandable Kinship Genealogy.',
     updating: false,
-    downloadedMb: 36,
-    totalMb: 36,
-    slides: ['Pathfinder & Adventurer Classes', 'Interactive Requirement Checklists', 'Honors & Fieldcraft Archive'],
+    downloadedMb: 26,
+    totalMb: 26,
+    slides: ['66-Book Cross-Reference Chord', 'Expandable Kinship Genealogy', 'Live Read-Only SQLite SQL Workbench'],
     features: [
-      { num: '01', title: 'Class Curriculum Tracks', desc: 'Step-by-step checklists from Busy Bee & Friend through Guide.' },
-      { num: '02', title: 'Honors & Archive Search', desc: 'Query Pathfinder honors, knots, astronomy, and outdoor guides offline.' },
-      { num: '03', title: 'Habits XP Integration', desc: 'Completing class requirements awards XP & Gold in Habits.' }
+      { num: '01', title: 'Bible Data Science Charts', desc: 'Radial chord, dark prophecies Sankey, and expandable kinship family tree.' },
+      { num: '02', title: 'Live SQLite SQL Runner', desc: 'Execute read-only SELECT/PRAGMA queries directly on mazzaroth.db.' },
+      { num: '03', title: 'Instant Chart Plotting', desc: 'Auto-plots numeric query results into bar, line, or scatter visuals.' }
+    ]
+  },
+  {
+    id: 'solstice',
+    name: 'Solstice',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 9, 2026',
+    accent: '#a78bfa',
+    hoverBg: '#191229',
+    tagline: 'Academy Flashcards/Quizzes & Daily Habit Streaks',
+    description: 'Active study studio linked directly to GitHub-style habit grids and RPG XP.',
+    overview: 'Turn any passage from Nebula or Vesper into study flashcards & quizzes, then reinforce daily mastery with GitHub-style contribution streaks.',
+    bundleSize: '24 MB',
+    releaseNote: 'Unified Academy + Habits with 1-click Study in Academy deep linking.',
+    updating: false,
+    downloadedMb: 24,
+    totalMb: 24,
+    slides: ['Auto-Generated Flashcards & Quizzes', 'GitHub-Style Daily Habit Grids', 'RPG XP & Step Goals'],
+    features: [
+      { num: '01', title: '1-Click Study From Vault', desc: 'Send any passage from Nebula or Librarian straight into flashcards & quizzes.' },
+      { num: '02', title: 'GitHub-Style Habit Tracker', desc: 'Visual consistency heatmaps, streaks, and step goals.' },
+      { num: '03', title: 'Cross-App XP Rewards', desc: 'Earn XP & Gold automatically across study and devotional sessions.' }
+    ]
+  },
+  {
+    id: 'nova',
+    name: 'Nova',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 9, 2026',
+    accent: '#34d399',
+    hoverBg: '#0d201a',
+    tagline: 'Procedural 3D AI Creation Studio & .OBJ Export',
+    description: 'Lightweight procedural 3D mesh synthesizer with orbital viewport and .OBJ export.',
+    overview: 'Optional standalone 3D studio inspired by Sculta & Nephron: synthesize procedural 3D primitives from text prompts, transform meshes interactively, and export .OBJ.',
+    bundleSize: '14 MB',
+    releaseNote: 'Initial v1.0.0 procedural 3D viewport, prompt mesh synthesis & .OBJ export.',
+    updating: false,
+    downloadedMb: 14,
+    totalMb: 14,
+    slides: ['Interactive 3D Orbital Viewport', 'Prompt-to-Mesh Synthesis', 'Standard .OBJ 3D Export'],
+    features: [
+      { num: '01', title: 'Prompt-to-Mesh Synthesis', desc: 'Generate rings, spires, cubes, spheres, and pedestals from prompts.' },
+      { num: '02', title: 'Live Transform Inspector', desc: 'Adjust X/Y/Z coordinates, scale, and wireframe mode in real time.' },
+      { num: '03', title: 'Offline .OBJ Export', desc: 'Export your procedural scene as a standard .obj 3D file.' }
     ]
   }
 ];
@@ -498,89 +342,47 @@ const INITIAL_DATA_PACKS: DataPackItem[] = [
 
 const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
   switch (id) {
-    case 'database':
+    case 'nebula':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <ellipse cx="18" cy="10" rx="9" ry="4" />
-          <path d="M9 10v8c0 2.2 4 4 9 4s9-1.8 9-4v-8" />
-          <path d="M9 18v8c0 2.2 4 4 9 4s9-1.8 9-4v-8" />
+          <circle cx="18" cy="18" r="4" fill="#0b0812" />
+          <ellipse cx="18" cy="18" rx="13" ry="5" transform="rotate(-30 18 18)" />
+          <ellipse cx="18" cy="18" rx="13" ry="5" transform="rotate(30 18 18)" />
         </svg>
       );
-    case 'constellations':
-      return (
-        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <circle cx="18" cy="18" r="8" />
-          <ellipse cx="18" cy="18" rx="14" ry="5" transform="rotate(-28 18 18)" />
-          <circle cx="26" cy="12" r="2" fill="#0b0812" />
-        </svg>
-      );
-    case 'librarian':
-      return (
-        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <path d="M8 9h8a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H8V9z" />
-          <path d="M28 9h-8a2 2 0 0 0-2 2v16a2 2 0 0 1 2-2h8V9z" />
-        </svg>
-      );
-    case 'maps':
+    case 'astrolabe':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <circle cx="18" cy="18" r="11" />
-          <ellipse cx="18" cy="18" rx="5" ry="11" />
-          <line x1="7" y1="18" x2="29" y2="18" />
+          <ellipse cx="18" cy="18" rx="11" ry="4.5" />
+          <line x1="18" y1="7" x2="18" y2="29" />
         </svg>
       );
-    case 'datascience':
+    case 'vesper':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <rect x="8" y="8" width="20" height="20" rx="2" />
-          <line x1="13" y1="23" x2="13" y2="17" />
-          <line x1="18" y1="23" x2="18" y2="13" />
-          <line x1="23" y1="23" x2="23" y2="15" />
+          <path d="M7 9h9a2 2 0 0 1 2 2v17a2 2 0 0 0-2-2H7V9z" />
+          <path d="M29 9h-9a2 2 0 0 0-2 2v17a2 2 0 0 1 2-2h9V9z" />
         </svg>
       );
-    case 'academy':
+    case 'spectra':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <polygon points="18,9 30,15 18,21 6,15" />
-          <path d="M11 18v6c0 2 3.1 4 7 4s7-2 7-4v-6" />
+          <path d="M8 26h20" />
+          <path d="M11 26V18M18 26V11M25 26V15" />
         </svg>
       );
-    case 'bible':
-      return (
-        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <rect x="9" y="7" width="18" height="22" rx="2" />
-          <line x1="18" y1="12" x2="18" y2="23" />
-          <line x1="14" y1="16" x2="22" y2="16" />
-        </svg>
-      );
-    case 'research':
-      return (
-        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <circle cx="16" cy="16" r="7" />
-          <line x1="21.5" y1="21.5" x2="28" y2="28" />
-          <circle cx="16" cy="16" r="2" fill="#0b0812" />
-        </svg>
-      );
-    case 'habits':
+    case 'solstice':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <polygon points="18,7 21.5,14 29,15 23.5,20.5 25,28 18,24.5 11,28 12.5,20.5 7,15 14.5,14" />
         </svg>
       );
-    case 'egw':
+    case 'nova':
       return (
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <path d="M7 9h9a2 2 0 0 1 2 2v17a2 2 0 0 0-2-2H7V9z" />
-          <path d="M29 9h-9a2 2 0 0 0-2 2v17a2 2 0 0 1 2-2h9V9z" />
-          <path d="M12 14h2M22 14h2" />
-        </svg>
-      );
-    case 'jym':
-      return (
-        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
-          <polygon points="18,7 29,27 7,27" />
-          <line x1="18" y1="14" x2="18" y2="23" />
-          <line x1="14" y1="19" x2="22" y2="19" />
+          <polygon points="18,7 29,13 29,23 18,29 7,23 7,13" />
+          <path d="M7 13l11 6 11-6M18 19v10" />
         </svg>
       );
   }
@@ -795,7 +597,7 @@ export default function App() {
       setPinnedCoords={setPinnedCoords}
       sendToAcademy={(seed) => {
         setAcademySeed(seed);
-        setActiveModuleId('academy');
+        setActiveModuleId('solstice');
       }}
       clearAcademySeed={() => setAcademySeed(null)}
     >
@@ -949,24 +751,24 @@ export default function App() {
               </div>
             }
           >
-            {activeModule.id === 'database' && <DatabaseWorkspace initialQuery={navTarget?.query} />}
-            {activeModule.id === 'constellations' && <ConstellationsWorkspace initialConstellation={navTarget?.constellation} />}
-            {activeModule.id === 'librarian' && <LibrarianWorkspace />}
-            {activeModule.id === 'maps' && <MapsWorkspace initialPlaceId={navTarget?.mapPlaceId} />}
-            {activeModule.id === 'academy' && <AcademyWorkspace />}
-            {activeModule.id === 'research' && <ResearchWorkspace />}
-            {activeModule.id === 'habits' && <HabitsWorkspace />}
-            {activeModule.id === 'datascience' && (
+            {activeModule.id === 'nebula' && <NebulaWorkspace initialQuery={navTarget?.query} />}
+            {activeModule.id === 'astrolabe' && (
+              <AstrolabeWorkspace
+                initialPlaceId={navTarget?.mapPlaceId}
+                initialConstellation={navTarget?.constellation}
+              />
+            )}
+            {activeModule.id === 'vesper' && <VesperWorkspace initialRef={navTarget?.bibleRef} />}
+            {activeModule.id === 'spectra' && (
               <DatascienceWorkspace
                 onOpenBibleRef={(b, c, v) => {
-                  setNavTarget({ moduleId: 'bible', bibleRef: { book: b, chapter: c, verse: v } });
-                  setActiveModuleId('bible');
+                  setNavTarget({ moduleId: 'vesper', bibleRef: { book: b, chapter: c, verse: v } });
+                  setActiveModuleId('vesper');
                 }}
               />
             )}
-            {activeModule.id === 'bible' && <BibleWorkspace initialRef={navTarget?.bibleRef} />}
-            {activeModule.id === 'egw' && <EgwWorkspace />}
-            {activeModule.id === 'jym' && <JymWorkspace />}
+            {activeModule.id === 'solstice' && <SolsticeWorkspace />}
+            {activeModule.id === 'nova' && <NovaWorkspace />}
           </Suspense>
         </div>
       ) : (
@@ -1138,7 +940,7 @@ export default function App() {
                             {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
                           </span>
                           <a
-                            href="https://github.com/Alartist40/mazzaroth-harness"
+                            href={`https://github.com/Alartist40/${mod.id}`}
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}

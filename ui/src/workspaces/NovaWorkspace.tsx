@@ -1,0 +1,268 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useCanvasActive } from '../hooks/useCanvasVisibility';
+
+interface MeshNode {
+  id: string;
+  name: string;
+  shape: 'cube' | 'sphere' | 'cylinder' | 'cone' | 'torus';
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  color: string;
+}
+
+const INITIAL_SCENE: MeshNode[] = [
+  { id: 'm1', name: 'Core Pedestal', shape: 'cylinder', x: 0, y: -0.9, z: 0, scale: 1.35, color: '#38bdf8' },
+  { id: 'm2', name: 'Astrolabe Ring', shape: 'torus', x: 0, y: 0.2, z: 0, scale: 1.15, color: '#facc15' },
+  { id: 'm3', name: 'Central Orb', shape: 'sphere', x: 0, y: 0.2, z: 0, scale: 0.55, color: '#c084fc' },
+];
+
+const NovaWorkspace: React.FC = () => {
+  const [scene, setScene] = useState<MeshNode[]>(INITIAL_SCENE);
+  const [selectedId, setSelectedId] = useState<string>('m2');
+  const [wireframe, setWireframe] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const [status, setStatus] = useState('Offline procedural 3D mesh engine ready');
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasActive = useCanvasActive(canvasRef);
+  const rotRef = useRef({ yaw: 0.5, pitch: 0.35, dragging: false, lx: 0, ly: 0 });
+
+  const selected = scene.find((m) => m.id === selectedId) || scene[0];
+
+  const generateFromPrompt = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = prompt.trim().toLowerCase();
+    if (!q) return;
+    const shape: MeshNode['shape'] = q.includes('ring') || q.includes('torus')
+      ? 'torus'
+      : q.includes('cone') || q.includes('spire') || q.includes('pyramid')
+      ? 'cone'
+      : q.includes('pillar') || q.includes('cylinder') || q.includes('tower')
+      ? 'cylinder'
+      : q.includes('box') || q.includes('cube') || q.includes('wall')
+      ? 'cube'
+      : 'sphere';
+    const colors = ['#facc15', '#38bdf8', '#c084fc', '#34d399', '#fb923c', '#f472b6'];
+    const node: MeshNode = {
+      id: `m-${Date.now()}`,
+      name: prompt.trim().slice(0, 28),
+      shape,
+      x: Number(((Math.random() - 0.5) * 1.6).toFixed(2)),
+      y: Number(((Math.random() - 0.5) * 1.2).toFixed(2)),
+      z: Number(((Math.random() - 0.5) * 1.6).toFixed(2)),
+      scale: 0.75,
+      color: colors[scene.length % colors.length],
+    };
+    setScene((prev) => [...prev, node]);
+    setSelectedId(node.id);
+    setPrompt('');
+    setStatus(`Synthesized ${shape} "${node.name}"`);
+  };
+
+  const exportObj = () => {
+    const lines = ['# Mazzaroth Nova Procedural 3D Export (.obj)'];
+    let vOff = 1;
+    scene.forEach((m) => {
+      lines.push(`o ${m.name.replace(/\s+/g, '_')}`);
+      const s = m.scale * 0.5;
+      const verts = [
+        [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],
+        [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s],
+      ];
+      verts.forEach(([vx, vy, vz]) => lines.push(`v ${(m.x + vx).toFixed(3)} ${(m.y + vy).toFixed(3)} ${(m.z + vz).toFixed(3)}`));
+      const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]];
+      faces.forEach(([a,b,c,d]) => lines.push(`f ${vOff+a} ${vOff+b} ${vOff+c} ${vOff+d}`));
+      vOff += 8;
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mazzaroth-nova-scene.obj';
+    a.click();
+    setStatus(`Exported ${scene.length} meshes to mazzaroth-nova-scene.obj`);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let animId = 0;
+
+    const draw = () => {
+      const parent = canvas.parentElement;
+      if (parent) {
+        const r = parent.getBoundingClientRect();
+        if (canvas.width !== Math.floor(r.width) || canvas.height !== Math.floor(r.height)) {
+          canvas.width = Math.max(1, Math.floor(r.width));
+          canvas.height = Math.max(1, Math.floor(r.height));
+        }
+      }
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#07050c';
+      ctx.fillRect(0, 0, w, h);
+
+      if (!rotRef.current.dragging) rotRef.current.yaw += 0.004;
+      const { yaw, pitch } = rotRef.current;
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const unit = Math.min(w, h) * 0.16;
+
+      const proj = (x: number, y: number, z: number) => {
+        const x1 = x * Math.cos(yaw) - z * Math.sin(yaw);
+        const z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+        const y2 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+        const z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+        const p = 3.2 / (3.2 + z2);
+        return { x: cx + x1 * unit * p, y: cy - y2 * unit * p, z: z2, p };
+      };
+
+      // Ground grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+      ctx.lineWidth = 1;
+      for (let g = -3; g <= 3; g++) {
+        const a = proj(g, -1.4, -3); const b = proj(g, -1.4, 3);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const c = proj(-3, -1.4, g); const d = proj(3, -1.4, g);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+
+      // Draw meshes back-to-front
+      const sorted = [...scene]
+        .map((m) => ({ m, c: proj(m.x, m.y, m.z) }))
+        .sort((a, b) => b.c.z - a.c.z);
+
+      sorted.forEach(({ m, c }) => {
+        const r = m.scale * unit * 0.42 * c.p;
+        const isSel = m.id === selectedId;
+        ctx.strokeStyle = isSel ? '#ffffff' : m.color;
+        ctx.fillStyle = wireframe ? 'transparent' : `${m.color}44`;
+        ctx.lineWidth = isSel ? 2.2 : 1.4;
+        ctx.beginPath();
+        if (m.shape === 'torus') {
+          ctx.ellipse(c.x, c.y, r * 1.3, r * 0.55, 0.2, 0, Math.PI * 2);
+        } else if (m.shape === 'cube') {
+          ctx.rect(c.x - r * 0.85, c.y - r * 0.85, r * 1.7, r * 1.7);
+        } else if (m.shape === 'cone') {
+          ctx.moveTo(c.x, c.y - r * 1.1); ctx.lineTo(c.x - r, c.y + r * 0.9); ctx.lineTo(c.x + r, c.y + r * 0.9); ctx.closePath();
+        } else if (m.shape === 'cylinder') {
+          ctx.roundRect(c.x - r * 0.85, c.y - r * 0.6, r * 1.7, r * 1.2, 10);
+        } else {
+          ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+        }
+        if (!wireframe) ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = isSel ? '#facc15' : '#cbd5e1';
+        ctx.fillText(m.name, c.x + r + 8, c.y + 3);
+      });
+
+      if (canvasActive) animId = requestAnimationFrame(draw);
+    };
+
+    if (canvasActive) animId = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(animId);
+  }, [scene, selectedId, wireframe, canvasActive]);
+
+  return (
+    <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden bg-[#07050c] text-[#f6f3ff]">
+      <aside className="lg:col-span-3 border-r border-[#241b38] bg-[#0b0812] p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="font-mono text-xs font-bold text-[#facc15] uppercase">NOVA · 3D SCENE TREE ({scene.length})</div>
+        <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
+          {scene.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => setSelectedId(m.id)}
+              className={`w-full text-left p-2.5 rounded-xl border text-xs flex items-center justify-between ${
+                selectedId === m.id ? 'border-[#facc15] bg-[#181229]' : 'border-[#241b38] bg-[#100c1a]'
+              }`}
+            >
+              <span className="truncate font-semibold">{m.name}</span>
+              <span className="font-mono text-[10px] uppercase opacity-65">{m.shape}</span>
+            </button>
+          ))}
+        </div>
+        <form onSubmit={generateFromPrompt} className="space-y-2 pt-2 border-t border-[#241b38]">
+          <input
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="Describe a 3D shape (ring, spire, cube)..."
+            className="w-full h-9 px-3 rounded-lg border border-[#2c2244] bg-[#130e20] text-xs text-white focus:outline-none focus:border-[#facc15]"
+          />
+          <button type="submit" className="w-full py-1.5 rounded-lg bg-[#facc15] text-[#07050c] font-mono text-xs font-bold uppercase">
+            + Synthesize Mesh
+          </button>
+        </form>
+      </aside>
+
+      <main className="lg:col-span-6 relative min-h-0 overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          onMouseDown={(e) => { rotRef.current.dragging = true; rotRef.current.lx = e.clientX; rotRef.current.ly = e.clientY; }}
+          onMouseUp={() => { rotRef.current.dragging = false; }}
+          onMouseLeave={() => { rotRef.current.dragging = false; }}
+          onMouseMove={(e) => {
+            if (!rotRef.current.dragging) return;
+            rotRef.current.yaw += (e.clientX - rotRef.current.lx) * 0.01;
+            rotRef.current.pitch = Math.max(-1.2, Math.min(1.2, rotRef.current.pitch + (e.clientY - rotRef.current.ly) * 0.01));
+            rotRef.current.lx = e.clientX;
+            rotRef.current.ly = e.clientY;
+          }}
+          className="w-full h-full block cursor-grab"
+        />
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <span className="px-2.5 py-1 rounded bg-[#0b0812]/85 border border-[#241b38] font-mono text-[10px] text-[#988eb0]">{status}</span>
+          <div className="flex gap-2 pointer-events-auto">
+            <button onClick={() => setWireframe((w) => !w)} className="px-2.5 py-1 rounded bg-[#110d1b] border border-[#2c2244] font-mono text-[10px] text-white">
+              {wireframe ? 'SOLID' : 'WIREFRAME'}
+            </button>
+            <button onClick={exportObj} className="px-2.5 py-1 rounded bg-[#34d399] text-[#07050c] font-mono text-[10px] font-bold">
+              EXPORT .OBJ ↓
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <aside className="lg:col-span-3 border-l border-[#241b38] bg-[#0b0812] p-4 space-y-3">
+        <div className="font-mono text-xs font-bold text-[#38bdf8] uppercase">TRANSFORM INSPECTOR</div>
+        {selected && (
+          <div className="space-y-3 text-xs">
+            <div className="font-bold text-white">{selected.name}</div>
+            {(['x', 'y', 'z', 'scale'] as const).map((prop) => (
+              <label key={prop} className="block space-y-1">
+                <div className="flex justify-between font-mono text-[10px] text-[#988eb0] uppercase">
+                  <span>{prop}</span>
+                  <span>{selected[prop].toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={prop === 'scale' ? 0.2 : -2.5}
+                  max={prop === 'scale' ? 2.5 : 2.5}
+                  step="0.05"
+                  value={selected[prop]}
+                  onChange={(e) =>
+                    setScene((prev) => prev.map((m) => (m.id === selected.id ? { ...m, [prop]: Number(e.target.value) } : m)))
+                  }
+                  className="w-full"
+                />
+              </label>
+            ))}
+            {scene.length > 1 && (
+              <button
+                onClick={() => setScene((prev) => prev.filter((m) => m.id !== selected.id))}
+                className="w-full py-1.5 rounded-lg border border-[#f87171]/50 text-[#f87171] font-mono text-[11px]"
+              >
+                Remove Mesh
+              </button>
+            )}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+};
+
+export default NovaWorkspace;

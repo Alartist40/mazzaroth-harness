@@ -1,16 +1,11 @@
 export type LangCode = 'en' | 'es' | 'fr' | 'ja' | 'ar';
 export type ModuleId =
-  | 'database'
-  | 'constellations'
-  | 'librarian'
-  | 'maps'
-  | 'datascience'
-  | 'academy'
-  | 'bible'
-  | 'research'
-  | 'habits'
-  | 'egw'
-  | 'jym';
+  | 'nebula'
+  | 'astrolabe'
+  | 'vesper'
+  | 'spectra'
+  | 'solstice'
+  | 'nova';
 
 export interface ModuleFeature {
   num: string;

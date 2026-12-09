@@ -11,17 +11,12 @@ export interface CommandTarget {
 }
 
 const APPS = [
-  { id: 'database', name: 'Database', desc: '3D Galaxy & Neuron Knowledge Graph' },
-  { id: 'constellations', name: 'Constellations', desc: 'Celestial Dome, Time Scrubber & Planets' },
-  { id: 'maps', name: 'Maps', desc: 'Offline 3D Globe, Countries & Street Packs' },
-  { id: 'bible', name: 'Bible', desc: '66-Book Interleaved Reader, Devotionals & Poster Studio' },
-  { id: 'librarian', name: 'Librarian', desc: 'Local AI Agents & Deep Archive Recall' },
-  { id: 'academy', name: 'Academy', desc: 'SourceBook Study Briefings & Flashcards' },
-  { id: 'research', name: 'Research', desc: 'Grounded Local Synthesis Chat' },
-  { id: 'habits', name: 'Habits', desc: 'RPG Progression, Streaks & XP' },
-  { id: 'datascience', name: 'Datascience', desc: 'Bible Cross-Reference Chord Graph & Telemetry' },
-  { id: 'egw', name: 'EGW', desc: 'Conflict of the Ages, Devotional & Health Library' },
-  { id: 'jym', name: 'JYM', desc: 'Junior Youth Ministry Classes, Honors & Curriculum' },
+  { id: 'nebula', name: 'Nebula', desc: '3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki' },
+  { id: 'astrolabe', name: 'Astrolabe', desc: 'Offline Earth PMTiles Globe, Celestial Sky Dome & Planets' },
+  { id: 'vesper', name: 'Vesper', desc: '66-Book Bible + Strong’s Lexicon, 122 EGW Books & JYM' },
+  { id: 'spectra', name: 'Spectra', desc: 'Bible Chord/Prophecies/Genealogy & Live SQLite SQL Workbench' },
+  { id: 'solstice', name: 'Solstice', desc: 'Academy Flashcards/Quizzes & Daily Habit Streaks' },
+  { id: 'nova', name: 'Nova', desc: 'Procedural 3D AI Creation Studio & .OBJ Export' },
 ];
 
 const QUICK_CONSTELLATIONS = [
@@ -92,7 +87,7 @@ export const CommandPalette: React.FC<{
           color: '#facc15',
           title: `${matchedBook} ${ch}:${vs}`,
           subtitle: 'Jump directly to chapter & scroll to verse',
-          target: { moduleId: 'bible', bibleRef: { book: matchedBook, chapter: ch, verse: vs } },
+          target: { moduleId: 'vesper', bibleRef: { book: matchedBook, chapter: ch, verse: vs } },
         });
       }
     }
@@ -122,7 +117,7 @@ export const CommandPalette: React.FC<{
             color: '#facc15',
             title: b,
             subtitle: 'Open full-chapter parallel reader',
-            target: { moduleId: 'bible', bibleRef: { book: b, chapter: 1, verse: 1 } },
+            target: { moduleId: 'vesper', bibleRef: { book: b, chapter: 1, verse: 1 } },
           });
         });
 
@@ -136,7 +131,7 @@ export const CommandPalette: React.FC<{
             color: '#34d399',
             title: p.name,
             subtitle: `${p.country} · ${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°`,
-            target: { moduleId: 'maps', mapPlaceId: p.id },
+            target: { moduleId: 'astrolabe', mapPlaceId: p.id },
           });
         });
 
@@ -150,7 +145,7 @@ export const CommandPalette: React.FC<{
             color: '#38bdf8',
             title: c,
             subtitle: 'Locate in Celestial Planisphere / Planet Focus',
-            target: { moduleId: 'constellations', constellation: c },
+            target: { moduleId: 'astrolabe', constellation: c },
           });
         });
 
@@ -158,11 +153,11 @@ export const CommandPalette: React.FC<{
       if ('new habit'.includes(ql) || 'habit'.includes(ql) || 'streak'.includes(ql)) {
         out.push({
           key: 'action-new-habit',
-          badge: 'HABIT',
+          badge: 'SOLSTICE',
           color: '#a78bfa',
           title: 'New Habit / Daily Quest',
-          subtitle: 'Open Habits tracker & log a new habit or step goal',
-          target: { moduleId: 'habits' },
+          subtitle: 'Open Solstice Habits tracker & log a new habit or step goal',
+          target: { moduleId: 'solstice' },
         });
       }
 
@@ -170,11 +165,11 @@ export const CommandPalette: React.FC<{
       vaultHits.forEach((hit) => {
         out.push({
           key: `vault-${hit.chunk_id}`,
-          badge: 'VAULT',
+          badge: 'NEBULA',
           color: '#f97316',
           title: hit.doc_title || hit.title_path,
           subtitle: hit.text.slice(0, 96),
-          target: { moduleId: 'database', query: q },
+          target: { moduleId: 'nebula', query: q },
         });
       });
     }

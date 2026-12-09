@@ -1,5 +1,5 @@
 {
-  "launcher_version": "0.1.0",
+  "launcher_version": "0.2.0",
   "published_at": "2026-12-09",
   "artifacts": {
     "linux-x86_64": {
@@ -16,11 +16,11 @@
     }
   },
   "modules": [
-    { "id": "database", "version": "0.14.0", "notes": "8-cluster Galaxy & Neuron SQLite FTS5 graph" },
-    { "id": "bible", "version": "1.1.0", "notes": "66-book parallel reader, localized UI, covers" },
-    { "id": "egw", "version": "1.1.0", "notes": "122-book offline EGW archive & covers" },
-    { "id": "constellations", "version": "0.9.3", "notes": "Lazy astronomy catalog & Maps GPS sync" },
-    { "id": "datascience", "version": "0.8.6", "notes": "Dark Prophecies Sankey & Kinship Genealogy" },
-    { "id": "maps", "version": "0.10.4", "notes": "Offline PMTiles globe & GPS sync" }
+    { "id": "nebula", "version": "1.0.0", "repo": "https://github.com/Alartist40/nebula", "notes": "Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki" },
+    { "id": "astrolabe", "version": "1.0.0", "repo": "https://github.com/Alartist40/astrolabe", "notes": "Offline PMTiles Globe & Celestial Alt/Az Sky Dome" },
+    { "id": "vesper", "version": "1.0.0", "repo": "https://github.com/Alartist40/vesper", "notes": "66-Book Bible + Strong's Lexicon, 122 EGW Books & JYM" },
+    { "id": "spectra", "version": "1.0.0", "repo": "https://github.com/Alartist40/spectra", "notes": "Bible Diagrams & Read-Only SQLite SQL Workbench" },
+    { "id": "solstice", "version": "1.0.0", "repo": "https://github.com/Alartist40/solstice", "notes": "Academy Flashcards/Quizzes & Daily Habit Streaks" },
+    { "id": "nova", "version": "1.0.0", "repo": "https://github.com/Alartist40/nova", "notes": "Procedural 3D AI Creation Studio & .OBJ Export" }
   ]
 }
