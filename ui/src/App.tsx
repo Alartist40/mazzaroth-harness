@@ -6,6 +6,7 @@ import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, type SoundProfile } from './utils/sfx';
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
 import { usePersistedState } from './hooks/usePersistedState';
+import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded unified 6-pillar sovereign workspaces
@@ -605,26 +606,26 @@ export default function App() {
       dir={t.dir}
       className={`${powerMode === 'field' ? 'field-power-mode ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
-      } ${isCream ? 'suite-cream bg-[#fbf5e9] text-[#1e1b18]' : 'bg-[#0b0812] text-[#f6f3ff]'} flex flex-col font-sans selection:bg-[#facc15] selection:text-[#0b0812]`}
+      } ${isCream ? 'suite-cream bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
-      {/* TOP BAR: MAZZAROTH BRANDING + THEME + LANGUAGE + READABILITY SCALE */}
+      {/* TOP BAR: ARCHITECTURAL PARCHMENT / OBSIDIAN NIGHT HARNESS HEADER */}
       <header
-        className={`h-12 border-b flex items-center justify-between shrink-0 ${
-          isCream ? 'border-[#1e1b18] bg-[#facc15] text-[#1e1b18]' : 'border-[#281f3d] bg-[#0e0a17]'
+        className={`h-11 border-b flex items-center justify-between shrink-0 backdrop-blur-sm ${
+          isCream ? 'border-[#2B241C]/50 bg-[#E9D7B2]/92 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E]/92 text-[#F2ECE1]'
         }`}
       >
         <div className="flex items-center h-full">
           <button
             onClick={() => setActiveModuleId(null)}
-            className={`h-full px-5 border-r flex items-center gap-2.5 font-extrabold tracking-[0.16em] text-sm transition-colors ${
+            className={`h-full px-5 border-r flex items-center gap-2.5 font-mono font-extrabold tracking-[0.18em] text-sm transition-colors ${
               isCream
-                ? 'border-[#1e1b18] text-[#1e1b18] hover:bg-[#eab308]'
-                : 'border-[#281f3d] text-[#facc15] hover:bg-[#161026]'
+                ? 'border-[#2B241C]/40 text-[#221C16] hover:bg-[#DFCA9F]'
+                : 'border-[#EBE4D6]/20 text-[#F0CC66] hover:bg-[#201D28]'
             }`}
           >
             MAZZAROTH
           </button>
-          <span className="px-4 font-mono text-[0.65rem] tracking-[0.2em] text-[#8f84ab] hidden sm:inline">
+          <span className="px-4 font-mono text-[0.65rem] tracking-[0.2em] opacity-70 hidden sm:inline">
             {activeModule ? `${activeModule.name.toUpperCase()} · OFFLINE MODULE` : t.suiteSub}
           </span>
         </div>
@@ -691,17 +692,25 @@ export default function App() {
             >
               {powerMode === 'field' ? '🔋 FIELD' : '⚡ PERF'}
             </button>
-            <button
-              onClick={toggleLauncherTheme}
-              title="Switch Launcher Theme (Royal Dark / Editorial Cream)"
-              className={`ml-1 px-2 py-0.5 border rounded text-[0.58rem] font-bold transition-colors ${
-                isCream
-                  ? 'border-[#1e1b18] bg-[#f97316] text-white'
-                  : 'border-[#34284f] bg-[#161026] text-[#facc15] hover:border-[#facc15]'
-              }`}
-            >
-              {isCream ? '☀ CREAM' : '🌙 NIGHT'}
-            </button>
+            {/* Split Architectural Theme Switcher: CREAM | NIGHT */}
+            <div className={`ml-1 flex items-center border ${isCream ? 'border-[#2B241C]/50' : 'border-[#EBE4D6]/25'}`}>
+              <button
+                onClick={() => { if (!isCream) toggleLauncherTheme(); }}
+                className={`px-2 py-0.5 text-[0.58rem] font-mono tracking-wider uppercase transition-colors ${
+                  isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'opacity-65 hover:opacity-100'
+                }`}
+              >
+                ☀ CREAM
+              </button>
+              <button
+                onClick={() => { if (isCream) toggleLauncherTheme(); }}
+                className={`px-2 py-0.5 text-[0.58rem] font-mono tracking-wider uppercase border-l transition-colors ${
+                  isCream ? 'border-[#2B241C]/50 opacity-65 hover:opacity-100' : 'border-[#EBE4D6]/25 bg-[#F0CC66] text-[#141218] font-bold'
+                }`}
+              >
+                🌙 NIGHT
+              </button>
+            </div>
             <button
               onClick={cycleSfxProfile}
               title="Cycle Sound Theme (Crystal / Mechanical / Soft Wood / Muted)"
@@ -909,34 +918,27 @@ export default function App() {
           {/* LAUNCHER CATALOG */}
           {activeTab === 'apps' ? (
             viewMode === 'grid' ? (
-              <main className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 auto-rows-[18.25rem] border-l border-[#281f3d]">
+              <main className="flex-1 p-5 sm:p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredModules.map((mod) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
+                  const pastel = PILLAR_PASTELS[mod.id];
+                  const isDark = !isCream;
                   return (
-                    <article
+                    <SketchedCard
                       key={mod.id}
+                      isDark={isDark}
+                      pastel={pastel}
                       onClick={() => {
                         setModalModuleId(mod.id);
                         setModalSlideIdx(0);
                       }}
-                      style={
-                        {
-                          '--card-accent': mod.accent,
-                          '--card-hover': mod.hoverBg
-                        } as React.CSSProperties
-                      }
-                      className="group relative border-r border-b border-[#281f3d] bg-[#110d1b] hover:bg-[var(--card-hover)] flex flex-col justify-between cursor-pointer transition-colors overflow-hidden"
+                      className="group flex flex-col justify-between cursor-pointer min-h-[16.5rem]"
                     >
-                      {/* ArtCraft Hover Top Highlight Accent Bar */}
-                      <div
-                        className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-100 transition-opacity"
-                        style={{ backgroundColor: mod.accent }}
-                      />
-
                       <div>
                         {/* Card Top Metadata Header */}
-                        <div className="px-4 py-2.5 border-b border-[#231b36] flex items-center justify-between font-mono text-[0.65rem]">
-                          <span style={{ color: mod.updating ? '#988eb0' : mod.accent }}>
+                        <div className={`px-4 py-2 border-b flex items-center justify-between font-mono text-[0.65rem] ${isDark ? 'border-[#EBE4D6]/15' : 'border-[#2B241C]/25'}`}>
+                          <span className="font-bold" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
                             {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
                           </span>
                           <a
@@ -944,40 +946,35 @@ export default function App() {
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="text-[#8f84ab] hover:text-[#facc15] tracking-wider"
+                            className="opacity-70 hover:opacity-100 tracking-wider"
                           >
                             GITHUB ↗
                           </a>
                         </div>
 
-                        {/* App Tile + Title + BY ALARTIST40 */}
+                        {/* Engraved Architectural Emblem + Title + BY ALARTIST40 */}
                         <div className="p-4 space-y-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                              style={{ backgroundColor: mod.accent }}
-                            >
-                              <ModuleEmblem id={mod.id} />
-                            </div>
+                            <EngravedAppIcon id={mod.id} isDark={isDark} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-nowrap">
-                                <h2 className="text-base font-bold text-white truncate">{mod.name}</h2>
-                                <span className="px-1.5 py-0.5 border border-[#3a2d57] font-mono text-[0.55rem] tracking-wider text-[#facc15] shrink-0">
+                                <h2 className="text-base font-bold truncate">{mod.name}</h2>
+                                <span className={`px-1.5 py-0.5 border font-mono text-[0.55rem] tracking-wider shrink-0 ${isDark ? 'border-[#EBE4D6]/25 text-[#F0CC66]' : 'border-[#2B241C]/40 text-[#5C410C]'}`}>
                                   BY {mod.author}
                                 </span>
                               </div>
-                              <p className="text-xs text-[#988eb0] truncate mt-0.5">{mod.tagline}</p>
+                              <p className="text-xs opacity-70 truncate mt-0.5">{mod.tagline}</p>
                             </div>
                           </div>
 
                           {mod.updating && (
-                            <span className="inline-block px-2 py-0.5 border border-[#3a2d57] font-mono text-[0.58rem] tracking-widest text-[#e5def7]">
+                            <span className="inline-block px-2 py-0.5 border border-current/30 font-mono text-[0.58rem] tracking-widest">
                               UPDATING...
                             </span>
                           )}
 
-                          <p className="text-xs text-[#c4b8e0] line-clamp-2 leading-relaxed">{mod.description}</p>
-                          <div className="font-mono text-[0.65rem] text-[#7c7099]">Last updated: {mod.updated}</div>
+                          <p className="text-xs opacity-85 line-clamp-2 leading-relaxed">{mod.description}</p>
+                          <div className="font-mono text-[0.65rem] opacity-55">Last updated: {mod.updated}</div>
                         </div>
                       </div>
 
@@ -985,13 +982,13 @@ export default function App() {
                       <div className="px-4 pb-4 pt-1" onClick={(e) => e.stopPropagation()}>
                         {mod.updating ? (
                           <div className="space-y-1.5">
-                            <div className="flex items-center justify-between font-mono text-[0.6rem] text-[#b8add1]">
+                            <div className="flex items-center justify-between font-mono text-[0.6rem] opacity-80">
                               <span>
                                 Downloading {mod.downloadedMb} MB of {mod.totalMb} MB · {pct}%
                               </span>
                             </div>
-                            <div className="h-1 bg-[#231b36] overflow-hidden">
-                              <div className="h-full bg-[#facc15] transition-all" style={{ width: `${pct}%` }} />
+                            <div className="h-1 bg-current/15 overflow-hidden">
+                              <div className="h-full transition-all" style={{ width: `${pct}%`, backgroundColor: pastel.hex }} />
                             </div>
                           </div>
                         ) : (
@@ -1031,9 +1028,10 @@ export default function App() {
                           </div>
                         )}
                       </div>
-                    </article>
+                    </SketchedCard>
                   );
                 })}
+                </div>
               </main>
             ) : (
               <main className="flex-1 divide-y divide-[#281f3d] border-b border-[#281f3d]">

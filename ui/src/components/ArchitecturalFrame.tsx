@@ -1,0 +1,229 @@
+import React, { useState } from 'react';
+import type { ModuleId } from '../types';
+
+export interface PillarPastel {
+  hex: string;
+  iconBgLight: string;
+  iconBgDark: string;
+  hoverTintLight: string;
+  hoverTintDark: string;
+  borderHoverLight: string;
+  borderHoverDark: string;
+  versionLight: string;
+  versionDark: string;
+}
+
+export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
+  nebula: {
+    hex: '#E6C25A',
+    iconBgLight: 'rgba(243, 211, 114, 0.42)',
+    iconBgDark: 'rgba(235, 195, 86, 0.24)',
+    hoverTintLight: 'rgba(245, 217, 130, 0.28)',
+    hoverTintDark: 'rgba(235, 195, 86, 0.14)',
+    borderHoverLight: 'rgba(184, 134, 34, 0.85)',
+    borderHoverDark: 'rgba(240, 204, 102, 0.78)',
+    versionLight: '#9A6F14',
+    versionDark: '#F0CC66',
+  },
+  astrolabe: {
+    hex: '#6BB8E8',
+    iconBgLight: 'rgba(128, 198, 242, 0.42)',
+    iconBgDark: 'rgba(107, 184, 232, 0.24)',
+    hoverTintLight: 'rgba(138, 204, 245, 0.26)',
+    hoverTintDark: 'rgba(107, 184, 232, 0.14)',
+    borderHoverLight: 'rgba(42, 118, 168, 0.85)',
+    borderHoverDark: 'rgba(128, 198, 242, 0.78)',
+    versionLight: '#286E9E',
+    versionDark: '#80C6F2',
+  },
+  vesper: {
+    hex: '#E69F52',
+    iconBgLight: 'rgba(242, 178, 108, 0.44)',
+    iconBgDark: 'rgba(230, 159, 82, 0.24)',
+    hoverTintLight: 'rgba(245, 185, 118, 0.28)',
+    hoverTintDark: 'rgba(230, 159, 82, 0.14)',
+    borderHoverLight: 'rgba(176, 104, 28, 0.85)',
+    borderHoverDark: 'rgba(242, 178, 108, 0.78)',
+    versionLight: '#9E5B14',
+    versionDark: '#F2B26C',
+  },
+  spectra: {
+    hex: '#E8856B',
+    iconBgLight: 'rgba(242, 152, 128, 0.42)',
+    iconBgDark: 'rgba(232, 133, 107, 0.24)',
+    hoverTintLight: 'rgba(245, 160, 138, 0.27)',
+    hoverTintDark: 'rgba(232, 133, 107, 0.14)',
+    borderHoverLight: 'rgba(178, 76, 52, 0.85)',
+    borderHoverDark: 'rgba(242, 152, 128, 0.78)',
+    versionLight: '#9E3F28',
+    versionDark: '#F29880',
+  },
+  solstice: {
+    hex: '#B093E8',
+    iconBgLight: 'rgba(196, 172, 245, 0.42)',
+    iconBgDark: 'rgba(176, 147, 232, 0.24)',
+    hoverTintLight: 'rgba(202, 180, 248, 0.26)',
+    hoverTintDark: 'rgba(176, 147, 232, 0.14)',
+    borderHoverLight: 'rgba(116, 78, 186, 0.85)',
+    borderHoverDark: 'rgba(196, 172, 245, 0.78)',
+    versionLight: '#653FA8',
+    versionDark: '#C4ACF5',
+  },
+  nova: {
+    hex: '#6BC9A4',
+    iconBgLight: 'rgba(134, 218, 184, 0.42)',
+    iconBgDark: 'rgba(107, 201, 164, 0.24)',
+    hoverTintLight: 'rgba(142, 222, 190, 0.26)',
+    hoverTintDark: 'rgba(107, 201, 164, 0.14)',
+    borderHoverLight: 'rgba(42, 138, 98, 0.85)',
+    borderHoverDark: 'rgba(134, 218, 184, 0.78)',
+    versionLight: '#227553',
+    versionDark: '#86DAB8',
+  },
+};
+
+export const ArchitecturalCrosshairs: React.FC<{ isDark: boolean; arm?: number; colorOverride?: string }> = ({
+  isDark,
+  arm = 5,
+  colorOverride,
+}) => {
+  const color = colorOverride || (isDark ? 'rgba(235, 228, 214, 0.45)' : 'rgba(43, 36, 28, 0.55)');
+  const span = arm * 2 + 1;
+  const corners = [
+    { top: `${-arm - 0.5}px`, left: `${-arm - 0.5}px` },
+    { top: `${-arm - 0.5}px`, right: `${-arm - 0.5}px` },
+    { bottom: `${-arm - 0.5}px`, left: `${-arm - 0.5}px` },
+    { bottom: `${-arm - 0.5}px`, right: `${-arm - 0.5}px` },
+  ];
+  return (
+    <>
+      {corners.map((pos, idx) => (
+        <span
+          key={idx}
+          className="pointer-events-none absolute z-10 transition-colors duration-200"
+          style={{ ...pos, width: `${span}px`, height: `${span}px` }}
+        >
+          <span className="absolute left-1/2 top-0 -translate-x-1/2 w-[1px] h-full" style={{ backgroundColor: color }} />
+          <span className="absolute top-1/2 left-0 -translate-y-1/2 h-[1px] w-full" style={{ backgroundColor: color }} />
+        </span>
+      ))}
+    </>
+  );
+};
+
+export const SketchedCard: React.FC<{
+  isDark: boolean;
+  pastel?: PillarPastel;
+  className?: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+}> = ({ isDark, pastel, className = '', onClick, children }) => {
+  const [hovered, setHovered] = useState(false);
+  const bg = hovered && pastel
+    ? isDark ? pastel.hoverTintDark : pastel.hoverTintLight
+    : isDark ? '#1C1922' : 'rgba(243, 230, 203, 0.82)';
+  const border = hovered && pastel
+    ? isDark ? pastel.borderHoverDark : pastel.borderHoverLight
+    : isDark ? 'rgba(235, 228, 214, 0.24)' : 'rgba(43, 36, 28, 0.50)';
+
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={`relative border transition-all duration-200 ${className}`}
+      style={{ backgroundColor: bg, borderColor: border }}
+    >
+      <ArchitecturalCrosshairs
+        isDark={isDark}
+        arm={5}
+        colorOverride={hovered && pastel ? (isDark ? pastel.borderHoverDark : pastel.borderHoverLight) : undefined}
+      />
+      {children}
+    </div>
+  );
+};
+
+export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean }> = ({ id, isDark }) => {
+  const pastel = PILLAR_PASTELS[id];
+  const stroke = isDark ? '#F2ECE1' : '#221C16';
+  const accent = isDark ? pastel.hex : '#221C16';
+
+  return (
+    <div
+      className="relative w-10 h-10 shrink-0 border flex items-center justify-center transition-colors duration-200"
+      style={{
+        backgroundColor: isDark ? pastel.iconBgDark : pastel.iconBgLight,
+        borderColor: isDark ? pastel.borderHoverDark : 'rgba(43, 36, 28, 0.55)',
+      }}
+    >
+      <div
+        className="pointer-events-none absolute inset-[2px] border"
+        style={{ borderColor: isDark ? 'rgba(242, 236, 225, 0.22)' : 'rgba(34, 28, 22, 0.22)' }}
+      />
+      <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke={stroke} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+        {id === 'nebula' && (
+          <>
+            <ellipse cx="18" cy="18" rx="12" ry="5.5" transform="rotate(-28 18 18)" />
+            <ellipse cx="18" cy="18" rx="8.5" ry="3.6" transform="rotate(-28 18 18)" strokeDasharray="2 1.5" />
+            <circle cx="18" cy="18" r="2.2" fill={accent} stroke={stroke} strokeWidth="0.9" />
+            <circle cx="9" cy="11" r="0.8" fill={stroke} />
+            <circle cx="27" cy="25" r="0.8" fill={stroke} />
+          </>
+        )}
+        {id === 'astrolabe' && (
+          <>
+            <circle cx="18" cy="18" r="11" />
+            <circle cx="18" cy="18" r="7.5" strokeDasharray="1.5 1.5" />
+            <line x1="18" y1="4" x2="18" y2="32" />
+            <line x1="4" y1="18" x2="32" y2="18" />
+            <polygon points="18,10 20.5,18 18,26 15.5,18" stroke={accent} strokeWidth="1.25" />
+          </>
+        )}
+        {id === 'vesper' && (
+          <>
+            <path d="M6 11 C10 9.5, 15 10.5, 18 13 C21 10.5, 26 9.5, 30 11 L30 26 C26 24.5, 21 25.5, 18 28 C15 25.5, 10 24.5, 6 26 Z" />
+            <line x1="18" y1="13" x2="18" y2="28" />
+            <line x1="9.5" y1="15" x2="15" y2="16" strokeWidth="0.95" />
+            <line x1="9.5" y1="19" x2="15" y2="20" strokeWidth="0.95" />
+            <line x1="21" y1="16" x2="26.5" y2="15" strokeWidth="0.95" />
+            <line x1="21" y1="20" x2="26.5" y2="19" strokeWidth="0.95" />
+            <line x1="18" y1="4.5" x2="18" y2="9" stroke={accent} />
+            <line x1="15.5" y1="6.8" x2="20.5" y2="6.8" stroke={accent} />
+          </>
+        )}
+        {id === 'spectra' && (
+          <>
+            <polygon points="18,7 29,27 7,27" />
+            <line x1="4" y1="19" x2="13.5" y2="17" stroke={accent} strokeWidth="1.25" />
+            <line x1="22.5" y1="17" x2="32" y2="14" strokeWidth="1" />
+            <line x1="23.5" y1="19" x2="32" y2="19" stroke={accent} strokeWidth="1" />
+            <line x1="24.5" y1="21" x2="32" y2="24" strokeWidth="1" />
+          </>
+        )}
+        {id === 'solstice' && (
+          <>
+            <circle cx="18" cy="18" r="5.5" />
+            <circle cx="18" cy="18" r="2.5" stroke={accent} />
+            <line x1="18" y1="5" x2="18" y2="9.5" />
+            <line x1="18" y1="26.5" x2="18" y2="31" />
+            <line x1="5" y1="18" x2="9.5" y2="18" />
+            <line x1="26.5" y1="18" x2="31" y2="18" />
+            <line x1="8.8" y1="8.8" x2="12" y2="12" />
+            <line x1="24" y1="24" x2="27.2" y2="27.2" />
+            <line x1="27.2" y1="8.8" x2="24" y2="12" />
+            <line x1="12" y1="24" x2="8.8" y2="27.2" />
+          </>
+        )}
+        {id === 'nova' && (
+          <>
+            <polygon points="18,6 28.5,12 28.5,24 18,30 7.5,24 7.5,12" />
+            <polygon points="18,6 28.5,24 7.5,24" stroke={accent} strokeWidth="0.95" />
+            <polygon points="18,30 28.5,12 7.5,12" strokeWidth="0.95" />
+            <circle cx="18" cy="18" r="2" fill={accent} stroke="none" />
+          </>
+        )}
+      </svg>
+    </div>
+  );
+};
