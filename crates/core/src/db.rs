@@ -104,7 +104,8 @@ impl LibrarianDb {
             PRAGMA foreign_keys = ON;
             PRAGMA busy_timeout = 5000;
             PRAGMA temp_store = MEMORY;
-            PRAGMA cache_size = -16000;
+            PRAGMA cache_size = -64000;
+            PRAGMA mmap_size = 268435456;
 
             CREATE TABLE IF NOT EXISTS documents (
                 id TEXT PRIMARY KEY,
@@ -1391,5 +1392,54 @@ impl LibrarianDb {
             .filter_map(|r| r.ok())
             .collect();
         Ok(names)
+    }
+
+    /// Strict read-only SQLite query runner (SELECT / WITH / PRAGMA / EXPLAIN only).
+    pub fn query_readonly_sql(
+        &self,
+        sql: &str,
+        max_rows: usize,
+    ) -> Result<(Vec<String>, Vec<Vec<serde_json::Value>>)> {
+        let trimmed = sql.trim().trim_end_matches(';').trim();
+        if trimmed.is_empty() || trimmed.contains(';') {
+            anyhow::bail!("Single read-only SQL statement required");
+        }
+        let upper = trimmed.to_uppercase();
+        let allowed_start = upper.starts_with("SELECT ")
+            || upper.starts_with("WITH ")
+            || upper.starts_with("PRAGMA ")
+            || upper.starts_with("EXPLAIN ");
+        let forbidden = [
+            "INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER ", "CREATE ",
+            "REPLACE ", "ATTACH ", "DETACH ", "VACUUM", "REINDEX",
+        ];
+        if !allowed_start || forbidden.iter().any(|kw| upper.contains(kw)) {
+            anyhow::bail!("Only read-only SELECT / WITH / PRAGMA / EXPLAIN queries are permitted");
+        }
+
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(trimmed)?;
+        let cols: Vec<String> = stmt.column_names().into_iter().map(|s| s.to_string()).collect();
+        let col_count = cols.len();
+        let mut rows_out = Vec::new();
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            if rows_out.len() >= max_rows {
+                break;
+            }
+            let mut vals = Vec::with_capacity(col_count);
+            for i in 0..col_count {
+                let v = match row.get_ref(i)? {
+                    rusqlite::types::ValueRef::Null => serde_json::Value::Null,
+                    rusqlite::types::ValueRef::Integer(n) => serde_json::json!(n),
+                    rusqlite::types::ValueRef::Real(f) => serde_json::json!(f),
+                    rusqlite::types::ValueRef::Text(t) => serde_json::json!(String::from_utf8_lossy(t)),
+                    rusqlite::types::ValueRef::Blob(b) => serde_json::json!(format!("<blob {} bytes>", b.len())),
+                };
+                vals.push(v);
+            }
+            rows_out.push(vals);
+        }
+        Ok((cols, rows_out))
     }
 }

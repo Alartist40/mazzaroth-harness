@@ -130,6 +130,18 @@ export const applyUpdate = (targetId: string, version: string, url: string, sha2
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ target_id: targetId, version, url, sha256 }),
   });
+export const ingestWikiDoc = (title: string, text: string, category = 'wiki') =>
+  fetchJson<any>('/api/wiki/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, text, category, language: 'en' }),
+  });
+export const runDatascienceSql = (sql: string) =>
+  fetchJson<{ columns: string[]; rows: any[][]; row_count: number; ms: number }>('/api/datascience/sql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sql }),
+  });
 
 export const getMaps = () => fetchJson<MapRegion[]>('/api/maps');
 export const startMapFetch = (bbox: string, name: string, maxzoom = 12) =>

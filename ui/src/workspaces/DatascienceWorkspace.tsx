@@ -172,30 +172,30 @@ const DatascienceWorkspace: React.FC<{
   const [selectedKinPerson, setSelectedKinPerson] = useState<KinshipPerson | null>(null);
   const [expandedFamilies, setExpandedFamilies] = useState<Record<string, boolean>>({ david: true });
 
-  const [chartType, setChartType] = useState<'line' | 'bar' | 'scatter'>('line');
+  const [chartType, setChartType] = useState<'line' | 'bar' | 'scatter'>('bar');
   const [cellCode, setCellCode] = useState(
-    `SELECT category, COUNT(chunks) FROM mazzaroth.db GROUP BY category ORDER BY COUNT(chunks) DESC`
+    `SELECT category, COUNT(*) AS docs FROM documents GROUP BY category ORDER BY docs DESC LIMIT 12`
   );
   const [cellOutput, setCellOutput] = useState(`Querying local SQLite vault...`);
   const [series, setSeries] = useState([18, 24, 15, 29, 22, 34]);
 
   const runCell = async () => {
-    const t0 = performance.now();
     try {
-      const stats = await api.getDatascienceStats();
-      const ms = Math.max(1, Math.round(performance.now() - t0));
-      const cats = (stats.categories || []).slice(0, 6);
-      if (cats.length) {
-        const maxC = Math.max(1, ...cats.map((c) => c.chunks));
-        setSeries(cats.map((c) => Math.max(6, Math.round((c.chunks / maxC) * 36))));
+      const res = await api.runDatascienceSql(cellCode);
+      const nums = res.rows
+        .map((r) => Number(r.find((v) => typeof v === 'number')))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .slice(0, 8);
+      if (nums.length) {
+        const maxV = Math.max(1, ...nums);
+        setSeries(nums.map((n) => Math.max(4, Math.round((n / maxV) * 36))));
       }
       setCellOutput(
-        `Executed in ${ms}ms · ${stats.total_docs} docs | ${stats.total_chunks.toLocaleString()} chunks | ${stats.total_nodes} nodes | ${stats.total_notes} notes`
+        `SQL OK in ${res.ms}ms · ${res.row_count} rows (${res.columns.join(', ')})\n` +
+        res.rows.slice(0, 12).map((r) => r.join(' | ')).join('\n')
       );
-    } catch {
-      const next = series.map((v) => Math.max(8, Math.min(38, v + Math.round((Math.random() - 0.45) * 8))));
-      setSeries(next);
-      setCellOutput(`Offline sample · count: ${next.length}`);
+    } catch (err: any) {
+      setCellOutput(`SQL Error: ${err?.message || 'Read-only SELECT query failed'}`);
     }
   };
 

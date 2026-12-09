@@ -229,6 +229,7 @@ const SAMPLE_VERSES: BibleVerseEntry[] = [
 ];
 
 let cachedDevotionals: DevotionalItem[] | null = null;
+let cachedStrongs: { strongs: string; language: string; lemma: string; transliteration: string; definition: string }[] | null = null;
 
 const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; verse?: number } }> = ({ initialRef }) => {
   const suite = useSuite();
@@ -259,6 +260,33 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [verseNum, setVerseNum] = useState(initialRef?.verse || 1);
   const [testamentFilter, setTestamentFilter] = useState<'all' | 'ot' | 'nt'>('all');
   const [showStudyDrawer, setShowStudyDrawer] = useState(false);
+  const [strongsQuery, setStrongsQuery] = useState('');
+  const [strongsData, setStrongsData] = useState(() => cachedStrongs || []);
+  useEffect(() => {
+    if (!showStudyDrawer || cachedStrongs) return;
+    fetch('/resources/catalogs/strongs-lexicon.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => {
+        if (Array.isArray(arr)) {
+          cachedStrongs = arr;
+          setStrongsData(arr);
+        }
+      })
+      .catch(() => {});
+  }, [showStudyDrawer]);
+  const strongsMatches = useMemo(() => {
+    const q = strongsQuery.trim().toLowerCase();
+    if (!q || !strongsData.length) return [];
+    return strongsData
+      .filter(
+        (e) =>
+          e.strongs.toLowerCase() === q ||
+          e.strongs.toLowerCase().startsWith(q) ||
+          e.transliteration.toLowerCase().includes(q) ||
+          e.definition.toLowerCase().includes(q)
+      )
+      .slice(0, 12);
+  }, [strongsQuery, strongsData]);
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
   const [chapterMediaFailed, setChapterMediaFailed] = useState(false);
   const [langA, setLangA] = useState('EN · Standard');
@@ -997,6 +1025,28 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       <div className="text-xs opacity-75">{currentVerse.lexicon.root}</div>
                     </div>
                     <p className="text-sm leading-relaxed opacity-90">{currentVerse.lexicon.note}</p>
+                    <div className="pt-2 border-t border-current/15 space-y-2">
+                      <div className="text-[0.65rem] font-bold uppercase opacity-65">
+                        STRONG&apos;S LEXICON ({strongsData.length.toLocaleString()} ENTRIES)
+                      </div>
+                      <input
+                        type="text"
+                        value={strongsQuery}
+                        onChange={(e) => setStrongsQuery(e.target.value)}
+                        placeholder="Search H1, H7462, shepherd, peace..."
+                        className="w-full px-3 py-1.5 rounded-xl bg-black/10 text-xs focus:outline-none"
+                      />
+                      {strongsMatches.map((entry) => (
+                        <div key={entry.strongs} className="p-2.5 rounded-xl bg-black/[0.04] space-y-0.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`font-mono font-bold ${accentTextClass}`}>{entry.strongs}</span>
+                            <span className="font-bold">{entry.lemma}</span>
+                          </div>
+                          <div className="text-[11px] opacity-75 italic">{entry.transliteration}</div>
+                          <div className="text-[11px] leading-snug opacity-90">{entry.definition}</div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <div className="flex-1 flex flex-col gap-2 min-h-0">
