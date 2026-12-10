@@ -7,7 +7,7 @@ import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
 import { usePersistedState } from './hooks/usePersistedState';
 import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
-import { DraftingRulers } from './components/DraftingRulers';
+import { TopDraftingRuler, LeftDraftingRuler, useDraftingCoords } from './components/DraftingRulers';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded unified 6-pillar sovereign workspaces
@@ -475,6 +475,7 @@ export default function App() {
     try { localStorage.setItem('mazzaroth_launcher_theme', next); } catch {}
   };
   const isCream = launcherTheme === 'cream';
+  const draftingCoords = useDraftingCoords();
   const suiteThemeClass =
     launcherTheme === 'cream'
       ? 'suite-cream bg-[#EFE1C6] text-[#221C16]'
@@ -626,7 +627,6 @@ export default function App() {
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
       } ${suiteThemeClass} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
-      <DraftingRulers fontScale={fontScale} isCream={isCream} />
       {/* LAUNCHER ARTWORK BACKGROUND (Cream / Night / Catacomb Terracotta / Royal Amethyst) */}
       {!activeModule && (
         <div
@@ -758,6 +758,16 @@ export default function App() {
         </div>
       </header>
 
+      <TopDraftingRuler
+        fontScale={fontScale}
+        isCream={isCream}
+        mouseX={draftingCoords.x}
+        mouseY={draftingCoords.y}
+      />
+
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <LeftDraftingRuler fontScale={fontScale} isCream={isCream} mouseY={draftingCoords.y} />
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       {/* ACTIVE MODULE WORKSPACE OR LAUNCHER GRID */}
       {activeModule ? (
         <div key={activeModule.id} className="mazzaroth-enter flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -1248,6 +1258,8 @@ export default function App() {
           </footer>
         </>
       )}
+        </div>
+      </div>
 
       {/* ARCHITECTURAL APP DETAILS POPUP MODAL WITH PREVIEW GALLERY */}
       {modalModule && (() => {

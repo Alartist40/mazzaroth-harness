@@ -5,7 +5,7 @@ import { SketchedCard } from '../components/ArchitecturalFrame';
 import { Icon } from '../components/Icon';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
-import { playOpen, playToggle } from '../utils/sfx';
+import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 
 const EGW_COVER_OVERRIDES: Record<string, string> = {
   'daughters of god': 'daughters_of_God_cover.jpeg',
@@ -212,6 +212,21 @@ const EgwWorkspace: React.FC = () => {
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [notes, setNotes] = usePersistedState<Record<string, string>>('mazzaroth_egw_notes', {});
+  const [paraHighlights, setParaHighlights] = usePersistedState<Record<string, 'gold' | 'teal' | 'rose'>>('mazzaroth_egw_highlights', {});
+  const [activeHlColor, setActiveHlColor] = useState<'gold' | 'teal' | 'rose'>('gold');
+
+  const toggleParaHighlight = (key: string) => {
+    setParaHighlights((prev) => {
+      if (prev[key]) {
+        playToggle();
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      }
+      playSuccess();
+      return { ...prev, [key]: activeHlColor };
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -480,6 +495,40 @@ const EgwWorkspace: React.FC = () => {
             </span>
           </div>
 
+          {/* JYM-Style Sticky Highlighter Bar */}
+          <div className={`border p-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 ${
+            isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/95 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E]/95 text-[#F2ECE1]'
+          }`}>
+            <span className="text-[10px] font-mono uppercase tracking-wider opacity-75">
+              CLICK PARAGRAPH TO HIGHLIGHT:
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'gold', label: 'GOLD', swatch: 'bg-[#F3C64F]' },
+                  { id: 'teal', label: 'TEAL', swatch: 'bg-[#4ECDC4]' },
+                  { id: 'rose', label: 'ALERT', swatch: 'bg-[#E87A90]' },
+                ] as const
+              ).map((tool) => (
+                <button
+                  key={tool.id}
+                  onClick={() => {
+                    playToggle();
+                    setActiveHlColor(tool.id);
+                  }}
+                  className={`px-2 py-0.5 text-[10px] font-mono uppercase border flex items-center gap-1.5 transition-colors ${
+                    activeHlColor === tool.id
+                      ? isCream ? 'bg-[#D7C094] border-[#2B241C] font-bold' : 'bg-[#22202B] border-[#F0CC66] text-white font-bold'
+                      : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/35 opacity-75' : 'bg-[#141218] border-[#EBE4D6]/20 opacity-75'
+                  }`}
+                >
+                  <span className={`w-2 h-2 ${tool.swatch}`} />
+                  {tool.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div
             className="rounded-2xl border border-[#1e1b18] p-6 text-white relative overflow-hidden shrink-0"
             style={{ background: activeBook.coverGrad }}
@@ -509,11 +558,34 @@ const EgwWorkspace: React.FC = () => {
                     {sec.title && sec.title !== currentCh.title && (
                       <h4 className="text-sm font-bold text-[#f59e0b] pt-2">{sec.title}</h4>
                     )}
-                    {sec.text.split(/\n{2,}/).map((para, pIdx) => (
-                      <p key={pIdx} className="text-base font-serif leading-relaxed opacity-95">
-                        {para.trim()}
-                      </p>
-                    ))}
+                    {sec.text.split(/\n{2,}/).map((para, pIdx) => {
+                      const pKey = `${activeBook.id}-c${chapterIdx}-s${sIdx}-p${pIdx}`;
+                      const hl = paraHighlights[pKey];
+                      const hlCls = hl
+                        ? hl === 'gold'
+                          ? 'bg-[#F3C64F]/18 border-l-4 border-[#F3C64F] pl-4 py-2'
+                          : hl === 'teal'
+                          ? 'bg-[#4ECDC4]/18 border-l-4 border-[#4ECDC4] pl-4 py-2'
+                          : 'bg-[#E87A90]/18 border-l-4 border-[#E87A90] pl-4 py-2'
+                        : 'border-l-2 border-transparent pl-3 hover:border-current/25 py-1';
+                      return (
+                        <div
+                          key={pIdx}
+                          onClick={() => toggleParaHighlight(pKey)}
+                          className={`cursor-pointer transition-all ${hlCls}`}
+                        >
+                          <p className="text-base font-serif leading-relaxed opacity-95">
+                            {para.trim()}
+                          </p>
+                          {hl && (
+                            <div className="mt-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider opacity-75">
+                              <span>HIGHLIGHTED ({hl})</span>
+                              <span>[CLICK TO REMOVE]</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 ))}
               </div>

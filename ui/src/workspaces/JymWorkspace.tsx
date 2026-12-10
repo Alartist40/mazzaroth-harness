@@ -1,301 +1,753 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import * as api from '../api';
-import { awardHabitsXp } from '../utils/habitsReward';
-import { EditorialShell } from '../components/EditorialShell';
+import React, { useState, useMemo } from 'react';
+import {
+  SCOUT_RANKS,
+  INITIAL_COURSES,
+  type ScoutRankId,
+  type NavTab,
+  type Course,
+  type ContentBlock,
+  type HighlightItem,
+} from '../data/jymCourses';
 import { useSuite } from '../context/SuiteContext';
+import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
-import { playSuccess, playToggle } from '../utils/sfx';
+import { awardHabitsXp } from '../utils/habitsReward';
+import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 
-interface JymClass {
-  id: string;
-  division: 'adventurer' | 'pathfinder';
-  name: string;
-  age: string;
-  color: string;
-  focus: string;
-  requirements: string[];
-}
-
-const JYM_CLASSES: JymClass[] = [
-  {
-    id: 'friend',
-    division: 'pathfinder',
-    name: 'Friend',
-    age: 'Age 10',
-    color: '#38bdf8',
-    focus: 'Foundational Bible study, camping basics, knots, and community service.',
-    requirements: ['Memorize the Pathfinder Pledge & Law', 'Read the Gospel of Mark', 'Tie 10 basic knots & build a campfire safely', 'Complete 2 Nature/Outreach honors'],
-  },
-  {
-    id: 'companion',
-    division: 'pathfinder',
-    name: 'Companion',
-    age: 'Age 11',
-    color: '#ef4444',
-    focus: 'Outdoor survival, first aid, biblical leadership, and teamwork.',
-    requirements: ['Read the books of Exodus & Acts', 'Identify 8 constellations & navigate by stars', 'Complete Standard First Aid requirements', 'Plan & lead a Sabbath afternoon outreach'],
-  },
-  {
-    id: 'explorer',
-    division: 'pathfinder',
-    name: 'Explorer',
-    age: 'Age 12',
-    color: '#22c55e',
-    focus: 'Wilderness expedition, heritage, meteorology, and spiritual gifts.',
-    requirements: ['Study the Sermon on the Mount (Matt 5–7)', 'Plan a 15 km hike with map & compass', 'Complete Christian Storytelling or Stars Honor', 'Serve 4 hours in community aid'],
-  },
-  {
-    id: 'ranger',
-    division: 'pathfinder',
-    name: 'Ranger',
-    age: 'Age 13',
-    color: '#a855f7',
-    focus: 'Backcountry navigation, water purification, and prophetic foundations.',
-    requirements: ['Study Daniel & Revelation key chapters', 'Demonstrate emergency shelter & water filtration', 'Complete Pioneering or Orienteering Honor', 'Mentor a younger Friend or Companion'],
-  },
-  {
-    id: 'voyager',
-    division: 'pathfinder',
-    name: 'Voyager',
-    age: 'Age 14',
-    color: '#f97316',
-    focus: 'Discipleship, health principles, advanced outdoor craft, and mission.',
-    requirements: ['Read Romans & Hebrews key themes', 'Lead a multi-day campout devotional series', 'Complete Health & Nutrition Honor', 'Coordinate a youth service project'],
-  },
-  {
-    id: 'guide',
-    division: 'pathfinder',
-    name: 'Guide',
-    age: 'Age 15',
-    color: '#facc15',
-    focus: 'Master Guide preparation, leadership, and lifelong ministry.',
-    requirements: ['Complete personal Bible reading plan', 'Lead a Pathfinder unit through camporee skills', 'Teach 2 honors to junior members', 'Present a personal mission statement'],
-  },
-  {
-    id: 'busy-bee',
-    division: 'adventurer',
-    name: 'Busy Bee',
-    age: 'Age 6',
-    color: '#fbbf24',
-    focus: 'Creation wonder, obedience, family care, and basic safety.',
-    requirements: ['Recite the Adventurer Pledge & Law', 'Tell the story of Creation in 7 days', 'Complete Friend of Jesus & Safety Specialist'],
-  },
-  {
-    id: 'helping-hand',
-    division: 'adventurer',
-    name: 'Helping Hand',
-    age: 'Age 9',
-    color: '#ec4899',
-    focus: 'Preparation for Pathfinder Friend, stewardship, and outdoor discovery.',
-    requirements: ['Learn the 66 books of the Bible in order', 'Complete Caring Friend & Environmentalist awards', 'Prepare a simple outdoor meal with family'],
-  },
-];
+const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = ({ type, className = 'w-6 h-6' }) => {
+  switch (type) {
+    case 'compass':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5" />
+        </svg>
+      );
+    case 'flame':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M12 3c2 3 5 5.5 5 10a5 5 0 1 1-10 0c0-2.5 1.5-4.5 2.5-6 0 2 1 3 2.5 3.5C11.5 8 12 5.5 12 3z" />
+        </svg>
+      );
+    case 'heart':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <rect x="4" y="6" width="16" height="14" rx="1" />
+          <path d="M9 6V4h6v2M12 10v6M9 13h6" />
+        </svg>
+      );
+    case 'wrench':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M4 12c4-5 12-5 16 0M4 12c4 5 12 5 16 0M9 8l6 8M15 8l-6 8" />
+        </svg>
+      );
+    case 'shield':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+          <polygon points="12 3 21 20 3 20" />
+          <line x1="12" y1="10" x2="12" y2="20" />
+        </svg>
+      );
+  }
+};
 
 const JymWorkspace: React.FC = () => {
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
-  const [division, setDivision] = useState<'all' | 'pathfinder' | 'adventurer'>('all');
-  const [selectedId, setSelectedId] = useState<string>('friend');
-  const [searchQuery, setSearchQuery] = useState('pathfinder');
-  const [vaultDocs, setVaultDocs] = useState<api.SearchHit[]>([]);
-  const [checkedReqs, setCheckedReqs] = useState<Record<string, boolean>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('mazzaroth_jym_reqs') || '{}');
-    } catch {
-      return {};
-    }
+
+  const [completedMap, setCompletedMap] = usePersistedState<Record<string, boolean>>('mazzaroth_jym_mod_done', {
+    'c-knots-1': true,
   });
+  const [savedMap, setSavedMap] = usePersistedState<Record<string, boolean>>('mazzaroth_jym_saved', {
+    'compass-nav': true,
+    'wilderness-first-aid': true,
+  });
+  const [highlights, setHighlights] = usePersistedState<HighlightItem[]>('mazzaroth_jym_highlights', [
+    {
+      id: 'hl-init-1',
+      blockId: 'cn-2-b2',
+      text: 'Hold the compass flat in your palm, rotate the bezel until Orienting Arrow aligns with North.',
+      color: 'gold',
+      note: 'Check magnetic declination before azimuth.',
+    },
+  ]);
 
-  const filteredClasses = useMemo(
-    () => JYM_CLASSES.filter((c) => division === 'all' || c.division === division),
-    [division],
+  const courses: Course[] = useMemo(
+    () =>
+      INITIAL_COURSES.map((c) => {
+        const modules = c.modules.map((m) => ({ ...m, completed: Boolean(completedMap[m.id] ?? m.completed) }));
+        const completedModules = modules.filter((m) => m.completed).length;
+        return {
+          ...c,
+          modules,
+          completedModules,
+          totalModules: modules.length,
+          isBookmarked: Boolean(savedMap[c.id] ?? c.isBookmarked),
+        };
+      }),
+    [completedMap, savedMap],
   );
 
-  const activeClass = useMemo(
-    () => JYM_CLASSES.find((c) => c.id === selectedId) || JYM_CLASSES[0],
-    [selectedId],
+  const [activeNav, setActiveNav] = useState<NavTab>('explore');
+  const [selectedRank, setSelectedRank] = useState<ScoutRankId | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(INITIAL_COURSES[0].id);
+  const [readingView, setReadingView] = useState<{ courseId: string; moduleId: string } | null>(null);
+  const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const categories = ['All', 'Fieldcraft', 'Navigation', 'First Aid', 'Pioneering', 'Nature', 'Leadership'];
+
+  const notify = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 2400);
+  };
+
+  const filteredCourses = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return courses.filter((c) => {
+      const matchesNav =
+        activeNav === 'explore'
+          ? true
+          : activeNav === 'bookmarks'
+          ? c.isBookmarked
+          : c.completedModules === c.totalModules && c.totalModules > 0;
+      const matchesRank = selectedRank === 'all' || c.rankId === selectedRank;
+      const matchesCat = selectedCategory === 'All' || c.category === selectedCategory;
+      const matchesSearch =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q) ||
+        c.badgeName.toLowerCase().includes(q);
+      return matchesNav && matchesRank && matchesCat && matchesSearch;
+    });
+  }, [courses, activeNav, selectedRank, selectedCategory, searchQuery]);
+
+  const activeCourse = useMemo(
+    () => courses.find((c) => c.id === selectedCourseId) || courses[0],
+    [courses, selectedCourseId],
   );
 
-  useEffect(() => {
-    const q = searchQuery.trim();
-    if (q.length < 2) {
-      setVaultDocs([]);
-      return;
-    }
-    const t = setTimeout(() => {
-      api.searchVault(q, 14).then(setVaultDocs).catch(() => setVaultDocs([]));
-    }, 220);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
+  const activeReadingData = useMemo(() => {
+    if (!readingView) return null;
+    const course = courses.find((c) => c.id === readingView.courseId);
+    if (!course) return null;
+    const modIndex = course.modules.findIndex((m) => m.id === readingView.moduleId);
+    const mod = modIndex >= 0 ? course.modules[modIndex] : course.modules[0];
+    return { course, mod, modIndex: Math.max(0, modIndex) };
+  }, [courses, readingView]);
 
-  const toggleReq = (idx: number, label: string) => {
-    const key = `${activeClass.id}-${idx}`;
-    const nextVal = !checkedReqs[key];
-    const next = { ...checkedReqs, [key]: nextVal };
-    setCheckedReqs(next);
-    try {
-      localStorage.setItem('mazzaroth_jym_reqs', JSON.stringify(next));
-    } catch {}
+  const stats = useMemo(() => {
+    const totalModulesAll = courses.reduce((acc, c) => acc + c.totalModules, 0);
+    const completedModulesAll = courses.reduce((acc, c) => acc + c.completedModules, 0);
+    const earnedBadgesCount = courses.filter((c) => c.completedModules === c.totalModules && c.totalModules > 0).length;
+    const overallPercent = totalModulesAll > 0 ? Math.round((completedModulesAll / totalModulesAll) * 100) : 0;
+    return { totalModulesAll, completedModulesAll, earnedBadgesCount, overallPercent };
+  }, [courses]);
+
+  const handleOpenModuleReader = (course: Course, moduleId?: string) => {
+    playOpen();
+    const targetMod = (moduleId ? course.modules.find((m) => m.id === moduleId) : null) || course.modules[0];
+    if (!targetMod) return;
+    setSelectedCourseId(course.id);
+    setReadingView({ courseId: course.id, moduleId: targetMod.id });
+  };
+
+  const handleToggleModuleComplete = (modId: string, badgeTitle: string, courseTitle: string) => {
+    const nextVal = !completedMap[modId];
+    setCompletedMap((prev) => ({ ...prev, [modId]: nextVal }));
     if (nextVal) {
       playSuccess();
-      awardHabitsXp(25, 10, `JYM ${activeClass.name}: ${label.slice(0, 32)}`);
+      awardHabitsXp(25, 10, `JYM ${courseTitle}: ${badgeTitle}`);
+      notify(`Sticker Earned: ${badgeTitle} (+25 XP)`);
     } else {
       playToggle();
     }
   };
 
+  const handleToggleBlockHighlight = (block: ContentBlock) => {
+    if (!activeReadingData) return;
+    const existing = highlights.find((h) => h.blockId === block.id);
+    if (existing) {
+      playToggle();
+      setHighlights((prev) => prev.filter((h) => h.blockId !== block.id));
+    } else {
+      playSuccess();
+      const newHighlight: HighlightItem = {
+        id: `hl-${Date.now()}`,
+        blockId: block.id,
+        text: block.content,
+        color: activeHighlighterColor,
+      };
+      setHighlights((prev) => [newHighlight, ...prev]);
+      notify(`Highlighted (${activeHighlighterColor.toUpperCase()})`);
+    }
+  };
+
+  const surfaceBg = isCream ? 'bg-[#EAD9B7]/75 border-[#2B241C]/40' : 'bg-[#18161E]/90 border-[#EBE4D6]/20';
+  const cardBg = isCream ? 'bg-[#F3E5C8]/90 border-[#2B241C]/45' : 'bg-[#18161E]/90 border-[#EBE4D6]/20';
+  const accentBg = isCream ? 'bg-[#D7C094] text-[#221C16] border-[#2B241C]/60' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]';
+
   return (
-    <EditorialShell
-      brandTitle="JYM"
-      brandAccent="#38bdf8"
-      activeNav={division}
-      onSelectNav={(id) => setDivision(id as typeof division)}
-      aiContextPrefix={`JYM (${activeClass.name})`}
-      aiPlaceholder="Ask about Pathfinder honors, knots, camping..."
-      navItems={[
-        {
-          id: 'all',
-          label: tr('all'),
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
-        },
-        {
-          id: 'pathfinder',
-          label: tr('pathfinder'),
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 3 21 20 3 20"/><line x1="12" y1="10" x2="12" y2="17"/></svg>,
-        },
-        {
-          id: 'adventurer',
-          label: tr('adventurer'),
-          icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>,
-        },
-      ]}
-    >
-      <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
-        {/* Left: Classes */}
-        <aside className={`lg:col-span-3 border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
-          <div className="flex items-center justify-between">
-            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>{tr('jymClasses')}</span>
-            <span className="font-mono text-[10px] opacity-65">{filteredClasses.length}</span>
+    <div className={`flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className={`fixed bottom-5 right-5 z-50 px-3.5 py-2 border font-mono text-xs font-bold shadow-xl ${accentBg}`}>
+          {toastMessage}
+        </div>
+      )}
+
+      {/* 1. LEFT SIDEBAR: CLASS DIRECTORY & AGE RANKS */}
+      <aside className={`lg:w-64 xl:w-72 border-b lg:border-b-0 lg:border-r flex flex-col justify-between shrink-0 overflow-y-auto ${surfaceBg}`}>
+        <div>
+          <div className={`px-4 py-3.5 flex items-center justify-between border-b ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+            <div className="flex items-center gap-2.5">
+              <div className={`w-7 h-7 border flex items-center justify-center font-mono text-xs font-bold ${accentBg}`}>
+                ▲
+              </div>
+              <div>
+                <span className={`font-mono font-bold text-xs tracking-[0.16em] uppercase block leading-none ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                  SCOUTMANUAL
+                </span>
+                <span className="text-[9px] font-mono uppercase tracking-widest opacity-60 mt-1 block">
+                  JYM // FIELD SUITE
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-0">
-            {filteredClasses.map((c) => {
-              const doneCount = c.requirements.filter((_, i) => checkedReqs[`${c.id}-${i}`]).length;
+          <nav className="p-3 space-y-1">
+            <p className="px-2 pb-1 text-[9px] font-mono uppercase tracking-[0.2em] opacity-55">
+              // DIRECTORY
+            </p>
+            {(
+              [
+                ['explore', 'Explore Classes'],
+                ['bookmarks', 'My Saved'],
+                ['badges', 'Merit Badges'],
+              ] as const
+            ).map(([id, label]) => {
+              const isActive = activeNav === id && !readingView;
               return (
                 <button
-                  key={c.id}
-                  onClick={() => setSelectedId(c.id)}
-                  className={`w-full text-left p-2.5 border transition-colors flex items-center justify-between gap-2 ${
-                    c.id === activeClass.id
-                      ? isCream
-                        ? 'border-[#2B241C]/65 bg-[#E4D1AD]'
-                        : 'border-[#80C6F2]/70 bg-[#22202B]'
+                  key={id}
+                  onClick={() => {
+                    playToggle();
+                    setReadingView(null);
+                    setActiveNav(id);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                    isActive
+                      ? `${accentBg} font-bold`
                       : isCream
-                        ? 'border-[#2B241C]/30 bg-[#EFE1C6] hover:bg-[#E4D1AD]/60'
-                        : 'border-[#EBE4D6]/15 bg-[#141218] hover:border-[#EBE4D6]/40'
+                        ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                        : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold flex items-center gap-2">
-                      <span>{c.name}</span>
-                      <span className="font-mono text-[10px] opacity-65">{c.age}</span>
-                    </div>
-                    <div className="font-mono text-[10px] opacity-65 mt-0.5 uppercase">
-                      {c.division} · {doneCount}/{c.requirements.length} DONE
-                    </div>
-                  </div>
-                  <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: c.color }} />
+                  <span>{label}</span>
+                  {id === 'badges' && (
+                    <span className={`text-[10px] px-1.5 py-0.5 font-mono border ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/25'}`}>
+                      {stats.earnedBadgesCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
-          </div>
-        </aside>
 
-        {/* Center: Class Curriculum & Interactive Checklist */}
-        <main className="lg:col-span-5 p-5 flex flex-col gap-4 min-h-0 overflow-y-auto">
-          <div
-            className={`relative border p-5 shrink-0 ${
-              isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]/90' : 'border-[#EBE4D6]/25 bg-[#18161E]/90'
-            }`}
-            style={{ borderTopWidth: '3px', borderTopColor: activeClass.color }}
-          >
-            <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
-              <span className="font-bold" style={{ color: isCream ? '#221C16' : activeClass.color }}>{activeClass.division} CLASS</span>
-              <span className="opacity-65">{activeClass.age}</span>
-            </div>
-            <h2 className="text-2xl font-extrabold mt-1.5">{activeClass.name} Curriculum</h2>
-            <p className="text-xs opacity-80 mt-2 leading-relaxed">{activeClass.focus}</p>
-          </div>
-
-          <div className="space-y-2">
-            <div className={`font-mono text-[10px] uppercase tracking-wider font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              {tr('jymChecklist')}
-            </div>
-            {activeClass.requirements.map((req, idx) => {
-              const done = Boolean(checkedReqs[`${activeClass.id}-${idx}`]);
-              return (
+            <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
+              <p className="px-2 pb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] opacity-55">
+                // AGE RANKS
+              </p>
+              <div className="space-y-1">
                 <button
-                  key={idx}
-                  onClick={() => toggleReq(idx, req)}
-                  className={`w-full text-left p-3.5 border flex items-center justify-between gap-3 transition-colors ${
-                    done
-                      ? isCream
-                        ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15'
-                        : 'border-[#6FE0A4]/60 bg-[#6FE0A4]/10'
-                      : isCream
-                        ? 'border-[#2B241C]/35 bg-[#F3E5C8]/75 hover:bg-[#E4D1AD]'
-                        : 'border-[#EBE4D6]/20 bg-[#18161E] hover:border-[#F0CC66]/50'
+                  onClick={() => {
+                    playToggle();
+                    setReadingView(null);
+                    setSelectedRank('all');
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-mono uppercase border transition-colors ${
+                    selectedRank === 'all'
+                      ? isCream ? 'bg-[#E4D1AD] border-[#2B241C]/60 font-bold' : 'bg-[#22202B] text-[#F0CC66] border-[#F0CC66]/50 font-bold'
+                      : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <span className={`text-xs font-medium ${done ? 'line-through opacity-60' : ''}`}>{req}</span>
-                  <span
-                    className={`w-5 h-5 border flex items-center justify-center text-xs font-bold shrink-0 ${
-                      done
-                        ? isCream
-                          ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6]'
-                          : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
-                        : isCream
-                          ? 'border-[#2B241C]/40 text-transparent'
-                          : 'border-[#EBE4D6]/30 text-transparent'
+                  <span>All Age Divisions</span>
+                  <span className="text-[10px]">ALL</span>
+                </button>
+                {SCOUT_RANKS.map((rank) => (
+                  <button
+                    key={rank.id}
+                    onClick={() => {
+                      playToggle();
+                      setReadingView(null);
+                      setSelectedRank(rank.id);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-mono border transition-colors ${
+                      selectedRank === rank.id
+                        ? isCream ? 'bg-[#E4D1AD] border-[#2B241C]/60 font-bold' : 'bg-[#22202B] text-[#F0CC66] border-[#F0CC66]/50 font-bold'
+                        : 'border-transparent opacity-75 hover:opacity-100'
                     }`}
                   >
-                    ✓
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </main>
-
-        {/* Right: Live Pathfinder & Honors Vault */}
-        <aside className={`lg:col-span-4 border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/70' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
-          <div className="flex items-center justify-between shrink-0">
-            <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('jymArchive')}</span>
-            <span className="font-mono text-[10px] opacity-65">{vaultDocs.length} HITS</span>
-          </div>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Pathfinder honors, knots, camping, stars..."
-            className={`h-8 px-3 border text-xs focus:outline-none shrink-0 ${
-              isCream
-                ? 'bg-[#F3E5C8] border-[#2B241C]/45 focus:border-[#2B241C] text-[#221C16] placeholder-[#221C16]/45'
-                : 'bg-[#141218] border-[#EBE4D6]/25 focus:border-[#6FE0A4] text-[#F2ECE1] placeholder-[#F2ECE1]/40'
-            }`}
-          />
-          <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
-            {vaultDocs.map((hit) => (
-              <div key={hit.chunk_id} className={`p-3 border space-y-1 ${isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]' : 'border-[#EBE4D6]/20 bg-[#141218]'}`}>
-                <div className={`font-mono text-[10px] font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{hit.doc_title} · {hit.title_path}</div>
-                <p className="text-[11px] opacity-80 line-clamp-3 leading-relaxed">{hit.text.slice(0, 220)}</p>
+                    <span className="uppercase">{rank.name}</span>
+                    <span className="text-[10px] opacity-60">{rank.ageRange}</span>
+                  </button>
+                ))}
               </div>
-            ))}
+            </div>
+          </nav>
+        </div>
+
+        <div className={`hidden lg:block p-3.5 m-3 border relative ${cardBg}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+          <div className={`flex items-center justify-between text-[10px] font-mono uppercase tracking-widest mb-1 font-bold ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+            <span>OFFLINE PACK</span>
+            <span className="opacity-65">100% LOCAL</span>
           </div>
-        </aside>
-      </div>
-    </EditorialShell>
+          <p className="text-[11px] opacity-75 leading-relaxed">
+            All handbooks, diagrams, and highlight notes work with zero signal.
+          </p>
+        </div>
+      </aside>
+
+      {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
+      <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
+        {activeReadingData ? (
+          /* VIEW A: IMMERSIVE MODULE READER WITH SIDE HIGHLIGHTING */
+          <div className="max-w-3xl mx-auto space-y-4">
+            <div className={`border p-3 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-20 ${surfaceBg}`}>
+              <button
+                onClick={() => {
+                  playToggle();
+                  setReadingView(null);
+                }}
+                className={`px-3 py-1.5 border text-xs font-mono uppercase tracking-wider font-bold transition-colors ${
+                  isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'
+                }`}
+              >
+                ← Back to Classes
+              </button>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider opacity-70 mr-1">
+                  CLICK TEXT TO HIGHLIGHT:
+                </span>
+                {(
+                  [
+                    { id: 'gold', label: 'GOLD', swatch: 'bg-[#F3C64F]' },
+                    { id: 'teal', label: 'TEAL', swatch: 'bg-[#4ECDC4]' },
+                    { id: 'rose', label: 'ALERT', swatch: 'bg-[#E87A90]' },
+                  ] as const
+                ).map((tool) => (
+                  <button
+                    key={tool.id}
+                    onClick={() => setActiveHighlighterColor(tool.id)}
+                    className={`px-2 py-1 text-[10px] font-mono uppercase border flex items-center gap-1.5 transition-colors ${
+                      activeHighlighterColor === tool.id
+                        ? isCream ? 'bg-[#D7C094] border-[#2B241C] font-bold' : 'bg-[#22202B] border-[#F0CC66] text-white font-bold'
+                        : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/35 opacity-75' : 'bg-[#141218] border-[#EBE4D6]/20 opacity-75'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 ${tool.swatch}`} />
+                    {tool.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <article className={`relative border p-5 sm:p-7 space-y-5 ${cardBg}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
+              <header className={`pb-4 border-b space-y-2 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/20'}`}>
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
+                  <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    {activeReadingData.course.title} · MODULE {activeReadingData.mod.number}
+                  </span>
+                  <span className="opacity-65">{activeReadingData.mod.duration}</span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                  {activeReadingData.mod.title}
+                </h1>
+              </header>
+
+              <div className="space-y-4">
+                {activeReadingData.mod.blocks.map((block) => {
+                  const hl = highlights.find((h) => h.blockId === block.id);
+                  const highlightStyle = hl
+                    ? hl.color === 'gold'
+                      ? 'bg-[#F3C64F]/18 border-l-4 border-[#F3C64F] pl-4 py-2'
+                      : hl.color === 'teal'
+                      ? 'bg-[#4ECDC4]/18 border-l-4 border-[#4ECDC4] pl-4 py-2'
+                      : 'bg-[#E87A90]/18 border-l-4 border-[#E87A90] pl-4 py-2'
+                    : 'border-l-2 border-transparent pl-3 hover:border-current/25';
+
+                  if (block.type === 'heading') {
+                    return (
+                      <h2 key={block.id} className={`text-base font-mono font-bold uppercase tracking-wider pt-2 ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                        {block.content}
+                      </h2>
+                    );
+                  }
+                  if (block.type === 'callout') {
+                    return (
+                      <div
+                        key={block.id}
+                        onClick={() => handleToggleBlockHighlight(block)}
+                        className={`p-4 border cursor-pointer transition-all ${
+                          isCream ? 'bg-[#EFE1C6] border-[#9E5B14]/45' : 'bg-[#141218] border-[#F0CC66]/40'
+                        } ${highlightStyle}`}
+                      >
+                        <p className={`text-xs sm:text-sm font-mono leading-relaxed ${isCream ? 'text-[#9E5B14] font-semibold' : 'text-[#F0CC66]'}`}>
+                          {block.content}
+                        </p>
+                      </div>
+                    );
+                  }
+                  if (block.type === 'image') {
+                    return (
+                      <figure key={block.id} className={`my-4 border p-4 space-y-2 ${isCream ? 'bg-[#EFE1C6] border-[#2B241C]/40' : 'bg-[#141218] border-[#EBE4D6]/20'}`}>
+                        <div className="h-36 border border-dashed border-current/25 flex flex-col items-center justify-center text-center px-4">
+                          <span className="text-xs font-mono uppercase tracking-widest font-bold">{block.content}</span>
+                        </div>
+                        {block.caption && (
+                          <figcaption className="text-xs font-mono opacity-75 border-l-2 border-[#F0CC66] pl-2.5">
+                            {block.caption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    );
+                  }
+                  return (
+                    <div
+                      key={block.id}
+                      onClick={() => handleToggleBlockHighlight(block)}
+                      className={`cursor-pointer transition-all py-1.5 ${highlightStyle}`}
+                    >
+                      <p className="text-sm sm:text-[15px] leading-7 opacity-95">{block.content}</p>
+                      {hl && (
+                        <div className={`mt-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                          <span>HIGHLIGHTED ({hl.color})</span>
+                          <span className="opacity-65">[CLICK TO REMOVE]</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <footer className={`pt-5 border-t flex flex-wrap items-center justify-between gap-3 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/20'}`}>
+                <button
+                  onClick={() =>
+                    handleToggleModuleComplete(
+                      activeReadingData.mod.id,
+                      activeReadingData.mod.badgeTitle,
+                      activeReadingData.course.title,
+                    )
+                  }
+                  className={`px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider border transition-all ${
+                    activeReadingData.mod.completed
+                      ? isCream ? 'bg-[#2F6F4E]/15 text-[#2F6F4E] border-[#2F6F4E]' : 'bg-[#4ECDC4]/15 text-[#4ECDC4] border-[#4ECDC4]'
+                      : accentBg
+                  }`}
+                >
+                  {activeReadingData.mod.completed
+                    ? `✓ Sticker "${activeReadingData.mod.badgeTitle}" Earned`
+                    : `Complete & Claim "${activeReadingData.mod.badgeTitle}" Sticker`}
+                </button>
+
+                {activeReadingData.modIndex + 1 < activeReadingData.course.modules.length && (
+                  <button
+                    onClick={() => {
+                      playOpen();
+                      setReadingView({
+                        courseId: activeReadingData.course.id,
+                        moduleId: activeReadingData.course.modules[activeReadingData.modIndex + 1].id,
+                      });
+                    }}
+                    className={`px-4 py-2.5 border text-xs font-mono uppercase tracking-wider font-bold ${
+                      isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'
+                    }`}
+                  >
+                    Next Module →
+                  </button>
+                )}
+              </footer>
+            </article>
+          </div>
+        ) : (
+          /* VIEW B: RANK PROGRESSION & MERIT BADGE CLASSES */
+          <>
+            <header className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search merit classes, field skills, or ranks..."
+                className={`flex-1 max-w-xl h-9 px-3.5 border text-xs font-mono focus:outline-none ${
+                  isCream
+                    ? 'bg-[#F3E5C8] border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/45'
+                    : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#F2ECE1]/45'
+                }`}
+              />
+              <div className={`px-3 py-1.5 border text-[10px] font-mono uppercase tracking-wider font-bold ${isCream ? 'border-[#2F6F4E]/50 text-[#2F6F4E]' : 'border-[#4ECDC4]/40 text-[#4ECDC4]'}`}>
+                ● OFFLINE_HANDBOOK // READY
+              </div>
+            </header>
+
+            <section className="space-y-2.5">
+              <div className={`text-[10px] font-mono uppercase tracking-[0.18em] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                // SELECT SCOUT AGE DIVISION
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {SCOUT_RANKS.map((rank) => {
+                  const isSelected = selectedRank === rank.id;
+                  const rankCourses = courses.filter((c) => c.rankId === rank.id);
+                  const doneBadges = rankCourses.filter((c) => c.completedModules === c.totalModules).length;
+                  return (
+                    <button
+                      key={rank.id}
+                      onClick={() => {
+                        playToggle();
+                        setSelectedRank(isSelected ? 'all' : rank.id);
+                      }}
+                      className={`text-left p-3 border transition-all ${
+                        isSelected
+                          ? isCream ? 'bg-[#E4D1AD] border-[#2B241C]' : 'bg-[#22202B] border-[#F0CC66]'
+                          : `${cardBg} hover:opacity-100`
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
+                        <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{rank.code}</span>
+                        <span className="opacity-65">{rank.ageRange}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold uppercase tracking-wide">{rank.name}</h3>
+                        <span className={`text-[10px] font-mono font-bold ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+                          {doneBadges}/{rankCourses.length} BADGES
+                        </span>
+                      </div>
+                      <p className="text-[11px] opacity-70 mt-1 line-clamp-2">{rank.description}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => {
+                      playToggle();
+                      setSelectedCategory(cat);
+                    }}
+                    className={`px-2.5 py-1 border font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                      selectedCategory === cat
+                        ? `${accentBg} font-bold`
+                        : isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]/60 opacity-75 hover:opacity-100' : 'border-[#EBE4D6]/20 bg-[#18161E] opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {filteredCourses.map((course) => {
+                  const pct = course.totalModules ? Math.round((course.completedModules / course.totalModules) * 100) : 0;
+                  const isEarned = course.completedModules === course.totalModules && course.totalModules > 0;
+                  const isActive = activeCourse.id === course.id;
+                  return (
+                    <article
+                      key={course.id}
+                      onClick={() => setSelectedCourseId(course.id)}
+                      className={`relative border p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all ${
+                        isActive
+                          ? isCream ? 'bg-[#E4D1AD]/90 border-[#2B241C]' : 'bg-[#22202B] border-[#F0CC66]'
+                          : cardBg
+                      }`}
+                    >
+                      <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                      <div>
+                        <div className="flex items-start justify-between gap-3 mb-2.5">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-11 h-11 border flex items-center justify-center shrink-0 ${
+                              isEarned
+                                ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                                : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#9E5B14]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66]'
+                            }`}>
+                              <BadgeGlyph type={course.iconType} className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`px-1.5 py-0.5 border font-mono text-[9px] uppercase font-bold ${
+                                  isEarned
+                                    ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                                    : 'border-current/25 opacity-75'
+                                }`}>
+                                  {isEarned ? `★ ${course.badgeName}` : course.category}
+                                </span>
+                                <span className="font-mono text-[9px] opacity-60 uppercase">{course.estimatedHours}H EST</span>
+                              </div>
+                              <h3 className="text-sm font-bold mt-1">{course.title}</h3>
+                            </div>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSavedMap((prev) => ({ ...prev, [course.id]: !course.isBookmarked }));
+                            }}
+                            className={`px-2 py-0.5 border font-mono text-[9px] ${course.isBookmarked ? accentBg : 'border-current/25 opacity-60'}`}
+                          >
+                            {course.isBookmarked ? '★' : '☆'}
+                          </button>
+                        </div>
+
+                        <p className="text-xs opacity-75 line-clamp-2 leading-relaxed">{course.description}</p>
+                      </div>
+
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between font-mono text-[10px] opacity-75">
+                          <span>{course.completedModules}/{course.totalModules} MODS</span>
+                          <span>{pct}%</span>
+                        </div>
+                        <div className={`h-1.5 w-full overflow-hidden ${isCream ? 'bg-[#2B241C]/15' : 'bg-[#EBE4D6]/15'}`}>
+                          <div
+                            className={`h-full transition-all ${isEarned ? 'bg-[#4ECDC4]' : isCream ? 'bg-[#9E5B14]' : 'bg-[#F0CC66]'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenModuleReader(course);
+                          }}
+                          className={`w-full py-1.5 border font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${accentBg}`}
+                        >
+                          {tr('readBook')}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+
+      {/* 3. RIGHT CONTEXTUAL PANEL: LOGBOOK, CLICKABLE MODULES & HIGHLIGHTS */}
+      <aside className={`lg:w-80 xl:w-92 border-t lg:border-t-0 lg:border-l p-4 flex flex-col justify-between shrink-0 overflow-y-auto space-y-5 ${surfaceBg}`}>
+        <div className="space-y-4">
+          <div className={`flex items-center justify-between pb-3 border-b ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 border font-mono font-bold flex items-center justify-center text-xs ${accentBg}`}>
+                SC
+              </div>
+              <div>
+                <h2 className="text-xs font-mono uppercase tracking-wider font-bold">SCOUT_CADET // 04</h2>
+                <p className="text-[10px] font-mono opacity-60">Troop Offline Logbook</p>
+              </div>
+            </div>
+            <span className={`px-2 py-0.5 border text-[10px] font-mono uppercase font-bold ${isCream ? 'border-[#9E5B14]/50 text-[#9E5B14]' : 'border-[#F0CC66]/50 text-[#F0CC66]'}`}>
+              {stats.earnedBadgesCount} BADGES
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className={`p-2.5 border ${cardBg}`}>
+              <div className="text-[9px] font-mono uppercase opacity-65">MODULES DONE</div>
+              <p className="text-base font-mono font-bold mt-0.5">
+                {stats.completedModulesAll}<span className="text-xs opacity-55">/{stats.totalModulesAll}</span>
+              </p>
+            </div>
+            <div className={`p-2.5 border ${cardBg}`}>
+              <div className="text-[9px] font-mono uppercase opacity-65">RANK PROGRESS</div>
+              <p className={`text-base font-mono font-bold mt-0.5 ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+                {stats.overallPercent}%
+              </p>
+            </div>
+          </div>
+
+          <div className={`pt-2 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
+            <div className="flex items-center justify-between mb-1">
+              <span className={`text-[10px] font-mono uppercase tracking-[0.16em] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                // CLASS MODULES (READ)
+              </span>
+              <span className="text-[10px] font-mono opacity-60">{activeCourse.totalModules} MODS</span>
+            </div>
+            <h3 className="text-xs font-bold">{activeCourse.title}</h3>
+
+            <div className="mt-2.5 space-y-1.5 max-h-[280px] overflow-y-auto pr-1">
+              {activeCourse.modules.map((mod) => {
+                const isReading = readingView?.courseId === activeCourse.id && readingView?.moduleId === mod.id;
+                return (
+                  <div
+                    key={mod.id}
+                    onClick={() => handleOpenModuleReader(activeCourse, mod.id)}
+                    className={`p-2.5 border flex items-start gap-2.5 cursor-pointer transition-all ${
+                      isReading
+                        ? isCream ? 'bg-[#E4D1AD] border-[#2B241C]' : 'bg-[#22202B] border-[#F0CC66]'
+                        : mod.completed
+                        ? isCream ? 'bg-[#2F6F4E]/10 border-[#2F6F4E]/45' : 'bg-[#4ECDC4]/10 border-[#4ECDC4]/40'
+                        : cardBg
+                    }`}
+                  >
+                    <span className={`text-xs font-mono font-bold mt-0.5 ${mod.completed ? (isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]') : (isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]')}`}>
+                      {mod.number}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium leading-snug">{mod.title}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="text-[9px] font-mono opacity-60">{mod.duration}</span>
+                        <span className={`px-1.5 text-[9px] font-mono font-bold uppercase border ${
+                          mod.completed ? accentBg : 'border-current/20 opacity-65'
+                        }`}>
+                          {mod.completed ? `★ ${mod.badgeTitle}` : mod.badgeTitle}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleModuleComplete(mod.id, mod.badgeTitle, activeCourse.title);
+                      }}
+                      className={`w-5 h-5 border flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                        mod.completed
+                          ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6]' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]'
+                          : 'border-current/30 text-transparent hover:border-current'
+                      }`}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className={`pt-2 border-t space-y-2 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
+            <span className={`text-[10px] font-mono uppercase tracking-[0.16em] font-bold block ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+              // SAVED HIGHLIGHTS ({highlights.length})
+            </span>
+            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+              {highlights.slice(0, 4).map((hl) => (
+                <div key={hl.id} className={`p-2 border-l-2 border-[#F3C64F] border text-[11px] ${cardBg}`}>
+                  <p className="line-clamp-2 italic">"{hl.text}"</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 };
 

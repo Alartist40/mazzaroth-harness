@@ -847,17 +847,25 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           key={vKey}
                           ref={(el) => { verseElRefs.current[vNumber] = el; }}
                           onClick={() => {
+                            playToggle();
                             setVerseNum(vNumber);
                             setNoteDraft(notes[vKey] || '');
                           }}
-                          className={`rounded-2xl p-3.5 transition-all cursor-pointer border ${
+                          className={`p-3.5 transition-all cursor-pointer border-y border-r ${
+                            hlColor
+                              ? 'border-l-4'
+                              : isFocused
+                              ? 'border-l-4 border-current/55'
+                              : 'border-l-2 border-l-transparent hover:border-l-current/25'
+                          } ${
                             isFocused ? 'border-current/35 shadow-sm' : 'border-transparent hover:border-current/15'
                           }`}
                           style={{
+                            borderLeftColor: hlColor || undefined,
                             backgroundColor: hlColor
                               ? isDarkTheme
-                                ? `${hlColor}30`
-                                : hlColor
+                                ? `${hlColor}28`
+                                : `${hlColor}55`
                               : isDarkTheme
                               ? 'rgba(255,255,255,0.03)'
                               : 'rgba(0,0,0,0.025)',

@@ -149,25 +149,36 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
   isDark,
   size = 'md',
 }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   const pastel = PILLAR_PASTELS[id];
   const stroke = isDark ? '#F2ECE1' : '#221C16';
   const accent = isDark ? pastel.hex : '#221C16';
   const boxCls = size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-10 h-10' : 'w-14 h-14';
   const svgCls = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-7 h-7' : 'w-9 h-9';
+  const logoSrc = `/resources/logos/${id}_logo.jpg`;
 
   return (
     <div
-      className={`relative ${boxCls} shrink-0 border flex items-center justify-center transition-colors duration-200`}
+      className={`relative ${boxCls} shrink-0 border flex items-center justify-center overflow-hidden transition-colors duration-200`}
       style={{
         backgroundColor: isDark ? pastel.iconBgDark : pastel.iconBgLight,
         borderColor: isDark ? pastel.borderHoverDark : 'rgba(43, 36, 28, 0.55)',
       }}
     >
-      <div
-        className="pointer-events-none absolute inset-[2px] border"
-        style={{ borderColor: isDark ? 'rgba(242, 236, 225, 0.22)' : 'rgba(34, 28, 22, 0.22)' }}
-      />
-      <svg viewBox="0 0 36 36" className={svgCls} fill="none" stroke={stroke} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+      {!imgFailed ? (
+        <img
+          src={logoSrc}
+          alt={`${id} logo`}
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <>
+          <div
+            className="pointer-events-none absolute inset-[2px] border"
+            style={{ borderColor: isDark ? 'rgba(242, 236, 225, 0.22)' : 'rgba(34, 28, 22, 0.22)' }}
+          />
+          <svg viewBox="0 0 36 36" className={svgCls} fill="none" stroke={stroke} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
         {id === 'nebula' && (
           <>
             <ellipse cx="18" cy="18" rx="12" ry="5.5" transform="rotate(-28 18 18)" />
@@ -230,6 +241,8 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
           </>
         )}
       </svg>
+        </>
+      )}
     </div>
   );
 };
