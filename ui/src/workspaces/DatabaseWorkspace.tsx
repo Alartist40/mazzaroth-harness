@@ -4,7 +4,8 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
-import { playToggle } from '../utils/sfx';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { playClick, playStarHop, playSuccess, playToggle } from '../utils/sfx';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -37,6 +38,30 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
     () => cachedLiveGalaxyMeta || { totalVaultNodes: 0, counts: {} }
   );
   const [ftsHits, setFtsHits] = useState<api.SearchHit[]>([]);
+  const [storyMode, setStoryMode] = useState<boolean>(false);
+  const [activeMagnet, setActiveMagnet] = useState<string>('');
+
+  useEffect(() => {
+    if (!storyMode) return;
+    let step = 0;
+    const id = window.setInterval(() => {
+      step += 1;
+      setSelectedNodeId((cur) => {
+        const curNode = nodes.find((n) => n.id === cur) || nodes[0];
+        const nextId = curNode?.links?.[step % Math.max(1, curNode.links.length)] ?? nodes[(nodes.indexOf(curNode) + 1) % nodes.length]?.id ?? cur;
+        return nextId;
+      });
+      rotRef.current.yaw += 0.38;
+      playStarHop(step);
+      scheduleDrawRef.current?.();
+      if (step === 4) {
+        playSuccess();
+        recordMasterySeal('nebula', 'story_trail', 'Galaxy Concept Trail');
+        awardHabitsXp(15, 5, 'Nebula Concept Trail');
+      }
+    }, 2000);
+    return () => clearInterval(id);
+  }, [storyMode]);
 
   useEffect(() => {
     if (initialQuery) setSearchQuery(initialQuery);
@@ -224,13 +249,31 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         ctx.fill();
       }
 
+      if (activeMagnet) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(78, 205, 196, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       const step = powerMode === 'field' ? 4 : 1;
-      const projected: { node: DbNode; x: number; y: number; z: number; scale: number }[] = [];
+      const projected: { node: DbNode; x: number; y: number; z: number; scale: number; magMatch: boolean }[] = [];
       for (let i = 0; i < nodes.length; i += step) {
         const n = nodes[i];
-        const px0 = n.gx + (n.nx - n.gx) * morph;
-        const py0 = n.gy + (n.ny - n.gy) * morph;
-        const pz0 = n.gz + (n.nz - n.gz) * morph;
+        const magMatch = !activeMagnet || n.title.toLowerCase().includes(activeMagnet) || n.snippet.toLowerCase().includes(activeMagnet) || n.folderId.toLowerCase().includes(activeMagnet);
+        let px0 = n.gx + (n.nx - n.gx) * morph;
+        let py0 = n.gy + (n.ny - n.gy) * morph;
+        let pz0 = n.gz + (n.nz - n.gz) * morph;
+        if (activeMagnet && magMatch) {
+          const ang = (n.id * 0.618) % (Math.PI * 2);
+          px0 = px0 * 0.35 + Math.cos(ang) * 0.48;
+          py0 = py0 * 0.35 + Math.sin(ang) * 0.48;
+          pz0 = pz0 * 0.35;
+        }
 
         const x1 = px0 * cosY - pz0 * sinY;
         const z1 = px0 * sinY + pz0 * cosY;
@@ -243,7 +286,8 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           x: cx + x1 * radius * persp,
           y: cy + y2 * radius * persp,
           z: z2,
-          scale: persp
+          scale: persp,
+          magMatch
         });
       }
 
@@ -306,7 +350,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           ctx.fill();
         }
 
-        ctx.globalAlpha = folderOk && queryOk ? (isFocus || isLinked ? 1.0 : 0.84) : 0.12;
+        ctx.globalAlpha = folderOk && queryOk && p.magMatch ? (isFocus || isLinked ? 1.0 : 0.84) : 0.1;
         ctx.fillStyle = isFocus ? '#ffffff' : n.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, Math.max(1.2, baseR), 0, Math.PI * 2);
@@ -351,7 +395,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       scheduleDrawRef.current = null;
       ro.disconnect();
     };
-  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream]);
+  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream, activeMagnet]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -483,6 +527,42 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           }}
           className={`w-full h-full block ${hoveredNodeId !== null ? 'cursor-pointer' : 'cursor-grab'}`}
         />
+
+        {/* Top-Left Concept Trail & Tactile Clustering Magnets */}
+        <div className={`absolute top-3 left-3 flex flex-wrap items-center gap-1.5 border p-1.5 backdrop-blur-sm max-w-[92%] ${
+          isCream ? 'bg-[#EFE0BF]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18151F]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
+        }`}>
+          <button
+            onClick={() => {
+              playToggle();
+              setStoryMode((s) => !s);
+            }}
+            className={`px-2 py-0.5 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+              storyMode
+                ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6]' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]'
+                : 'border-current/25 hover:border-current'
+            }`}
+          >
+            {storyMode ? '■ STOP TRAIL' : '▶ FOLLOW TRAIL'}
+          </button>
+          <span className="font-mono text-[0.55rem] opacity-55 px-1">MAGNETS:</span>
+          {(['water', 'prophecy', 'first aid', 'scripture', 'survival'] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => {
+                playClick();
+                setActiveMagnet((cur) => (cur === m ? '' : m));
+              }}
+              className={`px-2 py-0.5 border font-mono text-[0.55rem] uppercase transition-colors ${
+                activeMagnet === m
+                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                  : 'border-current/20 opacity-75 hover:opacity-100'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
 
         {/* Minimal Floating Node Data Card at Bottom */}
         {selectedNode ? (

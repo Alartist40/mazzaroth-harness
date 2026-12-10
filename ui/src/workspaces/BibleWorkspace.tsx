@@ -4,9 +4,10 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { SketchedCard } from '../components/ArchitecturalFrame';
 import { useSuite } from '../context/SuiteContext';
-import { playOpen, playSuccess, playToggle } from '../utils/sfx';
+import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbientMode, type AmbientMode } from '../utils/sfx';
 import { usePersistedState } from '../hooks/usePersistedState';
-import { awardHabitsXp } from '../utils/habitsReward';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -251,7 +252,11 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
       })
       .catch(() => {});
   }, []);
-  const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved'>(initialRef ? 'read' : 'library');
+  const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved' | 'sanctuary'>(initialRef ? 'read' : 'library');
+  const [ambient, setAmbient] = useState<AmbientMode>(() => getAmbientMode());
+  const [memoryEchoOpen, setMemoryEchoOpen] = useState(false);
+  const [memoryRatio, setMemoryRatio] = useState<0.25 | 0.5 | 0.75>(0.25);
+  const [memoryRevealed, setMemoryRevealed] = useState<number[]>([]);
   const [theme, setTheme] = useState<'sage' | 'sandstone' | 'parchment' | 'obsidian' | 'twilight' | 'abyss'>(
     suite.theme === 'cream' ? 'sandstone' : 'obsidian'
   );
@@ -504,16 +509,37 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         { id: 'read', label: bt.reader, icon: <BibleIcon name="bulb" className="w-4 h-4" /> },
         { id: 'devotionals', label: bt.devotion, icon: <BibleIcon name="spark" className="w-4 h-4" /> },
         { id: 'poster', label: bt.poster, icon: <BibleIcon name="poster" className="w-4 h-4" /> },
+        { id: 'sanctuary', label: 'Sanctuary 3D', icon: <BibleIcon name="spark" className="w-4 h-4" /> },
         { id: 'saved', label: `${bt.saved} (${Object.keys(highlights).length})`, icon: <BibleIcon name="bookmark" className="w-4 h-4" /> },
       ]}
     >
     <div className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-colors ${shellClasses}`}>
-      {/* Subtle Reference Strip (Universal Mazzaroth Theme applies automatically) */}
-      <div className="px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 border-b border-current/10">
+      {/* Subtle Reference Strip + Procedural Ambient Soundscapes */}
+      <div className="px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 border-b border-current/10">
         <span className="text-xs font-mono font-bold uppercase tracking-wider opacity-70">
           {bName(book)} {chapter}:{verseNum} · {tab.toUpperCase()}
         </span>
+        <div className="flex items-center gap-1 font-mono text-[10px]">
+          <span className="opacity-55 mr-1">AMBIENT:</span>
+          {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => {
+                playToggle();
+                setAmbientMode(m);
+                setAmbient(m);
+              }}
+              className={`px-2 py-0.5 border uppercase transition-colors ${
+                ambient === m ? accentBtnClass : 'border-current/20 opacity-65 hover:opacity-100'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {tab === 'sanctuary' && <SanctuaryWalkthrough isCream={!isDarkTheme} />}
 
       {/* TAB 0: EDITORIAL 66-BOOK COVER LIBRARY (Images 3 & 4 Style) */}
       {tab === 'library' && (() => {
@@ -949,6 +975,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                         <button
                           onClick={() => {
                             playSuccess();
+                            recordMasterySeal('vesper', `bible_${book}_${chapter}`, `${book} ${chapter}`);
                             awardHabitsXp(15, 5, `Bible Sealed: ${book} ${chapter}`);
                           }}
                           className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase ${pillSelectBtn}`}
@@ -1000,6 +1027,16 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     {bibleAiLoading ? bt.thinking : `✦ ${bt.askAi}`}
                   </button>
                   <button
+                    onClick={() => {
+                      playToggle();
+                      setMemoryRevealed([]);
+                      setMemoryEchoOpen((v) => !v);
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border border-current/25 hover:opacity-90 ${memoryEchoOpen ? accentBtnClass : ''}`}
+                  >
+                    MEMORY ECHO
+                  </button>
+                  <button
                     onClick={() => setTab('poster')}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 ${accentBtnClass}`}
                   >
@@ -1008,6 +1045,67 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                   </button>
                 </div>
               </div>
+
+              {memoryEchoOpen && (() => {
+                const verseText = String(liveVersesA[verseNum - 1] || currentVerse.versions[langA] || '');
+                const words = verseText.split(/\s+/).filter(Boolean);
+                const stride = memoryRatio === 0.25 ? 4 : memoryRatio === 0.5 ? 2 : 1;
+                const blankIdxs = words
+                  .map((_, i) => i)
+                  .filter((i) => (stride === 1 ? i % 4 !== 0 : i % stride === 1));
+                const remaining = blankIdxs.filter((i) => !memoryRevealed.includes(i));
+                return (
+                  <div className="mt-2 p-3 border border-current/20 space-y-2 shrink-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="font-bold uppercase">SCRIPTURE MEMORY ECHO · {bName(book)} {chapter}:{verseNum}</span>
+                      <div className="flex items-center gap-1">
+                        {([0.25, 0.5, 0.75] as const).map((r) => (
+                          <button
+                            key={r}
+                            onClick={() => { setMemoryRatio(r); setMemoryRevealed([]); }}
+                            className={`px-2 py-0.5 border ${memoryRatio === r ? accentBtnClass : 'border-current/20 opacity-70'}`}
+                          >
+                            {Math.round(r * 100)}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-sm leading-relaxed">
+                      {words.map((w, i) => {
+                        const isBlank = blankIdxs.includes(i) && !memoryRevealed.includes(i);
+                        return (
+                          <span key={i}>
+                            {isBlank ? (
+                              <button
+                                onClick={() => {
+                                  playClick();
+                                  const next = [...memoryRevealed, i];
+                                  setMemoryRevealed(next);
+                                  if (blankIdxs.every((bi) => next.includes(bi))) {
+                                    playSuccess();
+                                    recordMasterySeal('vesper', `mem_${verseKey}`, `Memorized ${book} ${chapter}:${verseNum}`);
+                                    awardHabitsXp(15, 5, `Memory Echo: ${book} ${chapter}:${verseNum}`);
+                                  }
+                                }}
+                                className="inline-block px-1.5 mx-0.5 border-b-2 border-dashed border-current/50 font-mono text-xs opacity-70 hover:opacity-100"
+                              >
+                                {'_'.repeat(Math.max(3, Math.min(8, w.length)))}
+                              </button>
+                            ) : (
+                              <span>{w} </span>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </p>
+                    {remaining.length === 0 && (
+                      <div className="font-mono text-[10px] font-bold text-[#4ECDC4]">
+                        ★ VERSE MASTERED (+15 XP SEALED)
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </main>
 
             {/* Optional Toggleable Study Drawer: Lexicon Meaning & Study Notes */}

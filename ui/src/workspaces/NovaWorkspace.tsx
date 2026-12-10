@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
 interface MeshNode {
   id: string;
@@ -26,6 +28,10 @@ const NovaWorkspace: React.FC = () => {
   const [scene, setScene] = useState<MeshNode[]>(INITIAL_SCENE);
   const [selectedId, setSelectedId] = useState<string>('m2');
   const [wireframe, setWireframe] = useState(false);
+  const [snapGrid, setSnapGrid] = useState(true);
+  const [renderMode, setRenderMode] = useState<'clay' | 'blueprint' | 'turntable'>('clay');
+  const [activeChallengeIdx, setActiveChallengeIdx] = useState(0);
+  const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState('Offline procedural 3D mesh engine ready');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -48,13 +54,14 @@ const NovaWorkspace: React.FC = () => {
       ? 'cube'
       : 'sphere';
     const colors = ['#facc15', '#38bdf8', '#c084fc', '#34d399', '#fb923c', '#f472b6'];
+    const snap = (v: number) => (snapGrid ? Math.round(v * 2) / 2 : Number(v.toFixed(2)));
     const node: MeshNode = {
       id: `m-${Date.now()}`,
       name: prompt.trim().slice(0, 28),
       shape,
-      x: Number(((Math.random() - 0.5) * 1.6).toFixed(2)),
-      y: Number(((Math.random() - 0.5) * 1.2).toFixed(2)),
-      z: Number(((Math.random() - 0.5) * 1.6).toFixed(2)),
+      x: snap((Math.random() - 0.5) * 2),
+      y: snap((Math.random() - 0.5) * 1.5),
+      z: snap((Math.random() - 0.5) * 2),
       scale: 0.75,
       color: colors[scene.length % colors.length],
     };
@@ -133,17 +140,22 @@ const NovaWorkspace: React.FC = () => {
         ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
       }
 
+      if (renderMode === 'turntable' && !rotRef.current.dragging) {
+        rotRef.current.yaw += 0.012;
+      }
+
       // Draw meshes back-to-front
       const sorted = [...scene]
         .map((m) => ({ m, c: proj(m.x, m.y, m.z) }))
         .sort((a, b) => b.c.z - a.c.z);
 
+      const isBp = renderMode === 'blueprint';
       sorted.forEach(({ m, c }) => {
         const r = m.scale * unit * 0.42 * c.p;
         const isSel = m.id === selectedId;
-        ctx.strokeStyle = isSel ? '#ffffff' : m.color;
-        ctx.fillStyle = wireframe ? 'transparent' : `${m.color}44`;
-        ctx.lineWidth = isSel ? 2.2 : 1.4;
+        ctx.strokeStyle = isBp ? '#38bdf8' : isSel ? '#ffffff' : m.color;
+        ctx.fillStyle = wireframe || isBp ? 'transparent' : `${m.color}44`;
+        ctx.lineWidth = isSel ? 2.2 : isBp ? 1.6 : 1.4;
         ctx.beginPath();
         if (m.shape === 'torus') {
           ctx.ellipse(c.x, c.y, r * 1.3, r * 0.55, 0.2, 0, Math.PI * 2);
@@ -156,11 +168,11 @@ const NovaWorkspace: React.FC = () => {
         } else {
           ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
         }
-        if (!wireframe) ctx.fill();
+        if (!wireframe && !isBp) ctx.fill();
         ctx.stroke();
 
         ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = isSel ? '#facc15' : '#cbd5e1';
+        ctx.fillStyle = isBp ? '#7dd3fc' : isSel ? '#facc15' : '#cbd5e1';
         ctx.fillText(m.name, c.x + r + 8, c.y + 3);
       });
 
@@ -169,7 +181,7 @@ const NovaWorkspace: React.FC = () => {
 
     if (canvasActive) animId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animId);
-  }, [scene, selectedId, wireframe, canvasActive]);
+  }, [scene, selectedId, wireframe, canvasActive, renderMode]);
 
   return (
     <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
@@ -257,10 +269,51 @@ const NovaWorkspace: React.FC = () => {
             <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
             {status}
           </span>
-          <div className="flex gap-2 pointer-events-auto">
+          <div className="flex flex-wrap gap-1.5 pointer-events-auto">
+            <button
+              onClick={() => { playToggle(); setSnapGrid((s) => !s); }}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                snapGrid
+                  ? isCream ? 'bg-[#D7C094] border-[#2B241C] text-[#221C16]' : 'bg-[#4ECDC4] border-[#4ECDC4] text-[#141218]'
+                  : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              SNAP {snapGrid ? 'ON' : 'OFF'}
+            </button>
+            <button
+              onClick={() => {
+                playClick();
+                setRenderMode((m) => (m === 'clay' ? 'blueprint' : m === 'blueprint' ? 'turntable' : 'clay'));
+              }}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                renderMode !== 'clay'
+                  ? isCream ? 'bg-[#D7C094] border-[#2B241C] text-[#221C16]' : 'bg-[#80C6F2] border-[#80C6F2] text-[#141218]'
+                  : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              MODE: {renderMode.toUpperCase()}
+            </button>
+            <button
+              onClick={() => {
+                playSuccess();
+                const url = canvasRef.current?.toDataURL('image/png');
+                if (url) {
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `nova-diorama-${Date.now()}.png`;
+                  a.click();
+                  setStatus('Exported .PNG snapshot');
+                }
+              }}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              .PNG
+            </button>
             <button
               onClick={() => setWireframe((w) => !w)}
-              className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
                 isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
               }`}
             >
@@ -268,7 +321,7 @@ const NovaWorkspace: React.FC = () => {
             </button>
             <button
               onClick={exportObj}
-              className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
                 isCream ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/20 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]' : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
               }`}
             >
@@ -293,7 +346,7 @@ const NovaWorkspace: React.FC = () => {
                   type="range"
                   min={prop === 'scale' ? 0.2 : -2.5}
                   max={prop === 'scale' ? 2.5 : 2.5}
-                  step="0.05"
+                  step={snapGrid && prop !== 'scale' ? '0.5' : '0.05'}
                   value={selected[prop]}
                   onChange={(e) =>
                     setScene((prev) => prev.map((m) => (m.id === selected.id ? { ...m, [prop]: Number(e.target.value) } : m)))
@@ -312,6 +365,51 @@ const NovaWorkspace: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Biblical & Survival Diorama Challenges */}
+        {(() => {
+          const CHALLENGES = [
+            { id: 'shelter', title: 'Build a Shelter Frame', req: 'Use 2+ meshes incl. a Cone roof', check: () => scene.length >= 2 && scene.some((m) => m.shape === 'cone') },
+            { id: 'ark', title: "Noah's Ark (300×50×30)", req: 'Use a Cube hull + 2+ total parts', check: () => scene.length >= 2 && scene.some((m) => m.shape === 'cube') },
+            { id: 'beacon', title: 'Watchtower Beacon', req: 'Use a Cylinder tower + Sphere flame', check: () => scene.some((m) => m.shape === 'cylinder') && scene.some((m) => m.shape === 'sphere') },
+          ];
+          const ch = CHALLENGES[activeChallengeIdx % CHALLENGES.length];
+          const done = claimedChallenges.includes(ch.id);
+          const ready = ch.check();
+          return (
+            <div className={`pt-3 mt-2 border-t space-y-2 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+              <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+                <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>DIORAMA CHALLENGE</span>
+                <button
+                  onClick={() => { playClick(); setActiveChallengeIdx((i) => (i + 1) % CHALLENGES.length); }}
+                  className="underline opacity-70 hover:opacity-100"
+                >
+                  NEXT →
+                </button>
+              </div>
+              <div className="text-xs font-bold">{ch.title}</div>
+              <div className="text-[11px] opacity-75">{ch.req}</div>
+              <button
+                disabled={!ready && !done}
+                onClick={() => {
+                  if (done || !ready) return;
+                  playSuccess();
+                  setClaimedChallenges((prev) => [...prev, ch.id]);
+                  recordMasterySeal('nova', `diorama_${ch.id}`, `Nova: ${ch.title}`);
+                  awardHabitsXp(20, 8, `Nova Diorama: ${ch.title}`);
+                  setStatus(`✓ Challenge Complete: ${ch.title} (+20 XP)`);
+                }}
+                className={`w-full py-1.5 border font-mono text-[10px] font-bold uppercase transition-colors disabled:opacity-40 ${
+                  done
+                    ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                    : isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                }`}
+              >
+                {done ? '★ BADGE EARNED' : ready ? 'CLAIM CHALLENGE (+20 XP)' : 'BUILD TO UNLOCK'}
+              </button>
+            </div>
+          );
+        })()}
       </aside>
     </div>
   );

@@ -4,6 +4,7 @@ import { WORLD_PLACES, type MapPlace as WorldPlace } from '../data/worldPlaces';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { playClick, playSuccess } from '../utils/sfx';
 import type { OfflineMapPack } from '../types';
 
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
@@ -21,6 +22,18 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
     MAP_PLACES.find((p) => p.name === 'Tokyo') || MAP_PLACES[0],
     MAP_PLACES.find((p) => p.name === 'Kyoto') || MAP_PLACES[1],
   ]);
+  const [fieldPins, setFieldPins] = useState<{ id: string; tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR'; name: string; lat: number; lon: number }[]>(() => {
+    try { return JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]'); } catch { return []; }
+  });
+  const stampFieldPin = (tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR') => {
+    playSuccess();
+    const next = [
+      ...fieldPins.filter((f) => !(f.name === selectedPlace.name && f.tag === tag)),
+      { id: `${selectedPlace.id}-${tag}`, tag, name: selectedPlace.name, lat: selectedPlace.lat, lon: selectedPlace.lon },
+    ];
+    setFieldPins(next);
+    try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
+  };
   const [packs, setPacks] = useState<OfflineMapPack[]>([
     { id: 'world', name: 'World Overview (world.pmtiles)', sizeMb: 68, downloaded: true, progress: 100, centerLat: 20, centerLon: 0 },
     { id: 'japan', name: 'Japan Street Pack (japan.pmtiles)', sizeMb: 1590, downloaded: true, progress: 100, centerLat: 35.68, centerLon: 139.69 },
@@ -787,6 +800,34 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               {tr('reset')}
             </button>
           )}
+        </div>
+        <div className={`flex items-center gap-1 border-l pl-2.5 flex-wrap ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+          {(['CAMP', 'WATER', 'LOOKOUT', 'STAR'] as const).map((tag) => (
+            <button
+              key={tag}
+              onClick={() => stampFieldPin(tag)}
+              className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase transition-colors ${
+                isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 text-[#F0CC66] hover:border-[#F0CC66]'
+              }`}
+              title={`Drop ${tag} pin at ${selectedPlace.name}`}
+            >
+              +{tag}
+            </button>
+          ))}
+          {fieldPins.slice(-4).map((fp) => (
+            <button
+              key={fp.id}
+              onClick={() => {
+                playClick();
+                setSelectedPlace({ id: fp.id, name: fp.name, country: `Field · ${fp.tag}`, lat: fp.lat, lon: fp.lon, kind: 'city' });
+              }}
+              className={`px-1.5 py-0.5 border text-[0.52rem] uppercase ${
+                isCream ? 'border-[#2F6F4E]/50 bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4]/50 bg-[#4ECDC4]/15 text-[#4ECDC4]'
+              }`}
+            >
+              [{fp.tag}] {fp.name}
+            </button>
+          ))}
         </div>
       </div>
     </div>

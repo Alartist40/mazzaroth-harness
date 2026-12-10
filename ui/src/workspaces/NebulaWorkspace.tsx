@@ -2,7 +2,8 @@ import React, { useState, lazy, Suspense } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
-import { playSuccess } from '../utils/sfx';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { playStarHop, playSuccess } from '../utils/sfx';
 
 const DatabaseWorkspace = lazy(() => import('./DatabaseWorkspace'));
 const LibrarianWorkspace = lazy(() => import('./LibrarianWorkspace'));
@@ -20,15 +21,25 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
   const [wikiText, setWikiText] = useState('');
   const [wikiStatus, setWikiStatus] = useState<string | null>(null);
   const [ingesting, setIngesting] = useState(false);
+  const [particleBurst, setParticleBurst] = useState(false);
+
+  const triggerBurst = () => {
+    setParticleBurst(true);
+    playStarHop(2);
+    setTimeout(() => setParticleBurst(false), 1400);
+  };
 
   const handleWikiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wikiTitle.trim() || !wikiText.trim() || ingesting) return;
     setIngesting(true);
     setWikiStatus('Chunking & indexing into mazzaroth.db...');
+    triggerBurst();
     try {
       const res = await api.ingestWikiDoc(wikiTitle.trim(), wikiText, wikiCat.trim() || 'wiki');
       playSuccess();
+      recordMasterySeal('nebula', 'drop_wiki', 'Drop-to-Wiki Ingestor');
+      awardHabitsXp(15, 5, `Drop-to-Wiki: ${res.title}`);
       setWikiStatus(`✓ Indexed "${res.title}" (${res.chunks} chunks) as ${res.doc_id}`);
       setWikiTitle('');
       setWikiText('');
@@ -40,6 +51,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
   };
 
   const handleFileDrop = (file: File) => {
+    triggerBurst();
     const reader = new FileReader();
     reader.onload = () => {
       if (!wikiTitle.trim()) setWikiTitle(file.name.replace(/\.[^.]+$/, ''));
@@ -94,10 +106,20 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                   const f = e.dataTransfer.files?.[0];
                   if (f) handleFileDrop(f);
                 }}
-                className={`p-4 border border-dashed flex items-center justify-between gap-3 ${
+                className={`relative overflow-hidden p-4 border border-dashed flex items-center justify-between gap-3 ${
                   isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6]/80' : 'border-[#F0CC66]/45 bg-[#141218]/75'
                 }`}
               >
+                {particleBurst && (
+                  <svg viewBox="0 0 320 40" className="pointer-events-none absolute inset-0 w-full h-full opacity-90">
+                    {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                      <circle key={i} cy={8 + ((i * 7) % 24)} r={2.4} fill={i % 2 === 0 ? '#F0CC66' : '#4ECDC4'}>
+                        <animate attributeName="cx" from="10" to="310" dur={`${0.55 + i * 0.11}s`} repeatCount="indefinite" />
+                        <animate attributeName="opacity" values="0;1;0" dur={`${0.55 + i * 0.11}s`} repeatCount="indefinite" />
+                      </circle>
+                    ))}
+                  </svg>
+                )}
                 <span className="font-mono text-xs opacity-75">{tr('wikiDrop')}</span>
                 <label className={`px-3 py-1 border font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
                   isCream

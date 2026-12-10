@@ -129,3 +129,75 @@ export function playSuccess(): void {
     tone(783.99, 0.16, 'sine', 0.042, 0.12);
   }
 }
+
+/** Rising crystalline ping for star-hopping laser steps */
+export function playStarHop(step = 0): void {
+  const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+  tone(scale[step % scale.length], 0.11, 'sine', 0.036);
+}
+
+// ── Procedural Offline Ambient Soundscapes (zero audio asset bloat) ──
+export type AmbientMode = 'off' | 'campfire' | 'rain' | 'wind';
+let ambientMode: AmbientMode = 'off';
+let ambientStopper: (() => void) | null = null;
+
+export function getAmbientMode(): AmbientMode {
+  return ambientMode;
+}
+
+export function setAmbientMode(mode: AmbientMode): void {
+  if (ambientStopper) {
+    ambientStopper();
+    ambientStopper = null;
+  }
+  ambientMode = mode;
+  if (mode === 'off' || typeof window === 'undefined') return;
+  const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+  if (!Ctx) return;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  const ctx = audioCtx;
+
+  const bufferSize = ctx.sampleRate * 2;
+  const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.04 * white) / 1.04;
+    data[i] = mode === 'rain' ? white * 0.25 : last * 1.4;
+  }
+
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = mode === 'rain' ? 'bandpass' : 'lowpass';
+  filter.frequency.value = mode === 'campfire' ? 320 : mode === 'rain' ? 1400 : 480;
+  filter.Q.value = mode === 'wind' ? 2.4 : 0.9;
+
+  const master = ctx.createGain();
+  master.gain.value = mode === 'campfire' ? 0.05 : mode === 'rain' ? 0.035 : 0.045;
+
+  src.connect(filter);
+  filter.connect(master);
+  master.connect(ctx.destination);
+  src.start();
+
+  let lfoTimer: number | null = null;
+  if (mode === 'campfire' || mode === 'wind') {
+    lfoTimer = window.setInterval(() => {
+      if (mode === 'wind') {
+        filter.frequency.setTargetAtTime(280 + Math.random() * 380, ctx.currentTime, 0.9);
+      } else if (Math.random() > 0.35) {
+        tone(180 + Math.random() * 900, 0.025, 'triangle', 0.014);
+      }
+    }, mode === 'wind' ? 1400 : 280);
+  }
+
+  ambientStopper = () => {
+    try { src.stop(); src.disconnect(); } catch {}
+    if (lfoTimer !== null) clearInterval(lfoTimer);
+  };
+}

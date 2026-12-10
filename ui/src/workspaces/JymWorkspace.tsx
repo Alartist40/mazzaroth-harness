@@ -13,8 +13,8 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
-import { awardHabitsXp } from '../utils/habitsReward';
-import { playOpen, playSuccess, playToggle } from '../utils/sfx';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
 const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = ({ type, className = 'w-6 h-6' }) => {
   switch (type) {
@@ -178,6 +178,10 @@ const JymWorkspace: React.FC = () => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>(INITIAL_COURSES[0].id);
   const [readingView, setReadingView] = useState<{ courseId: string; moduleId: string } | null>(null);
   const [showFieldTree, setShowFieldTree] = useState<boolean>(false);
+  const [showKnotLab, setShowKnotLab] = useState<boolean>(false);
+  const [knotType, setKnotType] = useState<'square' | 'bowline' | 'clove' | 'taut'>('square');
+  const [knotStep, setKnotStep] = useState<number>(1);
+  const [knotTension, setKnotTension] = useState<number>(45);
   const [treeStep, setTreeStep] = useState<Record<string, number>>({ water: 0, splint: 0, compass: 0 });
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -366,6 +370,7 @@ const JymWorkspace: React.FC = () => {
                   onClick={() => {
                     playToggle();
                     setShowFieldTree(false);
+                    setShowKnotLab(false);
                     setReadingView(null);
                     setActiveNav(id);
                   }}
@@ -390,6 +395,7 @@ const JymWorkspace: React.FC = () => {
               onClick={() => {
                 playToggle();
                 setReadingView(null);
+                setShowKnotLab(false);
                 setShowFieldTree((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -402,6 +408,24 @@ const JymWorkspace: React.FC = () => {
             >
               <span>Field Decision Trees</span>
               <span className="text-[9px]">3</span>
+            </button>
+            <button
+              onClick={() => {
+                playToggle();
+                setReadingView(null);
+                setShowFieldTree(false);
+                setShowKnotLab((v) => !v);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                showKnotLab
+                  ? `${accentBg} font-bold`
+                  : isCream
+                    ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                    : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
+              }`}
+            >
+              <span>Knot-Tying Animator</span>
+              <span className="text-[9px]">4</span>
             </button>
 
             <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
@@ -461,7 +485,167 @@ const JymWorkspace: React.FC = () => {
 
       {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
       <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-        {showFieldTree && !activeReadingData ? (
+        {showKnotLab && !activeReadingData ? (() => {
+          const KNOTS = {
+            square: {
+              name: 'Square Knot (Reef)',
+              use: 'Joining two ropes of equal thickness — "Right over Left, Left over Right".',
+              steps: [
+                'Hold left (gold) and right (teal) ends parallel.',
+                'Cross Right working end OVER Left standing line.',
+                'Tuck Right end UNDER to form the first half-hitch.',
+                'Now cross Left end OVER Right end.',
+                'Tuck Left end UNDER through the opposite bight.',
+                'Pull both pairs symmetrically — dressed flat Square Knot!',
+              ],
+            },
+            bowline: {
+              name: 'Bowline (Rescue Loop)',
+              use: 'Non-slip fixed rescue loop — "Rabbit comes out of the hole, around the tree, back down".',
+              steps: [
+                'Form a small overhand loop ("the rabbit hole") in the standing line.',
+                'Bring the working end up through the hole from underneath.',
+                'Wrap the working end behind the standing part ("around the tree").',
+                'Feed the working end back down into the loop.',
+                'Hold the bight and pull the standing line to dress the collar.',
+                'Test tension — fixed rescue loop holds under load without jamming!',
+              ],
+            },
+            clove: {
+              name: 'Clove Hitch (Pioneering)',
+              use: 'Starting and ending timber lashings around a spar or tent stake.',
+              steps: [
+                'Pass the rope around the spar from front to back.',
+                'Cross diagonally over the standing part to form an X.',
+                'Wrap a second turn around the spar on the opposite side.',
+                'Tuck the working end under the diagonal crossing bridge.',
+                'Align both turns neatly around the spar.',
+                'Apply tension — friction locks both turns against the timber!',
+              ],
+            },
+            taut: {
+              name: 'Taut-Line Hitch (Guyline)',
+              use: 'Adjustable tent guyline hitch that slides when pushed and locks under tension.',
+              steps: [
+                'Pass working end around the tent stake to form a long bight.',
+                'Wrap working end TWICE around the standing line inside the bight.',
+                'Slide the two coils snug toward the stake.',
+                'Bring working end above the coils and wrap ONE half-hitch outside.',
+                'Dress all three coils neatly in line.',
+                'Slide knot to adjust tension — locks firm when wind pulls the tent!',
+              ],
+            },
+          };
+          const activeKnot = KNOTS[knotType];
+          const pull = (knotTension - 50) * 0.22;
+          return (
+            <div className="max-w-4xl mx-auto space-y-4">
+              <div className="flex items-center justify-between border-b border-current/20 pb-3">
+                <div>
+                  <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    INTERACTIVE PIONEERING LAB
+                  </div>
+                  <h2 className="text-xl font-extrabold mt-0.5">Knot-Tying Step Animator</h2>
+                </div>
+                <button
+                  onClick={() => setShowKnotLab(false)}
+                  className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
+                >
+                  ← Back to Classes
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(['square', 'bowline', 'clove', 'taut'] as const).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => { playClick(); setKnotType(k); setKnotStep(1); }}
+                    className={`px-3 py-1.5 border font-mono text-xs font-bold uppercase ${
+                      knotType === k ? accentBg : cardBg
+                    }`}
+                  >
+                    {KNOTS[k].name}
+                  </button>
+                ))}
+              </div>
+              <div className={`border p-4 space-y-4 ${cardBg}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-base font-bold">{activeKnot.name}</div>
+                    <div className="text-xs opacity-75">{activeKnot.use}</div>
+                  </div>
+                  <span className={`px-2.5 py-1 border font-mono text-xs font-bold ${accentBg}`}>
+                    STEP {knotStep} / 6
+                  </span>
+                </div>
+                <svg viewBox="0 0 420 150" className="w-full h-44 bg-[#0e0c14] border border-current/20">
+                  {/* Spar / Stake reference for hitches */}
+                  {(knotType === 'clove' || knotType === 'taut') && (
+                    <rect x="195" y="12" width="30" height="126" rx="6" fill="#3a2f24" stroke="#8a7256" strokeWidth="1.5" />
+                  )}
+                  {/* Left / Standing Rope (Gold) */}
+                  <path
+                    d={`M ${28 - pull} 75 C 120 ${knotStep >= 2 ? 42 : 75}, 185 ${knotStep >= 3 ? 105 : 75}, ${220 + knotStep * 18} ${knotStep >= 4 ? 46 : 75}`}
+                    fill="none"
+                    stroke="#F0CC66"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                  />
+                  {/* Right / Working Rope (Teal) */}
+                  <path
+                    d={`M ${392 + pull} 75 C 300 ${knotStep >= 2 ? 108 : 75}, 235 ${knotStep >= 4 ? 44 : 75}, ${200 - knotStep * 16} ${knotStep >= 5 ? 98 : 75}`}
+                    fill="none"
+                    stroke="#4ECDC4"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                  />
+                  {knotStep === 6 && (
+                    <circle cx="210" cy="75" r={16 - Math.abs(pull) * 0.3} fill="none" stroke="#6FE0A4" strokeWidth="2" strokeDasharray="4 3" />
+                  )}
+                  <text x="16" y="138" fill="#94a3b8" fontSize="9" fontFamily="monospace">
+                    TENSION: {knotTension}% · STEP {knotStep}/6
+                  </text>
+                </svg>
+                <div className="p-3 border border-current/20 font-mono text-xs">
+                  <strong>Step {knotStep}:</strong> {activeKnot.steps[knotStep - 1]}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <label className="space-y-1 font-mono text-[10px]">
+                    <span className="uppercase opacity-75">STEP SCRUBBER (1 → 6)</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={6}
+                      value={knotStep}
+                      onChange={(e) => {
+                        const s = Number(e.target.value);
+                        setKnotStep(s);
+                        if (s === 6) {
+                          playSuccess();
+                          recordMasterySeal('vesper', `knot_${knotType}`, `${activeKnot.name}`);
+                          awardHabitsXp(15, 5, `Knot Mastered: ${activeKnot.name}`);
+                        } else {
+                          playClick();
+                        }
+                      }}
+                      className="w-full accent-[#F0CC66]"
+                    />
+                  </label>
+                  <label className="space-y-1 font-mono text-[10px]">
+                    <span className="uppercase opacity-75">ROPE TENSION CUE ({knotTension}%)</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={knotTension}
+                      onChange={(e) => setKnotTension(Number(e.target.value))}
+                      className="w-full accent-[#4ECDC4]"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          );
+        })() : showFieldTree && !activeReadingData ? (
           <div className="max-w-4xl mx-auto space-y-4">
             <div className="flex items-center justify-between border-b border-current/20 pb-3">
               <div>

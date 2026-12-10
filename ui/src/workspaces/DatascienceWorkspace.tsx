@@ -167,6 +167,8 @@ const DatascienceWorkspace: React.FC<{
   const [section, setSection] = useState<'bible' | 'notebook'>('bible');
   const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy' | 'chronicle'>('chord');
   const [timelineZoom, setTimelineZoom] = useState<number>(1);
+  const [prophecyYear, setProphecyYear] = useState<number>(-539);
+  const [kinSpotlight, setKinSpotlight] = useState<boolean>(true);
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
   const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(null);
@@ -504,6 +506,45 @@ const DatascienceWorkspace: React.FC<{
                   <span className="px-2 py-0.5 bg-[#161124] border border-[#2c2244] text-[#f97316] rounded">NEW TESTAMENT</span>
                 </div>
               </div>
+
+              {/* Interactive Daniel 2 / Daniel 7 Time-Wheel Scrubber */}
+              {(() => {
+                const kingdoms = [
+                  { name: 'Babylon (Gold / Lion)', range: [-605, -539], ref: 'Daniel 2:38 · 7:4' },
+                  { name: 'Medo-Persia (Silver / Bear)', range: [-538, -331], ref: 'Daniel 2:39 · 7:5' },
+                  { name: 'Greece (Bronze / Leopard)', range: [-330, -168], ref: 'Daniel 2:39 · 7:6' },
+                  { name: 'Rome (Iron / Dreadful Beast)', range: [-167, 476], ref: 'Daniel 2:40 · 7:7' },
+                  { name: 'Divided Kingdoms (Iron & Clay)', range: [477, 1843], ref: 'Daniel 2:41 · 7:24' },
+                  { name: 'Judgment & Eternal Kingdom', range: [1844, 2030], ref: 'Daniel 2:44 · 7:9–14' },
+                ];
+                const curK = kingdoms.find((k) => prophecyYear >= k.range[0] && prophecyYear <= k.range[1]) || kingdoms[0];
+                const yrLabel = prophecyYear < 0 ? `${Math.abs(prophecyYear)} BC` : `${prophecyYear} AD`;
+                return (
+                  <div className="mb-2 p-2.5 rounded-lg border border-[#2c2244] bg-[#130e20] flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#facc15] font-bold">TIME-WHEEL: {yrLabel}</span>
+                      <span className="text-white font-bold">{curK.name}</span>
+                      <span className="text-[#988eb0] hidden sm:inline">({curK.ref})</span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-1 max-w-xs">
+                      <input
+                        type="range"
+                        min={-605}
+                        max={2026}
+                        value={prophecyYear}
+                        onChange={(e) => setProphecyYear(Number(e.target.value))}
+                        className="w-full accent-[#facc15]"
+                      />
+                      <button
+                        onClick={() => setBibleChart('chronicle')}
+                        className="px-2 py-0.5 rounded bg-[#facc15] text-[#07050c] font-bold shrink-0"
+                      >
+                        CHRONICLE →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-[#241b38] bg-[#0b0812] relative">
                 <svg viewBox="0 0 820 620" className="w-full h-full">
@@ -955,12 +996,19 @@ const DatascienceWorkspace: React.FC<{
                     ...lukeCoords.map((p) => ({ ...p, col: '#38bdf8', side: 'right' as const })),
                   ].map(({ node, x, y, col, side }) => {
                     const isSel = !selectedKinPerson && selectedGenNode.id === node.id;
+                    const activeLine = GENEALOGY_MATTHEW_LINE.some((n) => n.id === selectedGenNode.id)
+                      ? 'left'
+                      : GENEALOGY_LUKE_LINE.some((n) => n.id === selectedGenNode.id)
+                        ? 'right'
+                        : 'both';
+                    const isRelated = !kinSpotlight || activeLine === 'both' || activeLine === side || isSel;
                     const sex: 'M' | 'F' = node.highlightWoman ? 'F' : 'M';
                     return (
                       <g
                         key={node.id}
                         onClick={() => { setSelectedKinPerson(null); setSelectedGenNode(node); }}
-                        className="cursor-pointer"
+                        style={{ opacity: isRelated ? 1 : 0.22 }}
+                        className="cursor-pointer transition-opacity"
                       >
                         {renderKinGlyph(sex, x, y, node.highlightWoman ? '#ec4899' : col, isSel)}
                         <text
@@ -990,11 +1038,34 @@ const DatascienceWorkspace: React.FC<{
             </div>
 
             <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#241b38] bg-[#0e0a17] p-4 flex flex-col gap-3">
-              <div className="font-mono text-xs font-bold text-[#facc15] uppercase">KINSHIP NODE INSPECTOR</div>
+              <div className="flex items-center justify-between">
+                <div className="font-mono text-xs font-bold text-[#facc15] uppercase">KINSHIP NODE INSPECTOR</div>
+                <button
+                  onClick={() => setKinSpotlight((s) => !s)}
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                    kinSpotlight ? 'border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#2dd4bf]' : 'border-[#2c2244] text-[#988eb0]'
+                  }`}
+                >
+                  SPOTLIGHT: {kinSpotlight ? 'ON' : 'OFF'}
+                </button>
+              </div>
               <div className="p-4 rounded-xl border border-[#2c2244] bg-[#130e20] space-y-2.5">
                 <div className="font-mono text-[10px] text-[#2dd4bf] uppercase">{inspSub}</div>
                 <h3 className="text-xl font-bold text-white">{inspName}</h3>
                 <p className="text-xs text-[#d4cceb] leading-relaxed">{inspNote}</p>
+                {/* Lifespan & Era Overlap Bar */}
+                <div className="pt-1 space-y-1">
+                  <div className="flex justify-between font-mono text-[9px] text-[#988eb0]">
+                    <span>LINEAGE ERA SPAN</span>
+                    <span>{inspBook} {inspCh}:{inspVerse}</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded bg-[#1b152b] overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#2dd4bf] to-[#facc15]"
+                      style={{ width: `${Math.min(100, Math.max(25, ((inspCh * 11 + inspVerse * 7) % 70) + 30))}%` }}
+                    />
+                  </div>
+                </div>
                 {onOpenBibleRef && (
                   <button
                     onClick={() => onOpenBibleRef(inspBook, inspCh, inspVerse)}

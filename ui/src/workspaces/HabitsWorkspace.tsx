@@ -3,6 +3,8 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { getMasterySeals, type MasterySeal } from '../utils/habitsReward';
+import { playClick, playToggle } from '../utils/sfx';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -30,6 +32,11 @@ const HabitsWorkspace: React.FC = () => {
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [habitsView, setHabitsView] = useState<'squares' | 'rpg'>('squares');
+  const [showSealBook, setShowSealBook] = useState<boolean>(false);
+  const [seals, setSeals] = useState<MasterySeal[]>(() => getMasterySeals());
+  useEffect(() => {
+    if (showSealBook) setSeals(getMasterySeals());
+  }, [showSealBook]);
   const [squareHabits, setSquareHabits] = useState<SquareHabit[]>(DEFAULT_SQUARE_HABITS);
   const [newSquareTitle, setNewSquareTitle] = useState('');
   const [newSquareColor, setNewSquareColor] = useState('#3b82f6');
@@ -187,6 +194,33 @@ const HabitsWorkspace: React.FC = () => {
           </button>
         </div>
         <div className="flex items-center gap-3 font-mono text-[0.62rem]">
+          {(() => {
+            const maxStreak = Math.max(0, ...squareHabits.map((h) => h.streak));
+            const flameScale = Math.min(1.4, 0.7 + maxStreak / 30);
+            return (
+              <div className="flex items-center gap-1.5 px-2 py-0.5 border border-current/20" title={`Max Streak: ${maxStreak} days`}>
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none">
+                  <path d="M8 20h8M9 17h6" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d={`M12 ${Math.max(2, 11 - flameScale * 5)} C15 9 16 13 12 16 C8 13 9 9 12 ${Math.max(2, 11 - flameScale * 5)} Z`}
+                    fill={maxStreak >= 14 ? '#F0CC66' : '#D97742'}
+                    opacity={Math.min(1, 0.55 + maxStreak / 25)}
+                  />
+                </svg>
+                <span className="font-bold">{maxStreak}D FLAME</span>
+              </div>
+            );
+          })()}
+          <button
+            onClick={() => { playToggle(); setShowSealBook((v) => !v); }}
+            className={`px-2.5 py-1 border font-bold uppercase transition-colors ${
+              showSealBook
+                ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                : isCream ? 'border-[#2B241C]/45 hover:bg-[#D7C094]/40' : 'border-[#EBE4D6]/25 hover:border-[#F0CC66]'
+            }`}
+          >
+            SEAL BOOK ({seals.length})
+          </button>
           <span className={isCream ? 'text-[#5b3fa3] font-bold' : 'text-[#C4ACF5] font-bold'}>LVL {level}</span>
           <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{gp} GP</span>
           <span className={isCream ? 'text-[#2F6F4E] font-bold' : 'text-[#6FE0A4] font-bold'}>{xp} XP</span>
@@ -561,6 +595,58 @@ const HabitsWorkspace: React.FC = () => {
           })}
         </div>
       </aside>
+        </div>
+      )}
+      {showSealBook && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`relative w-full max-w-2xl border p-5 space-y-4 max-h-[82vh] overflow-y-auto ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/45 text-[#F2ECE1]'
+          }`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
+            <div className="flex items-center justify-between border-b border-current/20 pb-2.5">
+              <div>
+                <div className={`font-mono text-[10px] font-bold uppercase ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                  CROSS-APP MASTERY STAMP ALBUM
+                </div>
+                <h3 className="text-lg font-extrabold">Mazzaroth Seal Book ({seals.length} Earned)</h3>
+              </div>
+              <button
+                onClick={() => { playClick(); setShowSealBook(false); }}
+                className="px-2.5 py-1 border border-current/30 font-mono text-xs uppercase"
+              >
+                CLOSE
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(['astrolabe', 'vesper', 'nebula', 'nova', 'spectra', 'solstice'] as const).map((appId) => {
+                const appSeals = seals.filter((s) => s.app === appId);
+                return (
+                  <div key={appId} className="border border-current/20 p-3 space-y-2">
+                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+                      <span>{appId}</span>
+                      <span className="opacity-65">{appSeals.length} SEALS</span>
+                    </div>
+                    {appSeals.length === 0 ? (
+                      <div className="text-[11px] opacity-55 font-mono">No seals stamped yet — explore {appId} to unlock.</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {appSeals.map((s) => (
+                          <span
+                            key={s.id}
+                            className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${
+                              isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                            }`}
+                          >
+                            ★ {s.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

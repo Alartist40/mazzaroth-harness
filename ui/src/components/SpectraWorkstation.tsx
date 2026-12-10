@@ -406,6 +406,23 @@ export default function DataScienceWorkstation() {
     notify(`ADDED BLOCK: ${newBlock.title.toUpperCase()}`);
   };
 
+  const [eli10Map, setEli10Map] = useState<Record<string, boolean>>({});
+
+  const explainBlock = (block: NotebookBlock) => {
+    const vals = reactiveRows.map((r) => ({
+      grp: String(r[block.groupCol] ?? 'Item'),
+      val: Number(r[block.metricCol] ?? 0),
+    })).filter((x) => Number.isFinite(x.val));
+    if (!vals.length) return 'No numeric rows match the current filter yet.';
+    const totals: Record<string, number> = {};
+    vals.forEach((x) => { totals[x.grp] = (totals[x.grp] || 0) + x.val; });
+    const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    const top = sorted[0];
+    const low = sorted[sorted.length - 1];
+    const avg = vals.reduce((a, b) => a + b.val, 0) / vals.length;
+    return `Look at "${block.metricCol}" grouped by "${block.groupCol}": ${top[0]} is the biggest (${top[1].toFixed(1)}), while ${low[0]} is the smallest (${low[1].toFixed(1)}). Across all ${vals.length} rows, the average is ${avg.toFixed(1)}.`;
+  };
+
   const updateBlock = (id: string, patch: Partial<NotebookBlock>) => {
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   };
@@ -812,6 +829,18 @@ export default function DataScienceWorkstation() {
                       </>
                     )}
 
+                    {/* 1-Click Explain Like I'm 10 */}
+                    <button
+                      onClick={() => setEli10Map((p) => ({ ...p, [block.id]: !p[block.id] }))}
+                      className={`px-2 py-1 text-[10px] font-mono uppercase border transition-colors ${
+                        eli10Map[block.id]
+                          ? 'bg-[#F3C64F]/20 border-[#F3C64F] text-[#F3C64F]'
+                          : 'bg-[#0D0A12] border-[#2D263E] text-[#9D95B0] hover:text-white'
+                      }`}
+                    >
+                      ELI10
+                    </button>
+
                     {/* Peek Under the Hood: Python Toggle */}
                     <button
                       onClick={() => updateBlock(block.id, { showCode: !block.showCode })}
@@ -855,6 +884,13 @@ export default function DataScienceWorkstation() {
                     </div>
                   </div>
                 </div>
+
+                {eli10Map[block.id] && (
+                  <div className="px-4 py-2.5 bg-[#0D0A12] border-b border-[#2D263E] text-xs text-[#E6E2F0] flex items-start gap-2">
+                    <span className="font-mono text-[10px] font-bold text-[#F3C64F] shrink-0 mt-0.5">ELI10:</span>
+                    <span>{explainBlock(block)}</span>
+                  </div>
+                )}
 
                 {/* ============================================================
                     VISUALIZATION ENGINE (5 Beyond-Excel Chart Types)

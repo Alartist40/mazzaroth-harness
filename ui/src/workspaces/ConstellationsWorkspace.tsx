@@ -4,11 +4,48 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
-import { awardHabitsXp } from '../utils/habitsReward';
-import { playSuccess, playToggle } from '../utils/sfx';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { playClick, playStarHop, playSuccess, playToggle } from '../utils/sfx';
 import type {
   ConstellationDef, StarSystemDef
 } from '../types';
+
+const STAR_HOP_ROUTES: Record<string, { label: string; hops: [string, number, string][] }> = {
+  polaris: {
+    label: 'Merak → Dubhe → Polaris',
+    hops: [
+      ['ursa_major', 3, 'Merak'],
+      ['ursa_major', 2, 'Dubhe'],
+      ['ursa_minor', 0, 'Polaris (North Star)'],
+    ],
+  },
+  pleiades: {
+    label: 'Rigel → Orion Belt → Aldebaran → Pleiades',
+    hops: [
+      ['orion', 4, 'Rigel'],
+      ['orion', 2, 'Alnitak (Belt)'],
+      ['taurus', 0, 'Aldebaran'],
+      ['pleiades', 0, 'Pleiades (Seven Sisters)'],
+    ],
+  },
+  sirius: {
+    label: 'Betelgeuse → Orion Belt → Sirius',
+    hops: [
+      ['orion', 0, 'Betelgeuse'],
+      ['orion', 2, 'Orion Belt'],
+      ['canis_major', 0, 'Sirius (Brightest Star)'],
+    ],
+  },
+};
+
+const CONSTELLATION_LORE: Record<string, { ref: string; story: string }> = {
+  orion: { ref: 'Job 9:9 · Job 38:31', story: 'The Hunter — "Canst thou loose the bands of Orion?" Three belt stars point northwest to Aldebaran & Pleiades, and southeast to Sirius.' },
+  pleiades: { ref: 'Job 38:31 · Amos 5:8', story: 'The Seven Sisters (Kimah) — Open cluster in Taurus used by ancient mariners to mark the spring sailing season.' },
+  ursa_major: { ref: 'Job 9:9 · Job 38:32', story: 'The Great Bear (Arcturus/Mazzaroth) — Pointer stars Merak and Dubhe extend 5× to Polaris for true north field navigation.' },
+  ursa_minor: { ref: 'Polaris Anchor', story: 'The Little Dipper — Anchored at the tip of its handle by Polaris, the stationary North Star of the northern sky.' },
+  cygnus: { ref: 'Northern Cross', story: 'Soaring along the Milky Way river; Deneb, Vega, and Altair form the Summer Triangle.' },
+  crux: { ref: 'Southern Cross', story: 'Southern hemisphere navigator — extending its long axis 4.5× points toward the South Celestial Pole.' },
+};
 
 let cachedAstronomy: { constellations: ConstellationDef[]; starSystems: StarSystemDef[] } | null = null;
 
@@ -35,6 +72,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const [skyMonth, setSkyMonth] = useState<number>(new Date().getMonth() + 1);
   const [skyHourOffset, setSkyHourOffset] = useState<number>(0);
   const [nightVision, setNightVision] = useState<boolean>(false);
+  const [starHopKey, setStarHopKey] = useState<string>('');
+  const [starHopStep, setStarHopStep] = useState<number>(0);
+  const [seenTonight, setSeenTonight] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('mazzaroth_sky_seen') || '[]'); } catch { return []; }
+  });
+  const [showEclipseLab, setShowEclipseLab] = useState<boolean>(false);
+  const [eclipseAngle, setEclipseAngle] = useState<number>(0);
 
   useEffect(() => {
     if (cachedAstronomy) return;
@@ -355,6 +399,43 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
             ctx.moveTo(from.x, from.y);
             ctx.lineTo(to.x, to.y);
             ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Live Star-Hopping Laser Guide
+        if (starHopKey && STAR_HOP_ROUTES[starHopKey]) {
+          const route = STAR_HOP_ROUTES[starHopKey];
+          const pts = route.hops
+            .map(([cid, idx, lbl]) => {
+              const p = coordsMap[cid]?.[idx];
+              return p ? { ...p, lbl } : null;
+            })
+            .filter(Boolean) as { x: number; y: number; lbl: string }[];
+          if (pts.length >= 2) {
+            ctx.save();
+            const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.008);
+            for (let i = 0; i < Math.min(pts.length - 1, starHopStep); i++) {
+              const a = pts[i];
+              const b = pts[i + 1];
+              ctx.strokeStyle = `rgba(78, 205, 196, ${0.75 * pulse + 0.25})`;
+              ctx.lineWidth = 2.4;
+              ctx.shadowColor = '#4ECDC4';
+              ctx.shadowBlur = 12;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+            pts.slice(0, starHopStep + 1).forEach((p, idx) => {
+              ctx.fillStyle = idx === pts.length - 1 ? '#F0CC66' : '#4ECDC4';
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, idx === starHopStep ? 6.5 : 4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.font = '700 9.5px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#F2ECE1';
+              ctx.fillText(`${idx + 1}. ${p.lbl}`, p.x + 8, p.y - 6);
+            });
             ctx.restore();
           }
         }
@@ -741,7 +822,25 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode]);
+  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep]);
+
+  useEffect(() => {
+    if (!starHopKey || !STAR_HOP_ROUTES[starHopKey]) return;
+    setStarHopStep(0);
+    playStarHop(0);
+    const maxSteps = STAR_HOP_ROUTES[starHopKey].hops.length - 1;
+    let step = 0;
+    const id = window.setInterval(() => {
+      step += 1;
+      if (step > maxSteps) {
+        clearInterval(id);
+        return;
+      }
+      setStarHopStep(step);
+      playStarHop(step);
+    }, 850);
+    return () => clearInterval(id);
+  }, [starHopKey]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -804,6 +903,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       if (hoveredConstId && discoveryMode && !spottedIds.includes(hoveredConstId)) {
         playSuccess();
         setSpottedIds((prev) => [...prev, hoveredConstId]);
+        recordMasterySeal('astrolabe', `spot_${hoveredConstId}`, `Spotted ${hoveredConstId.replace('_', ' ')}`);
         awardHabitsXp(15, 5, `Constellation Spotter: ${hoveredConstId}`);
       } else if (hoveredConstId) {
         playToggle();
@@ -940,6 +1040,27 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               {tr('redNight')}
             </button>
             <ThemedSelect
+              value={starHopKey}
+              onChange={(v) => {
+                playClick();
+                setStarHopKey(v);
+              }}
+              options={[
+                { value: '', label: 'STAR-HOP: OFF' },
+                { value: 'polaris', label: 'HOP -> POLARIS' },
+                { value: 'pleiades', label: 'HOP -> PLEIADES' },
+                { value: 'sirius', label: 'HOP -> SIRIUS' },
+              ]}
+              btnClass={`h-7 px-2.5 border font-mono text-[0.6rem] uppercase ${
+                starHopKey
+                  ? isCream ? 'bg-[#D7C094] border-[#2B241C] text-[#221C16] font-bold' : 'bg-[#4ECDC4] border-[#4ECDC4] text-[#141218] font-bold'
+                  : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+              menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/60 text-[#221C16] font-mono text-[0.65rem]' : 'bg-[#18161E] border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-[0.65rem]'}
+              activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
+              align="right"
+            />
+            <ThemedSelect
               value={season}
               onChange={(v) => setSeason(v as typeof season)}
               options={[
@@ -1017,6 +1138,34 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                     </div>
                     <div className="text-xs font-bold">{activeConst.name}</div>
                     <p className="text-[0.65rem] opacity-80 leading-relaxed">{activeConst.guideRole}</p>
+                    {CONSTELLATION_LORE[activeConst.id] && (
+                      <div className="pt-1 border-t border-current/15 text-[0.62rem] opacity-90 space-y-0.5">
+                        <div className="font-mono text-[0.54rem] font-bold opacity-75">{CONSTELLATION_LORE[activeConst.id].ref}</div>
+                        <p className="leading-snug">{CONSTELLATION_LORE[activeConst.id].story}</p>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => {
+                        const isNew = !seenTonight.includes(activeConst.id);
+                        if (isNew) {
+                          const next = [...seenTonight, activeConst.id];
+                          setSeenTonight(next);
+                          try { localStorage.setItem('mazzaroth_sky_seen', JSON.stringify(next)); } catch {}
+                          recordMasterySeal('astrolabe', `seen_${activeConst.id}`, `${activeConst.name} Sky Log`);
+                          awardHabitsXp(15, 5, `Sky Logbook: ${activeConst.name}`);
+                          playSuccess();
+                        } else {
+                          playClick();
+                        }
+                      }}
+                      className={`w-full mt-1 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                        seenTonight.includes(activeConst.id)
+                          ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                          : isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                      }`}
+                    >
+                      {seenTonight.includes(activeConst.id) ? '★ SEEN TONIGHT (LOGGED)' : '★ MARK SEEN TONIGHT (+15 XP)'}
+                    </button>
                   </>
                 ) : (
                   <>
@@ -1099,8 +1248,69 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                 >
                   PLANET CLOSE-UP ↗
                 </button>
+                <button
+                  onClick={() => {
+                    playToggle();
+                    setShowEclipseLab((v) => !v);
+                  }}
+                  className={`w-full py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                    showEclipseLab
+                      ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6]' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]'
+                      : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 text-[#F2ECE1]'
+                  }`}
+                >
+                  {showEclipseLab ? 'CLOSE ECLIPSE LAB' : 'ECLIPSE & PHASE LAB'}
+                </button>
               </div>
             </div>
+            {showEclipseLab && (() => {
+              const rad = (eclipseAngle * Math.PI) / 180;
+              const mx = 175 + Math.cos(rad) * 48;
+              const my = 48 + Math.sin(rad) * 32;
+              const isSolar = eclipseAngle <= 12 || eclipseAngle >= 348;
+              const isLunar = Math.abs(eclipseAngle - 180) <= 12;
+              const phaseName = isSolar
+                ? 'NEW MOON · SOLAR ECLIPSE ZONE'
+                : isLunar
+                  ? 'FULL MOON · LUNAR ECLIPSE ZONE'
+                  : eclipseAngle < 90
+                    ? 'WAXING CRESCENT'
+                    : eclipseAngle === 90
+                      ? 'FIRST QUARTER'
+                      : eclipseAngle < 180
+                        ? 'WAXING GIBBOUS'
+                        : eclipseAngle < 270
+                          ? 'WANING GIBBOUS'
+                          : 'WANING CRESCENT';
+              return (
+                <div className={`pointer-events-auto self-center w-full max-w-md border p-3 backdrop-blur-sm space-y-2 ${
+                  isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+                }`}>
+                  <div className="flex items-center justify-between font-mono text-[0.58rem] font-bold">
+                    <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>{phaseName}</span>
+                    <span>{eclipseAngle}°</span>
+                  </div>
+                  <svg viewBox="0 0 260 96" className="w-full h-24 bg-[#07050c] border border-current/20">
+                    <circle cx="28" cy="48" r="16" fill="#F0CC66" />
+                    {isSolar && <polygon points={`${mx},${my - 4} ${mx},${my + 4} 175,54 175,42`} fill="rgba(0,0,0,0.65)" />}
+                    {isLunar && <polygon points="175,38 175,58 245,62 245,34" fill="rgba(180,40,40,0.35)" />}
+                    <ellipse cx="175" cy="48" rx="48" ry="32" fill="none" stroke="rgba(255,255,255,0.18)" strokeDasharray="3 3" />
+                    <circle cx="175" cy="48" r="10" fill="#38bdf8" />
+                    <circle cx={mx} cy={my} r="4.5" fill={isLunar ? '#ef4444' : '#e2e8f0'} />
+                    <text x="16" y="88" fill="#94a3b8" fontSize="7" fontFamily="monospace">SUN</text>
+                    <text x="160" y="88" fill="#38bdf8" fontSize="7" fontFamily="monospace">EARTH</text>
+                  </svg>
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    value={eclipseAngle}
+                    onChange={(e) => setEclipseAngle(Number(e.target.value))}
+                    className="w-full accent-[#F0CC66]"
+                  />
+                </div>
+              );
+            })()}
             <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
               isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
             }`}>

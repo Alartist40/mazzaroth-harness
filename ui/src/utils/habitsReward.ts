@@ -6,6 +6,38 @@ export interface RewardEvent {
   reason: string;
 }
 
+export interface MasterySeal {
+  app: 'astrolabe' | 'vesper' | 'nebula' | 'nova' | 'spectra' | 'solstice';
+  id: string;
+  label: string;
+  earnedAt: string;
+}
+
+const SEALS_KEY = 'mazzaroth_mastery_seals';
+
+export function getMasterySeals(): MasterySeal[] {
+  try {
+    const raw = localStorage.getItem(SEALS_KEY);
+    return raw ? (JSON.parse(raw) as MasterySeal[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordMasterySeal(
+  app: MasterySeal['app'],
+  id: string,
+  label: string,
+): boolean {
+  const existing = getMasterySeals();
+  if (existing.some((s) => s.app === app && s.id === id)) return false;
+  const next = [...existing, { app, id, label, earnedAt: new Date().toISOString() }];
+  try {
+    localStorage.setItem(SEALS_KEY, JSON.stringify(next));
+  } catch {}
+  return true;
+}
+
 const listeners = new Set<(ev: RewardEvent) => void>();
 
 export function onHabitsReward(fn: (ev: RewardEvent) => void): () => void {
