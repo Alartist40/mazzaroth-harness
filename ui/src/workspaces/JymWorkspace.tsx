@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import * as api from '../api';
 import {
   SCOUT_RANKS,
   INITIAL_COURSES,
@@ -103,6 +104,19 @@ const JymWorkspace: React.FC = () => {
   const [readingView, setReadingView] = useState<{ courseId: string; moduleId: string } | null>(null);
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
+
+  useEffect(() => {
+    const q = searchQuery.trim().length >= 2
+      ? searchQuery.trim()
+      : selectedRank === 'adventurer'
+        ? 'adventurer'
+        : 'pathfinder';
+    const timer = setTimeout(() => {
+      api.searchVault(q, 8).then(setVaultHits).catch(() => setVaultHits([]));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedRank]);
 
   const categories = ['All', 'Fieldcraft', 'Navigation', 'First Aid', 'Pioneering', 'Nature', 'Leadership'];
 
@@ -741,6 +755,22 @@ const JymWorkspace: React.FC = () => {
               {highlights.slice(0, 4).map((hl) => (
                 <div key={hl.id} className={`p-2 border-l-2 border-[#F3C64F] border text-[11px] ${cardBg}`}>
                   <p className="line-clamp-2 italic">"{hl.text}"</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`pt-2 border-t space-y-2 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
+            <span className={`text-[10px] font-mono uppercase tracking-[0.16em] font-bold block ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+              // PATHFINDER DB ARCHIVE ({vaultHits.length})
+            </span>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              {vaultHits.map((hit) => (
+                <div key={hit.chunk_id} className={`p-2 border text-[10.5px] space-y-0.5 ${cardBg}`}>
+                  <div className={`font-mono text-[9.5px] font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    {hit.doc_title} · {hit.title_path}
+                  </div>
+                  <p className="line-clamp-2 opacity-75">{hit.text.slice(0, 160)}</p>
                 </div>
               ))}
             </div>

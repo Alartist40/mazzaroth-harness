@@ -720,7 +720,7 @@ export default function App() {
                     : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] hover:border-[#F0CC66]'
               }`}
             >
-              {powerMode === 'field' ? '🔋 FIELD' : '⚡ PERF'}
+              {powerMode === 'field' ? 'PWR: FIELD' : 'PWR: PERF'}
             </button>
             {/* 4-Theme Architectural Switcher: CREAM · NIGHT · CATACOMB · AMETHYST */}
             <div className="ml-1">
@@ -728,10 +728,10 @@ export default function App() {
                 value={launcherTheme}
                 onChange={(v) => selectLauncherTheme(v as 'royal' | 'cream' | 'terracotta' | 'amethyst')}
                 options={[
-                  { value: 'cream', label: '☀ CREAM' },
-                  { value: 'royal', label: '🌙 NIGHT' },
-                  { value: 'terracotta', label: '🏺 CATACOMB' },
-                  { value: 'amethyst', label: '👑 AMETHYST' },
+                  { value: 'cream', label: 'CREAM' },
+                  { value: 'royal', label: 'NIGHT' },
+                  { value: 'terracotta', label: 'CATACOMB' },
+                  { value: 'amethyst', label: 'AMETHYST' },
                 ]}
                 btnClass={`h-7 px-2.5 font-mono text-[0.58rem] tracking-wider border ${
                   isCream ? 'bg-[#EFE1C6] border-[#2B241C]/55 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
@@ -752,7 +752,7 @@ export default function App() {
                   : 'border-current/30 opacity-60'
               }`}
             >
-              {sfxProfile === 'crystal' ? '🔊 CRYSTAL' : sfxProfile === 'mechanical' ? '⌨ MECH' : sfxProfile === 'wood' ? '🪵 WOOD' : '🔇 MUTE'}
+              {sfxProfile === 'crystal' ? 'SFX: CRYSTAL' : sfxProfile === 'mechanical' ? 'SFX: MECH' : sfxProfile === 'wood' ? 'SFX: WOOD' : 'SFX: MUTE'}
             </button>
           </div>
         </div>

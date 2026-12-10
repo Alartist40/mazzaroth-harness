@@ -541,11 +541,11 @@ const EgwWorkspace: React.FC = () => {
           </div>
 
           {loadingDoc && docChapters.length === 0 ? (
-            <div className={`rounded-2xl border p-8 text-center text-sm font-mono ${isCream ? 'border-[#1e1b18]/20 bg-[#fdf9f0]' : 'border-[#241b38] bg-[#100c1a] text-[#988eb0]'}`}>
+            <div style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }} className="border p-8 text-center text-sm font-mono opacity-75">
               Loading full book from SQLite archive...
             </div>
           ) : currentCh ? (
-            <article className={`rounded-2xl border p-6 sm:p-8 space-y-5 ${isCream ? 'border-[#1e1b18]/25 bg-[#fdf9f0] text-[#1e1b18]' : 'border-[#241b38] bg-[#100c1a] text-[#ede8f8]'}`}>
+            <article style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }} className="border p-6 sm:p-8 space-y-5">
               <div className="border-b border-current/15 pb-3">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-[#f59e0b]">
                   Chapter {chapterIdx + 1} of {docChapters.length}

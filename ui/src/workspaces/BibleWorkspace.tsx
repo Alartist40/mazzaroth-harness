@@ -787,21 +787,15 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 const bookSlug = slugifyBook(book);
                 return (
                   <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1 min-h-0">
-                    {/* Immersive Chapter Artwork / Video / Animated SVG Loop (/assets/bible/chapters/{slug}-{ch}.mp4 | .jpg) */}
-                    <div className="relative rounded-3xl overflow-hidden border border-current/10 min-h-[144px] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f2922] flex flex-col justify-end p-5">
-                      {/* Built-in Animated Atmospheric SVG Loop (drifting stars + water ripples) */}
-                      <svg viewBox="0 0 600 160" className="absolute inset-0 w-full h-full opacity-45 pointer-events-none" preserveAspectRatio="xMidYMid slice">
-                        <circle cx="80" cy="34" r="1.6" fill="#fde047"><animate attributeName="opacity" values="0.2;1;0.2" dur="3.4s" repeatCount="indefinite" /></circle>
-                        <circle cx="190" cy="22" r="1.2" fill="#ffffff"><animate attributeName="opacity" values="0.9;0.2;0.9" dur="4.2s" repeatCount="indefinite" /></circle>
-                        <circle cx="340" cy="40" r="1.8" fill="#38bdf8"><animate attributeName="opacity" values="0.3;1;0.3" dur="2.9s" repeatCount="indefinite" /></circle>
-                        <circle cx="480" cy="28" r="1.5" fill="#fde047"><animate attributeName="opacity" values="1;0.3;1" dur="3.8s" repeatCount="indefinite" /></circle>
-                        <path d="M0 118 Q 150 96 300 118 T 600 118" fill="none" stroke="#38bdf8" strokeOpacity="0.28" strokeWidth="1.5">
-                          <animate attributeName="d" values="M0 118 Q 150 96 300 118 T 600 118;M0 118 Q 150 136 300 118 T 600 118;M0 118 Q 150 96 300 118 T 600 118" dur="7s" repeatCount="indefinite" />
-                        </path>
-                        <path d="M0 134 Q 150 148 300 134 T 600 134" fill="none" stroke="#34d399" strokeOpacity="0.22" strokeWidth="1.2">
-                          <animate attributeName="d" values="M0 134 Q 150 148 300 134 T 600 134;M0 134 Q 150 120 300 134 T 600 134;M0 134 Q 150 148 300 134 T 600 134" dur="9s" repeatCount="indefinite" />
-                        </path>
-                      </svg>
+                    {/* Lean Architectural Chapter Banner (Universal Theme Matched) */}
+                    <div
+                      style={{
+                        backgroundColor: 'var(--mz-surface)',
+                        borderColor: 'var(--mz-border)',
+                        color: 'var(--mz-ink)',
+                      }}
+                      className="relative overflow-hidden border p-4 flex items-center justify-between gap-3"
+                    >
                       <video
                         src={`/assets/bible/chapters/${bookSlug}-${chapter}.mp4`}
                         autoPlay
@@ -809,99 +803,104 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                         muted
                         playsInline
                         onError={(e) => { (e.currentTarget as HTMLVideoElement).style.display = 'none'; }}
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
                       />
                       {!chapterMediaFailed && (
                         <img
                           src={`/assets/bible/chapters/${bookSlug}-${chapter}.jpg`}
                           alt={`${book} Chapter ${chapter}`}
                           onError={() => setChapterMediaFailed(true)}
-                          className="absolute inset-0 w-full h-full object-cover"
+                          className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
                         />
                       )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent pointer-events-none" />
-                      <div className="relative z-10 flex items-end justify-between gap-3 text-white">
-                        <div>
-                          <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
-                            {liveVersesA.length ? `${selLangA.toUpperCase()} · ${selVerA.toUpperCase()}  vs  ${selLangB.toUpperCase()} · ${selVerB.toUpperCase()}` : `${langA} vs ${langB}`}
-                          </div>
-                          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
-                            {bName(book)} <span className="opacity-75">{bt.chapter} {chapter}{suite.lang === 'ja' ? '章' : ''}</span>
-                          </h2>
+                      <div className="relative z-10">
+                        <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] opacity-70">
+                          {liveVersesA.length ? `${selLangA.toUpperCase()} · ${selVerA.toUpperCase()}  vs  ${selLangB.toUpperCase()} · ${selVerB.toUpperCase()}` : `${langA} vs ${langB}`}
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[10px] font-bold">
-                          {versesPrimary.length} {versesPrimary.length === 1 ? bt.verse : bt.verses}
-                        </span>
+                        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">
+                          {bName(book)} <span className="opacity-75">{bt.chapter} {chapter}{suite.lang === 'ja' ? '章' : ''}</span>
+                        </h2>
                       </div>
+                      <span
+                        style={{ borderColor: 'var(--mz-border)' }}
+                        className="relative z-10 px-2.5 py-1 border font-mono text-[10px] font-bold opacity-80"
+                      >
+                        {versesPrimary.length} {versesPrimary.length === 1 ? bt.verse : bt.verses}
+                      </span>
                     </div>
 
-                    {/* Interleaved Verses: v1 Primary -> v1 Comparison -> v2 Primary -> v2 Comparison ... */}
-                    {versesPrimary.map((primaryText, idx) => {
-                      const vNumber = idx + 1;
-                      const vKey = `${book}-${chapter}-${vNumber}`;
-                      const hlColor = highlights[vKey];
-                      const isFocused = vNumber === verseNum;
-                      const compareText = versesCompare[idx] || '';
-                      return (
-                        <div
-                          key={vKey}
-                          ref={(el) => { verseElRefs.current[vNumber] = el; }}
-                          onClick={() => {
-                            playToggle();
-                            setVerseNum(vNumber);
-                            setNoteDraft(notes[vKey] || '');
-                          }}
-                          className={`p-3.5 transition-all cursor-pointer border-y border-r ${
-                            hlColor
-                              ? 'border-l-4'
-                              : isFocused
-                              ? 'border-l-4 border-current/55'
-                              : 'border-l-2 border-l-transparent hover:border-l-current/25'
-                          } ${
-                            isFocused ? 'border-current/35 shadow-sm' : 'border-transparent hover:border-current/15'
-                          }`}
-                          style={{
-                            borderLeftColor: hlColor || undefined,
-                            backgroundColor: hlColor
-                              ? isDarkTheme
-                                ? `${hlColor}28`
-                                : `${hlColor}55`
-                              : isDarkTheme
-                              ? 'rgba(255,255,255,0.03)'
-                              : 'rgba(0,0,0,0.025)',
-                          }}
-                        >
-                          {/* Primary Verse */}
-                          <div className="flex items-start gap-2.5">
-                            <span
-                              className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                isFocused ? accentBtnClass : 'bg-black/10 opacity-75'
-                              }`}
-                            >
-                              {vNumber}
-                            </span>
-                            <p className="text-base sm:text-[1.06rem] leading-relaxed font-medium flex-1">
-                              {primaryText}
-                            </p>
-                          </div>
-
-                          {/* Interleaved Parallel Comparison Verse */}
-                          {compareText && (
-                            <div className="mt-2 pt-2 border-t border-current/10 pl-8">
-                              <div className="text-[9px] font-bold uppercase tracking-wider opacity-55 mb-0.5">
-                                {liveVersesB.length ? `${selLangB.toUpperCase()} · ${selVerB.toUpperCase()}` : langB}
-                              </div>
-                              <p
-                                dir={selLangB === 'heb' || selLangB === 'ara' || langB.startsWith('HE') ? 'rtl' : 'ltr'}
-                                className="text-sm sm:text-[0.98rem] leading-relaxed opacity-85"
+                    {/* Unified Chapter Reading Frame: Slick, Compact, Hover-Highlighted Verses */}
+                    <div
+                      style={{
+                        backgroundColor: 'var(--mz-surface)',
+                        borderColor: 'var(--mz-border)',
+                        color: 'var(--mz-ink)',
+                      }}
+                      className="border divide-y divide-current/10"
+                    >
+                      {versesPrimary.map((primaryText, idx) => {
+                        const vNumber = idx + 1;
+                        const vKey = `${book}-${chapter}-${vNumber}`;
+                        const hlColor = highlights[vKey];
+                        const isFocused = vNumber === verseNum;
+                        const compareText = versesCompare[idx] || '';
+                        return (
+                          <div
+                            key={vKey}
+                            ref={(el) => { verseElRefs.current[vNumber] = el; }}
+                            onClick={() => {
+                              playToggle();
+                              setVerseNum(vNumber);
+                              setNoteDraft(notes[vKey] || '');
+                            }}
+                            className={`px-4 py-2.5 transition-colors cursor-pointer ${
+                              hlColor
+                                ? 'border-l-4'
+                                : isFocused
+                                ? 'border-l-4 border-l-current/60 bg-black/[0.03] dark:bg-white/[0.04]'
+                                : 'border-l-2 border-l-transparent hover:border-l-current/35 hover:bg-black/[0.03] dark:hover:bg-white/[0.035]'
+                            }`}
+                            style={{
+                              borderLeftColor: hlColor || undefined,
+                              backgroundColor: hlColor
+                                ? isDarkTheme
+                                  ? `${hlColor}24`
+                                  : `${hlColor}45`
+                                : undefined,
+                            }}
+                          >
+                            {/* Primary Verse */}
+                            <div className="flex items-baseline gap-2.5">
+                              <span
+                                className={`px-1.5 py-0.5 font-mono text-[10px] font-bold shrink-0 ${
+                                  isFocused ? accentBtnClass : 'opacity-60'
+                                }`}
                               >
-                                {compareText}
+                                {vNumber}
+                              </span>
+                              <p className="text-[15px] leading-relaxed font-normal flex-1">
+                                {primaryText}
                               </p>
                             </div>
-                          )}
-                        </div>
-                      );
-                    })}
+
+                            {/* Interleaved Parallel Comparison Verse */}
+                            {compareText && (
+                              <div className="mt-1.5 pl-7 flex items-baseline gap-2 opacity-80">
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-wider opacity-55 shrink-0">
+                                  {liveVersesB.length ? `${selVerB.toUpperCase()}` : langB}
+                                </span>
+                                <p
+                                  dir={selLangB === 'heb' || selLangB === 'ara' || langB.startsWith('HE') ? 'rtl' : 'ltr'}
+                                  className="text-xs sm:text-[13.5px] leading-relaxed"
+                                >
+                                  {compareText}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     {bibleAiAnswer && (
                       <div className="p-3.5 rounded-2xl border border-current/15 bg-black/[0.04] text-sm leading-relaxed">

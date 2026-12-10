@@ -1,7 +1,7 @@
 // TYPES & INTERFACES (Ready for your Offline / Backend API integration)
 // ============================================================================
 
-export type ScoutRankId = 'cubs' | 'scouts' | 'explorers' | 'rovers';
+export type ScoutRankId = 'adventurer' | 'friend-companion' | 'explorer-ranger' | 'voyager-guide';
 
 export interface ScoutRank {
   id: ScoutRankId;
@@ -64,32 +64,32 @@ export type NavTab = 'explore' | 'my-learning' | 'bookmarks' | 'badges' | 'setti
 
 export const SCOUT_RANKS: ScoutRank[] = [
   {
-    id: 'cubs',
-    name: 'Cubs',
-    ageRange: 'Ages 7–10',
-    code: 'LVL.01',
-    description: 'Foundational outdoor curiosity, safety habits, and basic knots.',
+    id: 'adventurer',
+    name: 'Adventurer',
+    ageRange: 'Ages 6–9',
+    code: 'GRD.01',
+    description: 'Busy Bee, Sunbeam, Builder & Helping Hand — creation wonder, Bible basics, and family care.',
   },
   {
-    id: 'scouts',
-    name: 'Scouts',
-    ageRange: 'Ages 11–14',
-    code: 'LVL.02',
-    description: 'Core wilderness fieldcraft, map reading, camp cooking, and teamwork.',
+    id: 'friend-companion',
+    name: 'Friend & Companion',
+    ageRange: 'Ages 10–11',
+    code: 'GRD.02',
+    description: 'Friend & Companion — foundational knots, campcraft, Mark & Exodus study, and first aid.',
   },
   {
-    id: 'explorers',
-    name: 'Explorers',
-    ageRange: 'Ages 15–17',
-    code: 'LVL.03',
-    description: 'Advanced expedition planning, pioneering engineering, and emergency response.',
+    id: 'explorer-ranger',
+    name: 'Explorer & Ranger',
+    ageRange: 'Ages 12–13',
+    code: 'GRD.03',
+    description: 'Explorer & Ranger — backcountry navigation, water purification, pioneering, and Daniel/Revelation.',
   },
   {
-    id: 'rovers',
-    name: 'Rovers',
-    ageRange: 'Ages 18+',
-    code: 'LVL.04',
-    description: 'Troop leadership, wilderness SAR, instructing, and service expeditions.',
+    id: 'voyager-guide',
+    name: 'Voyager & Guide',
+    ageRange: 'Ages 14–16+',
+    code: 'GRD.04',
+    description: 'Voyager, Guide & Master Guide — health principles, expedition leadership, teaching honors, and mission.',
   },
 ];
 
@@ -100,7 +100,7 @@ export const SCOUT_RANKS: ScoutRank[] = [
 export const INITIAL_COURSES: Course[] = [
   {
     id: 'course-1',
-    rankId: 'cubs',
+    rankId: 'adventurer',
     title: 'Backyard Trail Signs & Safe Knots',
     category: 'Fieldcraft',
     description:
@@ -202,7 +202,7 @@ export const INITIAL_COURSES: Course[] = [
   },
   {
     id: 'course-2',
-    rankId: 'scouts',
+    rankId: 'friend-companion',
     title: 'Topographic Maps & Compass Bearings',
     category: 'Navigation',
     description:
@@ -325,7 +325,7 @@ export const INITIAL_COURSES: Course[] = [
   },
   {
     id: 'course-3',
-    rankId: 'scouts',
+    rankId: 'friend-companion',
     title: 'Campfire Craft & Leave No Trace',
     category: 'Nature',
     description:
@@ -415,7 +415,7 @@ export const INITIAL_COURSES: Course[] = [
   },
   {
     id: 'course-4',
-    rankId: 'explorers',
+    rankId: 'explorer-ranger',
     title: 'Timber Pioneering & Bridge Lashings',
     category: 'Pioneering',
     description:
@@ -505,7 +505,7 @@ export const INITIAL_COURSES: Course[] = [
   },
   {
     id: 'course-5',
-    rankId: 'explorers',
+    rankId: 'explorer-ranger',
     title: 'Wilderness First Aid & Triage Protocol',
     category: 'First Aid',
     description:
@@ -595,7 +595,7 @@ export const INITIAL_COURSES: Course[] = [
   },
   {
     id: 'course-6',
-    rankId: 'rovers',
+    rankId: 'voyager-guide',
     title: 'Expedition Command & Patrol Leadership',
     category: 'Leadership',
     description:
