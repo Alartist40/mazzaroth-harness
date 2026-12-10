@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import type { LangCode } from '../types';
 
-export type SuiteTheme = 'royal' | 'cream';
+export type SuiteTheme = 'royal' | 'cream' | 'terracotta' | 'amethyst';
 export type PowerMode = 'performance' | 'field';
 
 export interface PinnedCoords {

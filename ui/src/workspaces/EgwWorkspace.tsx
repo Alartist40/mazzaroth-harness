@@ -5,10 +5,13 @@ import { SketchedCard } from '../components/ArchitecturalFrame';
 import { Icon } from '../components/Icon';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
+import { playOpen, playToggle } from '../utils/sfx';
 
 const EGW_COVER_OVERRIDES: Record<string, string> = {
   'daughters of god': 'daughters_of_God_cover.jpeg',
   'early writings': 'early_writing_cover.jpeg',
+  'counsels for the church': 'counsels_of_church_cover.jpeg',
+  'counsels on sabbath school work': 'counsels_on_sabbath_school_cover.jpeg',
 };
 
 const getEgwCoverUrl = (title: string): string => {
@@ -376,6 +379,7 @@ const EgwWorkspace: React.FC = () => {
                 >
                   <button
                     onClick={() => {
+                      playOpen();
                       setSelectedId(b.id);
                       setEgwView('reader');
                     }}
@@ -403,6 +407,7 @@ const EgwWorkspace: React.FC = () => {
 
                   <button
                     onClick={() => {
+                      playOpen();
                       setSelectedId(b.id);
                       setEgwView('reader');
                     }}

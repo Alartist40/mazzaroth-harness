@@ -121,10 +121,10 @@ export const SketchedCard: React.FC<{
   const [hovered, setHovered] = useState(false);
   const bg = hovered && pastel
     ? isDark ? pastel.hoverTintDark : pastel.hoverTintLight
-    : isDark ? 'rgba(20, 18, 26, 0.46)' : 'rgba(243, 230, 203, 0.40)';
+    : isDark ? 'var(--mz-card, rgba(20, 18, 26, 0.46))' : 'rgba(243, 230, 203, 0.40)';
   const border = hovered && pastel
     ? isDark ? pastel.borderHoverDark : pastel.borderHoverLight
-    : isDark ? 'rgba(235, 228, 214, 0.28)' : 'rgba(43, 36, 28, 0.50)';
+    : isDark ? 'var(--mz-border, rgba(235, 228, 214, 0.28))' : 'rgba(43, 36, 28, 0.50)';
 
   return (
     <div
@@ -144,14 +144,20 @@ export const SketchedCard: React.FC<{
   );
 };
 
-export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean }> = ({ id, isDark }) => {
+export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: 'sm' | 'md' | 'lg' }> = ({
+  id,
+  isDark,
+  size = 'md',
+}) => {
   const pastel = PILLAR_PASTELS[id];
   const stroke = isDark ? '#F2ECE1' : '#221C16';
   const accent = isDark ? pastel.hex : '#221C16';
+  const boxCls = size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-10 h-10' : 'w-14 h-14';
+  const svgCls = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-7 h-7' : 'w-9 h-9';
 
   return (
     <div
-      className="relative w-10 h-10 shrink-0 border flex items-center justify-center transition-colors duration-200"
+      className={`relative ${boxCls} shrink-0 border flex items-center justify-center transition-colors duration-200`}
       style={{
         backgroundColor: isDark ? pastel.iconBgDark : pastel.iconBgLight,
         borderColor: isDark ? pastel.borderHoverDark : 'rgba(43, 36, 28, 0.55)',
@@ -161,7 +167,7 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean }> = ({ i
         className="pointer-events-none absolute inset-[2px] border"
         style={{ borderColor: isDark ? 'rgba(242, 236, 225, 0.22)' : 'rgba(34, 28, 22, 0.22)' }}
       />
-      <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke={stroke} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 36 36" className={svgCls} fill="none" stroke={stroke} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
         {id === 'nebula' && (
           <>
             <ellipse cx="18" cy="18" rx="12" ry="5.5" transform="rotate(-28 18 18)" />

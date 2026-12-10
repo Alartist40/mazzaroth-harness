@@ -7,6 +7,7 @@ import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
 import { usePersistedState } from './hooks/usePersistedState';
 import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
+import { DraftingRulers } from './components/DraftingRulers';
 import type { LangCode, ModuleId, MazzarothModule } from './types';
 
 // Lazy-loaded unified 6-pillar sovereign workspaces
@@ -459,20 +460,37 @@ export default function App() {
     setSoundProfile(next);
     if (next !== 'muted') playToggle();
   };
-  const [launcherTheme, setLauncherTheme] = useState<'royal' | 'cream'>(() => {
+  const [launcherTheme, setLauncherTheme] = useState<'royal' | 'cream' | 'terracotta' | 'amethyst'>(() => {
     try {
-      return localStorage.getItem('mazzaroth_launcher_theme') === 'cream' ? 'cream' : 'royal';
+      const saved = localStorage.getItem('mazzaroth_launcher_theme');
+      if (saved === 'cream' || saved === 'royal' || saved === 'terracotta' || saved === 'amethyst') return saved;
+      return 'royal';
     } catch {
       return 'royal';
     }
   });
-  const toggleLauncherTheme = () => {
-    const next = launcherTheme === 'royal' ? 'cream' : 'royal';
+  const selectLauncherTheme = (next: 'royal' | 'cream' | 'terracotta' | 'amethyst') => {
     setLauncherTheme(next);
     playToggle();
     try { localStorage.setItem('mazzaroth_launcher_theme', next); } catch {}
   };
   const isCream = launcherTheme === 'cream';
+  const suiteThemeClass =
+    launcherTheme === 'cream'
+      ? 'suite-cream bg-[#EFE1C6] text-[#221C16]'
+      : launcherTheme === 'terracotta'
+        ? 'suite-terracotta bg-[#1C1311] text-[#F0E4DC]'
+        : launcherTheme === 'amethyst'
+          ? 'suite-amethyst bg-[#0E0A18] text-[#F2ECE1]'
+          : 'suite-night bg-[#141218] text-[#F2ECE1]';
+  const launcherBgUrl =
+    launcherTheme === 'cream'
+      ? '/resources/backgrounds/mazzaroth_background_cream.jpeg'
+      : launcherTheme === 'terracotta'
+        ? '/resources/backgrounds/mazzaroth_background_catacomb.jpeg'
+        : launcherTheme === 'amethyst'
+          ? '/resources/backgrounds/mazzaroth_background_purple_gold.jpeg'
+          : '/resources/backgrounds/mazzaroth_background_dark.jpeg';
   const [dataPacks, setDataPacks] = useState<DataPackItem[]>(() => {
     try {
       const saved = localStorage.getItem('mazzaroth_datapacks');
@@ -499,7 +517,7 @@ export default function App() {
     };
     const onGlobalClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && target.closest('button, [role="button"], label')) {
+      if (target && target.closest('button, [role="button"], [role="tab"], label, input[type="checkbox"], input[type="range"]')) {
         playClick();
       }
     };
@@ -606,15 +624,16 @@ export default function App() {
       dir={t.dir}
       className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
-      } ${isCream ? 'suite-cream bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
+      } ${suiteThemeClass} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
-      {/* LAUNCHER ARTWORK BACKGROUND (Cream & Dark Theme) */}
+      <DraftingRulers fontScale={fontScale} isCream={isCream} />
+      {/* LAUNCHER ARTWORK BACKGROUND (Cream / Night / Catacomb Terracotta / Royal Amethyst) */}
       {!activeModule && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-opacity duration-300"
+          className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
           style={{
-            backgroundImage: `url(${isCream ? '/resources/mazzaroth_cream.jpeg' : '/resources/mazzaroth_dark_theme.jpeg'})`,
+            backgroundImage: `url(${launcherBgUrl})`,
           }}
         />
       )}
@@ -703,24 +722,24 @@ export default function App() {
             >
               {powerMode === 'field' ? '🔋 FIELD' : '⚡ PERF'}
             </button>
-            {/* Split Architectural Theme Switcher: CREAM | NIGHT */}
-            <div className={`ml-1 flex items-center border ${isCream ? 'border-[#2B241C]/50' : 'border-[#EBE4D6]/25'}`}>
-              <button
-                onClick={() => { if (!isCream) toggleLauncherTheme(); }}
-                className={`px-2 py-0.5 text-[0.58rem] font-mono tracking-wider uppercase transition-colors ${
-                  isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'opacity-65 hover:opacity-100'
+            {/* 4-Theme Architectural Switcher: CREAM · NIGHT · CATACOMB · AMETHYST */}
+            <div className="ml-1">
+              <ThemedSelect
+                value={launcherTheme}
+                onChange={(v) => selectLauncherTheme(v as 'royal' | 'cream' | 'terracotta' | 'amethyst')}
+                options={[
+                  { value: 'cream', label: '☀ CREAM' },
+                  { value: 'royal', label: '🌙 NIGHT' },
+                  { value: 'terracotta', label: '🏺 CATACOMB' },
+                  { value: 'amethyst', label: '👑 AMETHYST' },
+                ]}
+                btnClass={`h-7 px-2.5 font-mono text-[0.58rem] tracking-wider border ${
+                  isCream ? 'bg-[#EFE1C6] border-[#2B241C]/55 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
                 }`}
-              >
-                ☀ CREAM
-              </button>
-              <button
-                onClick={() => { if (isCream) toggleLauncherTheme(); }}
-                className={`px-2 py-0.5 text-[0.58rem] font-mono tracking-wider uppercase border-l transition-colors ${
-                  isCream ? 'border-[#2B241C]/50 opacity-65 hover:opacity-100' : 'border-[#EBE4D6]/25 bg-[#F0CC66] text-[#141218] font-bold'
-                }`}
-              >
-                🌙 NIGHT
-              </button>
+                menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16] font-mono text-[0.62rem]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1] font-mono text-[0.62rem]'}
+                activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
+                align="right"
+              />
             </div>
             <button
               onClick={cycleSfxProfile}
@@ -953,11 +972,11 @@ export default function App() {
                         setModalModuleId(mod.id);
                         setModalSlideIdx(0);
                       }}
-                      className="group p-3.5 h-full min-h-[218px] flex flex-col justify-between cursor-pointer"
+                      className="group p-4 h-full min-h-[252px] flex flex-col justify-between cursor-pointer"
                     >
                       <div>
                         {/* Top Version & GitHub Strip */}
-                        <div className={`flex items-center justify-between pb-2 mb-3 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
+                        <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
                           <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
                             {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
                           </span>
@@ -973,21 +992,21 @@ export default function App() {
                         </div>
 
                         {/* Icon + Title + Author Badge */}
-                        <div className="flex items-start gap-3 mb-2.5">
-                          <EngravedAppIcon id={mod.id} isDark={isDark} />
-                          <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-3.5 mb-3.5">
+                          <EngravedAppIcon id={mod.id} isDark={isDark} size="md" />
+                          <div className="min-w-0 flex-1 pt-0.5">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h2 className="font-bold text-[14px] leading-tight tracking-tight truncate">{mod.name}</h2>
+                              <h2 className="font-bold text-[15px] leading-tight tracking-tight truncate">{mod.name}</h2>
                               <span className={`px-1.5 py-[1px] border text-[8.5px] font-mono tracking-wider uppercase opacity-80 ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}>
                                 BY {mod.author}
                               </span>
                             </div>
-                            <p className="text-[10.5px] opacity-70 truncate mt-1">{mod.tagline}</p>
+                            <p className="text-[11px] opacity-70 truncate mt-1.5">{mod.tagline}</p>
                           </div>
                         </div>
 
-                        <p className="text-[11.5px] leading-relaxed opacity-85 line-clamp-2 min-h-[2.3rem] mb-2">{mod.description}</p>
-                        <div className="text-[10px] font-mono opacity-55 mb-2">Last updated: {mod.updated}</div>
+                        <p className="text-[11.5px] leading-relaxed opacity-85 line-clamp-2 min-h-[2.4rem] mb-3">{mod.description}</p>
+                        <div className="text-[10px] font-mono opacity-55 mb-3">Last updated: {mod.updated}</div>
                       </div>
 
                       {/* Bottom Action Row: OPEN + Bookmark + Menu */}
@@ -1230,42 +1249,53 @@ export default function App() {
         </>
       )}
 
-      {/* ARTCRAFT-STYLE APP DETAILS POPUP MODAL WITH PREVIEW GALLERY */}
-      {modalModule && (
+      {/* ARCHITECTURAL APP DETAILS POPUP MODAL WITH PREVIEW GALLERY */}
+      {modalModule && (() => {
+        const modalPastel = PILLAR_PASTELS[modalModule.id];
+        return (
         <div
           onClick={() => setModalModuleId(null)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ borderRightColor: modalModule.accent }}
-            className="w-full max-w-5xl max-h-[90vh] bg-[#0e0a17] border border-[#2c2244] border-r-4 flex flex-col overflow-hidden shadow-2xl"
+            style={{
+              backgroundColor: 'var(--mz-bg)',
+              borderColor: 'var(--mz-border)',
+              color: 'var(--mz-ink)',
+              borderRightColor: modalPastel.hex,
+            }}
+            className="relative w-full max-w-5xl max-h-[90vh] border border-r-4 flex flex-col overflow-hidden shadow-2xl"
           >
+            <ArchitecturalCrosshairs isDark={!isCream} arm={7} />
             {/* Tinted Hero Header */}
             <div
-              style={{ backgroundColor: modalModule.hoverBg }}
-              className="p-6 border-b border-[#281f3d] space-y-4 shrink-0"
+              style={{
+                backgroundColor: isCream ? modalPastel.hoverTintLight : 'var(--mz-surface)',
+                borderColor: 'var(--mz-border)',
+              }}
+              className="p-6 border-b space-y-4 shrink-0"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[0.62rem] tracking-[0.18em] text-[#988eb0] uppercase">
+                <span className="font-mono text-[0.62rem] tracking-[0.18em] opacity-70 uppercase">
                   {t.appDetails}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => cycleModalModule(-1)}
-                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white"
+                    className={`w-7 h-7 border font-mono text-xs transition-colors ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'}`}
                   >
                     ‹
                   </button>
                   <button
                     onClick={() => cycleModalModule(1)}
-                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white"
+                    className={`w-7 h-7 border font-mono text-xs transition-colors ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'}`}
                   >
                     ›
                   </button>
                   <button
                     onClick={() => setModalModuleId(null)}
-                    className="w-7 h-7 border border-[#34284f] hover:border-[#facc15] font-mono text-xs text-white ml-1"
+                    className={`w-7 h-7 border font-mono text-xs ml-1 transition-colors ${isCream ? 'border-[#2B241C]/50 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'}`}
                   >
                     ✕
                   </button>
@@ -1274,21 +1304,19 @@ export default function App() {
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div
-                    className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: modalModule.accent }}
-                  >
-                    <ModuleEmblem id={modalModule.id} />
-                  </div>
+                  <EngravedAppIcon id={modalModule.id} isDark={!isCream} size="lg" />
                   <div>
                     <div className="flex items-center gap-2.5">
-                      <h2 className="text-2xl font-bold text-white">{modalModule.name}</h2>
-                      <span className="px-2 py-0.5 border border-[#3a2d57] font-mono text-[0.6rem] text-[#facc15]">
+                      <h2 className="text-2xl font-bold">{modalModule.name}</h2>
+                      <span
+                        className="px-2 py-0.5 border font-mono text-[0.6rem] font-bold"
+                        style={{ borderColor: 'var(--mz-border)', color: isCream ? modalPastel.versionLight : modalPastel.versionDark }}
+                      >
                         BY {modalModule.author}
                       </span>
                     </div>
-                    <p className="text-xs text-[#c4b8e0] mt-0.5">{modalModule.tagline}</p>
-                    <div className="font-mono text-[0.65rem] text-[#8f84ab] mt-1">
+                    <p className="text-xs opacity-80 mt-0.5">{modalModule.tagline}</p>
+                    <div className="font-mono text-[0.65rem] opacity-60 mt-1">
                       Version {modalModule.version} · {modalModule.updated}
                     </div>
                   </div>
@@ -1298,10 +1326,15 @@ export default function App() {
                   <button
                     onClick={() => {
                       const id = modalModule.id;
+                      playOpen();
                       setModalModuleId(null);
                       setActiveModuleId(id);
                     }}
-                    className="px-8 h-9 bg-[#facc15] hover:bg-[#fde047] text-[#0b0812] font-mono text-xs font-bold tracking-[0.16em] uppercase"
+                    className={`px-8 h-9 border font-mono text-xs font-bold tracking-[0.16em] uppercase transition-colors ${
+                      isCream
+                        ? 'border-[#2B241C]/65 bg-[#D7C094] text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                        : 'border-[#EBE4D6]/40 bg-[#F0CC66] text-[#141218] hover:bg-[#F2ECE1]'
+                    }`}
                   >
                     {t.openBtn}
                   </button>
@@ -1309,30 +1342,22 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <a
-                  href="https://github.com/Alartist40/mazzaroth-harness"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
-                >
-                  HARNESS DOCS ↗
-                </a>
-                <a
-                  href="https://github.com/Alartist40/mazzaroth-harness"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
-                >
-                  GITHUB ↗
-                </a>
-                <a
-                  href="https://github.com/Alartist40/mazzaroth-harness/releases"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1 border border-[#34284f] bg-[#0b0812] hover:border-[#facc15] font-mono text-[0.6rem] tracking-widest text-white"
-                >
-                  RELEASES ↗
-                </a>
+                {[
+                  ['HARNESS DOCS ↗', 'https://github.com/Alartist40/mazzaroth-harness'],
+                  ['GITHUB ↗', `https://github.com/Alartist40/${modalModule.id}`],
+                  ['RELEASES ↗', 'https://github.com/Alartist40/mazzaroth-harness/releases'],
+                ].map(([lbl, href]) => (
+                  <a
+                    key={lbl}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-bg)' }}
+                    className="px-3 py-1 border font-mono text-[0.6rem] tracking-widest opacity-85 hover:opacity-100"
+                  >
+                    {lbl}
+                  </a>
+                ))}
               </div>
             </div>
 
@@ -1340,23 +1365,23 @@ export default function App() {
             <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Showcase Gallery */}
               <div className="lg:col-span-6 space-y-3">
-                <div className="relative aspect-video border border-[#2c2244] bg-[#090710] overflow-hidden">
+                <div style={{ borderColor: 'var(--mz-border)' }} className="relative aspect-video border bg-[#090710] overflow-hidden">
                   <SlidePreviewSvg mod={modalModule} slideIdx={modalSlideIdx} />
                   <button
                     onClick={() => setModalSlideIdx((i) => (i + 2) % 3)}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#0b0812]/90 border border-[#34284f] text-white font-mono text-xs"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#141218]/90 border border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-xs"
                   >
                     ‹
                   </button>
                   <button
                     onClick={() => setModalSlideIdx((i) => (i + 1) % 3)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#0b0812]/90 border border-[#34284f] text-white font-mono text-xs"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 bg-[#141218]/90 border border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-xs"
                   >
                     ›
                   </button>
                 </div>
 
-                <div className="font-mono text-[0.6rem] tracking-widest text-[#8f84ab] uppercase">
+                <div className="font-mono text-[0.6rem] tracking-widest opacity-65 uppercase">
                   {modalModule.slides[modalSlideIdx]} · {modalSlideIdx + 1}/3
                 </div>
 
@@ -1365,8 +1390,9 @@ export default function App() {
                     <button
                       key={idx}
                       onClick={() => setModalSlideIdx(idx)}
+                      style={{ borderColor: modalSlideIdx === idx ? modalPastel.hex : 'var(--mz-border)' }}
                       className={`aspect-video border overflow-hidden ${
-                        modalSlideIdx === idx ? 'border-[#facc15]' : 'border-[#241b38] opacity-65 hover:opacity-100'
+                        modalSlideIdx === idx ? 'opacity-100' : 'opacity-65 hover:opacity-100'
                       }`}
                     >
                       <SlidePreviewSvg mod={modalModule} slideIdx={idx} />
@@ -1374,43 +1400,43 @@ export default function App() {
                   ))}
                 </div>
 
-                <p className="text-xs text-[#c4b8e0] leading-relaxed pt-1">{modalModule.overview}</p>
+                <p className="text-xs opacity-80 leading-relaxed pt-1">{modalModule.overview}</p>
               </div>
 
               {/* Right Features & Release Metadata */}
               <div className="lg:col-span-6 space-y-5">
                 <div className="space-y-2.5">
-                  <div className="font-mono text-[0.62rem] tracking-[0.16em] text-[#facc15] uppercase">
+                  <div className="font-mono text-[0.62rem] tracking-[0.16em] uppercase font-bold" style={{ color: isCream ? modalPastel.versionLight : modalPastel.versionDark }}>
                     {t.featuresHdr}
                   </div>
                   {modalModule.features.map((feat) => (
-                    <div key={feat.num} className="p-3.5 border border-[#241b38] bg-[#110d1b] space-y-1">
+                    <div key={feat.num} style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-surface)' }} className="p-3.5 border space-y-1">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-xs font-bold" style={{ color: modalModule.accent }}>
+                        <span className="font-mono text-xs font-bold" style={{ color: isCream ? modalPastel.versionLight : modalPastel.hex }}>
                           {feat.num}
                         </span>
-                        <span className="text-xs font-bold text-white">{feat.title}</span>
+                        <span className="text-xs font-bold">{feat.title}</span>
                       </div>
-                      <p className="text-xs text-[#b8add1] leading-relaxed pl-6">{feat.desc}</p>
+                      <p className="text-xs opacity-75 leading-relaxed pl-6">{feat.desc}</p>
                     </div>
                   ))}
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="font-mono text-[0.62rem] tracking-[0.16em] text-[#facc15] uppercase">
+                  <div className="font-mono text-[0.62rem] tracking-[0.16em] uppercase font-bold" style={{ color: isCream ? modalPastel.versionLight : modalPastel.versionDark }}>
                     {t.releaseHdr}
                   </div>
                   <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-                    <div className="p-3 border border-[#241b38] bg-[#110d1b]">
-                      <div className="text-[0.58rem] text-[#8f84ab]">VERSION</div>
-                      <div className="text-white font-bold mt-0.5">{modalModule.version}</div>
+                    <div style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-surface)' }} className="p-3 border">
+                      <div className="text-[0.58rem] opacity-60">VERSION</div>
+                      <div className="font-bold mt-0.5">{modalModule.version}</div>
                     </div>
-                    <div className="p-3 border border-[#241b38] bg-[#110d1b]">
-                      <div className="text-[0.58rem] text-[#8f84ab]">BUNDLE SIZE</div>
-                      <div className="text-white font-bold mt-0.5">{modalModule.bundleSize}</div>
+                    <div style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-surface)' }} className="p-3 border">
+                      <div className="text-[0.58rem] opacity-60">BUNDLE SIZE</div>
+                      <div className="font-bold mt-0.5">{modalModule.bundleSize}</div>
                     </div>
                   </div>
-                  <div className="p-3 border border-[#241b38] bg-[#110d1b] text-xs text-[#b8add1]">
+                  <div style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-surface)' }} className="p-3 border text-xs opacity-80">
                     {modalModule.releaseNote}
                   </div>
                 </div>
@@ -1418,7 +1444,8 @@ export default function App() {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     
       <CommandPalette
         open={cmdOpen}

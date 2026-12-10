@@ -46,6 +46,116 @@ select option {
   filter: none !important;
 }
 
+/* Universal Architectural Theme Tokens (Cream, Night, Catacomb Terracotta, Royal Amethyst) */
+:root,
+.suite-night {
+  --mz-bg: #141218;
+  --mz-surface: #18161E;
+  --mz-card: rgba(20, 18, 26, 0.46);
+  --mz-ink: #F2ECE1;
+  --mz-border: rgba(235, 228, 214, 0.25);
+  --mz-accent: #F0CC66;
+  --mz-accent-2: #E6C25A;
+}
+
+.suite-cream {
+  --mz-bg: #EFE1C6;
+  --mz-surface: #EAD9B7;
+  --mz-card: rgba(243, 230, 203, 0.42);
+  --mz-ink: #221C16;
+  --mz-border: rgba(43, 36, 28, 0.45);
+  --mz-accent: #9E5B14;
+  --mz-accent-2: #D7C094;
+}
+
+.suite-terracotta {
+  --mz-bg: #1C1311;
+  --mz-surface: #271B18;
+  --mz-card: rgba(39, 27, 24, 0.56);
+  --mz-ink: #F0E4DC;
+  --mz-border: rgba(217, 119, 66, 0.42);
+  --mz-accent: #E5B84B;
+  --mz-accent-2: #D97742;
+}
+
+.suite-amethyst {
+  --mz-bg: #0E0A18;
+  --mz-surface: #161026;
+  --mz-card: rgba(22, 16, 38, 0.56);
+  --mz-ink: #F2ECE1;
+  --mz-border: rgba(250, 204, 21, 0.34);
+  --mz-accent: #FACC15;
+  --mz-accent-2: #C084FC;
+}
+
+/* Catacomb Terracotta universal workspace cascade */
+.suite-terracotta .bg-\[\#141218\],
+.suite-terracotta .bg-\[\#121215\],
+.suite-terracotta .bg-\[\#07050c\],
+.suite-terracotta .bg-\[\#13171d\] {
+  background-color: #1C1311 !important;
+  color: #F0E4DC !important;
+}
+.suite-terracotta .bg-\[\#18161E\],
+.suite-terracotta .bg-\[\#18161E\]\/95,
+.suite-terracotta .bg-\[\#18161E\]\/90,
+.suite-terracotta .bg-\[\#18161E\]\/85,
+.suite-terracotta .bg-\[\#18151F\]\/92,
+.suite-terracotta .bg-\[\#1C1922\],
+.suite-terracotta .bg-\[\#22202B\],
+.suite-terracotta .bg-\[\#16141C\] {
+  background-color: #271B18 !important;
+  color: #F0E4DC !important;
+}
+.suite-terracotta .text-\[\#F0CC66\],
+.suite-terracotta .text-\[\#facc15\] {
+  color: #E5B84B !important;
+}
+.suite-terracotta .bg-\[\#F0CC66\],
+.suite-terracotta .bg-\[\#facc15\] {
+  background-color: #D97742 !important;
+  color: #1C1311 !important;
+}
+.suite-terracotta .border-\[\#EBE4D6\]\/20,
+.suite-terracotta .border-\[\#EBE4D6\]\/25,
+.suite-terracotta .border-\[\#EBE4D6\]\/30 {
+  border-color: rgba(217, 119, 66, 0.38) !important;
+}
+
+/* Royal Amethyst (Dark Purple & Gold Highlight) universal workspace cascade */
+.suite-amethyst .bg-\[\#141218\],
+.suite-amethyst .bg-\[\#121215\],
+.suite-amethyst .bg-\[\#07050c\],
+.suite-amethyst .bg-\[\#13171d\] {
+  background-color: #0E0A18 !important;
+  color: #F2ECE1 !important;
+}
+.suite-amethyst .bg-\[\#18161E\],
+.suite-amethyst .bg-\[\#18161E\]\/95,
+.suite-amethyst .bg-\[\#18161E\]\/90,
+.suite-amethyst .bg-\[\#18161E\]\/85,
+.suite-amethyst .bg-\[\#18151F\]\/92,
+.suite-amethyst .bg-\[\#1C1922\],
+.suite-amethyst .bg-\[\#22202B\],
+.suite-amethyst .bg-\[\#16141C\] {
+  background-color: #161026 !important;
+  color: #F2ECE1 !important;
+}
+.suite-amethyst .text-\[\#F0CC66\],
+.suite-amethyst .text-\[\#facc15\] {
+  color: #FACC15 !important;
+}
+.suite-amethyst .bg-\[\#F0CC66\],
+.suite-amethyst .bg-\[\#facc15\] {
+  background-color: #FACC15 !important;
+  color: #0E0A18 !important;
+}
+.suite-amethyst .border-\[\#EBE4D6\]\/20,
+.suite-amethyst .border-\[\#EBE4D6\]\/25,
+.suite-amethyst .border-\[\#EBE4D6\]\/30 {
+  border-color: rgba(192, 132, 252, 0.35) !important;
+}
+
 /* Universal Architectural Parchment (CREAM) Theme — aligned with mazzaroth_offline_harness_suite */
 .suite-cream aside,
 .suite-cream section {

@@ -4,6 +4,7 @@ import { awardHabitsXp } from '../utils/habitsReward';
 import { EditorialShell } from '../components/EditorialShell';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { playSuccess, playToggle } from '../utils/sfx';
 
 interface JymClass {
   id: string;
@@ -136,7 +137,10 @@ const JymWorkspace: React.FC = () => {
       localStorage.setItem('mazzaroth_jym_reqs', JSON.stringify(next));
     } catch {}
     if (nextVal) {
+      playSuccess();
       awardHabitsXp(25, 10, `JYM ${activeClass.name}: ${label.slice(0, 32)}`);
+    } else {
+      playToggle();
     }
   };
 

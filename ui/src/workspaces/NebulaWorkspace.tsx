@@ -2,6 +2,7 @@ import React, { useState, lazy, Suspense } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { playSuccess } from '../utils/sfx';
 
 const DatabaseWorkspace = lazy(() => import('./DatabaseWorkspace'));
 const LibrarianWorkspace = lazy(() => import('./LibrarianWorkspace'));
@@ -27,6 +28,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
     setWikiStatus('Chunking & indexing into mazzaroth.db...');
     try {
       const res = await api.ingestWikiDoc(wikiTitle.trim(), wikiText, wikiCat.trim() || 'wiki');
+      playSuccess();
       setWikiStatus(`✓ Indexed "${res.title}" (${res.chunks} chunks) as ${res.doc_id}`);
       setWikiTitle('');
       setWikiText('');

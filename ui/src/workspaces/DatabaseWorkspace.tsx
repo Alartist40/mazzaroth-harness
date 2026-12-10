@@ -4,6 +4,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { playToggle } from '../utils/sfx';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -371,6 +372,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
 
   const handleCanvasClick = () => {
     if (hoveredNodeId !== null) {
+      playToggle();
       setSelectedNodeId(hoveredNodeId);
     }
   };

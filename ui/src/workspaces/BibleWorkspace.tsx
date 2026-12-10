@@ -4,6 +4,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { SketchedCard } from '../components/ArchitecturalFrame';
 import { useSuite } from '../context/SuiteContext';
+import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
@@ -519,34 +520,11 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
       ]}
     >
     <div className={`flex-1 flex flex-col min-h-0 overflow-hidden transition-colors ${shellClasses}`}>
-      {/* Theme Pill Bar */}
-      <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span className="text-xs font-bold uppercase tracking-wider opacity-65">
+      {/* Subtle Reference Strip (Universal Mazzaroth Theme applies automatically) */}
+      <div className="px-4 py-1.5 flex items-center justify-between gap-2 shrink-0 border-b border-current/10">
+        <span className="text-xs font-mono font-bold uppercase tracking-wider opacity-70">
           {bName(book)} {chapter}:{verseNum} · {tab.toUpperCase()}
         </span>
-
-        <div className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-full border ${cardClasses}`}>
-          {(
-            [
-              ['sage', 'Sage'],
-              ['sandstone', 'Sandstone'],
-              ['parchment', 'Burgundy'],
-              ['obsidian', 'Obsidian'],
-              ['twilight', 'Twilight'],
-              ['abyss', 'Abyss']
-            ] as const
-          ).map(([th, lbl]) => (
-            <button
-              key={th}
-              onClick={() => setTheme(th)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
-                theme === th ? accentBtnClass : 'opacity-70 hover:opacity-100'
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* TAB 0: EDITORIAL 66-BOOK COVER LIBRARY (Images 3 & 4 Style) */}
@@ -622,6 +600,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     >
                       <button
                         onClick={() => {
+                          playOpen();
                           setBook(b.name);
                           setChapter(1);
                           setVerseNum(1);
@@ -652,6 +631,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
 
                       <button
                         onClick={() => {
+                          playOpen();
                           setBook(b.name);
                           setChapter(1);
                           setVerseNum(1);
