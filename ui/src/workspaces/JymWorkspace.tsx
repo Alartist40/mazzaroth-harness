@@ -12,6 +12,7 @@ import {
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 
@@ -176,6 +177,8 @@ const JymWorkspace: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCourseId, setSelectedCourseId] = useState<string>(INITIAL_COURSES[0].id);
   const [readingView, setReadingView] = useState<{ courseId: string; moduleId: string } | null>(null);
+  const [showFieldTree, setShowFieldTree] = useState<boolean>(false);
+  const [treeStep, setTreeStep] = useState<Record<string, number>>({ water: 0, splint: 0, compass: 0 });
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
@@ -362,6 +365,7 @@ const JymWorkspace: React.FC = () => {
                   key={id}
                   onClick={() => {
                     playToggle();
+                    setShowFieldTree(false);
                     setReadingView(null);
                     setActiveNav(id);
                   }}
@@ -382,6 +386,23 @@ const JymWorkspace: React.FC = () => {
                 </button>
               );
             })}
+            <button
+              onClick={() => {
+                playToggle();
+                setReadingView(null);
+                setShowFieldTree((v) => !v);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                showFieldTree
+                  ? `${accentBg} font-bold`
+                  : isCream
+                    ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                    : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
+              }`}
+            >
+              <span>Field Decision Trees</span>
+              <span className="text-[9px]">3</span>
+            </button>
 
             <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
               <p className="px-2 pb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] opacity-55">
@@ -440,48 +461,125 @@ const JymWorkspace: React.FC = () => {
 
       {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
       <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-        {activeReadingData ? (
-          /* VIEW A: IMMERSIVE MODULE READER WITH SIDE HIGHLIGHTING */
-          <div className="max-w-3xl mx-auto space-y-4">
-            <div className={`border p-3 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-20 ${surfaceBg}`}>
+        {showFieldTree && !activeReadingData ? (
+          <div className="max-w-4xl mx-auto space-y-4">
+            <div className="flex items-center justify-between border-b border-current/20 pb-3">
+              <div>
+                <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                  INTERACTIVE FIELD DECISION TREES
+                </div>
+                <h2 className="text-xl font-extrabold mt-0.5">Survival &amp; First-Aid Protocols</h2>
+              </div>
               <button
-                onClick={() => {
-                  playToggle();
-                  setReadingView(null);
-                }}
-                className={`px-3 py-1.5 border text-xs font-mono uppercase tracking-wider font-bold transition-colors ${
-                  isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'
-                }`}
+                onClick={() => setShowFieldTree(false)}
+                className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
               >
                 ← Back to Classes
               </button>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-mono uppercase tracking-wider opacity-70 mr-1">
-                  CLICK TEXT TO HIGHLIGHT:
-                </span>
-                {(
-                  [
-                    { id: 'gold', label: 'GOLD', swatch: 'bg-[#F3C64F]' },
-                    { id: 'teal', label: 'TEAL', swatch: 'bg-[#4ECDC4]' },
-                    { id: 'rose', label: 'ALERT', swatch: 'bg-[#E87A90]' },
-                  ] as const
-                ).map((tool) => (
-                  <button
-                    key={tool.id}
-                    onClick={() => setActiveHighlighterColor(tool.id)}
-                    className={`px-2 py-1 text-[10px] font-mono uppercase border flex items-center gap-1.5 transition-colors ${
-                      activeHighlighterColor === tool.id
-                        ? isCream ? 'bg-[#D7C094] border-[#2B241C] font-bold' : 'bg-[#22202B] border-[#F0CC66] text-white font-bold'
-                        : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/35 opacity-75' : 'bg-[#141218] border-[#EBE4D6]/20 opacity-75'
-                    }`}
-                  >
-                    <span className={`w-2 h-2 ${tool.swatch}`} />
-                    {tool.label}
-                  </button>
-                ))}
-              </div>
             </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {([
+                {
+                  id: 'water',
+                  title: 'Water Purification',
+                  steps: [
+                    '1. Pre-filter turbid water through clean cloth or sand.',
+                    '2. Bring to a rolling boil (1 min below 2,000m; 3 min above 2,000m).',
+                    '3. Cool in covered clean vessel; store away from direct sun.',
+                  ],
+                },
+                {
+                  id: 'splint',
+                  title: 'Splint & Bandage',
+                  steps: [
+                    '1. Immobilize joint above and below suspected fracture without straightening.',
+                    '2. Pad rigid splints (sticks/poles) with cloth to prevent pressure points.',
+                    '3. Tie snug knots away from injury; check distal pulse & warmth.',
+                  ],
+                },
+                {
+                  id: 'compass',
+                  title: 'Compass Bearing',
+                  steps: [
+                    '1. Point Direction-of-Travel arrow at landmark or map azimuth.',
+                    '2. Rotate bezel until Orienting Arrow boxes the red Magnetic Needle.',
+                    '3. Sight distant terrain marker along bearing and march in segments.',
+                  ],
+                },
+              ]).map((tree) => {
+                const cur = treeStep[tree.id] ?? 0;
+                return (
+                  <div key={tree.id} className={`relative border p-4 flex flex-col justify-between gap-3 ${cardBg}`}>
+                    <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between font-mono text-[10px] font-bold">
+                        <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>PROTOCOL</span>
+                        <span>STEP {cur + 1}/{tree.steps.length}</span>
+                      </div>
+                      <h3 className="text-sm font-bold">{tree.title}</h3>
+                      <div className="space-y-1.5">
+                        {tree.steps.map((st, sIdx) => (
+                          <button
+                            key={sIdx}
+                            onClick={() => {
+                              playToggle();
+                              setTreeStep((p) => ({ ...p, [tree.id]: sIdx }));
+                            }}
+                            className={`w-full text-left p-2 border text-xs leading-relaxed transition-all ${
+                              sIdx === cur
+                                ? `${accentBg} font-bold`
+                                : sIdx < cur
+                                ? 'border-[#4ECDC4]/40 opacity-75'
+                                : 'border-current/15 opacity-55'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (cur + 1 < tree.steps.length) {
+                          playToggle();
+                          setTreeStep((p) => ({ ...p, [tree.id]: cur + 1 }));
+                        } else {
+                          playSuccess();
+                          awardHabitsXp(20, 10, `Field Protocol: ${tree.title}`);
+                          notify(`Completed ${tree.title} (+20 XP)`);
+                          setTreeStep((p) => ({ ...p, [tree.id]: 0 }));
+                        }
+                      }}
+                      className={`w-full py-1.5 border font-mono text-[10px] font-bold uppercase ${accentBg}`}
+                    >
+                      {cur + 1 < tree.steps.length ? 'NEXT STEP →' : '★ COMPLETE (+20 XP)'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : activeReadingData ? (
+          /* VIEW A: IMMERSIVE MODULE READER WITH SIDE HIGHLIGHTING */
+          <div className="max-w-3xl mx-auto space-y-4">
+            <ReaderHighlightBar
+              activeColor={activeHighlighterColor}
+              onSelectColor={setActiveHighlighterColor}
+              isCream={isCream}
+              leftSlot={
+                <button
+                  onClick={() => {
+                    playToggle();
+                    setReadingView(null);
+                  }}
+                  className={`px-3 py-1 border text-xs font-mono uppercase tracking-wider font-bold transition-colors ${
+                    isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'
+                  }`}
+                >
+                  ← Back to Classes
+                </button>
+              }
+            />
 
             <article className={`relative border p-5 sm:p-7 space-y-5 ${cardBg}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={5} />

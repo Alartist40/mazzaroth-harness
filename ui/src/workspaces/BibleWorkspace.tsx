@@ -945,15 +945,26 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       <span className="text-xs font-semibold opacity-60">
                         {bName(book)} {chapter} / {maxCh}
                       </span>
-                      <button
-                        onClick={() => {
-                          if (chapter < maxCh) { setChapter(chapter + 1); setVerseNum(1); }
-                        }}
-                        disabled={chapter >= maxCh}
-                        className={`px-4 py-2 rounded-full text-xs font-bold disabled:opacity-30 ${accentBtnClass}`}
-                      >
-                        {bt.nextChapter} →
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            playSuccess();
+                            awardHabitsXp(15, 5, `Bible Sealed: ${book} ${chapter}`);
+                          }}
+                          className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase ${pillSelectBtn}`}
+                        >
+                          ★ SEAL (+15 XP)
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (chapter < maxCh) { setChapter(chapter + 1); setVerseNum(1); }
+                          }}
+                          disabled={chapter >= maxCh}
+                          className={`px-4 py-2 text-xs font-bold disabled:opacity-30 ${accentBtnClass}`}
+                        >
+                          {bt.nextChapter} →
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

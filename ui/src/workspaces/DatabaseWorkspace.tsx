@@ -318,6 +318,18 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           ctx.beginPath();
           ctx.arc(p.x, p.y, baseR + 5, 0, Math.PI * 2);
           ctx.stroke();
+
+          if (powerMode !== 'field') {
+            const wave = (performance.now() * 0.0014) % 1;
+            ctx.save();
+            ctx.globalAlpha = (1 - wave) * 0.65;
+            ctx.strokeStyle = n.color;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, baseR + 6 + wave * 34, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       }
       ctx.globalAlpha = 1;

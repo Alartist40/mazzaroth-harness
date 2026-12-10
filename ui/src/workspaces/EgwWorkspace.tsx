@@ -6,6 +6,8 @@ import { Icon } from '../components/Icon';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playOpen, playSuccess, playToggle } from '../utils/sfx';
+import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
+import { awardHabitsXp } from '../utils/habitsReward';
 
 const EGW_COVER_OVERRIDES: Record<string, string> = {
   'daughters of god': 'daughters_of_God_cover.jpeg',
@@ -491,39 +493,12 @@ const EgwWorkspace: React.FC = () => {
             </span>
           </div>
 
-          {/* JYM-Style Sticky Highlighter Bar */}
-          <div className={`border p-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 ${
-            isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7]/95 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E]/95 text-[#F2ECE1]'
-          }`}>
-            <span className="text-[10px] font-mono uppercase tracking-wider opacity-75">
-              CLICK PARAGRAPH TO HIGHLIGHT:
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'gold', label: 'GOLD', swatch: 'bg-[#F3C64F]' },
-                  { id: 'teal', label: 'TEAL', swatch: 'bg-[#4ECDC4]' },
-                  { id: 'rose', label: 'ALERT', swatch: 'bg-[#E87A90]' },
-                ] as const
-              ).map((tool) => (
-                <button
-                  key={tool.id}
-                  onClick={() => {
-                    playToggle();
-                    setActiveHlColor(tool.id);
-                  }}
-                  className={`px-2 py-0.5 text-[10px] font-mono uppercase border flex items-center gap-1.5 transition-colors ${
-                    activeHlColor === tool.id
-                      ? isCream ? 'bg-[#D7C094] border-[#2B241C] font-bold' : 'bg-[#22202B] border-[#F0CC66] text-white font-bold'
-                      : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/35 opacity-75' : 'bg-[#141218] border-[#EBE4D6]/20 opacity-75'
-                  }`}
-                >
-                  <span className={`w-2 h-2 ${tool.swatch}`} />
-                  {tool.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ReaderHighlightBar
+            activeColor={activeHlColor}
+            onSelectColor={setActiveHlColor}
+            isCream={isCream}
+            label="CLICK PARAGRAPH TO HIGHLIGHT:"
+          />
 
           <div
             className="rounded-2xl border border-[#1e1b18] p-6 text-white relative overflow-hidden shrink-0"
@@ -584,6 +559,19 @@ const EgwWorkspace: React.FC = () => {
                     })}
                   </div>
                 ))}
+              </div>
+              <div className="pt-4 border-t border-current/15 flex items-center justify-between">
+                <span className="font-mono text-[10px] opacity-65">CHAPTER {chapterIdx + 1} OF {docChapters.length}</span>
+                <button
+                  onClick={() => {
+                    playSuccess();
+                    awardHabitsXp(15, 5, `EGW Sealed: ${activeBook.title} Ch.${chapterIdx + 1}`);
+                  }}
+                  style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-bg)' }}
+                  className="px-3.5 py-1.5 border font-mono text-[10px] font-bold uppercase hover:opacity-85"
+                >
+                  ★ SEAL CHAPTER COMPLETE (+15 XP)
+                </button>
               </div>
             </article>
           ) : activeBook.sampleQuote ? (

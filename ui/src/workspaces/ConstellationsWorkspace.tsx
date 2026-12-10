@@ -4,6 +4,8 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { awardHabitsXp } from '../utils/habitsReward';
+import { playSuccess, playToggle } from '../utils/sfx';
 import type {
   ConstellationDef, StarSystemDef
 } from '../types';
@@ -22,6 +24,8 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const [season, setSeason] = useState<'all' | 'spring' | 'summer' | 'autumn' | 'winter'>('all');
   const [selectedConstId, setSelectedConstId] = useState<string | null>(null);
   const [hoveredConstId, setHoveredConstId] = useState<string | null>(null);
+  const [discoveryMode, setDiscoveryMode] = useState<boolean>(false);
+  const [spottedIds, setSpottedIds] = useState<string[]>([]);
   const domeRotRef = useRef({ angle: 0, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0 });
   const [selectedSysId, setSelectedSysId] = useState<string>('sol');
   const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
@@ -797,6 +801,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
     }
     if (view === 'dome') {
       setSelectedConstId(hoveredConstId ? hoveredConstId : null);
+      if (hoveredConstId && discoveryMode && !spottedIds.includes(hoveredConstId)) {
+        playSuccess();
+        setSpottedIds((prev) => [...prev, hoveredConstId]);
+        awardHabitsXp(15, 5, `Constellation Spotter: ${hoveredConstId}`);
+      } else if (hoveredConstId) {
+        playToggle();
+      }
     }
     if (view === 'systems' && hoveredSysId) {
       if (selectedSysId === hoveredSysId) setView('orbital');
@@ -899,6 +910,23 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                 className="w-16 accent-[#E69F52]"
               />
             </div>
+            <button
+              onClick={() => {
+                playToggle();
+                setDiscoveryMode((d) => !d);
+              }}
+              className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                discoveryMode
+                  ? isCream
+                    ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6] font-bold'
+                    : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
+                  : isCream
+                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]'
+                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+            >
+              {discoveryMode ? `DISCOVERY (${spottedIds.length})` : 'DISCOVERY'}
+            </button>
             <button
               onClick={() => setNightVision((v) => !v)}
               className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${

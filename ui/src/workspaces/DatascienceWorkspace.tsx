@@ -165,7 +165,8 @@ const DatascienceWorkspace: React.FC<{
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [section, setSection] = useState<'bible' | 'notebook'>('bible');
-  const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy'>('chord');
+  const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy' | 'chronicle'>('chord');
+  const [timelineZoom, setTimelineZoom] = useState<number>(1);
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
   const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(null);
@@ -303,6 +304,7 @@ const DatascienceWorkspace: React.FC<{
                 ['chord', tr('dsChord')],
                 ['prophecies', tr('dsProphecies')],
                 ['genealogy', tr('dsGenealogy')],
+                ['chronicle', 'CHRONICLE TIMELINE'],
               ] as const).map(([id, lbl]) => (
                 <button
                   key={id}
@@ -1011,6 +1013,71 @@ const DatascienceWorkspace: React.FC<{
                 <div>⊕ Click + on patriarchs to expand collateral families</div>
               </div>
             </aside>
+          </div>
+        );
+      })()}
+
+      {/* 4. CHRONICLE: INTERACTIVE BIBLE & HISTORY TIMELINE */}
+      {section === 'bible' && bibleChart === 'chronicle' && (() => {
+        const ERAS = [
+          { era: 'CREATION & FLOOD', span: 'Genesis 1–11', book: 'Genesis', ch: 1, verse: 1, color: '#F3C64F', summary: 'Creation of the cosmos, Eden, the Fall, and Noah’s Covenant.' },
+          { era: 'PATRIARCHS', span: 'Abraham · Isaac · Jacob', book: 'Genesis', ch: 12, verse: 1, color: '#4ECDC4', summary: 'Call of Abraham, covenant promise, and twelve tribes of Israel.' },
+          { era: 'EXODUS & SINAI', span: 'Moses · Law · Tabernacle', book: 'Exodus', ch: 20, verse: 1, color: '#80C6F2', summary: 'Deliverance from Egypt, Ten Commandments, and sanctuary pattern.' },
+          { era: 'UNITED KINGDOM', span: 'Saul · David · Solomon', book: 'Psalms', ch: 23, verse: 1, color: '#B093E8', summary: 'Shepherd king David, Psalms, Jerusalem, and Solomon’s Temple.' },
+          { era: 'EXILE & PROPHETS', span: 'Isaiah · Daniel · Restoration', book: 'Daniel', ch: 7, verse: 1, color: '#EEB082', summary: 'Messianic prophecies, Babylonian exile, and 2300-day timeline.' },
+          { era: 'GOSPELS & CROSS', span: 'Life & Ministry of Christ', book: 'John', ch: 1, verse: 1, color: '#E87A90', summary: 'Incarnation, Sermon on the Mount, crucifixion, and resurrection.' },
+          { era: 'EARLY CHURCH & REVELATION', span: 'Acts · Epistles · New Earth', book: 'Revelation', ch: 21, verse: 1, color: '#6BC9A4', summary: 'Pentecost, missionary journeys, and New Jerusalem promise.' },
+        ];
+        return (
+          <div className="flex-1 flex flex-col p-5 gap-4 overflow-hidden">
+            <div className="flex items-center justify-between gap-3">
+              <div className="font-mono text-xs font-bold uppercase tracking-wider opacity-80">
+                CHRONICLE · REDEMPTIVE HISTORY TIMELINE
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="opacity-65">ZOOM</span>
+                <input
+                  type="range"
+                  min={0.8}
+                  max={1.6}
+                  step={0.1}
+                  value={timelineZoom}
+                  onChange={(e) => setTimelineZoom(Number(e.target.value))}
+                  className="w-24 accent-[#F0CC66]"
+                />
+                <span>{Math.round(timelineZoom * 100)}%</span>
+              </div>
+            </div>
+            <div className="flex-1 overflow-x-auto overflow-y-hidden border border-current/20 p-6 flex items-center">
+              <div className="flex items-stretch gap-5 relative" style={{ minWidth: `${Math.round(1250 * timelineZoom)}px` }}>
+                <div className="absolute left-0 right-0 top-1/2 h-[2px] bg-current/20 -z-0" />
+                {ERAS.map((item, idx) => (
+                  <div
+                    key={item.era}
+                    style={{ borderColor: 'var(--mz-border)', backgroundColor: 'var(--mz-surface)' }}
+                    className="relative z-10 flex-1 min-w-[200px] border p-4 flex flex-col justify-between gap-3 shadow-lg"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between font-mono text-[10px] font-bold">
+                        <span style={{ color: item.color }}>0{idx + 1}</span>
+                        <span className="opacity-60">{item.span}</span>
+                      </div>
+                      <h3 className="text-sm font-extrabold mt-1">{item.era}</h3>
+                      <p className="text-xs opacity-75 mt-2 leading-relaxed">{item.summary}</p>
+                    </div>
+                    {onOpenBibleRef && (
+                      <button
+                        onClick={() => onOpenBibleRef(item.book, item.ch, item.verse)}
+                        style={{ borderColor: item.color, color: item.color }}
+                        className="w-full py-1.5 border font-mono text-[10px] font-bold uppercase hover:bg-black/10 dark:hover:bg-white/10"
+                      >
+                        READ {item.book} {item.ch}:{item.verse} ↗
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         );
       })()}

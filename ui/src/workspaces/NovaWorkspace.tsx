@@ -175,6 +175,28 @@ const NovaWorkspace: React.FC = () => {
     <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       <aside className={`lg:col-span-3 border-r p-4 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
         <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('novaTree')} ({scene.length})</div>
+        <div className="grid grid-cols-2 gap-1.5 shrink-0">
+          {([
+            ['Tent', [{ id: 'p1', name: 'Tent Base', shape: 'cube', x: 0, y: -0.4, z: 0, scale: 1.3, color: '#D97742' }, { id: 'p2', name: 'Canopy', shape: 'cone', x: 0, y: 0.7, z: 0, scale: 1.4, color: '#E5B84B' }]],
+            ['Compass', [{ id: 'p1', name: 'Dial Ring', shape: 'torus', x: 0, y: 0, z: 0, scale: 1.4, color: '#38bdf8' }, { id: 'p2', name: 'Core Jewel', shape: 'sphere', x: 0, y: 0, z: 0, scale: 0.45, color: '#facc15' }]],
+            ['Rocket', [{ id: 'p1', name: 'Fuselage', shape: 'cylinder', x: 0, y: -0.1, z: 0, scale: 1.1, color: '#E6E2F0' }, { id: 'p2', name: 'Nose Cone', shape: 'cone', x: 0, y: 1.0, z: 0, scale: 0.85, color: '#ef4444' }]],
+            ['Beacon', [{ id: 'p1', name: 'Tower', shape: 'cylinder', x: 0, y: -0.2, z: 0, scale: 1.0, color: '#94a3b8' }, { id: 'p2', name: 'Lantern', shape: 'sphere', x: 0, y: 0.9, z: 0, scale: 0.55, color: '#facc15' }]],
+          ] as const).map(([label, preset]) => (
+            <button
+              key={label}
+              onClick={() => {
+                setScene(preset.map((p) => ({ ...p })));
+                setSelectedId(preset[0].id);
+                setStatus(`Loaded "${label}" 3D preset`);
+              }}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#F0CC66]'
+              }`}
+            >
+              + {label}
+            </button>
+          ))}
+        </div>
         <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
           {scene.map((m) => (
             <button
