@@ -287,6 +287,32 @@ const AcademyWorkspace: React.FC = () => {
               >
                 {tr('makeBriefing')}
               </button>
+              <button
+                onClick={() => {
+                  const cards: string[] = [];
+                  try {
+                    const bHl = JSON.parse(localStorage.getItem('mazzaroth_bible_highlights') || '{}');
+                    Object.keys(bHl).slice(0, 6).forEach((k) => cards.push(`• [BIBLE] ${k} — Highlighted passage`));
+                    const jHl = JSON.parse(localStorage.getItem('mazzaroth_jym_highlights') || '[]');
+                    if (Array.isArray(jHl)) jHl.slice(0, 6).forEach((h: any) => cards.push(`• [JYM] "${String(h.text || '').slice(0, 95)}"`));
+                    const eHl = JSON.parse(localStorage.getItem('mazzaroth_egw_highlights') || '{}');
+                    Object.keys(eHl).slice(0, 6).forEach((k) => cards.push(`• [EGW] ${k} — Highlighted paragraph`));
+                  } catch {}
+                  const id = `art-hl-${Date.now()}`;
+                  const content = cards.length
+                    ? `Synced ${cards.length} highlights across Vesper (Bible / EGW / JYM):\n\n${cards.join('\n')}`
+                    : 'No highlights saved yet in Bible, EGW, or JYM. Click any verse or paragraph in Vesper to highlight first.';
+                  setArtifacts((prev) => [{ id, type: 'FLASHCARDS', title: 'Synced Vesper Highlights Deck', content }, ...prev]);
+                  setActiveArtifactId(id);
+                  if (cards.length) awardHabitsXp(25, 10, 'Cross-App Highlights Synced');
+                }}
+                className={`px-3 py-2 border text-left font-mono text-xs flex items-center justify-between transition-colors ${
+                  isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#E4D1AD]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#6FE0A4]'
+                }`}
+              >
+                <span>+ SYNC VESPER HIGHLIGHTS</span>
+                <span className={`text-[10px] font-bold ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>+25 XP</span>
+              </button>
             </div>
           </div>
 

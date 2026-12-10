@@ -345,6 +345,20 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
     setChapterMediaFailed(false);
   }, [book, chapter]);
 
+  // Esc returns to Library; [ and ] step Prev/Next Chapter in Reader
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (tab === 'read') {
+        if (e.key === 'Escape') setTab('library');
+        else if (e.key === '[' && chapter > 1) { setChapter(chapter - 1); setVerseNum(1); }
+        else if (e.key === ']') { setChapter(chapter + 1); setVerseNum(1); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tab, chapter]);
+
   const scrollToVerse = (vNum: number) => {
     setVerseNum(vNum);
     setNoteDraft(notes[`${book}-${chapter}-${vNum}`] || '');
@@ -827,7 +841,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                               setVerseNum(vNumber);
                               setNoteDraft(notes[vKey] || '');
                             }}
-                            className={`px-4 py-2.5 transition-colors cursor-pointer ${
+                            className={`group px-4 py-2.5 transition-colors cursor-pointer ${
                               hlColor
                                 ? 'border-l-4'
                                 : isFocused
@@ -843,7 +857,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                                 : undefined,
                             }}
                           >
-                            {/* Primary Verse */}
+                            {/* Primary Verse + Inline Hover Quick-Highlight */}
                             <div className="flex items-baseline gap-2.5">
                               <span
                                 className={`px-1.5 py-0.5 font-mono text-[10px] font-bold shrink-0 ${
@@ -855,6 +869,40 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                               <p className="text-[15px] leading-relaxed font-normal flex-1">
                                 {primaryText}
                               </p>
+                              <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 shrink-0 transition-opacity">
+                                {['#fef08a', '#4ECDC4', '#E87A90'].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    title="Quick highlight verse"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      playSuccess();
+                                      setHighlights((prev) => ({ ...prev, [vKey]: c }));
+                                    }}
+                                    style={{ backgroundColor: c }}
+                                    className="w-2.5 h-2.5 border border-black/30 hover:scale-125 transition-transform"
+                                  />
+                                ))}
+                                {hlColor && (
+                                  <button
+                                    type="button"
+                                    title="Clear highlight"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      playToggle();
+                                      setHighlights((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy[vKey];
+                                        return copy;
+                                      });
+                                    }}
+                                    className="px-1 font-mono text-[9px] opacity-70 hover:opacity-100"
+                                  >
+                                    ×
+                                  </button>
+                                )}
+                              </div>
                             </div>
 
                             {/* Interleaved Parallel Comparison Verse */}

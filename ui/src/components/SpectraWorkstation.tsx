@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import * as api from '../api';
 const _I: React.FC<{ className?: string; d?: string }> = ({ className = "w-4 h-4", d = "M4 12h16M12 4v16" }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
@@ -55,6 +56,7 @@ export type BlockKind =
   | 'correlation'
   | 'treemap'
   | 'radar'
+  | 'sql'
   | 'python';
 
 export interface NotebookBlock {
@@ -180,6 +182,68 @@ function generateDefaultPython(block: NotebookBlock, datasetName: string): strin
 // ============================================================================
 // MAIN REACTIVE NOTEBOOK COMPONENT
 // ============================================================================
+
+function LiveSqlBlock() {
+  const [sql, setSql] = useState('SELECT folder, COUNT(*) AS nodes FROM nodes GROUP BY folder ORDER BY nodes DESC LIMIT 12;');
+  const [res, setRes] = useState<{ columns: string[]; rows: any[][]; ms: number } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  const run = async () => {
+    setRunning(true);
+    setErr(null);
+    try {
+      const out = await api.runDatascienceSql(sql);
+      setRes(out);
+    } catch (e: any) {
+      setErr(e?.message || 'SQL execution failed');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          value={sql}
+          onChange={(e) => setSql(e.target.value)}
+          className="flex-1 h-9 px-3 bg-[#0D0A12] border border-[#2D263E] font-mono text-xs text-[#E6E2F0] focus:outline-none focus:border-[#F3C64F]"
+        />
+        <button
+          onClick={run}
+          disabled={running}
+          className="px-4 h-9 bg-[#F3C64F] text-[#0D0A12] font-mono text-xs font-bold uppercase disabled:opacity-50"
+        >
+          {running ? 'RUNNING...' : 'RUN SQL'}
+        </button>
+      </div>
+      {err && <div className="p-2 border border-[#E87A90]/50 text-[#E87A90] font-mono text-xs">{err}</div>}
+      {res && (
+        <div className="overflow-x-auto max-h-56 border border-[#262035]">
+          <table className="w-full text-left font-mono text-xs border-collapse">
+            <thead className="bg-[#1A1526] text-[#F3C64F]">
+              <tr>
+                {res.columns.map((c) => (
+                  <th key={c} className="p-2 border-b border-r border-[#262035]">{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {res.rows.map((r, rIdx) => (
+                <tr key={rIdx} className="border-b border-[#1D1829]">
+                  {r.map((val, cIdx) => (
+                    <td key={cIdx} className="p-2 border-r border-[#1D1829]">{String(val)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function DataScienceWorkstation() {
   const [datasets, setDatasets] = useState<Dataset[]>(SAMPLE_DATASETS);
@@ -314,6 +378,10 @@ export default function DataScienceWorkstation() {
         title: customTitle || 'Multi-Metric Radar Profile',
         subtitle: 'Compares normalized performance across multiple numeric axes simultaneously.',
       },
+      sql: {
+        title: customTitle || 'Live mazzaroth.db SQL Query',
+        subtitle: 'Executes read-only SQL directly against your local SQLite vault.',
+      },
       python: {
         title: customTitle || 'Custom Python / Pandas Cell',
         subtitle: 'Write and execute Python directly against the active reactive DataFrame.',
@@ -441,6 +509,11 @@ export default function DataScienceWorkstation() {
         label: `Multi-metric Radar across ${g}`,
         kind: 'radar' as BlockKind,
         icon: <Sliders className="w-3.5 h-3.5 text-[#4ECDC4]" />,
+      },
+      {
+        label: `Query mazzaroth.db (Live SQL)`,
+        kind: 'sql' as BlockKind,
+        icon: <Terminal className="w-3.5 h-3.5 text-[#F3C64F]" />,
       },
     ];
   }, [numCols, strCols]);
@@ -1342,6 +1415,8 @@ export default function DataScienceWorkstation() {
                         </div>
                       );
                     })()}
+                    {/* 8. LIVE MAZZAROTH.DB SQL QUERY BLOCK */}
+                    {block.kind === 'sql' && <LiveSqlBlock />}
                   </div>
                 )}
 
@@ -1388,6 +1463,8 @@ export default function DataScienceWorkstation() {
                         {block.pythonOutput}
                       </pre>
                     )}
+                    {/* 8. LIVE MAZZAROTH.DB SQL QUERY BLOCK */}
+                    {block.kind === 'sql' && <LiveSqlBlock />}
                   </div>
                 )}
               </article>

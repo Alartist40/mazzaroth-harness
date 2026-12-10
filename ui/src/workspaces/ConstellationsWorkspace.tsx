@@ -20,8 +20,9 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
     pinnedCoords ? (pinnedCoords.lat >= 0 ? 'north' : 'south') : 'north'
   );
   const [season, setSeason] = useState<'all' | 'spring' | 'summer' | 'autumn' | 'winter'>('all');
-  const [selectedConstId, setSelectedConstId] = useState<string>('ursa_major');
+  const [selectedConstId, setSelectedConstId] = useState<string | null>(null);
   const [hoveredConstId, setHoveredConstId] = useState<string | null>(null);
+  const domeRotRef = useRef({ angle: 0, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0 });
   const [selectedSysId, setSelectedSysId] = useState<string>('sol');
   const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
   const [selectedBodyId, setSelectedBodyId] = useState<string>('saturn');
@@ -186,6 +187,12 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
         const cy = h * 0.5;
         const maxR = Math.min(w, h) * 0.42;
 
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(domeRotRef.current.angle);
+        ctx.scale(domeRotRef.current.zoom, domeRotRef.current.zoom);
+        ctx.translate(-cx, -cy);
+
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
         ctx.lineWidth = 1;
         for (let r = 1; r <= 5; r++) {
@@ -348,6 +355,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           }
         }
         ctx.globalAlpha = 1;
+        ctx.restore();
       }
 
       if (view === 'systems' && starSystems.length) {
@@ -735,11 +743,43 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
     const rect = e.currentTarget.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
+
+    if (view === 'dome' && domeRotRef.current.dragging) {
+      const cx = rect.width * 0.5;
+      const cy = rect.height * 0.5;
+      const a1 = Math.atan2(domeRotRef.current.lastY - cy, domeRotRef.current.lastX - cx);
+      const a2 = Math.atan2(my - cy, mx - cx);
+      let da = a2 - a1;
+      if (da > Math.PI) da -= Math.PI * 2;
+      if (da < -Math.PI) da += Math.PI * 2;
+      domeRotRef.current.angle += da;
+      domeRotRef.current.moved = true;
+      domeRotRef.current.lastX = mx;
+      domeRotRef.current.lastY = my;
+      return;
+    }
+
+    // Transform pointer into rotated/zoomed dome coordinates for accurate hit-testing
+    let hx = mx;
+    let hy = my;
+    if (view === 'dome') {
+      const cx = rect.width * 0.5;
+      const cy = rect.height * 0.5;
+      const dx = (mx - cx) / domeRotRef.current.zoom;
+      const dy = (my - cy) / domeRotRef.current.zoom;
+      const cos = Math.cos(-domeRotRef.current.angle);
+      const sin = Math.sin(-domeRotRef.current.angle);
+      hx = cx + dx * cos - dy * sin;
+      hy = cy + dx * sin + dy * cos;
+    }
+
     let cHit: string | null = null;
     let sHit: string | null = null;
     let bHit: string | null = null;
     for (const t of hitRef.current) {
-      if (Math.hypot(t.x - mx, t.y - my) <= t.r) {
+      const targetX = t.type === 'const' ? hx : mx;
+      const targetY = t.type === 'const' ? hy : my;
+      if (Math.hypot(t.x - targetX, t.y - targetY) <= t.r) {
         if (t.type === 'const') cHit = t.id;
         if (t.type === 'sys') sHit = t.id;
         if (t.type === 'body') bHit = t.id;
@@ -751,7 +791,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   };
 
   const handleCanvasClick = () => {
-    if (view === 'dome' && hoveredConstId) setSelectedConstId(hoveredConstId);
+    if (domeRotRef.current.moved) {
+      domeRotRef.current.moved = false;
+      return;
+    }
+    if (view === 'dome') {
+      setSelectedConstId(hoveredConstId ? hoveredConstId : null);
+    }
     if (view === 'systems' && hoveredSysId) {
       if (selectedSysId === hoveredSysId) setView('orbital');
       else setSelectedSysId(hoveredSysId);
@@ -892,26 +938,71 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       >
         <canvas
           ref={canvasRef}
+          onMouseDown={(e) => {
+            if (view !== 'dome') return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            domeRotRef.current.dragging = true;
+            domeRotRef.current.moved = false;
+            domeRotRef.current.lastX = e.clientX - rect.left;
+            domeRotRef.current.lastY = e.clientY - rect.top;
+          }}
+          onMouseUp={() => { domeRotRef.current.dragging = false; }}
+          onMouseLeave={() => { domeRotRef.current.dragging = false; }}
+          onWheel={(e) => {
+            if (view !== 'dome') return;
+            domeRotRef.current.zoom = Math.max(0.7, Math.min(2.2, domeRotRef.current.zoom - e.deltaY * 0.001));
+          }}
           onMouseMove={handleCanvasMove}
           onClick={handleCanvasClick}
           className={`w-full h-full block ${
-            hoveredConstId || hoveredSysId || hoveredBodyId ? 'cursor-pointer' : 'cursor-crosshair'
+            hoveredConstId || hoveredSysId || hoveredBodyId ? 'cursor-pointer' : view === 'dome' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}
         />
 
-        {view === 'dome' && (
+        {view === 'dome' && (() => {
+          const focusActive = hoveredConstId || selectedConstId;
+          const lat = pinnedCoords?.lat ?? 35.68;
+          const dayOfYear = (skyMonth - 1) * 30.4 + 15;
+          const decl = 23.44 * Math.sin(((2 * Math.PI) / 365) * (dayOfYear - 81));
+          const rad = Math.PI / 180;
+          const cosH = Math.max(-0.98, Math.min(0.98, -Math.tan(lat * rad) * Math.tan(decl * rad)));
+          const halfDayHrs = (Math.acos(cosH) / rad) / 15;
+          const fmtHr = (h: number) => {
+            const hh = Math.floor((h + 24) % 24);
+            const mm = Math.round(((h % 1) + 1) % 1 * 60) % 60;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+          };
+          const sunrise = fmtHr(12 - halfDayHrs);
+          const sunset = fmtHr(12 + halfDayHrs);
+          return (
           <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
             <div className="flex justify-end">
-              <div className={`pointer-events-auto relative w-64 border p-3 backdrop-blur-sm space-y-1 ${
+              <div className={`pointer-events-auto relative w-68 border p-3 backdrop-blur-sm space-y-1.5 ${
                 isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/55 text-[#221C16]' : 'bg-[#18161E]/92 border-[#EBE4D6]/30 text-[#F2ECE1]'
               }`}>
                 <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
-                <div className={`flex items-center justify-between font-mono text-[0.58rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-                  <span>{activeConst.seasonLabel}</span>
-                  <span className="opacity-65">RA {activeConst.ra}</span>
-                </div>
-                <div className="text-xs font-bold">{activeConst.name}</div>
-                <p className="text-[0.65rem] opacity-80 leading-relaxed">{activeConst.guideRole}</p>
+                {focusActive ? (
+                  <>
+                    <div className={`flex items-center justify-between font-mono text-[0.58rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                      <span>{activeConst.seasonLabel}</span>
+                      <span className="opacity-65">RA {activeConst.ra}</span>
+                    </div>
+                    <div className="text-xs font-bold">{activeConst.name}</div>
+                    <p className="text-[0.65rem] opacity-80 leading-relaxed">{activeConst.guideRole}</p>
+                  </>
+                ) : (
+                  <>
+                    <div className={`flex items-center justify-between font-mono text-[0.58rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                      <span>FIELD ALMANAC</span>
+                      <span className="opacity-65">{lat.toFixed(1)}° {lat >= 0 ? 'N' : 'S'}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px] pt-0.5">
+                      <div><span className="opacity-60">SUNRISE</span> <strong>{sunrise}</strong></div>
+                      <div><span className="opacity-60">SUNSET</span> <strong>{sunset}</strong></div>
+                      <div className="col-span-2 opacity-75">Drag sky to rotate 360° · Scroll to zoom</div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
             <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
@@ -920,11 +1011,11 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               {visibleConstellations.map((c) => (
                 <button
                   key={c.id}
-                  onClick={() => setSelectedConstId(c.id)}
+                  onClick={() => setSelectedConstId((cur) => (cur === c.id ? null : c.id))}
                   onMouseEnter={() => setHoveredConstId(c.id)}
                   onMouseLeave={() => setHoveredConstId(null)}
                   className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border transition-colors ${
-                    c.id === activeConst.id
+                    (hoveredConstId || selectedConstId) === c.id
                       ? isCream
                         ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold'
                         : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
@@ -938,7 +1029,8 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               ))}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {view === 'systems' && (
           <div className={`pointer-events-none absolute top-4 right-4 w-64 border p-3.5 backdrop-blur-sm space-y-2 ${

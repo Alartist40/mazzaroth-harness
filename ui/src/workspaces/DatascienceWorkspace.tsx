@@ -168,7 +168,7 @@ const DatascienceWorkspace: React.FC<{
   const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy'>('chord');
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
-  const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(PROPHECIES_OF_CHRIST[14]);
+  const [selectedProphecy, setSelectedProphecy] = useState<ProphecyLink | null>(null);
   const [hoveredProphecy, setHoveredProphecy] = useState<ProphecyLink | null>(null);
   const [selectedGenNode, setSelectedGenNode] = useState<GenealogyNode>(GENEALOGY_SHARED[8]);
   const [selectedKinPerson, setSelectedKinPerson] = useState<KinshipPerson | null>(null);
@@ -521,7 +521,10 @@ const DatascienceWorkspace: React.FC<{
                         key={p.id}
                         onMouseEnter={() => setHoveredProphecy(p)}
                         onMouseLeave={() => setHoveredProphecy(null)}
-                        onClick={() => setSelectedProphecy(p)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedProphecy((cur) => (cur?.id === p.id ? null : p));
+                        }}
                         className="cursor-pointer"
                       >
                         <path
