@@ -1,0 +1,27 @@
+{
+  "id": "pf-ja-pages-contact-us",
+  "title": "Pathfinder & Youth Archive (JA): Contact Us",
+  "category": "pathfinders",
+  "language": "ja",
+  "provenance": {
+    "source": "GC Youth Ministries Pages",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (ja)."
+  },
+  "structure": [
+    {
+      "id": "pf-ja-pages-contact-us-ch1",
+      "title": "Contact Us",
+      "sections": [
+        {
+          "id": "pf-ja-pages-contact-us-1",
+          "title": "転載許可について - アドベンチスト・ユース・ミニストリーズ",
+          "text": "# 転載許可について\n\n下記のガイドラインの範囲外でのご利用をご希望の場合は、書面による許可が必要です。書籍やその他のリソースの転載許可に関するご依頼は、メールにて [[email protected]](/cdn-cgi/l/email-protection#61180e1415092106024f000517040f150812154f0e1306) までお送りください。\n\n郵送の場合は、以下の宛先までお送りください。\n\nGeneral Conference Youth Ministries Department\n\nSeventh-Day Adventist Church\n\n12501 Old Columbia Pike\n\nSilver Spring, MD 20904\n\nUSA\n\n**書面による許可なくご利用いただける範囲**\n\n**非営利・非商用利用の場合：** ご自身の著作物全体の10%を超えない範囲で最大300語まで引用する許可が与えられます。その際、下記の適切な著作権表示を必ず記載してください。このフェアユース・ガイドラインは文章のみに適用され、書籍内の画像や芸術作品の転載許可は含まれません。\n\n引用・使用した文章には、以下の著作権表示を必ず記載してください。\n\nSome content taken from (Title) by (Author). Copyright © (Copyright Year). Used by permission of The General Conference Youth Ministries Department. All rights reserved.\n\n（日本語参考訳：一部の内容は（著者名）著『（書名）』より引用。Copyright ©（著作権年）。世界総会青少年局の許可を得て使用。無断複写・転載を禁じます。）\n\n\\*\\*「複製可能（reproducible）」と明記されたページ以外の書籍内の画像は、いかなるものも複製することはできません。"
+        }
+      ]
+    }
+  ]
+}

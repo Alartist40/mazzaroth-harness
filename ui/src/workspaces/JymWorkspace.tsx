@@ -80,10 +80,84 @@ const JymWorkspace: React.FC = () => {
     },
   ]);
 
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+  const [loadedDocMods, setLoadedDocMods] = useState<Record<string, Course['modules']>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getDocuments().then((docs: any[]) => {
+      if (cancelled || !Array.isArray(docs)) return;
+      const pfDocs = docs.filter((d) => {
+        const id = String(d.id || '').toLowerCase();
+        const title = String(d.title || '').toLowerCase();
+        return id.startsWith('ted-pathfinder') || id.startsWith('pf-') || title.includes('pathfinder') || title.includes('adventurer');
+      });
+      const mapped: Course[] = pfDocs.map((d, idx) => {
+        const title = String(d.title || d.id);
+        const lower = title.toLowerCase();
+        const rankId: ScoutRankId = lower.includes('adventurer')
+          ? 'adventurer'
+          : lower.includes('master guide') || lower.includes('ambassador') || lower.includes('voyager') || lower.includes('leadership')
+            ? 'voyager-guide'
+            : lower.includes('nature') || lower.includes('outdoor') || lower.includes('recreation')
+              ? 'explorer-ranger'
+              : 'friend-companion';
+        const category: Course['category'] = lower.includes('health') || lower.includes('adra')
+          ? 'First Aid'
+          : lower.includes('nature')
+            ? 'Nature'
+            : lower.includes('outdoor') || lower.includes('recreation')
+              ? 'Fieldcraft'
+              : lower.includes('vocational') || lower.includes('household')
+                ? 'Pioneering'
+                : 'Leadership';
+        const icons: Course['iconType'][] = ['tent', 'compass', 'heart', 'wrench', 'flame', 'shield'];
+        return {
+          id: `db-${d.id}`,
+          rankId,
+          title,
+          category,
+          description: `Official offline archive volume (${d.id}) from mazzaroth.db.`,
+          instructor: 'JYM Archive',
+          instructorRole: 'Official Curriculum',
+          totalModules: 1,
+          completedModules: 0,
+          estimatedHours: 2,
+          difficulty: 'Tier II // Field',
+          accentColor: '#F3C64F',
+          badgeColor: '#4ECDC4',
+          iconType: icons[idx % icons.length],
+          isBookmarked: false,
+          badgeName: title.split('—')[0].trim().slice(0, 22),
+          modules: [
+            {
+              id: `dbmod-${d.id}-0`,
+              number: '01',
+              title: 'Full Archive Study Guide',
+              duration: '15 min',
+              completed: false,
+              badgeTitle: 'Archive Scholar',
+              blocks: [
+                {
+                  id: `dbblk-${d.id}-0`,
+                  type: 'paragraph',
+                  content: 'Loading full curriculum chapters from mazzaroth.db...',
+                },
+              ],
+            },
+          ],
+        };
+      });
+      setDbCourses(mapped);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const courses: Course[] = useMemo(
     () =>
-      INITIAL_COURSES.map((c) => {
-        const modules = c.modules.map((m) => ({ ...m, completed: Boolean(completedMap[m.id] ?? m.completed) }));
+      [...INITIAL_COURSES, ...dbCourses].map((c) => {
+        const rawMods = loadedDocMods[c.id] || c.modules;
+        const modules = rawMods.map((m) => ({ ...m, completed: Boolean(completedMap[m.id] ?? m.completed) }));
         const completedModules = modules.filter((m) => m.completed).length;
         return {
           ...c,
@@ -93,7 +167,7 @@ const JymWorkspace: React.FC = () => {
           isBookmarked: Boolean(savedMap[c.id] ?? c.isBookmarked),
         };
       }),
-    [completedMap, savedMap],
+    [completedMap, savedMap, dbCourses, loadedDocMods],
   );
 
   const [activeNav, setActiveNav] = useState<NavTab>('explore');
@@ -169,6 +243,39 @@ const JymWorkspace: React.FC = () => {
 
   const handleOpenModuleReader = (course: Course, moduleId?: string) => {
     playOpen();
+    if (course.id.startsWith('db-') && !loadedDocMods[course.id]) {
+      const docId = course.id.slice(3);
+      api.getDocument(docId).then((res: any) => {
+        const chapters: any[] = res?.chapters || [];
+        if (!chapters.length) return;
+        const mods: Course['modules'] = chapters.slice(0, 12).map((ch, idx) => {
+          const blocks: ContentBlock[] = [];
+          (ch.sections || []).forEach((sec: any, sIdx: number) => {
+            if (sec.title && sec.title !== ch.title) {
+              blocks.push({ id: `${docId}-c${idx}-s${sIdx}-h`, type: 'heading', content: sec.title });
+            }
+            String(sec.text || '')
+              .split(/\n{2,}/)
+              .filter((p) => p.trim().length > 0)
+              .slice(0, 14)
+              .forEach((p, pIdx) => {
+                blocks.push({ id: `${docId}-c${idx}-s${sIdx}-p${pIdx}`, type: 'paragraph', content: p.trim() });
+              });
+          });
+          return {
+            id: `dbmod-${docId}-${idx}`,
+            number: String(idx + 1).padStart(2, '0'),
+            title: String(ch.title || `Section ${idx + 1}`),
+            duration: '12 min',
+            completed: false,
+            badgeTitle: String(ch.title || `Unit ${idx + 1}`).slice(0, 20),
+            blocks: blocks.length ? blocks : [{ id: `${docId}-c${idx}-empty`, type: 'paragraph', content: course.title }],
+          };
+        });
+        setLoadedDocMods((prev) => ({ ...prev, [course.id]: mods }));
+        setReadingView({ courseId: course.id, moduleId: mods[0].id });
+      }).catch(() => {});
+    }
     const targetMod = (moduleId ? course.modules.find((m) => m.id === moduleId) : null) || course.modules[0];
     if (!targetMod) return;
     setSelectedCourseId(course.id);

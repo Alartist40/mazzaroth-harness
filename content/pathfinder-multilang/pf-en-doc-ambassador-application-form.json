@@ -1,0 +1,27 @@
+{
+  "id": "pf-en-doc-ambassador-application-form",
+  "title": "Ambassador application form (EN)",
+  "category": "pathfinders",
+  "language": "en",
+  "provenance": {
+    "source": "Ambassador-application-form.pdf",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (en)."
+  },
+  "structure": [
+    {
+      "id": "ambassador-application-form-ch1",
+      "title": "Pages 1–1",
+      "sections": [
+        {
+          "id": "ambassador-application-form-p1",
+          "title": "Page 1",
+          "text": "A M B A S S A D O R   C L U B\nName_______________________________________________________________________________ ______________________________________________ _______________________________________________________\nAddress____________________________________________________________________________________\n_______________________________________________________________________________________________________________________________________________________________________________ ___________________________________________________________\nBirth date ________________________         Sex:  ฀ M   ฀ F          Baptized  SDA  Baptized  SDABaptized  SDA฀ Y  ฀ N  \nPhone__________________________________ ______________              e-mail ___________________________ ___________________________ ________________________________________________ __________________________________________________________________________________\nI w ould like to join Ambassador at the ________________________________________________\nSeventh-day Adventist C hurch.  I will attend and actively participate in t he club \nand agree to live by the guidelines and rules estab lished by the club in keeping \nwith the lifestyle taught by the Seventh-day Advent ist Church .\nI have been a member of other SDA youth organizations.    ฀ Y    ฀ N     \nIf yes, which?  ________ Adventurers ________ Pathﬁ  nders ________ Master Guide Club\n________Youth Federation ________ Youth Emergency Service ________________ ________ Search and Rescue        \n________ Adventist Youth Society ________________ ________ Other: ____________________________________________\n_\nSignature _________________________________________________    Date __________________________\n     \n       Application for membership"
+        }
+      ]
+    }
+  ]
+}

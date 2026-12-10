@@ -53,6 +53,8 @@ export type BlockKind =
   | 'forecast'
   | 'sankey'
   | 'correlation'
+  | 'treemap'
+  | 'radar'
   | 'python';
 
 export interface NotebookBlock {
@@ -304,6 +306,14 @@ export default function DataScienceWorkstation() {
         title: customTitle || 'Multivariate Correlation Matrix',
         subtitle: 'Auto-computes Pearson r coefficients across all numeric variables.',
       },
+      treemap: {
+        title: customTitle || 'Hierarchical Treemap Share',
+        subtitle: 'Proportional breakdown of metric share across categorical segments.',
+      },
+      radar: {
+        title: customTitle || 'Multi-Metric Radar Profile',
+        subtitle: 'Compares normalized performance across multiple numeric axes simultaneously.',
+      },
       python: {
         title: customTitle || 'Custom Python / Pandas Cell',
         subtitle: 'Write and execute Python directly against the active reactive DataFrame.',
@@ -421,6 +431,16 @@ export default function DataScienceWorkstation() {
         label: `Find hidden correlations`,
         kind: 'correlation' as BlockKind,
         icon: <Grid className="w-3.5 h-3.5 text-[#E87A90]" />,
+      },
+      {
+        label: `Treemap share by ${g}`,
+        kind: 'treemap' as BlockKind,
+        icon: <Layers className="w-3.5 h-3.5 text-[#F3C64F]" />,
+      },
+      {
+        label: `Multi-metric Radar across ${g}`,
+        kind: 'radar' as BlockKind,
+        icon: <Sliders className="w-3.5 h-3.5 text-[#4ECDC4]" />,
       },
     ];
   }, [numCols, strCols]);
@@ -1218,6 +1238,110 @@ export default function DataScienceWorkstation() {
                         </table>
                       </div>
                     )}
+
+                    {/* 6. TREEMAP PROPORTION BLOCK */}
+                    {block.kind === 'treemap' && (() => {
+                      const grouped = new Map<string, number>();
+                      reactiveRows.forEach((r) => {
+                        const k = String(r[block.groupCol] || 'Other');
+                        grouped.set(k, (grouped.get(k) || 0) + Number(r[block.metricCol] ?? 0));
+                      });
+                      const entries = Array.from(grouped.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+                      const total = entries.reduce((s, e) => s + Math.max(0.01, e[1]), 0) || 1;
+                      const palette = ['#F3C64F', '#4ECDC4', '#E87A90', '#80C6F2', '#B093E8', '#6BC9A4', '#EEB082', '#D97742'];
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex h-44 w-full gap-1 border border-[#262035] p-1 bg-[#100D17]">
+                            {entries.map(([lbl, val], idx) => {
+                              const pct = Math.max(6, (Math.max(0.01, val) / total) * 100);
+                              return (
+                                <div
+                                  key={lbl}
+                                  style={{ width: `${pct}%`, backgroundColor: `${palette[idx % palette.length]}33`, borderColor: palette[idx % palette.length] }}
+                                  className="border p-2 flex flex-col justify-between overflow-hidden"
+                                >
+                                  <span className="font-mono text-[10px] font-bold truncate" style={{ color: palette[idx % palette.length] }}>
+                                    {lbl}
+                                  </span>
+                                  <div>
+                                    <div className="font-mono text-xs font-bold">{val.toFixed(1)}</div>
+                                    <div className="font-mono text-[9px] opacity-65">{pct.toFixed(1)}%</div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* 7. MULTI-METRIC RADAR / SPIDER CHART */}
+                    {block.kind === 'radar' && (() => {
+                      const axes = numCols.slice(0, 6);
+                      if (axes.length < 3) {
+                        return <div className="text-xs font-mono opacity-65 py-6 text-center">Requires at least 3 numeric columns for Radar plot.</div>;
+                      }
+                      const cx = 180;
+                      const cy = 120;
+                      const maxR = 88;
+                      const maxVals = axes.map((a) => Math.max(1, ...reactiveRows.map((r) => Math.abs(Number(r[a] ?? 0)))));
+                      const groups = Array.from(new Set(reactiveRows.map((r) => String(r[block.groupCol] || 'All')))).slice(0, 3);
+                      const colors = ['#F3C64F', '#4ECDC4', '#E87A90'];
+                      return (
+                        <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <svg viewBox="0 0 360 240" className="w-full max-w-md h-56">
+                            {[0.33, 0.66, 1].map((ring) => (
+                              <polygon
+                                key={ring}
+                                points={axes
+                                  .map((_, i) => {
+                                    const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+                                    return `${cx + Math.cos(ang) * maxR * ring},${cy + Math.sin(ang) * maxR * ring}`;
+                                  })
+                                  .join(' ')}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeOpacity="0.18"
+                              />
+                            ))}
+                            {axes.map((ax, i) => {
+                              const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+                              const lx = cx + Math.cos(ang) * (maxR + 18);
+                              const ly = cy + Math.sin(ang) * (maxR + 14);
+                              return (
+                                <g key={ax}>
+                                  <line x1={cx} y1={cy} x2={cx + Math.cos(ang) * maxR} y2={cy + Math.sin(ang) * maxR} stroke="currentColor" strokeOpacity="0.18" />
+                                  <text x={lx} y={ly} textAnchor="middle" fill="currentColor" fontSize="9" className="font-mono opacity-75">
+                                    {ax.slice(0, 10)}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                            {groups.map((grp, gIdx) => {
+                              const gRows = reactiveRows.filter((r) => String(r[block.groupCol] || 'All') === grp);
+                              const pts = axes
+                                .map((ax, i) => {
+                                  const avg = gRows.reduce((s, r) => s + Math.abs(Number(r[ax] ?? 0)), 0) / Math.max(1, gRows.length);
+                                  const norm = Math.min(1, avg / maxVals[i]);
+                                  const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+                                  return `${cx + Math.cos(ang) * maxR * norm},${cy + Math.sin(ang) * maxR * norm}`;
+                                })
+                                .join(' ');
+                              const col = colors[gIdx % colors.length];
+                              return <polygon key={grp} points={pts} fill={col} fillOpacity="0.18" stroke={col} strokeWidth="2" />;
+                            })}
+                          </svg>
+                          <div className="space-y-1.5 font-mono text-xs">
+                            {groups.map((grp, idx) => (
+                              <div key={grp} className="flex items-center gap-2">
+                                <span className="w-3 h-3 inline-block" style={{ backgroundColor: colors[idx % colors.length] }} />
+                                <span>{grp}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 

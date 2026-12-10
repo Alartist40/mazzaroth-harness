@@ -1,0 +1,27 @@
+{
+  "id": "pf-fr-doc-ambassador-application-form-french",
+  "title": "Ambassador application form FRENCH (FR)",
+  "category": "pathfinders",
+  "language": "fr",
+  "provenance": {
+    "source": "Ambassador-application-form-FRENCH.pdf",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (fr)."
+  },
+  "structure": [
+    {
+      "id": "ambassador-application-form-french-ch1",
+      "title": "Pages 1–1",
+      "sections": [
+        {
+          "id": "ambassador-application-form-french-p1",
+          "title": "Page 1",
+          "text": "FORMULAIRE D’INSCRIPTION POUR AMBASSADEURS  \n \n \nNom: _____ ______ ______ ____ _________ ______ ______ ______ _ _________ ______ ______ ______ _ _________ ______ _____ \nAdresse: _____ _______ ______ _________ ______ ______ ______ _ _________ ______ ______ ______ _ _________ ______ _____ \n________________________________________________________________________________________________________ \n________________________________________________________________________________________________________ \nTéléphone: ___ ______ ______ _ _________ __ Courriel: _______ ______ _____ _________ ______ ______ ______ _ _____   \n \nDate de Naissance: ____ ____ _________ ______ ______ ______ _ _________ ___     Sexe:    Homme       Femme    \n \nJe voudrais me joindre au club  des Ambassadeurs à l’église Adventiste du Septième Jour \nde________________________. Je désire être assidu et participer aux activités du Club d’Ambassadeurs \nrégulièrement and je promets de suivre les principes et les lois établis par le Club en vivant selon le mode de vie \nprôné par l’église Adventiste du Septième Jour. \n \nJe suis un membre baptisé de l’église Adventiste du Septième Jour:  Oui      Non \nJe suis ou j’ai été un membre d’autres organisations de l’église Adventiste du Septième Jour :  \n Oui     Non   Si oui, laquelle?  \nAventuriers       Explorateurs          Chef Guide       Service d’Urgence de la Jeunesse           \n Chercher et Trouver             Société de Jeunesse Adventiste       Fédération de Jeunesse              \nAutres: _ _______ ______ ____ _________ ______ ______ ______ _ _________ ______ ______ ______ _ _________ ____ \n \nSignature: ______ ______ _____ _________ ______ ______ _______ _  Date: ____ ______ ______ _____ _________ ______ __"
+        }
+      ]
+    }
+  ]
+}

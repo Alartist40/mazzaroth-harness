@@ -1,0 +1,839 @@
+{
+  "language": "en",
+  "source": "Wikipedia",
+  "license": "CC BY-SA 4.0",
+  "url": "https://en.wikipedia.org",
+  "retrieved": "2026-12-09",
+  "topics": {
+    "astronomy": [
+      {
+        "title": "Astronomy",
+        "file": "astronomy/astronomy.json",
+        "chars": 30813,
+        "url": "https://en.wikipedia.org/wiki/Astronomy"
+      },
+      {
+        "title": "Solar System",
+        "file": "astronomy/solar-system.json",
+        "chars": 64959,
+        "url": "https://en.wikipedia.org/wiki/Solar_System"
+      },
+      {
+        "title": "Star",
+        "file": "astronomy/star.json",
+        "chars": 64770,
+        "url": "https://en.wikipedia.org/wiki/Star"
+      },
+      {
+        "title": "Planet",
+        "file": "astronomy/planet.json",
+        "chars": 72210,
+        "url": "https://en.wikipedia.org/wiki/Planet"
+      },
+      {
+        "title": "Moon",
+        "file": "astronomy/moon.json",
+        "chars": 87942,
+        "url": "https://en.wikipedia.org/wiki/Moon"
+      },
+      {
+        "title": "Sun",
+        "file": "astronomy/sun.json",
+        "chars": 63476,
+        "url": "https://en.wikipedia.org/wiki/Sun"
+      },
+      {
+        "title": "Mars",
+        "file": "astronomy/mars.json",
+        "chars": 60789,
+        "url": "https://en.wikipedia.org/wiki/Mars"
+      },
+      {
+        "title": "Jupiter",
+        "file": "astronomy/jupiter.json",
+        "chars": 54060,
+        "url": "https://en.wikipedia.org/wiki/Jupiter"
+      },
+      {
+        "title": "Saturn",
+        "file": "astronomy/saturn.json",
+        "chars": 35783,
+        "url": "https://en.wikipedia.org/wiki/Saturn"
+      },
+      {
+        "title": "Exoplanet",
+        "file": "astronomy/exoplanet.json",
+        "chars": 53653,
+        "url": "https://en.wikipedia.org/wiki/Exoplanet"
+      },
+      {
+        "title": "Milky Way",
+        "file": "astronomy/milky-way.json",
+        "chars": 59077,
+        "url": "https://en.wikipedia.org/wiki/Milky_Way"
+      },
+      {
+        "title": "Galaxy",
+        "file": "astronomy/galaxy.json",
+        "chars": 53647,
+        "url": "https://en.wikipedia.org/wiki/Galaxy"
+      },
+      {
+        "title": "Nebula",
+        "file": "astronomy/nebula.json",
+        "chars": 12619,
+        "url": "https://en.wikipedia.org/wiki/Nebula"
+      },
+      {
+        "title": "Black hole",
+        "file": "astronomy/black-hole.json",
+        "chars": 75706,
+        "url": "https://en.wikipedia.org/wiki/Black_hole"
+      },
+      {
+        "title": "Constellation",
+        "file": "astronomy/constellation.json",
+        "chars": 28312,
+        "url": "https://en.wikipedia.org/wiki/Constellation"
+      },
+      {
+        "title": "Zodiac",
+        "file": "astronomy/zodiac.json",
+        "chars": 29157,
+        "url": "https://en.wikipedia.org/wiki/Zodiac"
+      },
+      {
+        "title": "Telescope",
+        "file": "astronomy/telescope.json",
+        "chars": 14126,
+        "url": "https://en.wikipedia.org/wiki/Telescope"
+      },
+      {
+        "title": "Light-year",
+        "file": "astronomy/light-year.json",
+        "chars": 10170,
+        "url": "https://en.wikipedia.org/wiki/Light-year"
+      },
+      {
+        "title": "Parsec",
+        "file": "astronomy/parsec.json",
+        "chars": 11629,
+        "url": "https://en.wikipedia.org/wiki/Parsec"
+      },
+      {
+        "title": "Supernova",
+        "file": "astronomy/supernova.json",
+        "chars": 71618,
+        "url": "https://en.wikipedia.org/wiki/Supernova"
+      },
+      {
+        "title": "Neutron star",
+        "file": "astronomy/neutron-star.json",
+        "chars": 61720,
+        "url": "https://en.wikipedia.org/wiki/Neutron_star"
+      },
+      {
+        "title": "Orbit",
+        "file": "astronomy/orbit.json",
+        "chars": 44865,
+        "url": "https://en.wikipedia.org/wiki/Orbit"
+      },
+      {
+        "title": "Eclipse",
+        "file": "astronomy/eclipse.json",
+        "chars": 22336,
+        "url": "https://en.wikipedia.org/wiki/Eclipse"
+      },
+      {
+        "title": "Comet",
+        "file": "astronomy/comet.json",
+        "chars": 52760,
+        "url": "https://en.wikipedia.org/wiki/Comet"
+      },
+      {
+        "title": "Asteroid",
+        "file": "astronomy/asteroid.json",
+        "chars": 58829,
+        "url": "https://en.wikipedia.org/wiki/Asteroid"
+      },
+      {
+        "title": "Big Bang",
+        "file": "astronomy/big-bang.json",
+        "chars": 53280,
+        "url": "https://en.wikipedia.org/wiki/Big_Bang"
+      },
+      {
+        "title": "Observable universe",
+        "file": "astronomy/observable-universe.json",
+        "chars": 15160,
+        "url": "https://en.wikipedia.org/wiki/Observable_universe"
+      },
+      {
+        "title": "Stellar classification",
+        "file": "astronomy/stellar-classification.json",
+        "chars": 49359,
+        "url": "https://en.wikipedia.org/wiki/Stellar_classification"
+      },
+      {
+        "title": "Hertzsprung–Russell diagram",
+        "file": "astronomy/hertzsprung-russell-diagram.json",
+        "chars": 14078,
+        "url": "https://en.wikipedia.org/wiki/Hertzsprung%E2%80%93Russell_diagram"
+      },
+      {
+        "title": "Celestial sphere",
+        "file": "astronomy/celestial-sphere.json",
+        "chars": 12560,
+        "url": "https://en.wikipedia.org/wiki/Celestial_sphere"
+      }
+    ],
+    "health": [
+      {
+        "title": "Medicine",
+        "file": "health/medicine.json",
+        "chars": 58552,
+        "url": "https://en.wikipedia.org/wiki/Medicine"
+      },
+      {
+        "title": "First aid",
+        "file": "health/first-aid.json",
+        "chars": 28690,
+        "url": "https://en.wikipedia.org/wiki/First_aid"
+      },
+      {
+        "title": "Cardiopulmonary resuscitation",
+        "file": "health/cardiopulmonary-resuscitation.json",
+        "chars": 51943,
+        "url": "https://en.wikipedia.org/wiki/Cardiopulmonary_resuscitation"
+      },
+      {
+        "title": "Bleeding",
+        "file": "health/bleeding.json",
+        "chars": 13353,
+        "url": "https://en.wikipedia.org/wiki/Bleeding"
+      },
+      {
+        "title": "Burn",
+        "file": "health/burn.json",
+        "chars": 34714,
+        "url": "https://en.wikipedia.org/wiki/Burn"
+      },
+      {
+        "title": "Shock (circulatory)",
+        "file": "health/shock-circulatory.json",
+        "chars": 24395,
+        "url": "https://en.wikipedia.org/wiki/Shock_%28circulatory%29"
+      },
+      {
+        "title": "Dehydration",
+        "file": "health/dehydration.json",
+        "chars": 12093,
+        "url": "https://en.wikipedia.org/wiki/Dehydration"
+      },
+      {
+        "title": "Hypothermia",
+        "file": "health/hypothermia.json",
+        "chars": 27823,
+        "url": "https://en.wikipedia.org/wiki/Hypothermia"
+      },
+      {
+        "title": "Hyperthermia",
+        "file": "health/hyperthermia.json",
+        "chars": 23893,
+        "url": "https://en.wikipedia.org/wiki/Hyperthermia"
+      },
+      {
+        "title": "Infection",
+        "file": "health/infection.json",
+        "chars": 63153,
+        "url": "https://en.wikipedia.org/wiki/Infection"
+      },
+      {
+        "title": "Antibiotic",
+        "file": "health/antibiotic.json",
+        "chars": 49363,
+        "url": "https://en.wikipedia.org/wiki/Antibiotic"
+      },
+      {
+        "title": "Vaccination",
+        "file": "health/vaccination.json",
+        "chars": 37648,
+        "url": "https://en.wikipedia.org/wiki/Vaccination"
+      },
+      {
+        "title": "Nutrition",
+        "file": "health/nutrition.json",
+        "chars": 20183,
+        "url": "https://en.wikipedia.org/wiki/Nutrition"
+      },
+      {
+        "title": "Vitamin",
+        "file": "health/vitamin.json",
+        "chars": 32119,
+        "url": "https://en.wikipedia.org/wiki/Vitamin"
+      },
+      {
+        "title": "Waterborne disease",
+        "file": "health/waterborne-disease.json",
+        "chars": 28160,
+        "url": "https://en.wikipedia.org/wiki/Waterborne_disease"
+      },
+      {
+        "title": "Sanitation",
+        "file": "health/sanitation.json",
+        "chars": 27198,
+        "url": "https://en.wikipedia.org/wiki/Sanitation"
+      },
+      {
+        "title": "Malaria",
+        "file": "health/malaria.json",
+        "chars": 72717,
+        "url": "https://en.wikipedia.org/wiki/Malaria"
+      },
+      {
+        "title": "Tuberculosis",
+        "file": "health/tuberculosis.json",
+        "chars": 54861,
+        "url": "https://en.wikipedia.org/wiki/Tuberculosis"
+      },
+      {
+        "title": "Diabetes",
+        "file": "health/diabetes.json",
+        "chars": 51273,
+        "url": "https://en.wikipedia.org/wiki/Diabetes"
+      },
+      {
+        "title": "Hypertension",
+        "file": "health/hypertension.json",
+        "chars": 41891,
+        "url": "https://en.wikipedia.org/wiki/Hypertension"
+      }
+    ],
+    "repair": [
+      {
+        "title": "Maintenance",
+        "file": "repair/maintenance.json",
+        "chars": 14329,
+        "url": "https://en.wikipedia.org/wiki/Maintenance"
+      },
+      {
+        "title": "Corrective maintenance",
+        "file": "repair/repair.json",
+        "chars": 3262,
+        "url": "https://en.wikipedia.org/wiki/Corrective_maintenance"
+      },
+      {
+        "title": "Tool",
+        "file": "repair/tool.json",
+        "chars": 20237,
+        "url": "https://en.wikipedia.org/wiki/Tool"
+      },
+      {
+        "title": "Screw",
+        "file": "repair/screw.json",
+        "chars": 33613,
+        "url": "https://en.wikipedia.org/wiki/Screw"
+      },
+      {
+        "title": "Bolt (fastener)",
+        "file": "repair/bolt-fastener.json",
+        "chars": 9240,
+        "url": "https://en.wikipedia.org/wiki/Bolt_%28fastener%29"
+      },
+      {
+        "title": "Nail (fastener)",
+        "file": "repair/nail-fastener.json",
+        "chars": 21523,
+        "url": "https://en.wikipedia.org/wiki/Nail_%28fastener%29"
+      },
+      {
+        "title": "Adhesive",
+        "file": "repair/adhesive.json",
+        "chars": 26035,
+        "url": "https://en.wikipedia.org/wiki/Adhesive"
+      },
+      {
+        "title": "Welding",
+        "file": "repair/welding.json",
+        "chars": 54055,
+        "url": "https://en.wikipedia.org/wiki/Welding"
+      },
+      {
+        "title": "Soldering",
+        "file": "repair/soldering.json",
+        "chars": 50529,
+        "url": "https://en.wikipedia.org/wiki/Soldering"
+      },
+      {
+        "title": "Plumbing",
+        "file": "repair/plumbing.json",
+        "chars": 25747,
+        "url": "https://en.wikipedia.org/wiki/Plumbing"
+      },
+      {
+        "title": "Electrical wiring",
+        "file": "repair/electrical-wiring.json",
+        "chars": 26627,
+        "url": "https://en.wikipedia.org/wiki/Electrical_wiring"
+      },
+      {
+        "title": "Electric battery",
+        "file": "repair/battery-electricity.json",
+        "chars": 37543,
+        "url": "https://en.wikipedia.org/wiki/Electric_battery"
+      },
+      {
+        "title": "Solar panel",
+        "file": "repair/solar-panel.json",
+        "chars": 39089,
+        "url": "https://en.wikipedia.org/wiki/Solar_panel"
+      },
+      {
+        "title": "Internal combustion engine",
+        "file": "repair/internal-combustion-engine.json",
+        "chars": 73093,
+        "url": "https://en.wikipedia.org/wiki/Internal_combustion_engine"
+      },
+      {
+        "title": "Bicycle",
+        "file": "repair/bicycle.json",
+        "chars": 37238,
+        "url": "https://en.wikipedia.org/wiki/Bicycle"
+      },
+      {
+        "title": "Tire",
+        "file": "repair/tire.json",
+        "chars": 62704,
+        "url": "https://en.wikipedia.org/wiki/Tire"
+      },
+      {
+        "title": "Roof",
+        "file": "repair/roof.json",
+        "chars": 18707,
+        "url": "https://en.wikipedia.org/wiki/Roof"
+      },
+      {
+        "title": "Concrete",
+        "file": "repair/concrete.json",
+        "chars": 72547,
+        "url": "https://en.wikipedia.org/wiki/Concrete"
+      },
+      {
+        "title": "Woodworking",
+        "file": "repair/woodworking.json",
+        "chars": 24574,
+        "url": "https://en.wikipedia.org/wiki/Woodworking"
+      },
+      {
+        "title": "Sewing",
+        "file": "repair/sewing.json",
+        "chars": 19164,
+        "url": "https://en.wikipedia.org/wiki/Sewing"
+      },
+      {
+        "title": "Lock and key",
+        "file": "repair/lock-security-device.json",
+        "chars": 16697,
+        "url": "https://en.wikipedia.org/wiki/Lock_and_key"
+      }
+    ],
+    "theology": [
+      {
+        "title": "Bible",
+        "file": "theology/bible.json",
+        "chars": 90148,
+        "url": "https://en.wikipedia.org/wiki/Bible"
+      },
+      {
+        "title": "Old Testament",
+        "file": "theology/old-testament.json",
+        "chars": 22583,
+        "url": "https://en.wikipedia.org/wiki/Old_Testament"
+      },
+      {
+        "title": "New Testament",
+        "file": "theology/new-testament.json",
+        "chars": 65825,
+        "url": "https://en.wikipedia.org/wiki/New_Testament"
+      },
+      {
+        "title": "Hebrew Bible",
+        "file": "theology/hebrew-bible.json",
+        "chars": 36633,
+        "url": "https://en.wikipedia.org/wiki/Hebrew_Bible"
+      },
+      {
+        "title": "Torah",
+        "file": "theology/torah.json",
+        "chars": 39702,
+        "url": "https://en.wikipedia.org/wiki/Torah"
+      },
+      {
+        "title": "Book of Genesis",
+        "file": "theology/book-of-genesis.json",
+        "chars": 27454,
+        "url": "https://en.wikipedia.org/wiki/Book_of_Genesis"
+      },
+      {
+        "title": "Book of Exodus",
+        "file": "theology/book-of-exodus.json",
+        "chars": 17330,
+        "url": "https://en.wikipedia.org/wiki/Book_of_Exodus"
+      },
+      {
+        "title": "Psalms",
+        "file": "theology/psalms.json",
+        "chars": 43851,
+        "url": "https://en.wikipedia.org/wiki/Psalms"
+      },
+      {
+        "title": "Book of Isaiah",
+        "file": "theology/book-of-isaiah.json",
+        "chars": 18097,
+        "url": "https://en.wikipedia.org/wiki/Book_of_Isaiah"
+      },
+      {
+        "title": "Gospel",
+        "file": "theology/gospel.json",
+        "chars": 33577,
+        "url": "https://en.wikipedia.org/wiki/Gospel"
+      },
+      {
+        "title": "Gospel of John",
+        "file": "theology/gospel-of-john.json",
+        "chars": 32780,
+        "url": "https://en.wikipedia.org/wiki/Gospel_of_John"
+      },
+      {
+        "title": "Paul the Apostle",
+        "file": "theology/paul-the-apostle.json",
+        "chars": 83574,
+        "url": "https://en.wikipedia.org/wiki/Paul_the_Apostle"
+      },
+      {
+        "title": "Messiah",
+        "file": "theology/messiah.json",
+        "chars": 22970,
+        "url": "https://en.wikipedia.org/wiki/Messiah"
+      },
+      {
+        "title": "Covenant (biblical)",
+        "file": "theology/covenant-biblical.json",
+        "chars": 17308,
+        "url": "https://en.wikipedia.org/wiki/Covenant_%28biblical%29"
+      },
+      {
+        "title": "Sabbath",
+        "file": "theology/sabbath.json",
+        "chars": 34085,
+        "url": "https://en.wikipedia.org/wiki/Sabbath"
+      },
+      {
+        "title": "Ten Commandments",
+        "file": "theology/ten-commandments.json",
+        "chars": 55631,
+        "url": "https://en.wikipedia.org/wiki/Ten_Commandments"
+      },
+      {
+        "title": "Second Coming",
+        "file": "theology/second-coming.json",
+        "chars": 25818,
+        "url": "https://en.wikipedia.org/wiki/Second_Coming"
+      },
+      {
+        "title": "Resurrection of Jesus",
+        "file": "theology/resurrection-of-jesus.json",
+        "chars": 63161,
+        "url": "https://en.wikipedia.org/wiki/Resurrection_of_Jesus"
+      },
+      {
+        "title": "Holy Spirit",
+        "file": "theology/holy-spirit.json",
+        "chars": 9547,
+        "url": "https://en.wikipedia.org/wiki/Holy_Spirit"
+      },
+      {
+        "title": "Trinity",
+        "file": "theology/trinity.json",
+        "chars": 54495,
+        "url": "https://en.wikipedia.org/wiki/Trinity"
+      },
+      {
+        "title": "Prophecy",
+        "file": "theology/prophecy.json",
+        "chars": 22588,
+        "url": "https://en.wikipedia.org/wiki/Prophecy"
+      },
+      {
+        "title": "Ellen G. White",
+        "file": "theology/ellen-g-white.json",
+        "chars": 35102,
+        "url": "https://en.wikipedia.org/wiki/Ellen_G._White"
+      },
+      {
+        "title": "Seventh-day Adventist Church",
+        "file": "theology/seventh-day-adventist-church.json",
+        "chars": 48794,
+        "url": "https://en.wikipedia.org/wiki/Seventh-day_Adventist_Church"
+      },
+      {
+        "title": "Biblical canon",
+        "file": "theology/biblical-canon.json",
+        "chars": 40267,
+        "url": "https://en.wikipedia.org/wiki/Biblical_canon"
+      },
+      {
+        "title": "Septuagint",
+        "file": "theology/septuagint.json",
+        "chars": 37866,
+        "url": "https://en.wikipedia.org/wiki/Septuagint"
+      },
+      {
+        "title": "Dead Sea Scrolls",
+        "file": "theology/dead-sea-scrolls.json",
+        "chars": 65784,
+        "url": "https://en.wikipedia.org/wiki/Dead_Sea_Scrolls"
+      }
+    ],
+    "survival": [
+      {
+        "title": "Survival skills",
+        "file": "survival/survival-skills.json",
+        "chars": 13665,
+        "url": "https://en.wikipedia.org/wiki/Survival_skills"
+      },
+      {
+        "title": "Camping",
+        "file": "survival/camping.json",
+        "chars": 16927,
+        "url": "https://en.wikipedia.org/wiki/Camping"
+      },
+      {
+        "title": "Fire making",
+        "file": "survival/fire-making.json",
+        "chars": 11340,
+        "url": "https://en.wikipedia.org/wiki/Fire_making"
+      },
+      {
+        "title": "Shelter",
+        "file": "survival/shelter-building.json",
+        "chars": 1478,
+        "url": "https://en.wikipedia.org/wiki/Shelter"
+      },
+      {
+        "title": "Water purification",
+        "file": "survival/water-purification.json",
+        "chars": 46761,
+        "url": "https://en.wikipedia.org/wiki/Water_purification"
+      },
+      {
+        "title": "Foraging",
+        "file": "survival/foraging.json",
+        "chars": 21975,
+        "url": "https://en.wikipedia.org/wiki/Foraging"
+      },
+      {
+        "title": "Navigation",
+        "file": "survival/navigation.json",
+        "chars": 49634,
+        "url": "https://en.wikipedia.org/wiki/Navigation"
+      },
+      {
+        "title": "Map",
+        "file": "survival/map.json",
+        "chars": 66552,
+        "url": "https://en.wikipedia.org/wiki/Map"
+      },
+      {
+        "title": "Compass",
+        "file": "survival/compass.json",
+        "chars": 33263,
+        "url": "https://en.wikipedia.org/wiki/Compass"
+      },
+      {
+        "title": "Knot",
+        "file": "survival/knot.json",
+        "chars": 22258,
+        "url": "https://en.wikipedia.org/wiki/Knot"
+      },
+      {
+        "title": "Off-the-grid",
+        "file": "survival/off-the-grid.json",
+        "chars": 22591,
+        "url": "https://en.wikipedia.org/wiki/Off-the-grid"
+      },
+      {
+        "title": "Solar energy",
+        "file": "survival/solar-energy.json",
+        "chars": 37431,
+        "url": "https://en.wikipedia.org/wiki/Solar_energy"
+      },
+      {
+        "title": "Wind power",
+        "file": "survival/wind-power.json",
+        "chars": 37312,
+        "url": "https://en.wikipedia.org/wiki/Wind_power"
+      },
+      {
+        "title": "Rainwater harvesting",
+        "file": "survival/rainwater-harvesting.json",
+        "chars": 24518,
+        "url": "https://en.wikipedia.org/wiki/Rainwater_harvesting"
+      },
+      {
+        "title": "Composting toilet",
+        "file": "survival/composting-toilet.json",
+        "chars": 27878,
+        "url": "https://en.wikipedia.org/wiki/Composting_toilet"
+      },
+      {
+        "title": "Permaculture",
+        "file": "survival/permaculture.json",
+        "chars": 27678,
+        "url": "https://en.wikipedia.org/wiki/Permaculture"
+      },
+      {
+        "title": "Gardening",
+        "file": "survival/gardening.json",
+        "chars": 42981,
+        "url": "https://en.wikipedia.org/wiki/Gardening"
+      },
+      {
+        "title": "Agriculture",
+        "file": "survival/agriculture.json",
+        "chars": 73730,
+        "url": "https://en.wikipedia.org/wiki/Agriculture"
+      },
+      {
+        "title": "Food preservation",
+        "file": "survival/food-preservation.json",
+        "chars": 25714,
+        "url": "https://en.wikipedia.org/wiki/Food_preservation"
+      },
+      {
+        "title": "Food storage",
+        "file": "survival/food-storage.json",
+        "chars": 12754,
+        "url": "https://en.wikipedia.org/wiki/Food_storage"
+      },
+      {
+        "title": "Emergency management",
+        "file": "survival/emergency-management.json",
+        "chars": 51882,
+        "url": "https://en.wikipedia.org/wiki/Emergency_management"
+      }
+    ],
+    "science": [
+      {
+        "title": "Physics",
+        "file": "science/physics.json",
+        "chars": 37434,
+        "url": "https://en.wikipedia.org/wiki/Physics"
+      },
+      {
+        "title": "Chemistry",
+        "file": "science/chemistry.json",
+        "chars": 49490,
+        "url": "https://en.wikipedia.org/wiki/Chemistry"
+      },
+      {
+        "title": "Biology",
+        "file": "science/biology.json",
+        "chars": 13456,
+        "url": "https://en.wikipedia.org/wiki/Biology"
+      },
+      {
+        "title": "Mathematics",
+        "file": "science/mathematics.json",
+        "chars": 58076,
+        "url": "https://en.wikipedia.org/wiki/Mathematics"
+      },
+      {
+        "title": "Geology",
+        "file": "science/geology.json",
+        "chars": 46513,
+        "url": "https://en.wikipedia.org/wiki/Geology"
+      },
+      {
+        "title": "Meteorology",
+        "file": "science/meteorology.json",
+        "chars": 47926,
+        "url": "https://en.wikipedia.org/wiki/Meteorology"
+      },
+      {
+        "title": "Ecology",
+        "file": "science/ecology.json",
+        "chars": 45524,
+        "url": "https://en.wikipedia.org/wiki/Ecology"
+      },
+      {
+        "title": "Evolution",
+        "file": "science/evolution.json",
+        "chars": 73013,
+        "url": "https://en.wikipedia.org/wiki/Evolution"
+      },
+      {
+        "title": "Genetics",
+        "file": "science/genetics.json",
+        "chars": 45014,
+        "url": "https://en.wikipedia.org/wiki/Genetics"
+      },
+      {
+        "title": "Atom",
+        "file": "science/atom.json",
+        "chars": 53845,
+        "url": "https://en.wikipedia.org/wiki/Atom"
+      },
+      {
+        "title": "Molecule",
+        "file": "science/molecule.json",
+        "chars": 19539,
+        "url": "https://en.wikipedia.org/wiki/Molecule"
+      },
+      {
+        "title": "Cell (biology)",
+        "file": "science/cell-biology.json",
+        "chars": 42997,
+        "url": "https://en.wikipedia.org/wiki/Cell_%28biology%29"
+      },
+      {
+        "title": "Electricity",
+        "file": "science/electricity.json",
+        "chars": 45074,
+        "url": "https://en.wikipedia.org/wiki/Electricity"
+      },
+      {
+        "title": "Magnetism",
+        "file": "science/magnetism.json",
+        "chars": 31131,
+        "url": "https://en.wikipedia.org/wiki/Magnetism"
+      },
+      {
+        "title": "Thermodynamics",
+        "file": "science/thermodynamics.json",
+        "chars": 29438,
+        "url": "https://en.wikipedia.org/wiki/Thermodynamics"
+      },
+      {
+        "title": "Speed of light",
+        "file": "science/speed-of-light.json",
+        "chars": 54761,
+        "url": "https://en.wikipedia.org/wiki/Speed_of_light"
+      },
+      {
+        "title": "Gravity",
+        "file": "science/gravity.json",
+        "chars": 37644,
+        "url": "https://en.wikipedia.org/wiki/Gravity"
+      },
+      {
+        "title": "Quantum mechanics",
+        "file": "science/quantum-mechanics.json",
+        "chars": 48089,
+        "url": "https://en.wikipedia.org/wiki/Quantum_mechanics"
+      }
+    ]
+  },
+  "articles": 136,
+  "chars": 5272294
+}

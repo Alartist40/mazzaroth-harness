@@ -187,8 +187,54 @@ select option {
 }
 .suite-cream .border-\[\#241b38\],
 .suite-cream .border-\[\#2c2244\],
-.suite-cream .border-\[\#281f3d\] {
+.suite-cream .border-\[\#281f3d\],
+.suite-cream .border-\[\#262035\],
+.suite-cream .border-\[\#2D263E\],
+.suite-cream .border-\[\#38304D\] {
   border-color: rgba(43, 36, 28, 0.35) !important;
+}
+
+/* Spectra Workstation universal theme integration across Cream, Night, Terracotta, Amethyst */
+.suite-cream .bg-\[\#0D0A12\],
+.suite-cream .bg-\[\#0F0C16\],
+.suite-cream .bg-\[\#120E1A\],
+.suite-cream .bg-\[\#130E1C\],
+.suite-cream .bg-\[\#15111E\],
+.suite-cream .bg-\[\#181322\],
+.suite-cream .bg-\[\#1D1829\],
+.suite-cream .bg-\[\#221C30\] {
+  background-color: #EAD9B7 !important;
+  color: #221C16 !important;
+}
+.suite-cream .text-\[\#E6E2F0\],
+.suite-cream .text-\[\#C8C2D6\],
+.suite-cream .text-\[\#8F87A3\] {
+  color: #221C16 !important;
+}
+.suite-night .bg-\[\#0D0A12\],
+.suite-night .bg-\[\#0F0C16\],
+.suite-night .bg-\[\#130E1C\] {
+  background-color: #141218 !important;
+}
+.suite-night .bg-\[\#15111E\],
+.suite-night .bg-\[\#181322\],
+.suite-night .bg-\[\#1D1829\] {
+  background-color: #18161E !important;
+}
+.suite-terracotta .bg-\[\#0D0A12\],
+.suite-terracotta .bg-\[\#0F0C16\],
+.suite-terracotta .bg-\[\#130E1C\] {
+  background-color: #1C1311 !important;
+}
+.suite-terracotta .bg-\[\#15111E\],
+.suite-terracotta .bg-\[\#181322\],
+.suite-terracotta .bg-\[\#1D1829\] {
+  background-color: #271B18 !important;
+}
+.suite-terracotta .border-\[\#262035\],
+.suite-terracotta .border-\[\#2D263E\],
+.suite-terracotta .border-\[\#38304D\] {
+  border-color: rgba(217, 119, 66, 0.38) !important;
 }
 
 

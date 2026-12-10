@@ -50,6 +50,7 @@ const BOOK_COVER_OVERRIDES: Record<string, string> = {
   Isaiah: 'isaiah_cover_1.jpeg',
   Job: 'job_cover_1.jpeg',
   Proverbs: 'proverbs.jpeg',
+  'Song of Solomon': 'songs_of_solomon_cover.jpeg',
 };
 
 const getBookCoverUrl = (b: string) => {
@@ -459,46 +460,19 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
     );
   }, [searchQuery]);
 
-  // 6 Curated Complementary Palettes
-  const isDarkTheme = theme === 'obsidian' || theme === 'twilight' || theme === 'abyss';
-  const shellClasses =
-    theme === 'sage' ? 'bg-[#f2f4f1] text-[#1f2924]'
-    : theme === 'sandstone' ? 'bg-[#f7f3eb] text-[#2b2620]'
-    : theme === 'parchment' ? 'bg-[#faf5ec] text-[#2c1a1d]'
-    : theme === 'twilight' ? 'bg-[#141624] text-[#ede9fe]'
-    : theme === 'abyss' ? 'bg-[#091520] text-[#e0f2fe]'
-    : 'bg-[#121316] text-[#f1efe9]';
+  // Universal Mazzaroth Theme Tokens (Cream, Night, Catacomb, Amethyst)
+  const isDarkTheme = suite.theme !== 'cream';
+  const shellClasses = 'bg-[var(--mz-bg)] text-[var(--mz-ink)]';
+  const cardClasses = 'bg-[var(--mz-surface)] border-[var(--mz-border)] text-[var(--mz-ink)]';
+  const accentBtnClass = isDarkTheme
+    ? 'bg-[var(--mz-accent)] text-[#141218] font-bold border border-[var(--mz-accent)]'
+    : 'bg-[#D7C094] text-[#221C16] font-bold border border-[#2B241C]/60';
+  const accentTextClass = 'text-[var(--mz-accent)]';
 
-  const cardClasses =
-    theme === 'sage' ? 'bg-white border-[#dce3dd]'
-    : theme === 'sandstone' ? 'bg-[#fffdf9] border-[#e6decb]'
-    : theme === 'parchment' ? 'bg-[#fffdf8] border-[#e6d5d0]'
-    : theme === 'twilight' ? 'bg-[#1d2033] border-[#313654]'
-    : theme === 'abyss' ? 'bg-[#0f2233] border-[#1f3b54]'
-    : 'bg-[#1a1c20] border-[#2c2f36]';
-
-  const accentBtnClass =
-    theme === 'sage' ? 'bg-[#3d5a4c] text-white'
-    : theme === 'sandstone' ? 'bg-[#8c583a] text-white'
-    : theme === 'parchment' ? 'bg-[#7f1d1d] text-[#fef2f2]'
-    : theme === 'twilight' ? 'bg-[#a78bfa] text-[#141624]'
-    : theme === 'abyss' ? 'bg-[#2dd4bf] text-[#091520]'
-    : 'bg-[#d9a441] text-[#121316]';
-
-  const accentTextClass =
-    theme === 'sage' ? 'text-[#3d5a4c]'
-    : theme === 'sandstone' ? 'text-[#8c583a]'
-    : theme === 'parchment' ? 'text-[#7f1d1d]'
-    : theme === 'twilight' ? 'text-[#a78bfa]'
-    : theme === 'abyss' ? 'text-[#2dd4bf]'
-    : 'text-[#d9a441]';
-
-  const pillSelectBtn = isDarkTheme
-    ? 'bg-white/10 text-white hover:bg-white/15 border border-white/15'
-    : 'bg-black/[0.06] text-[#1f2924] hover:bg-black/10 border border-black/10';
-  const pillSelectMenu = isDarkTheme
-    ? `${cardClasses} text-white`
-    : `${cardClasses} text-[#1f2924]`;
+  const pillSelectBtn =
+    'bg-[var(--mz-surface)] text-[var(--mz-ink)] border border-[var(--mz-border)] hover:opacity-90';
+  const pillSelectMenu =
+    'bg-[var(--mz-surface)] border-[var(--mz-border)] text-[var(--mz-ink)]';
 
   const versionKeys = Object.keys(currentVerse.versions);
 

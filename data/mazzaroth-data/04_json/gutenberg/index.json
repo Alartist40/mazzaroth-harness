@@ -1,0 +1,121 @@
+{
+  "source": "Project Gutenberg",
+  "url": "https://www.gutenberg.org",
+  "catalog": "https://gutendex.com",
+  "license": "Public domain in the US; Project Gutenberg terms",
+  "retrieved": "2026-12-09",
+  "count": 12,
+  "books": [
+    {
+      "title": "A Popular History of Astronomy During the Nineteenth Century: Fourth Edition",
+      "authors": [
+        "Clerke, Agnes M. (Agnes Mary)"
+      ],
+      "gutenberg_id": 28247,
+      "file": "a-popular-history-of-astronomy-during-the-nineteenth-century-fourth-edition.json",
+      "chars": 1442847
+    },
+    {
+      "title": "Astronomy for Amateurs",
+      "authors": [
+        "Flammarion, Camille"
+      ],
+      "gutenberg_id": 25267,
+      "file": "astronomy-for-amateurs.json",
+      "chars": 404680
+    },
+    {
+      "title": "Astronomy for beginners",
+      "authors": [
+        "Carrington, Hereward"
+      ],
+      "gutenberg_id": 78112,
+      "file": "astronomy-for-beginners.json",
+      "chars": 85003
+    },
+    {
+      "title": "Gardening Indoors and Under Glass: A Practical Guide to the Planting, Care and Propagation of House Plants, and to the Construction and Management of Hotbed, Coldframe and Small Greenhouse",
+      "authors": [
+        "Rockwell, F. F. (Frederick Frye)"
+      ],
+      "gutenberg_id": 22484,
+      "file": "gardening-indoors-and-under-glass-a-practical-guide-to-the-planting-care-and-propagation-of-house-plants-and-to-the-construction-and-management-of-hotbed-coldframe-and-small-greenhouse.json",
+      "chars": 276942
+    },
+    {
+      "title": "Manual of Gardening (Second Edition): A Practical Guide to the Making of Home Grounds and the Growing of Flowers, Fruits, and Vegetables for Home Use",
+      "authors": [
+        "Bailey, L. H. (Liberty Hyde)"
+      ],
+      "gutenberg_id": 9550,
+      "file": "manual-of-gardening-second-edition-a-practical-guide-to-the-making-of-home-grounds-and-the-growing-of-flowers-fruits-and-vegetables-for-home-use.json",
+      "chars": 961308
+    },
+    {
+      "title": "No Animal Food; and Nutrition and Diet; with Vegetable Recipes",
+      "authors": [
+        "Wheldon, Rupert H."
+      ],
+      "gutenberg_id": 22829,
+      "file": "no-animal-food-and-nutrition-and-diet-with-vegetable-recipes.json",
+      "chars": 204126
+    },
+    {
+      "title": "On the Origin of Species By Means of Natural Selection: Or, the Preservation of Favoured Races in the Struggle for Life",
+      "authors": [
+        "Darwin, Charles"
+      ],
+      "gutenberg_id": 1228,
+      "file": "on-the-origin-of-species-by-means-of-natural-selection-or-the-preservation-of-favoured-races-in-the-struggle-for-life.json",
+      "chars": 949181
+    },
+    {
+      "title": "Physics",
+      "authors": [
+        "Tower, Willis E. (Willis Eugene)",
+        "Cope, Thomas D. (Thomas Darlington)",
+        "Smith, Charles H. (Charles Henry)",
+        "Turton, Charles M. (Charles Mark)"
+      ],
+      "gutenberg_id": 40175,
+      "file": "physics.json",
+      "chars": 761611
+    },
+    {
+      "title": "Poisonous Snakes of Texas and First Aid Treatment of Their Bites: Bulletin No. 31",
+      "authors": [
+        "Werler, John E."
+      ],
+      "gutenberg_id": 56021,
+      "file": "poisonous-snakes-of-texas-and-first-aid-treatment-of-their-bites-bulletin-no-31.json",
+      "chars": 88296
+    },
+    {
+      "title": "The Chemistry of Food and Nutrition",
+      "authors": [
+        "Duncan, A. W."
+      ],
+      "gutenberg_id": 15237,
+      "file": "the-chemistry-of-food-and-nutrition.json",
+      "chars": 218638
+    },
+    {
+      "title": "The Mary Frances first aid book : $b with ready reference list of ordinary accidents and illnesses, and approved home remedies",
+      "authors": [
+        "Fryer, Jane Eayre"
+      ],
+      "gutenberg_id": 54216,
+      "file": "the-mary-frances-first-aid-book-b-with-ready-reference-list-of-ordinary-accidents-and-illnesses-and-approved-home-remedies.json",
+      "chars": 154888
+    },
+    {
+      "title": "The Voyage of the Beagle",
+      "authors": [
+        "Darwin, Charles"
+      ],
+      "gutenberg_id": 944,
+      "file": "the-voyage-of-the-beagle.json",
+      "chars": 1207532
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "pf-en-doc-global-mission-centers",
+  "title": "Global Mission Centers (EN)",
+  "category": "pathfinders",
+  "language": "en",
+  "provenance": {
+    "source": "Global-Mission-Centers.pdf",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (en)."
+  },
+  "structure": [
+    {
+      "id": "global-mission-centers-ch1",
+      "title": "Pages 1–1",
+      "sections": [
+        {
+          "id": "global-mission-centers-p1",
+          "title": "Page 1",
+          "text": "Global Mission Centers – helping your city to reach the unreached & making disciples ready  for \nChrist’s Return!  www.GlobalMissionCenters.org \n \n \na. Center for East Asian Religions (CEAR)  https://CEAR.GlobalMissioncenters.org \nb. Center for South Asian Religions (CSAR) https://CSAR.GlobalMissioncenters.org \nc. Center for Secular and Postmodern Studies (CSPS): https://CSPS.GlobalMissioncenters.org \nd. Global Center for Adventist-Muslim Relations \n(GCAMR):  https://GCAMR.GlobalMissioncenters.org \ne. Global Mission Urban Center (GMUC)  https://urban.globalmissioncenters.org  \nf. World Jewish-Adventist Friendship Center (WJAFC): https://wjafc.adventistmission.org"
+        }
+      ]
+    }
+  ]
+}

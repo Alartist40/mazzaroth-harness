@@ -1,0 +1,16 @@
+{
+  "source": "HYG Database v4.1",
+  "url": "https://github.com/astronexus/HYG-Database",
+  "license": "CC BY-SA 4.0",
+  "retrieved": "2026-12-09",
+  "units": {
+    "ra_deg": "degrees",
+    "dec_deg": "degrees",
+    "distance_pc": "parsecs"
+  },
+  "stars": 119626,
+  "named": 465,
+  "files": {
+    "stars": "stars.json"
+  }
+}

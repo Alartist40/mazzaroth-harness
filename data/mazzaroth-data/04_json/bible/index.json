@@ -1,0 +1,545 @@
+{
+  "translation": {
+    "id": "wlc",
+    "title": "Westminster Leningrad Codex (OSHB)",
+    "language": "he",
+    "license": "CC BY 4.0",
+    "source_url": "https://github.com/openscriptures/morphhb",
+    "retrieved": "2026-12-09"
+  },
+  "books": [
+    {
+      "osis": "Gen",
+      "name": "Genesis",
+      "testament": "OT",
+      "ordinal": 1,
+      "verses": 1533,
+      "file": "books/Gen.json"
+    },
+    {
+      "osis": "Exod",
+      "name": "Exodus",
+      "testament": "OT",
+      "ordinal": 2,
+      "verses": 1213,
+      "file": "books/Exod.json"
+    },
+    {
+      "osis": "Lev",
+      "name": "Leviticus",
+      "testament": "OT",
+      "ordinal": 3,
+      "verses": 859,
+      "file": "books/Lev.json"
+    },
+    {
+      "osis": "Num",
+      "name": "Numbers",
+      "testament": "OT",
+      "ordinal": 4,
+      "verses": 1289,
+      "file": "books/Num.json"
+    },
+    {
+      "osis": "Deut",
+      "name": "Deuteronomy",
+      "testament": "OT",
+      "ordinal": 5,
+      "verses": 959,
+      "file": "books/Deut.json"
+    },
+    {
+      "osis": "Josh",
+      "name": "Joshua",
+      "testament": "OT",
+      "ordinal": 6,
+      "verses": 658,
+      "file": "books/Josh.json"
+    },
+    {
+      "osis": "Judg",
+      "name": "Judges",
+      "testament": "OT",
+      "ordinal": 7,
+      "verses": 618,
+      "file": "books/Judg.json"
+    },
+    {
+      "osis": "Ruth",
+      "name": "Ruth",
+      "testament": "OT",
+      "ordinal": 8,
+      "verses": 85,
+      "file": "books/Ruth.json"
+    },
+    {
+      "osis": "1Sam",
+      "name": "1 Samuel",
+      "testament": "OT",
+      "ordinal": 9,
+      "verses": 811,
+      "file": "books/1Sam.json"
+    },
+    {
+      "osis": "2Sam",
+      "name": "2 Samuel",
+      "testament": "OT",
+      "ordinal": 10,
+      "verses": 695,
+      "file": "books/2Sam.json"
+    },
+    {
+      "osis": "1Kgs",
+      "name": "1 Kings",
+      "testament": "OT",
+      "ordinal": 11,
+      "verses": 817,
+      "file": "books/1Kgs.json"
+    },
+    {
+      "osis": "2Kgs",
+      "name": "2 Kings",
+      "testament": "OT",
+      "ordinal": 12,
+      "verses": 719,
+      "file": "books/2Kgs.json"
+    },
+    {
+      "osis": "1Chr",
+      "name": "1 Chronicles",
+      "testament": "OT",
+      "ordinal": 13,
+      "verses": 943,
+      "file": "books/1Chr.json"
+    },
+    {
+      "osis": "2Chr",
+      "name": "2 Chronicles",
+      "testament": "OT",
+      "ordinal": 14,
+      "verses": 822,
+      "file": "books/2Chr.json"
+    },
+    {
+      "osis": "Ezra",
+      "name": "Ezra",
+      "testament": "OT",
+      "ordinal": 15,
+      "verses": 280,
+      "file": "books/Ezra.json"
+    },
+    {
+      "osis": "Neh",
+      "name": "Nehemiah",
+      "testament": "OT",
+      "ordinal": 16,
+      "verses": 405,
+      "file": "books/Neh.json"
+    },
+    {
+      "osis": "Esth",
+      "name": "Esther",
+      "testament": "OT",
+      "ordinal": 17,
+      "verses": 167,
+      "file": "books/Esth.json"
+    },
+    {
+      "osis": "Job",
+      "name": "Job",
+      "testament": "OT",
+      "ordinal": 18,
+      "verses": 1070,
+      "file": "books/Job.json"
+    },
+    {
+      "osis": "Ps",
+      "name": "Psalms",
+      "testament": "OT",
+      "ordinal": 19,
+      "verses": 2527,
+      "file": "books/Ps.json"
+    },
+    {
+      "osis": "Prov",
+      "name": "Proverbs",
+      "testament": "OT",
+      "ordinal": 20,
+      "verses": 915,
+      "file": "books/Prov.json"
+    },
+    {
+      "osis": "Eccl",
+      "name": "Ecclesiastes",
+      "testament": "OT",
+      "ordinal": 21,
+      "verses": 222,
+      "file": "books/Eccl.json"
+    },
+    {
+      "osis": "Song",
+      "name": "Song of Songs",
+      "testament": "OT",
+      "ordinal": 22,
+      "verses": 117,
+      "file": "books/Song.json"
+    },
+    {
+      "osis": "Isa",
+      "name": "Isaiah",
+      "testament": "OT",
+      "ordinal": 23,
+      "verses": 1291,
+      "file": "books/Isa.json"
+    },
+    {
+      "osis": "Jer",
+      "name": "Jeremiah",
+      "testament": "OT",
+      "ordinal": 24,
+      "verses": 1364,
+      "file": "books/Jer.json"
+    },
+    {
+      "osis": "Lam",
+      "name": "Lamentations",
+      "testament": "OT",
+      "ordinal": 25,
+      "verses": 154,
+      "file": "books/Lam.json"
+    },
+    {
+      "osis": "Ezek",
+      "name": "Ezekiel",
+      "testament": "OT",
+      "ordinal": 26,
+      "verses": 1273,
+      "file": "books/Ezek.json"
+    },
+    {
+      "osis": "Dan",
+      "name": "Daniel",
+      "testament": "OT",
+      "ordinal": 27,
+      "verses": 357,
+      "file": "books/Dan.json"
+    },
+    {
+      "osis": "Hos",
+      "name": "Hosea",
+      "testament": "OT",
+      "ordinal": 28,
+      "verses": 197,
+      "file": "books/Hos.json"
+    },
+    {
+      "osis": "Joel",
+      "name": "Joel",
+      "testament": "OT",
+      "ordinal": 29,
+      "verses": 73,
+      "file": "books/Joel.json"
+    },
+    {
+      "osis": "Amos",
+      "name": "Amos",
+      "testament": "OT",
+      "ordinal": 30,
+      "verses": 146,
+      "file": "books/Amos.json"
+    },
+    {
+      "osis": "Obad",
+      "name": "Obadiah",
+      "testament": "OT",
+      "ordinal": 31,
+      "verses": 21,
+      "file": "books/Obad.json"
+    },
+    {
+      "osis": "Jonah",
+      "name": "Jonah",
+      "testament": "OT",
+      "ordinal": 32,
+      "verses": 48,
+      "file": "books/Jonah.json"
+    },
+    {
+      "osis": "Mic",
+      "name": "Micah",
+      "testament": "OT",
+      "ordinal": 33,
+      "verses": 105,
+      "file": "books/Mic.json"
+    },
+    {
+      "osis": "Nah",
+      "name": "Nahum",
+      "testament": "OT",
+      "ordinal": 34,
+      "verses": 47,
+      "file": "books/Nah.json"
+    },
+    {
+      "osis": "Hab",
+      "name": "Habakkuk",
+      "testament": "OT",
+      "ordinal": 35,
+      "verses": 56,
+      "file": "books/Hab.json"
+    },
+    {
+      "osis": "Zeph",
+      "name": "Zephaniah",
+      "testament": "OT",
+      "ordinal": 36,
+      "verses": 53,
+      "file": "books/Zeph.json"
+    },
+    {
+      "osis": "Hag",
+      "name": "Haggai",
+      "testament": "OT",
+      "ordinal": 37,
+      "verses": 38,
+      "file": "books/Hag.json"
+    },
+    {
+      "osis": "Zech",
+      "name": "Zechariah",
+      "testament": "OT",
+      "ordinal": 38,
+      "verses": 211,
+      "file": "books/Zech.json"
+    },
+    {
+      "osis": "Mal",
+      "name": "Malachi",
+      "testament": "OT",
+      "ordinal": 39,
+      "verses": 55,
+      "file": "books/Mal.json"
+    },
+    {
+      "osis": "Matt",
+      "name": "Matthew",
+      "testament": "NT",
+      "ordinal": 40,
+      "verses": 0,
+      "file": "books/Matt.json"
+    },
+    {
+      "osis": "Mark",
+      "name": "Mark",
+      "testament": "NT",
+      "ordinal": 41,
+      "verses": 0,
+      "file": "books/Mark.json"
+    },
+    {
+      "osis": "Luke",
+      "name": "Luke",
+      "testament": "NT",
+      "ordinal": 42,
+      "verses": 0,
+      "file": "books/Luke.json"
+    },
+    {
+      "osis": "John",
+      "name": "John",
+      "testament": "NT",
+      "ordinal": 43,
+      "verses": 0,
+      "file": "books/John.json"
+    },
+    {
+      "osis": "Acts",
+      "name": "Acts",
+      "testament": "NT",
+      "ordinal": 44,
+      "verses": 0,
+      "file": "books/Acts.json"
+    },
+    {
+      "osis": "Rom",
+      "name": "Romans",
+      "testament": "NT",
+      "ordinal": 45,
+      "verses": 0,
+      "file": "books/Rom.json"
+    },
+    {
+      "osis": "1Cor",
+      "name": "1 Corinthians",
+      "testament": "NT",
+      "ordinal": 46,
+      "verses": 0,
+      "file": "books/1Cor.json"
+    },
+    {
+      "osis": "2Cor",
+      "name": "2 Corinthians",
+      "testament": "NT",
+      "ordinal": 47,
+      "verses": 0,
+      "file": "books/2Cor.json"
+    },
+    {
+      "osis": "Gal",
+      "name": "Galatians",
+      "testament": "NT",
+      "ordinal": 48,
+      "verses": 0,
+      "file": "books/Gal.json"
+    },
+    {
+      "osis": "Eph",
+      "name": "Ephesians",
+      "testament": "NT",
+      "ordinal": 49,
+      "verses": 0,
+      "file": "books/Eph.json"
+    },
+    {
+      "osis": "Phil",
+      "name": "Philippians",
+      "testament": "NT",
+      "ordinal": 50,
+      "verses": 0,
+      "file": "books/Phil.json"
+    },
+    {
+      "osis": "Col",
+      "name": "Colossians",
+      "testament": "NT",
+      "ordinal": 51,
+      "verses": 0,
+      "file": "books/Col.json"
+    },
+    {
+      "osis": "1Thess",
+      "name": "1 Thessalonians",
+      "testament": "NT",
+      "ordinal": 52,
+      "verses": 0,
+      "file": "books/1Thess.json"
+    },
+    {
+      "osis": "2Thess",
+      "name": "2 Thessalonians",
+      "testament": "NT",
+      "ordinal": 53,
+      "verses": 0,
+      "file": "books/2Thess.json"
+    },
+    {
+      "osis": "1Tim",
+      "name": "1 Timothy",
+      "testament": "NT",
+      "ordinal": 54,
+      "verses": 0,
+      "file": "books/1Tim.json"
+    },
+    {
+      "osis": "2Tim",
+      "name": "2 Timothy",
+      "testament": "NT",
+      "ordinal": 55,
+      "verses": 0,
+      "file": "books/2Tim.json"
+    },
+    {
+      "osis": "Titus",
+      "name": "Titus",
+      "testament": "NT",
+      "ordinal": 56,
+      "verses": 0,
+      "file": "books/Titus.json"
+    },
+    {
+      "osis": "Phlm",
+      "name": "Philemon",
+      "testament": "NT",
+      "ordinal": 57,
+      "verses": 0,
+      "file": "books/Phlm.json"
+    },
+    {
+      "osis": "Heb",
+      "name": "Hebrews",
+      "testament": "NT",
+      "ordinal": 58,
+      "verses": 0,
+      "file": "books/Heb.json"
+    },
+    {
+      "osis": "Jas",
+      "name": "James",
+      "testament": "NT",
+      "ordinal": 59,
+      "verses": 0,
+      "file": "books/Jas.json"
+    },
+    {
+      "osis": "1Pet",
+      "name": "1 Peter",
+      "testament": "NT",
+      "ordinal": 60,
+      "verses": 0,
+      "file": "books/1Pet.json"
+    },
+    {
+      "osis": "2Pet",
+      "name": "2 Peter",
+      "testament": "NT",
+      "ordinal": 61,
+      "verses": 0,
+      "file": "books/2Pet.json"
+    },
+    {
+      "osis": "1John",
+      "name": "1 John",
+      "testament": "NT",
+      "ordinal": 62,
+      "verses": 0,
+      "file": "books/1John.json"
+    },
+    {
+      "osis": "2John",
+      "name": "2 John",
+      "testament": "NT",
+      "ordinal": 63,
+      "verses": 0,
+      "file": "books/2John.json"
+    },
+    {
+      "osis": "3John",
+      "name": "3 John",
+      "testament": "NT",
+      "ordinal": 64,
+      "verses": 0,
+      "file": "books/3John.json"
+    },
+    {
+      "osis": "Jude",
+      "name": "Jude",
+      "testament": "NT",
+      "ordinal": 65,
+      "verses": 0,
+      "file": "books/Jude.json"
+    },
+    {
+      "osis": "Rev",
+      "name": "Revelation",
+      "testament": "NT",
+      "ordinal": 66,
+      "verses": 0,
+      "file": "books/Rev.json"
+    }
+  ],
+  "verses": 23213,
+  "lexicon_entries": 8674,
+  "files": {
+    "lexicon": "lexicon.json"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "astronomy": [
+    "Astronomy", "Solar System", "Star", "Planet", "Moon", "Sun", "Mars",
+    "Jupiter", "Saturn", "Exoplanet", "Milky Way", "Galaxy", "Nebula",
+    "Black hole", "Constellation", "Zodiac", "Telescope", "Light-year",
+    "Parsec", "Supernova", "Neutron star", "Orbit", "Eclipse", "Comet",
+    "Asteroid", "Big Bang", "Observable universe", "Stellar classification",
+    "Hertzsprung–Russell diagram", "Celestial sphere"
+  ],
+  "health": [
+    "Medicine", "First aid", "Cardiopulmonary resuscitation", "Bleeding",
+    "Burn", "Shock (circulatory)", "Dehydration", "Hypothermia",
+    "Hyperthermia", "Infection", "Antibiotic", "Vaccination", "Nutrition",
+    "Vitamin", "Waterborne disease", "Sanitation", "Malaria", "Tuberculosis",
+    "Diabetes", "Hypertension"
+  ],
+  "repair": [
+    "Maintenance", "Repair", "Tool", "Screw", "Bolt (fastener)",
+    "Nail (fastener)", "Adhesive", "Welding", "Soldering", "Plumbing",
+    "Electrical wiring", "Battery (electricity)", "Solar panel",
+    "Internal combustion engine", "Bicycle", "Tire", "Roof", "Concrete",
+    "Woodworking", "Sewing", "Lock (security device)"
+  ],
+  "theology": [
+    "Bible", "Old Testament", "New Testament", "Hebrew Bible", "Torah",
+    "Book of Genesis", "Book of Exodus", "Psalms", "Book of Isaiah", "Gospel",
+    "Gospel of John", "Paul the Apostle", "Messiah", "Covenant (biblical)",
+    "Sabbath", "Ten Commandments", "Second Coming", "Resurrection of Jesus",
+    "Holy Spirit", "Trinity", "Prophecy", "Ellen G. White",
+    "Seventh-day Adventist Church", "Biblical canon", "Septuagint",
+    "Dead Sea Scrolls"
+  ],
+  "survival": [
+    "Survival skills", "Camping", "Fire making", "Shelter (building)",
+    "Water purification", "Foraging", "Navigation", "Map", "Compass", "Knot",
+    "Off-the-grid", "Solar energy", "Wind power", "Rainwater harvesting",
+    "Composting toilet", "Permaculture", "Gardening", "Agriculture",
+    "Food preservation", "Food storage", "Emergency management"
+  ],
+  "science": [
+    "Physics", "Chemistry", "Biology", "Mathematics", "Geology",
+    "Meteorology", "Ecology", "Evolution", "Genetics", "Atom", "Molecule",
+    "Cell (biology)", "Electricity", "Magnetism", "Thermodynamics",
+    "Speed of light", "Gravity", "Quantum mechanics"
+  ]
+}

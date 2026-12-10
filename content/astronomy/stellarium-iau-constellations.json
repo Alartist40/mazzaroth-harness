@@ -1,0 +1,479 @@
+{
+  "id": "stellarium-iau-constellations",
+  "title": "IAU 88 Constellations & Astrometry Catalog (Stellarium Core)",
+  "category": "astronomy",
+  "language": "en",
+  "provenance": {
+    "source": "Stellarium Modern IAU Sky Culture (github.com/Stellarium/stellarium)",
+    "publisher": "International Astronomical Union & Stellarium Project",
+    "license": "cc-by-sa-4.0",
+    "license_url": "https://github.com/Stellarium/stellarium/blob/master/COPYING",
+    "retrieved_date": "2026-10-29",
+    "notes": "Comprehensive official 88 IAU constellations, stick figure geometry indices, and astrometric descriptions."
+  },
+  "structure": [
+    {
+      "id": "ch-iau-history",
+      "title": "Chapter 1: IAU Sky Culture & Constellation Cartography",
+      "sections": [
+        {
+          "id": "sec-astro-history",
+          "title": "History of the Modern 88 IAU Constellations",
+          "text": "# Modern (IAU)\n\n## Introduction\n\nThe modern sky culture is used internationally by modern astronomers, and is the official scheme of The International Astronomical Union. It has historical roots in Ancient Greek astronomy, with influences from Islamic astronomy.\n\n## Description\n\nThe modern sky culture divides the celestial sphere into 88 areas of various sizes called constellations, each with precise boundary, issued by the International Astronomical Union in 1922. These constellations have become the standard way to describe the sky, replacing similar sets in other sky cultures exhaustively in daily usage.\n\nThe constellations in use today are based mainly on ancient Greek constellations depicted by Ptolemy in his book the Almagest during the 2nd century CE. In the subsequent centuries, this book has been translated from Greek into Arabic (6th to 9th century) and later to medieval Latin. In the Arabic more than in the Latin tradition, the Ptolemaic figures were enriched and transformed by native Arabic constellations and star names.\n\nIn the 16-18th centuries, European astronomers suggested new constellations to fill the gaps between northern constellations (e.g. the constellation of \"the lynx\" for an area close to the Great Bear but with stars so faint that you would need the eyes of a lynx to see them) and also created new constellations in the southern part of the sky which had not been visible to Ptolemy. These new constellations were usually named after new technical inventions of the early modern period (e.g. a chemical furnace, a balloon, an air pump) or exotic animals (e.g. a chamaeleon, a tucan, a paradise bird). Among them several constellations were also named with political consideration to honor certain kings or patrons.\n\nIn the beginning of the 20th century, the IAU (International Astronomical Union) aimed for a large clean-up: in 1922, it officially accepted the list of 88 constellation names. In 1928 it also defined precise constellation boundaries [#4] still in use today.\n\n### Constellations\n\nThese constellations are based mainly on the Ptolemaic tradition which had been used in all three Abrahamitic religions and, thus, was common in the Near East, in Europe and its colonies on all continents. However, between the ancient Greek constellations there were gaps of areas with only faint stars belonging to no constellation.[#5] In the Modern Epoch, several astronomers suggested constellation figures for these gaps, among them several political constellations to the honor of certain kings or patrons. In the late 19th century, the astronomical research community aimed for a huge clean-up to avoid ambiguities in assigning stars to constellations.\n\nIn 1922, the IAU officially approved the list of 88 constellation names and their official abbreviations with three letters. The only remaining political constellation is Scutum, the shield of a Polish king but without mentioning the political reference anymore. The Belgian priest E. Delporte got the task to define constellation boundaries according to coordinates. In 1928, he finished the work, based on an atlas from Argentina [#6], and the IAU accepted his delimitations [#4].\n\nThese \"constellations\" are naked areas in the sky without any stick figures or depictions [#1]. The borders simply follow the lines of right ascension and declination from the epoch 1875.0. Precession causes a slowly increasing deviation from the originally rectilinear grid. These constellations became the standard way to describe the sky, replacing similar sets in other sky cultures exhaustively in daily usage.\n\n#### Constellation Figures\n\nIn star maps it is common to mark line \"patterns\" that represent the shapes that give the name to the constellations. However, the IAU defines a constellation by its boundary (indicated by sky coordinates) and not by its pattern and the same constellation may have several variants in its representation.\n\nThis sky culture uses constellation figures were produced in collaboration with \"Sky and Telescope\" magazine (Roger Sinnott and Rick Fienberg) and published at IAU official website [#1]. Alan MacRobert's constellation patterns, were influenced by those of H. A. Rey but in many cases were adjusted to preserve earlier traditions.\n\n### Proper names of stars\n\nPtolemy's star catalogue had the layout of a table listing the description of the star's position in the constellation's figure, the ecliptical coordinates, and the magnitude e.g.: \"The star at the tip of the tail of Ursa Minor\", \"Gem 0 1/6, +66\", \"Mag 3\".\n\nIn most cases, the star names evolved by astronomer's systematical abbreviations of these descriptions, e.g., a first astronomer abbreviated in a text \"tip of the tail\", a next astronomer drew a map with less space and wrote only \"tail\" next to the star and this name remained. Over centuries, these descriptions were translated into Arabic and Latin, and in some cases the translators or scribes made mistakes because of misreading or misspelling of the Arabic words (e.g. the Arabic \"yad al gauza\", the hand of the giant woman, was mangled to the common term \"Betelgeuse\").\n\nHowever, there are also a few original Greek words like the red star \"Antares\", the counterpart of Ares (Mars), and even a few original Babylonian terms like \"Shargaz\", the Sting, in Scorpius. Our modern, most recent IAU star names [#7] are a renewed mixture, also with influences or even politically wanted additions of star names from the non-Ptolemaic sky cultures, e.g. the traditional Pingsing, a Chinese star name for a star in Hydra (its meaning is only \"star\", a reminescence to his lonely position), or newly adopted star names from Polynesian, Hawaiian, or Aboriginal cultures for names of stars with exoplanets.\n\nThe IAU is the only scientifically accepted authority to assign new names to stars. Commercial exploits like \"star name registries\", who sell stars for commemorative purposes or as gifts, only sell printed pieces of paper. These names are not approved and never used by scientists.\n\n### Proper names of deep-sky objects\n\nUranometria 2000.0 is an atlas of the 2000.0 era starry sky prepared by the Dutch artist Wil Tirion and published in 1987 by the American publishing house Willmann-Bell, specializing in astronomical literature.\n\nThe Atlas of Tirion, respected by astronomers for its accuracy and beauty, is provided with detailed tables and various indexes. The second volume contains three transparent overlays designed for precise measurements. Uranometria 2000.0 contains more than 280,000 stars and more than 30,000 deep-sky objects - in particular, all the objects of the Messier and NGC catalogs.\n\nThe second (corrected and most complete) three-volume edition of \"Uranometria 2000.0\", was published in 2001 under the name \"Uranometria 2000.0 Deep Sky Atlas\" and contains 280035 stars of both hemispheres up to 9.75<sup>m</sup> in size on a scale of 1.85 cm per declination degree on 220 spreads of A3 format. Particular attention in the atlas is paid to deep-sky objects, there are more than 30 thousand of them in the second edition - many times more than in any other paper atlas.\n\nThe third volume of \"Uranometria 2000.0\" is a guide to deep-sky objects - Deep Sky Field Guide, consisting of tables with scientific data and proper names on objects depicted in the first two volumes [#3].\n\n## References\n\n - [#1]: [The Constellations](https://iauarchive.eso.org/public/themes/constellations/)\n - [#2]: [IAU Catalog of Star Names (IAU-CSN)](https://exopla.net/star-names/modern-iau-star-names/)\n - [#3]: [Uranometria 2000.0 Deep Sky Field Guide. ISBN: 0-943396-73-5](https://shopatsky.com/products/uranometria-2000-0-atlas-deep-sky-field-guide)\n - [#4]: Delporte, Eugene (1930). \"Delimitation scientifique des constellations (tables et cartes)\". Cambridge.\n - [#5]: Hoffmann, Susanne M.: Hipparchs Himmelsglobus, Springer, Wiesbaden / New York, 2017\n - [#6]: Santiago Paolantonio, Beatriz García (2019). \"Uranometría Argentina and the constellation boundaries\". Under One Sky: The IAU Centenary Symposium. Cambridge. p. 505.\n - [#7]: [IAU Working Group Star Names. WGSN](https://iau.org/WG280/WG280/Home.aspx)\n\n## Authors\n\nStellarium's team\n\n## License\n\nCC BY-SA 4.0\n"
+        }
+      ]
+    },
+    {
+      "id": "ch-iau-zodiac",
+      "title": "Chapter 2: The 12 Zodiacal Constellations",
+      "sections": [
+        {
+          "id": "sec-const-aqr",
+          "title": "Constellation Aquarius (Water Bearer)",
+          "text": "Constellation: Aquarius\nIAU Abbreviation: Aqr\nEnglish Name: Water Bearer\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Aquarius (Aqr) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ari",
+          "title": "Constellation Aries (Ram)",
+          "text": "Constellation: Aries\nIAU Abbreviation: Ari\nEnglish Name: Ram\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Aries (Ari) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cap",
+          "title": "Constellation Capricornus (Capricornus)",
+          "text": "Constellation: Capricornus\nIAU Abbreviation: Cap\nEnglish Name: Capricornus\nAlternative Name: Sea Goat\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Capricornus (Cap) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cnc",
+          "title": "Constellation Cancer (Crab)",
+          "text": "Constellation: Cancer\nIAU Abbreviation: Cnc\nEnglish Name: Crab\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Cancer (Cnc) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-gem",
+          "title": "Constellation Gemini (Twins)",
+          "text": "Constellation: Gemini\nIAU Abbreviation: Gem\nEnglish Name: Twins\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Gemini (Gem) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-leo",
+          "title": "Constellation Leo (Lion)",
+          "text": "Constellation: Leo\nIAU Abbreviation: Leo\nEnglish Name: Lion\nVector Asterism Segments: 4 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Leo (Leo) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lib",
+          "title": "Constellation Libra (Scales)",
+          "text": "Constellation: Libra\nIAU Abbreviation: Lib\nEnglish Name: Scales\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Libra (Lib) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-psc",
+          "title": "Constellation Pisces (Fishes)",
+          "text": "Constellation: Pisces\nIAU Abbreviation: Psc\nEnglish Name: Fishes\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Pisces (Psc) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-sco",
+          "title": "Constellation Scorpius (Scorpion)",
+          "text": "Constellation: Scorpius\nIAU Abbreviation: Sco\nEnglish Name: Scorpion\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Scorpius (Sco) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-sgr",
+          "title": "Constellation Sagittarius (Archer)",
+          "text": "Constellation: Sagittarius\nIAU Abbreviation: Sgr\nEnglish Name: Archer\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Sagittarius (Sgr) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-tau",
+          "title": "Constellation Taurus (Bull)",
+          "text": "Constellation: Taurus\nIAU Abbreviation: Tau\nEnglish Name: Bull\nVector Asterism Segments: 4 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Taurus (Tau) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-vir",
+          "title": "Constellation Virgo (Maiden)",
+          "text": "Constellation: Virgo\nIAU Abbreviation: Vir\nEnglish Name: Maiden\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Virgo (Vir) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        }
+      ]
+    },
+    {
+      "id": "ch-iau-all",
+      "title": "Chapter 3: Northern & Southern Celestial Constellations",
+      "sections": [
+        {
+          "id": "sec-const-and",
+          "title": "Constellation Andromeda (Andromeda)",
+          "text": "Constellation: Andromeda\nIAU Abbreviation: And\nEnglish Name: Andromeda\nAlternative Name: Chained Maiden\nVector Asterism Segments: 5 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Andromeda (And) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ant",
+          "title": "Constellation Antlia (Air Pump)",
+          "text": "Constellation: Antlia\nIAU Abbreviation: Ant\nEnglish Name: Air Pump\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Antlia (Ant) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-aps",
+          "title": "Constellation Apus (Bird of Paradise)",
+          "text": "Constellation: Apus\nIAU Abbreviation: Aps\nEnglish Name: Bird of Paradise\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Apus (Aps) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-aql",
+          "title": "Constellation Aquila (Eagle)",
+          "text": "Constellation: Aquila\nIAU Abbreviation: Aql\nEnglish Name: Eagle\nVector Asterism Segments: 4 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Aquila (Aql) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ara",
+          "title": "Constellation Ara (Altar)",
+          "text": "Constellation: Ara\nIAU Abbreviation: Ara\nEnglish Name: Altar\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Ara (Ara) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-aur",
+          "title": "Constellation Auriga (Charioteer)",
+          "text": "Constellation: Auriga\nIAU Abbreviation: Aur\nEnglish Name: Charioteer\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Auriga (Aur) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-boo",
+          "title": "Constellation Boötes (Herdsman)",
+          "text": "Constellation: Boötes\nIAU Abbreviation: Boo\nEnglish Name: Herdsman\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Boötes (Boo) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cma",
+          "title": "Constellation Canis Major (Greater Dog)",
+          "text": "Constellation: Canis Major\nIAU Abbreviation: CMa\nEnglish Name: Greater Dog\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Canis Major (CMa) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cmi",
+          "title": "Constellation Canis Minor (Lesser Dog)",
+          "text": "Constellation: Canis Minor\nIAU Abbreviation: CMi\nEnglish Name: Lesser Dog\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Canis Minor (CMi) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cvn",
+          "title": "Constellation Canes Venatici (Hunting Dogs)",
+          "text": "Constellation: Canes Venatici\nIAU Abbreviation: CVn\nEnglish Name: Hunting Dogs\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Canes Venatici (CVn) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cae",
+          "title": "Constellation Caelum (Engraving Tool)",
+          "text": "Constellation: Caelum\nIAU Abbreviation: Cae\nEnglish Name: Engraving Tool\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Caelum (Cae) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cam",
+          "title": "Constellation Camelopardalis (Giraffe)",
+          "text": "Constellation: Camelopardalis\nIAU Abbreviation: Cam\nEnglish Name: Giraffe\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Camelopardalis (Cam) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-car",
+          "title": "Constellation Carina (Keel)",
+          "text": "Constellation: Carina\nIAU Abbreviation: Car\nEnglish Name: Keel\nVector Asterism Segments: 4 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Carina (Car) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cas",
+          "title": "Constellation Cassiopeia (Cassiopeia)",
+          "text": "Constellation: Cassiopeia\nIAU Abbreviation: Cas\nEnglish Name: Cassiopeia\nAlternative Name: Seated Queen\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Cassiopeia (Cas) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cen",
+          "title": "Constellation Centaurus (Centaur)",
+          "text": "Constellation: Centaurus\nIAU Abbreviation: Cen\nEnglish Name: Centaur\nVector Asterism Segments: 4 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Centaurus (Cen) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cep",
+          "title": "Constellation Cepheus (Cepheus)",
+          "text": "Constellation: Cepheus\nIAU Abbreviation: Cep\nEnglish Name: Cepheus\nAlternative Name: King\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Cepheus (Cep) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cet",
+          "title": "Constellation Cetus (Sea Monster)",
+          "text": "Constellation: Cetus\nIAU Abbreviation: Cet\nEnglish Name: Sea Monster\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Cetus (Cet) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cha",
+          "title": "Constellation Chamaeleon (Chameleon)",
+          "text": "Constellation: Chamaeleon\nIAU Abbreviation: Cha\nEnglish Name: Chameleon\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Chamaeleon (Cha) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cir",
+          "title": "Constellation Circinus (Drawing Compass)",
+          "text": "Constellation: Circinus\nIAU Abbreviation: Cir\nEnglish Name: Drawing Compass\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Circinus (Cir) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-col",
+          "title": "Constellation Columba (Dove)",
+          "text": "Constellation: Columba\nIAU Abbreviation: Col\nEnglish Name: Dove\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Columba (Col) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-com",
+          "title": "Constellation Coma Berenices (Bernice's Hair)",
+          "text": "Constellation: Coma Berenices\nIAU Abbreviation: Com\nEnglish Name: Bernice's Hair\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Coma Berenices (Com) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cra",
+          "title": "Constellation Corona Australis (Southern Crown)",
+          "text": "Constellation: Corona Australis\nIAU Abbreviation: CrA\nEnglish Name: Southern Crown\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Corona Australis (CrA) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-crb",
+          "title": "Constellation Corona Borealis (Northern Crown)",
+          "text": "Constellation: Corona Borealis\nIAU Abbreviation: CrB\nEnglish Name: Northern Crown\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Corona Borealis (CrB) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-crt",
+          "title": "Constellation Crater (Cup)",
+          "text": "Constellation: Crater\nIAU Abbreviation: Crt\nEnglish Name: Cup\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Crater (Crt) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cru",
+          "title": "Constellation Crux (Southern Cross)",
+          "text": "Constellation: Crux\nIAU Abbreviation: Cru\nEnglish Name: Southern Cross\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Crux (Cru) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-crv",
+          "title": "Constellation Corvus (Crow)",
+          "text": "Constellation: Corvus\nIAU Abbreviation: Crv\nEnglish Name: Crow\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Corvus (Crv) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-cyg",
+          "title": "Constellation Cygnus (Swan)",
+          "text": "Constellation: Cygnus\nIAU Abbreviation: Cyg\nEnglish Name: Swan\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Cygnus (Cyg) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-del",
+          "title": "Constellation Delphinus (Dolphin)",
+          "text": "Constellation: Delphinus\nIAU Abbreviation: Del\nEnglish Name: Dolphin\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Delphinus (Del) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-dor",
+          "title": "Constellation Dorado (Swordfish)",
+          "text": "Constellation: Dorado\nIAU Abbreviation: Dor\nEnglish Name: Swordfish\nAlternative Name: Dolphinfish\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Dorado (Dor) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-dra",
+          "title": "Constellation Draco (Dragon)",
+          "text": "Constellation: Draco\nIAU Abbreviation: Dra\nEnglish Name: Dragon\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Draco (Dra) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-equ",
+          "title": "Constellation Equuleus (Little Horse)",
+          "text": "Constellation: Equuleus\nIAU Abbreviation: Equ\nEnglish Name: Little Horse\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Equuleus (Equ) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-eri",
+          "title": "Constellation Eridanus (Eridanus)",
+          "text": "Constellation: Eridanus\nIAU Abbreviation: Eri\nEnglish Name: Eridanus\nAlternative Name: River\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Eridanus (Eri) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-for",
+          "title": "Constellation Fornax (Furnace)",
+          "text": "Constellation: Fornax\nIAU Abbreviation: For\nEnglish Name: Furnace\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Fornax (For) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-gru",
+          "title": "Constellation Grus (Crane)",
+          "text": "Constellation: Grus\nIAU Abbreviation: Gru\nEnglish Name: Crane\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Grus (Gru) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-her",
+          "title": "Constellation Hercules (Hercules)",
+          "text": "Constellation: Hercules\nIAU Abbreviation: Her\nEnglish Name: Hercules\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Hercules (Her) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-hor",
+          "title": "Constellation Horologium (Clock)",
+          "text": "Constellation: Horologium\nIAU Abbreviation: Hor\nEnglish Name: Clock\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Horologium (Hor) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-hya",
+          "title": "Constellation Hydra (Female Water Snake)",
+          "text": "Constellation: Hydra\nIAU Abbreviation: Hya\nEnglish Name: Female Water Snake\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Hydra (Hya) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-hyi",
+          "title": "Constellation Hydrus (Male Water Snake)",
+          "text": "Constellation: Hydrus\nIAU Abbreviation: Hyi\nEnglish Name: Male Water Snake\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Hydrus (Hyi) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ind",
+          "title": "Constellation Indus (Indian)",
+          "text": "Constellation: Indus\nIAU Abbreviation: Ind\nEnglish Name: Indian\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Indus (Ind) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lmi",
+          "title": "Constellation Leo Minor (Lesser Lion)",
+          "text": "Constellation: Leo Minor\nIAU Abbreviation: LMi\nEnglish Name: Lesser Lion\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Leo Minor (LMi) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lac",
+          "title": "Constellation Lacerta (Lizard)",
+          "text": "Constellation: Lacerta\nIAU Abbreviation: Lac\nEnglish Name: Lizard\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Lacerta (Lac) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lep",
+          "title": "Constellation Lepus (Hare)",
+          "text": "Constellation: Lepus\nIAU Abbreviation: Lep\nEnglish Name: Hare\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Lepus (Lep) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lup",
+          "title": "Constellation Lupus (Wolf)",
+          "text": "Constellation: Lupus\nIAU Abbreviation: Lup\nEnglish Name: Wolf\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Lupus (Lup) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lyn",
+          "title": "Constellation Lynx (Lynx)",
+          "text": "Constellation: Lynx\nIAU Abbreviation: Lyn\nEnglish Name: Lynx\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Lynx (Lyn) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-lyr",
+          "title": "Constellation Lyra (Lyre)",
+          "text": "Constellation: Lyra\nIAU Abbreviation: Lyr\nEnglish Name: Lyre\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Lyra (Lyr) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-men",
+          "title": "Constellation Mensa (Table Mountain)",
+          "text": "Constellation: Mensa\nIAU Abbreviation: Men\nEnglish Name: Table Mountain\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Mensa (Men) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-mic",
+          "title": "Constellation Microscopium (Microscope)",
+          "text": "Constellation: Microscopium\nIAU Abbreviation: Mic\nEnglish Name: Microscope\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Microscopium (Mic) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-mon",
+          "title": "Constellation Monoceros (Unicorn)",
+          "text": "Constellation: Monoceros\nIAU Abbreviation: Mon\nEnglish Name: Unicorn\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Monoceros (Mon) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-mus",
+          "title": "Constellation Musca (Fly)",
+          "text": "Constellation: Musca\nIAU Abbreviation: Mus\nEnglish Name: Fly\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Musca (Mus) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-nor",
+          "title": "Constellation Norma (Carpenter's Square)",
+          "text": "Constellation: Norma\nIAU Abbreviation: Nor\nEnglish Name: Carpenter's Square\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Norma (Nor) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-oct",
+          "title": "Constellation Octans (Octant)",
+          "text": "Constellation: Octans\nIAU Abbreviation: Oct\nEnglish Name: Octant\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Octans (Oct) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-oph",
+          "title": "Constellation Ophiuchus (Serpent Bearer)",
+          "text": "Constellation: Ophiuchus\nIAU Abbreviation: Oph\nEnglish Name: Serpent Bearer\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Ophiuchus (Oph) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ori",
+          "title": "Constellation Orion (Hunter)",
+          "text": "Constellation: Orion\nIAU Abbreviation: Ori\nEnglish Name: Hunter\nVector Asterism Segments: 5 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Orion (Ori) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-pav",
+          "title": "Constellation Pavo (Peacock)",
+          "text": "Constellation: Pavo\nIAU Abbreviation: Pav\nEnglish Name: Peacock\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Pavo (Pav) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-peg",
+          "title": "Constellation Pegasus (Winged Horse)",
+          "text": "Constellation: Pegasus\nIAU Abbreviation: Peg\nEnglish Name: Winged Horse\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Pegasus (Peg) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-per",
+          "title": "Constellation Perseus (Hero)",
+          "text": "Constellation: Perseus\nIAU Abbreviation: Per\nEnglish Name: Hero\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Perseus (Per) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-phe",
+          "title": "Constellation Phoenix (Phoenix)",
+          "text": "Constellation: Phoenix\nIAU Abbreviation: Phe\nEnglish Name: Phoenix\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Phoenix (Phe) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-pic",
+          "title": "Constellation Pictor (Painter's Easel)",
+          "text": "Constellation: Pictor\nIAU Abbreviation: Pic\nEnglish Name: Painter's Easel\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Pictor (Pic) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-psa",
+          "title": "Constellation Piscis Austrinus (Southern Fish)",
+          "text": "Constellation: Piscis Austrinus\nIAU Abbreviation: PsA\nEnglish Name: Southern Fish\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Piscis Austrinus (PsA) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-pup",
+          "title": "Constellation Puppis (Stern)",
+          "text": "Constellation: Puppis\nIAU Abbreviation: Pup\nEnglish Name: Stern\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Puppis (Pup) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-pyx",
+          "title": "Constellation Pyxis (Mariner Compass)",
+          "text": "Constellation: Pyxis\nIAU Abbreviation: Pyx\nEnglish Name: Mariner Compass\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Pyxis (Pyx) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ret",
+          "title": "Constellation Reticulum (Reticle)",
+          "text": "Constellation: Reticulum\nIAU Abbreviation: Ret\nEnglish Name: Reticle\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Reticulum (Ret) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-scl",
+          "title": "Constellation Sculptor (Sculptor)",
+          "text": "Constellation: Sculptor\nIAU Abbreviation: Scl\nEnglish Name: Sculptor\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Sculptor (Scl) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-sct",
+          "title": "Constellation Scutum (Shield)",
+          "text": "Constellation: Scutum\nIAU Abbreviation: Sct\nEnglish Name: Shield\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Scutum (Sct) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-ser",
+          "title": "Constellation Serpens (Serpent)",
+          "text": "Constellation: Serpens\nIAU Abbreviation: Ser\nEnglish Name: Serpent\nVector Asterism Segments: 2 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Serpens (Ser) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-sex",
+          "title": "Constellation Sextans (Sextant)",
+          "text": "Constellation: Sextans\nIAU Abbreviation: Sex\nEnglish Name: Sextant\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Sextans (Sex) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-sge",
+          "title": "Constellation Sagitta (Arrow)",
+          "text": "Constellation: Sagitta\nIAU Abbreviation: Sge\nEnglish Name: Arrow\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Sagitta (Sge) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-tel",
+          "title": "Constellation Telescopium (Telescope)",
+          "text": "Constellation: Telescopium\nIAU Abbreviation: Tel\nEnglish Name: Telescope\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Telescopium (Tel) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-tra",
+          "title": "Constellation Triangulum Australe (Southern Triangle)",
+          "text": "Constellation: Triangulum Australe\nIAU Abbreviation: TrA\nEnglish Name: Southern Triangle\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Triangulum Australe (TrA) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-tri",
+          "title": "Constellation Triangulum (Triangle)",
+          "text": "Constellation: Triangulum\nIAU Abbreviation: Tri\nEnglish Name: Triangle\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Triangulum (Tri) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-tuc",
+          "title": "Constellation Tucana (Toucan)",
+          "text": "Constellation: Tucana\nIAU Abbreviation: Tuc\nEnglish Name: Toucan\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Tucana (Tuc) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-uma",
+          "title": "Constellation Ursa Major (Great Bear)",
+          "text": "Constellation: Ursa Major\nIAU Abbreviation: UMa\nEnglish Name: Great Bear\nVector Asterism Segments: 3 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Ursa Major (UMa) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-umi",
+          "title": "Constellation Ursa Minor (Lesser Bear)",
+          "text": "Constellation: Ursa Minor\nIAU Abbreviation: UMi\nEnglish Name: Lesser Bear\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Ursa Minor (UMi) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-vel",
+          "title": "Constellation Vela (Sails)",
+          "text": "Constellation: Vela\nIAU Abbreviation: Vel\nEnglish Name: Sails\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Vela (Vel) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-vol",
+          "title": "Constellation Volans (Flying Fish)",
+          "text": "Constellation: Volans\nIAU Abbreviation: Vol\nEnglish Name: Flying Fish\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Volans (Vol) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        },
+        {
+          "id": "sec-const-vul",
+          "title": "Constellation Vulpecula (Fox)",
+          "text": "Constellation: Vulpecula\nIAU Abbreviation: Vul\nEnglish Name: Fox\nVector Asterism Segments: 1 line chains connecting navigational stars.\n\nThe International Astronomical Union officially recognized Vulpecula (Vul) in 1922, establishing precise boundaries for observation and astrometric navigation."
+        }
+      ]
+    }
+  ]
+}

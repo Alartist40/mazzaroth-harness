@@ -447,9 +447,8 @@ const EgwWorkspace: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
             <button
               onClick={() => setEgwView('library')}
-              className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold ${
-                isCream ? 'border-[#1e1b18] bg-[#fdf9f0] hover:bg-[#f5ebd6]' : 'border-[#2c2244] bg-[#110d1b] hover:border-[#f59e0b] text-white'
-              }`}
+              style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }}
+              className="px-3.5 py-1.5 border text-xs font-mono font-bold hover:opacity-85"
             >
               ← {tr('back')}
             </button>
@@ -459,18 +458,16 @@ const EgwWorkspace: React.FC = () => {
                 <button
                   disabled={chapterIdx <= 0}
                   onClick={() => setChapterIdx((i) => Math.max(0, i - 1))}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 ${
-                    isCream ? 'border-[#1e1b18]/30 bg-white' : 'border-[#2c2244] bg-[#110d1b] text-white'
-                  }`}
+                  style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }}
+                  className="px-3 py-1.5 border text-xs font-mono font-bold disabled:opacity-40"
                 >
                   ← Prev
                 </button>
                 <select
                   value={chapterIdx}
                   onChange={(e) => setChapterIdx(Number(e.target.value))}
-                  className={`max-w-[260px] px-3 py-1.5 rounded-xl border text-xs font-semibold ${
-                    isCream ? 'border-[#1e1b18]/30 bg-white text-[#1e1b18]' : 'border-[#2c2244] bg-[#110d1b] text-white'
-                  }`}
+                  style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }}
+                  className="max-w-[260px] px-3 py-1.5 border text-xs font-mono font-semibold"
                 >
                   {docChapters.map((ch, idx) => (
                     <option key={ch.id || idx} value={idx}>
@@ -481,9 +478,8 @@ const EgwWorkspace: React.FC = () => {
                 <button
                   disabled={chapterIdx >= docChapters.length - 1}
                   onClick={() => setChapterIdx((i) => Math.min(docChapters.length - 1, i + 1))}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold disabled:opacity-40 ${
-                    isCream ? 'border-[#1e1b18]/30 bg-white' : 'border-[#2c2244] bg-[#110d1b] text-white'
-                  }`}
+                  style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }}
+                  className="px-3 py-1.5 border text-xs font-mono font-bold disabled:opacity-40"
                 >
                   Next →
                 </button>

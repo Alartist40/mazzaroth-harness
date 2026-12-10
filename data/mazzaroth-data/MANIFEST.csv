@@ -1,0 +1,10 @@
+source,title,version,retrieved_utc,url,license,sha256,bytes,target_path,notes
+Open Scriptures,morphhb (Westminster Leningrad Codex),db6c5c9,2026-12-09,https://github.com/openscriptures/morphhb,CC BY 4.0,,,01_raw_archives/text/bible/morphhb,word-level Hebrew morphology
+Open Scriptures,Strong's Hebrew and Greek dictionaries,0acd2f2,2026-12-09,https://github.com/openscriptures/strongs,CC BY-SA 3.0,,,01_raw_archives/text/bible/strongs,lexicon source
+HYG Database,HYG stellar catalog v4.1,v4.1,2026-12-09,https://github.com/astronexus/HYG-Database,CC BY-SA 4.0,d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd,33932548,01_raw_archives/astronomy/hyg/CURRENT/hygdata_v41.csv,raw CSV retained
+NASA JPL,HORIZONS Mars observer ephemeris sample,2026-01-01/2026-01-08,2026-12-09,https://ssd.jpl.nasa.gov/api/horizons.api,Public domain (NASA),2802d4e6c4c8e22990a16824a7c34e86358ece7ca2b055a47f2a9c3ba5ac9f57,9938,01_raw_archives/astronomy/horizons/mars-2026-sample.json,sample query output
+Wikipedia,Curated article set (6 topics),2026-12-09,2026-12-09,https://en.wikipedia.org,CC BY-SA 4.0,,,04_json/wikipedia,136 articles; see index.json
+Project Gutenberg,Curated book set (12 books),2026-12-09,2026-12-09,https://www.gutenberg.org,Public domain (US),,,04_json/gutenberg,see index.json for IDs
+Mazzaroth,EGW archive (existing),122 books,2026-12-08,https://github.com/whiteestate/egw,Personal use only,,,../egw,kept in place; not duplicated
+Derived,Mazzaroth bible JSON+SQLite,2026-12-09,2026-12-09,local,CC BY 4.0 (morphhb),,,04_json/bible; 02_structured_sqlite/bible.sqlite,built by scripts
+Derived,Mazzaroth astronomy JSON+SQLite,2026-12-09,2026-12-09,local,CC BY-SA 4.0 (HYG),,,04_json/astronomy; 02_structured_sqlite/astronomy.sqlite,built by scripts

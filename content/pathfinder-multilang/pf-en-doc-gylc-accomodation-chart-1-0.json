@@ -1,0 +1,27 @@
+{
+  "id": "pf-en-doc-gylc-accomodation-chart-1-0",
+  "title": "GYLC Accomodation Chart 1.0 (EN)",
+  "category": "pathfinders",
+  "language": "en",
+  "provenance": {
+    "source": "GYLC-Accomodation-Chart-1.0.pdf",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (en)."
+  },
+  "structure": [
+    {
+      "id": "gylc-accomodation-chart-1-0-ch1",
+      "title": "Pages 1–1",
+      "sections": [
+        {
+          "id": "gylc-accomodation-chart-1-0-p1",
+          "title": "Page 1",
+          "text": "Special\nHotelname Homepage\nCapacity \n(persons)\nSingle \nRooms\nDouble \nRooms\nTwin \nRooms\nFamily \nRoom\n4-bed \nRoom  Single Room \n Double- / Twin-\nRoom  Family Room \n 4-bed-\nRoom \nDORM:\n0 Heinrich-Schütz-Schule 300 90,00 €                for the whole period of the congress (price includes a accomodation in class rooms\nBASIC:\n1 pentahotel Kassel\nhttps://www.pentahotels.com/de/hotels/kasph-\nkassel/everything/ 80 40 90,00 €                 100,00 €                   120,00 €                  sauna and fitness area\n2 Days Inn Kassel\nhttp://www.daysinn.co.uk/hotels/germany/kasse\nl/days-inn-kassel-hessenland/hotel-overview 30 15 100,00 €                   \n3 TRYP by Wyndham Kassel https://www.trypkassel.com/de 15 5 5 80,00 €                 100,00 €                   \n4 City Hotel Kassel http://www.city-hotel-kassel.de/ 70 10 30 70,00 €                 100,00 €                   sauna and fitness area\n5 Geno Hotel Baunatal https://www.genohotel-baunatal.de 172 50 36 90,00 €                 100,00 €                   \n367\nCOMFORT:\n6 Hotel Schweizer Hof http://www.hotel-schweizerhof-kassel.de 71 13 13 10 4 90,00 € 120,00 €                   150,00 €                  wellness area\n7 Best Western Plus Kassel\nhttps://www.bestwestern.de/hotels/Kassel/BES\nT-WESTERN-PLUS-Hotel-Kassel-City 130 10 40 20 100,00 €               120,00 €                   \n8 InterCity Hotel\nhttps://www.intercityhotel.com/hotels/alle-\nhotels/deutschland/kassel/intercityhotel-kassel 80 40 120,00 €\n9 Best Western Hotel Kurfürst Wilhelm I.\nhttps://www.bestwestern.de/hotels/Kassel/BES\nT-WESTERN-Hotel-Kurfuerst-Wilhelm-1 62 6 18 4 4 80,00 €                 120,00 €                   150,00 €                  \n10 Hotel Excelsior Kassel http://excelsior-kassel.de/ 87 25 12 13 4 70,00 €                 120,00 €                   160,00 €                  \n11 Hotel Deutscher Hof http://www.deutscher-hof.de 91 20 20 9 1 70,00 € / 90,00 € 120,00 € / 140,00 € 150,00 € / 200,00 € 180,00 €   \n521\nLUXURY:\n12 Wyndham Garden Kassel http://www.wyndhamgardenkassel.com 100 50 140,00 €                   160,00 €                  200,00 €   indoor pool and fitness area\n13 Adesso Hotel https://adessohotel.com/ 90 7 32 4 140,00 € 170,00 €                  \n14 Kurparkhotel Bad Wilhelmshöhe http://www.kurparkhotel-kassel.de 120 60 100,00 €               140,00 €                   Indoor Pool, Sauna and Fitness Area\n15 Schlosshotel Bad Wilhelmshöhe http://www.schlosshotel-kassel.de 40 20 140,00 €                   Wellness and Spa Area\n350\nVersion: 1.0\nTotal capacity: 1538 Date: 5-Jul-17\nRates (per room and night)GYLC: Accommodation Chart Availabiity"
+        }
+      ]
+    }
+  ]
+}

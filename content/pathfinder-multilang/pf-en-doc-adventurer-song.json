@@ -1,0 +1,27 @@
+{
+  "id": "pf-en-doc-adventurer-song",
+  "title": "Adventurer Song (EN)",
+  "category": "pathfinders",
+  "language": "en",
+  "provenance": {
+    "source": "Adventurer_Song.pdf",
+    "publisher": "General Conference Youth Ministries / Pathfinder Archive",
+    "license": "personal-use-only",
+    "personal_use_only": true,
+    "retrieved_date": "2026-11-22",
+    "notes": "Compiled from local Pathfinder archive (en)."
+  },
+  "structure": [
+    {
+      "id": "adventurer-song-ch1",
+      "title": "Pages 1–1",
+      "sections": [
+        {
+          "id": "adventurer-song-p1",
+          "title": "Page 1",
+          "text": "We are Adventurers!\nCopyright 2006 - Jomah Music and Publications Music and Words by Joanii M. Herrington\nF Bb F C7\nPiano\nVoice\nWe are Ad- ven-tm - ers; at home, at school, at play; We are Ad - ven-tm -\nF F7 Bb C7 F A7\nPno.\ners, We're learn-ing ev' ry day to be hon-est, kind, and true, to be like Je-sus through and\nPno.\nti i\n,\n.\n~ --\nthrough - - - We are_ Ad - ven - tur - ers!\nI i-\nI --l. :: ~ l J -J . 11 1I ~:- -i:-- ..-\n~\nf\ni I I I..\nI i~.\nDmin Gmin F C7 F\nCopyright 2006 - Jomah Music and Publishing"
+        }
+      ]
+    }
+  ]
+}
