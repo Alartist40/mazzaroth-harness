@@ -8,6 +8,7 @@ import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbien
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
+import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -52,6 +53,7 @@ const BOOK_COVER_OVERRIDES: Record<string, string> = {
   Job: 'job_cover_1.jpeg',
   Proverbs: 'proverbs.jpeg',
   'Song of Solomon': 'songs_of_solomon_cover.jpeg',
+  Revelation: 'revelations_cover.jpeg',
 };
 
 const getBookCoverUrl = (b: string) => {
@@ -519,8 +521,14 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         <span className="text-xs font-mono font-bold uppercase tracking-wider opacity-70">
           {bName(book)} {chapter}:{verseNum} · {tab.toUpperCase()}
         </span>
-        <div className="flex items-center gap-1 font-mono text-[10px]">
-          <span className="opacity-55 mr-1">AMBIENT:</span>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+          <VoicePicker />
+          <TtsReadButton
+            text={(liveVersesA.length > 0 ? liveVersesA : [String(currentVerse.versions[langA] || '')]).join(' ')}
+            label="BIBLE AUDIO"
+            lang={suite.lang}
+          />
+          <span className="opacity-55 ml-1">AMBIENT:</span>
           {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
             <button
               key={m}

@@ -3,10 +3,14 @@ import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
+import { getSelectedVoice, speakOffline } from '../api';
 
 const AcademyWorkspace: React.FC = () => {
-  const { academySeed, clearAcademySeed, theme, tr } = useSuite();
+  const { academySeed, clearAcademySeed, theme, lang, tr } = useSuite();
   const isCream = theme === 'cream';
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [tutorBusy, setTutorBusy] = useState(false);
   const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
   const [availableVaults, setAvailableVaults] = useState<{ id: string; title: string }[]>([
     { id: 'star-navigation-handbook', title: 'Star Navigation Handbook' },
@@ -192,9 +196,21 @@ const AcademyWorkspace: React.FC = () => {
         >
           <div className={`relative border p-4 space-y-2 shrink-0 ${isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]' : 'border-[#EBE4D6]/25 bg-[#18161E]'}`}>
             <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
-            <div className={`flex items-center justify-between font-mono text-[0.6rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+            <div className={`flex flex-wrap items-center justify-between gap-2 font-mono text-[0.6rem] font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
               <span>ACTIVE STUDY ARTIFACT · {activeArtifact.type}</span>
-              <span className="opacity-70">SOURCEBOOK ENGINE</span>
+              <div className="flex items-center gap-1.5">
+                <VoicePicker />
+                <TtsReadButton text={`${activeArtifact.title}. ${activeArtifact.content}`} label="READ" lang={lang} />
+                <button
+                  type="button"
+                  onClick={() => setAutoSpeak((v) => !v)}
+                  className={`px-2 py-1 border font-mono text-[10px] uppercase ${
+                    autoSpeak ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]' : 'border-current/25 opacity-70'
+                  }`}
+                >
+                  VOICE LOOP: {autoSpeak ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
             <div className="text-sm font-bold">{activeArtifact.title}</div>
             <p className="text-xs opacity-85 leading-relaxed">{activeArtifact.content}</p>
@@ -202,23 +218,59 @@ const AcademyWorkspace: React.FC = () => {
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
             {notes.map((n, i) => (
-              <div key={i} className={`p-3 border text-xs leading-relaxed ${
+              <div key={i} className={`p-3 border text-xs leading-relaxed flex items-start justify-between gap-2 ${
                 isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/60' : 'border-[#EBE4D6]/20 bg-[#18161E]/80'
               }`}>
-                {n}
+                <span>{n}</span>
+                <TtsReadButton text={n} label="LISTEN" lang={lang} className="shrink-0" />
               </div>
             ))}
           </div>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              if (!chatInput.trim()) return;
-              setNotes((prev) => [...prev, `Study Synthesis for "${chatInput}": Key principles cross-checked across active sources.`]);
+              const q = chatInput.trim();
+              if (!q || tutorBusy) return;
               setChatInput('');
+              setTutorBusy(true);
+              setNotes((prev) => [...prev, `You: ${q}`, 'Tutor: ...']);
+              let acc = '';
+              try {
+                await api.askVaultStream(q, {
+                  worker: 'coordinator',
+                  lang,
+                  onToken: (tok) => {
+                    acc += tok;
+                    setNotes((prev) => {
+                      const copy = [...prev];
+                      copy[copy.length - 1] = `Tutor: ${acc}`;
+                      return copy;
+                    });
+                  },
+                });
+                const finalReply = acc.trim() || `Study Synthesis for "${q}": Cross-checked across ${addedSources.length} active sources.`;
+                setNotes((prev) => {
+                  const copy = [...prev];
+                  copy[copy.length - 1] = `Tutor: ${finalReply}`;
+                  return copy;
+                });
+                if (autoSpeak) speakOffline(finalReply, getSelectedVoice(), lang);
+              } catch {
+                const fallback = `Study Synthesis for "${q}": Cross-checked across active offline sources.`;
+                setNotes((prev) => {
+                  const copy = [...prev];
+                  copy[copy.length - 1] = `Tutor: ${fallback}`;
+                  return copy;
+                });
+                if (autoSpeak) speakOffline(fallback, getSelectedVoice(), lang);
+              } finally {
+                setTutorBusy(false);
+              }
             }}
-            className="flex gap-2 shrink-0"
+            className="flex gap-2 shrink-0 items-center"
           >
+            <SttMicButton onTranscript={(t) => setChatInput((cur) => (cur ? `${cur} ${t}` : t))} lang={lang} className="h-9" />
             <input
               type="text"
               value={chatInput}

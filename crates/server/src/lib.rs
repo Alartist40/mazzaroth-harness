@@ -75,6 +75,8 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/packs/mount", post(routes::kids::handle_mount_pack))
         .route("/tts/voices", get(routes::tts::handle_tts_voices))
         .route("/tts", post(routes::tts::handle_tts_synthesize))
+        .route("/stt/status", get(routes::tts::handle_stt_status))
+        .route("/stt", post(routes::tts::handle_stt_transcribe))
         .route("/maps", get(routes::maps::handle_list_maps))
         .route(
             "/maps/fetch",

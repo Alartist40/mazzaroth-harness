@@ -13,6 +13,7 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
+import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
@@ -768,11 +769,18 @@ const JymWorkspace: React.FC = () => {
             <article className={`relative border p-5 sm:p-7 space-y-5 ${cardBg}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
               <header className={`pb-4 border-b space-y-2 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/20'}`}>
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
                   <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
                     {activeReadingData.course.title} · MODULE {activeReadingData.mod.number}
                   </span>
-                  <span className="opacity-65">{activeReadingData.mod.duration}</span>
+                  <div className="flex items-center gap-2">
+                    <VoicePicker />
+                    <TtsReadButton
+                      text={activeReadingData.mod.blocks.map((b) => b.content).join(' ')}
+                      label="JYM AUDIO"
+                    />
+                    <span className="opacity-65">{activeReadingData.mod.duration}</span>
+                  </div>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
                   {activeReadingData.mod.title}

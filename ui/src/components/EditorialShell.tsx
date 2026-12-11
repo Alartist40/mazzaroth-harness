@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
+import { SttMicButton, TtsReadButton, VoicePicker } from './VoiceControls';
 
 export interface RailNavItem {
   id: string;
@@ -153,18 +154,21 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
       {/* Right Compact AI Study Chat Drawer (Image 5 style) */}
       {aiOpen && (
         <aside className={`hidden md:flex w-72 lg:w-80 border-l flex-col min-h-0 overflow-hidden shrink-0 ${aiPaneCls}`}>
-          <div className={`px-3.5 py-2.5 border-b flex items-center justify-between shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}>
+          <div className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: brandAccent }} />
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider">{suite.tr('aiAssistant')}</span>
             </div>
-            <button
-              onClick={() => setAiOpen(false)}
-              className="text-xs opacity-60 hover:opacity-100 px-1.5"
-              title="Close AI Assistant"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-1.5">
+              <VoicePicker />
+              <button
+                onClick={() => setAiOpen(false)}
+                className="text-xs opacity-60 hover:opacity-100 px-1.5"
+                title="Close AI Assistant"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0">
@@ -181,7 +185,12 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
                     : 'bg-[#140f21] border border-[#241b38] text-[#e5def7] mr-4'
                 }`}
               >
-                {m.text}
+                <div>{m.text}</div>
+                {m.role === 'ai' && m.text && (
+                  <div className="mt-1.5 flex justify-end">
+                    <TtsReadButton text={m.text} label="LISTEN" lang={suite.lang} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -190,6 +199,7 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
             onSubmit={sendAi}
             className={`p-2.5 border-t flex items-center gap-1.5 shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}
           >
+            <SttMicButton onTranscript={(t) => setAiInput((cur) => (cur ? `${cur} ${t}` : t))} lang={suite.lang} />
             <input
               type="text"
               value={aiInput}

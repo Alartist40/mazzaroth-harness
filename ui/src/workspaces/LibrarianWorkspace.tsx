@@ -4,6 +4,7 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -294,16 +295,19 @@ const LibrarianWorkspace: React.FC = () => {
               </div>
               <p className="text-xs leading-relaxed opacity-90">{m.text}</p>
               {m.role === 'ai' && (
-                <button
-                  onClick={() => sendToAcademy({ title: 'Librarian Recall', content: m.text, source: m.citations?.join(' · ') })}
-                  className={`mt-2 px-2.5 py-0.5 border font-mono text-[0.55rem] font-bold uppercase transition-colors ${
-                    isCream
-                      ? 'border-[#2B241C]/50 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]'
-                      : 'border-[#EBE4D6]/30 text-[#F0CC66] hover:bg-[#F0CC66] hover:text-[#141218]'
-                  }`}
-                >
-                  {tr('studyInAcademy')}
-                </button>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button
+                    onClick={() => sendToAcademy({ title: 'Librarian Recall', content: m.text, source: m.citations?.join(' · ') })}
+                    className={`px-2.5 py-0.5 border font-mono text-[0.55rem] font-bold uppercase transition-colors ${
+                      isCream
+                        ? 'border-[#2B241C]/50 bg-[#EFE1C6] text-[#221C16] hover:bg-[#D7C094]'
+                        : 'border-[#EBE4D6]/30 text-[#F0CC66] hover:bg-[#F0CC66] hover:text-[#141218]'
+                    }`}
+                  >
+                    {tr('studyInAcademy')}
+                  </button>
+                  <TtsReadButton text={m.text} label="LISTEN" />
+                </div>
               )}
               {m.citations && (
                 <div className="flex flex-wrap gap-1 mt-2">
@@ -323,7 +327,9 @@ const LibrarianWorkspace: React.FC = () => {
           ))}
         </div>
 
-        <form onSubmit={handleAsk} className="flex gap-2 shrink-0">
+        <form onSubmit={handleAsk} className="flex gap-1.5 items-center shrink-0">
+          <VoicePicker />
+          <SttMicButton onTranscript={(t) => setPrompt((cur) => (cur ? `${cur} ${t}` : t))} className="h-9" />
           <input
             type="text"
             value={prompt}

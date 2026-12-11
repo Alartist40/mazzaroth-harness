@@ -264,9 +264,48 @@ export async function askVaultStream(
   return { text: fullText, citations };
 }
 
-// Offline Pocket-TTS Playback
+// Offline Pocket-TTS Playback & Voice Registry
+export const POCKET_VOICES = [
+  { id: 'fantine', label: 'Fantine (Gentle)' },
+  { id: 'alba', label: 'Alba (Natural)' },
+  { id: 'marius', label: 'Marius (Warm Male)' },
+  { id: 'cosette', label: 'Cosette (Expressive)' },
+  { id: 'eponine', label: 'Eponine (Crisp)' },
+  { id: 'jean', label: 'Jean (Calm Narrator)' },
+  { id: 'jane', label: 'Jane (Bright)' },
+  { id: 'michael', label: 'Michael (Studio)' },
+  { id: 'paul', label: 'Paul (Deep)' },
+  { id: 'vera', label: 'Vera (Clear)' },
+  { id: 'charles', label: 'Charles (Formal)' },
+  { id: 'george', label: 'George (Classic)' },
+] as const;
+
+export function getSelectedVoice(): string {
+  try {
+    return localStorage.getItem('mazzaroth_tts_voice') || 'fantine';
+  } catch {
+    return 'fantine';
+  }
+}
+
+export function setSelectedVoice(voice: string): void {
+  try {
+    localStorage.setItem('mazzaroth_tts_voice', voice);
+  } catch {}
+}
+
 let activeAudio: HTMLAudioElement | null = null;
-export async function speakOffline(text: string, voice = 'fantine', lang = 'en'): Promise<void> {
+export function stopSpeech(): void {
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export async function speakOffline(text: string, voice = getSelectedVoice(), lang = 'en'): Promise<void> {
   const clean = text.replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!clean) return;
   if (activeAudio) {
@@ -307,5 +346,19 @@ export async function speakOffline(text: string, voice = 'fantine', lang = 'en')
       u.onerror = () => resolve();
       window.speechSynthesis.speak(u);
     });
+  }
+}
+
+export async function transcribeAudio(audioB64: string, lang = 'en'): Promise<{ text: string; engine?: string } | null> {
+  try {
+    const res = await fetch('/api/stt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_b64: audioB64, lang }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
   }
 }

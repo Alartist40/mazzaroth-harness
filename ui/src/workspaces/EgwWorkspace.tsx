@@ -7,6 +7,7 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
+import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import { awardHabitsXp } from '../utils/habitsReward';
 
 const EGW_COVER_OVERRIDES: Record<string, string> = {
@@ -488,9 +489,16 @@ const EgwWorkspace: React.FC = () => {
               </div>
             )}
 
-            <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] text-[#1e1b18] font-mono text-[10px] font-bold">
-              {docChapters.length > 0 ? `${docChapters.length} Chapters` : activeBook.bibleRef}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <VoicePicker />
+              <TtsReadButton
+                text={currentCh ? currentCh.sections.map((s) => s.text).join(' ') : activeBook.summary}
+                label="EGW AUDIO"
+              />
+              <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] text-[#1e1b18] font-mono text-[10px] font-bold">
+                {docChapters.length > 0 ? `${docChapters.length} Chapters` : activeBook.bibleRef}
+              </span>
+            </div>
           </div>
 
           <ReaderHighlightBar
