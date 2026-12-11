@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import * as api from '../api';
+import { TtsReadButton } from './VoiceControls';
 const _I: React.FC<{ className?: string; d?: string }> = ({ className = "w-4 h-4", d = "M4 12h16M12 4v16" }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
@@ -885,12 +886,18 @@ export default function DataScienceWorkstation() {
                   </div>
                 </div>
 
-                {eli10Map[block.id] && (
-                  <div className="px-4 py-2.5 bg-[#0D0A12] border-b border-[#2D263E] text-xs text-[#E6E2F0] flex items-start gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#F3C64F] shrink-0 mt-0.5">ELI10:</span>
-                    <span>{explainBlock(block)}</span>
-                  </div>
-                )}
+                {eli10Map[block.id] && (() => {
+                  const summary = explainBlock(block);
+                  return (
+                    <div className="px-4 py-2.5 bg-[#0D0A12] border-b border-[#2D263E] text-xs text-[#E6E2F0] flex items-center justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <span className="font-mono text-[10px] font-bold text-[#F3C64F] shrink-0 mt-0.5">ELI10:</span>
+                        <span>{summary}</span>
+                      </div>
+                      <TtsReadButton text={summary} label="SPEAK" className="shrink-0" />
+                    </div>
+                  );
+                })()}
 
                 {/* ============================================================
                     VISUALIZATION ENGINE (5 Beyond-Excel Chart Types)

@@ -4,11 +4,11 @@ import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { SketchedCard } from '../components/ArchitecturalFrame';
 import { useSuite } from '../context/SuiteContext';
-import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbientMode, type AmbientMode } from '../utils/sfx';
+import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbientMode, getAmbientGain, setAmbientGain, type AmbientMode } from '../utils/sfx';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
-import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
+import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -256,6 +256,10 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   }, []);
   const [tab, setTab] = useState<'library' | 'read' | 'devotionals' | 'poster' | 'saved' | 'sanctuary'>(initialRef ? 'read' : 'library');
   const [ambient, setAmbient] = useState<AmbientMode>(() => getAmbientMode());
+  const [ambientVol, setAmbientVol] = useState<number>(() => getAmbientGain());
+  const [sleepTimer, setSleepTimer] = useState<boolean>(false);
+  const [dualVoiceBusy, setDualVoiceBusy] = useState<boolean>(false);
+  const [reciteResult, setReciteResult] = useState<{ spoken: string; score: number } | null>(null);
   const [memoryEchoOpen, setMemoryEchoOpen] = useState(false);
   const [memoryRatio, setMemoryRatio] = useState<0.25 | 0.5 | 0.75>(0.25);
   const [memoryRevealed, setMemoryRevealed] = useState<number[]>([]);
@@ -521,13 +525,42 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         <span className="text-xs font-mono font-bold uppercase tracking-wider opacity-70">
           {bName(book)} {chapter}:{verseNum} · {tab.toUpperCase()}
         </span>
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
           <VoicePicker />
           <TtsReadButton
             text={(liveVersesA.length > 0 ? liveVersesA : [String(currentVerse.versions[langA] || '')]).join(' ')}
             label="BIBLE AUDIO"
             lang={suite.lang}
           />
+          <button
+            type="button"
+            onClick={async () => {
+              if (dualVoiceBusy) { api.stopSpeech(); setDualVoiceBusy(false); return; }
+              setDualVoiceBusy(true);
+              const list = (liveVersesA.length > 0 ? liveVersesA : [String(currentVerse.versions[langA] || '')]).slice(0, 6);
+              for (let i = 0; i < list.length; i++) {
+                await api.speakOffline(String(list[i]), i % 2 === 0 ? 'marius' : 'fantine', 'en');
+              }
+              setDualVoiceBusy(false);
+            }}
+            className={`px-2 py-0.5 border uppercase ${dualVoiceBusy ? accentBtnClass : 'border-current/25 opacity-75 hover:opacity-100'}`}
+            title="Dramatic Dual-Voice Reader"
+          >
+            {dualVoiceBusy ? '■ DUAL' : 'DUAL-VOICE'}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              const enV = String(liveVersesA[verseNum - 1] || currentVerse.versions[langA] || '');
+              const jaV = String(liveVersesB[verseNum - 1] || currentVerse.versions['ja'] || '');
+              if (enV) await api.speakOffline(enV, 'fantine', 'en');
+              if (jaV) await api.speakOffline(jaV, 'fantine', 'ja');
+            }}
+            className="px-2 py-0.5 border border-current/25 opacity-75 hover:opacity-100 uppercase"
+            title="Bilingual Echo: Listen EN then JA"
+          >
+            ECHO EN→JA
+          </button>
           <span className="opacity-55 ml-1">AMBIENT:</span>
           {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
             <button
@@ -544,6 +577,65 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
               {m}
             </button>
           ))}
+          {ambient !== 'off' && (
+            <input
+              type="range"
+              min={0.01}
+              max={0.18}
+              step={0.01}
+              value={ambientVol}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setAmbientVol(v);
+                setAmbientGain(v);
+              }}
+              title="Foley Mixer Gain"
+              className="w-12 accent-[#F0CC66]"
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              playToggle();
+              if (!sleepTimer) {
+                setAmbientMode('campfire');
+                setAmbient('campfire');
+                setSleepTimer(true);
+                setTimeout(() => { setAmbientMode('off'); setAmbient('off'); setSleepTimer(false); }, 600000);
+              } else {
+                setSleepTimer(false);
+              }
+            }}
+            className={`px-2 py-0.5 border uppercase ${sleepTimer ? accentBtnClass : 'border-current/20 opacity-65 hover:opacity-100'}`}
+            title="10-minute Campfire Devotional Timer"
+          >
+            {sleepTimer ? '10M ON' : '10M SLEEP'}
+          </button>
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              const coords: Record<string, { lat: number; lon: number; label: string }> = {
+                Jerusalem: { lat: 31.7683, lon: 35.2137, label: 'Jerusalem' },
+                Galilee: { lat: 32.8231, lon: 35.5831, label: 'Sea of Galilee' },
+                Sinai: { lat: 28.5392, lon: 33.975, label: 'Mount Sinai' },
+                Patmos: { lat: 37.309, lon: 26.547, label: 'Isle of Patmos' },
+              };
+              const c = coords[e.target.value];
+              if (c) {
+                playSuccess();
+                suite.setPinnedCoords(c);
+                window.dispatchEvent(new CustomEvent('mazzaroth:open-module', { detail: { moduleId: 'astrolabe' } }));
+              }
+            }}
+            className="h-6 px-1.5 border border-current/25 bg-transparent text-[10px] uppercase"
+            title="Flyover Biblical Geography in Astrolabe"
+          >
+            <option value="" className="bg-[#18161E]">FLYOVER MAP ↗</option>
+            <option value="Jerusalem" className="bg-[#18161E]">Jerusalem</option>
+            <option value="Galilee" className="bg-[#18161E]">Sea of Galilee</option>
+            <option value="Sinai" className="bg-[#18161E]">Mount Sinai</option>
+            <option value="Patmos" className="bg-[#18161E]">Isle of Patmos</option>
+          </select>
         </div>
       </div>
 
@@ -1067,6 +1159,22 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                       <span className="font-bold uppercase">SCRIPTURE MEMORY ECHO · {bName(book)} {chapter}:{verseNum}</span>
                       <div className="flex items-center gap-1">
+                        <SttMicButton
+                          lang={suite.lang}
+                          onTranscript={(spoken) => {
+                            const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+                            const targetW = norm(verseText);
+                            const spokenSet = new Set(norm(spoken));
+                            const matched = targetW.filter((w) => spokenSet.has(w)).length;
+                            const score = Math.round((matched / Math.max(1, targetW.length)) * 100);
+                            setReciteResult({ spoken, score });
+                            if (score >= 75) {
+                              playSuccess();
+                              recordMasterySeal('vesper', `oral_${verseKey}`, `Recited ${book} ${chapter}:${verseNum}`);
+                              awardHabitsXp(20, 8, `Oral Scripture Mastery: ${book} ${chapter}:${verseNum}`);
+                            }
+                          }}
+                        />
                         {([0.25, 0.5, 0.75] as const).map((r) => (
                           <button
                             key={r}
@@ -1109,6 +1217,14 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     {remaining.length === 0 && (
                       <div className="font-mono text-[10px] font-bold text-[#4ECDC4]">
                         ★ VERSE MASTERED (+15 XP SEALED)
+                      </div>
+                    )}
+                    {reciteResult && (
+                      <div className="font-mono text-[10px] pt-1 border-t border-current/15 flex items-center justify-between gap-2">
+                        <span className={reciteResult.score >= 75 ? 'text-[#4ECDC4] font-bold' : 'text-[#F0CC66]'}>
+                          ORAL RECITATION: {reciteResult.score}% MATCH {reciteResult.score >= 75 ? '★ SEALED (+20 XP)' : '— TRY AGAIN'}
+                        </span>
+                        <span className="opacity-65 truncate max-w-[50%]">"{reciteResult.spoken}"</span>
                       </div>
                     )}
                   </div>
@@ -1173,6 +1289,13 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                   </div>
                 ) : (
                   <div className="flex-1 flex flex-col gap-2 min-h-0">
+                    <div className="flex items-center justify-between font-mono text-[10px]">
+                      <span className="opacity-70 uppercase">DICTATE OR TYPE MEMO:</span>
+                      <SttMicButton
+                        lang={suite.lang}
+                        onTranscript={(t) => setNoteDraft((cur) => (cur ? `${cur} ${t}` : t))}
+                      />
+                    </div>
                     <textarea
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}

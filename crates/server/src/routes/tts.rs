@@ -78,17 +78,39 @@ fn find_stt_bin_and_model() -> (Option<PathBuf>, Option<PathBuf>) {
     (bin, model)
 }
 
+fn list_custom_voices() -> Vec<(String, String, PathBuf)> {
+    let mut list = Vec::new();
+    if let Ok(entries) = std::fs::read_dir("data/voices") {
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.extension().and_then(|s| s.to_str()) == Some("wav") {
+                if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                    list.push((format!("custom:{stem}"), format!("{stem} (Cloned)"), p));
+                }
+            }
+        }
+    }
+    list.sort_by(|a, b| a.0.cmp(&b.0));
+    list
+}
+
 pub async fn handle_tts_voices() -> Json<Value> {
     let available = find_pocket_tts_bin().is_some();
-    let en_voices: Vec<Value> = POCKET_TTS_VOICES_EN
+    let mut en_voices: Vec<Value> = POCKET_TTS_VOICES_EN
         .iter()
         .map(|(id, label)| json!({ "id": id, "label": label, "engine": "pocket-tts" }))
         .collect();
+    let custom_voices: Vec<Value> = list_custom_voices()
+        .into_iter()
+        .map(|(id, label, _)| json!({ "id": id, "label": label, "engine": "pocket-tts-clone" }))
+        .collect();
+    en_voices.extend(custom_voices.clone());
 
     Json(json!({
         "pocket_tts_available": available,
         "ja_supported": false,
         "en_voices": en_voices,
+        "custom_voices": custom_voices,
         "ja_note": "Kyutai pocket-tts supports EN/FR/DE/PT/IT/ES/NL; Japanese mode uses local ja-JP system speech."
     }))
 }
@@ -113,11 +135,19 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
     };
 
     let req_voice = req.voice.as_deref().unwrap_or("fantine");
-    let safe_voice = POCKET_TTS_VOICES_EN
-        .iter()
-        .find(|(id, _)| *id == req_voice)
-        .map(|(id, _)| *id)
-        .unwrap_or("fantine");
+    let custom_wav = req_voice.strip_prefix("custom:").and_then(|stem| {
+        let safe: String = stem.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-').collect();
+        if safe.is_empty() { return None; }
+        let p = PathBuf::from("data/voices").join(format!("{safe}.wav"));
+        p.is_file().then(|| p.to_string_lossy().to_string())
+    });
+    let safe_voice: String = custom_wav.unwrap_or_else(|| {
+        POCKET_TTS_VOICES_EN
+            .iter()
+            .find(|(id, _)| *id == req_voice)
+            .map(|(id, _)| (*id).to_string())
+            .unwrap_or_else(|| "fantine".to_string())
+    });
 
     let clipped: String = text.chars().take(650).collect();
     let tmp_wav = std::env::temp_dir().join(format!(
@@ -134,7 +164,7 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
             "generate",
             "--quiet",
             "--voice",
-            safe_voice,
+            &safe_voice,
             "--text",
             &clipped,
             "--output-path",
@@ -250,4 +280,41 @@ pub async fn handle_stt_transcribe(Json(req): Json<SttRequest>) -> Response {
             (StatusCode::SERVICE_UNAVAILABLE, "Offline STT spawn failed").into_response()
         }
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CloneVoiceRequest {
+    pub name: String,
+    pub audio_b64: String,
+}
+
+pub async fn handle_tts_clone(Json(req): Json<CloneVoiceRequest>) -> Response {
+    let safe: String = req
+        .name
+        .trim()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .take(36)
+        .collect();
+    if safe.is_empty() {
+        return (StatusCode::BAD_REQUEST, "Invalid voice name").into_response();
+    }
+    let raw = req.audio_b64.split(',').last().unwrap_or(&req.audio_b64);
+    let wav_bytes = decode_b64(raw);
+    if wav_bytes.len() < 44 {
+        return (StatusCode::BAD_REQUEST, "Audio sample too short").into_response();
+    }
+    if tokio::fs::create_dir_all("data/voices").await.is_err() {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to create voices dir").into_response();
+    }
+    let dest = PathBuf::from("data/voices").join(format!("{safe}.wav"));
+    if tokio::fs::write(&dest, &wav_bytes).await.is_err() {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to save voice sample").into_response();
+    }
+    Json(json!({
+        "ok": true,
+        "id": format!("custom:{safe}"),
+        "label": format!("{safe} (Cloned)")
+    }))
+    .into_response()
 }

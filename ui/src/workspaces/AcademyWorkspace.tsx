@@ -1,16 +1,41 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
-import { awardHabitsXp } from '../utils/habitsReward';
+import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
 import { getSelectedVoice, speakOffline } from '../api';
+
+const SPEED_DECK = [
+  { q: 'Which star marks true North in the Northern Hemisphere?', a: 'polaris' },
+  { q: 'How many minutes should you boil water above 2,000 meters?', a: '3' },
+  { q: 'Which knot joins two ropes of equal thickness?', a: 'square' },
+  { q: 'Which Old Testament book contains the 4-kingdom statue prophecy?', a: 'daniel' },
+];
 
 const AcademyWorkspace: React.FC = () => {
   const { academySeed, clearAcademySeed, theme, lang, tr } = useSuite();
   const isCream = theme === 'cream';
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [tutorBusy, setTutorBusy] = useState(false);
+  const [speedActive, setSpeedActive] = useState(false);
+  const [speedSec, setSpeedSec] = useState(60);
+  const [speedIdx, setSpeedIdx] = useState(0);
+  const [speedScore, setSpeedScore] = useState(0);
+
+  useEffect(() => {
+    if (!speedActive) return;
+    if (speedSec <= 0) {
+      setSpeedActive(false);
+      if (speedScore > 0) {
+        recordMasterySeal('solstice', 'speed_run', `Speed-Run (${speedScore} pts)`);
+        awardHabitsXp(speedScore * 10, speedScore * 3, `Academy Speed-Run: ${speedScore} hits`);
+      }
+      return;
+    }
+    const id = window.setTimeout(() => setSpeedSec((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [speedActive, speedSec, speedScore]);
   const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
   const [availableVaults, setAvailableVaults] = useState<{ id: string; title: string }[]>([
     { id: 'star-navigation-handbook', title: 'Star Navigation Handbook' },
@@ -339,6 +364,56 @@ const AcademyWorkspace: React.FC = () => {
               >
                 {tr('makeBriefing')}
               </button>
+              <button
+                onClick={() => {
+                  setSpeedScore(0);
+                  setSpeedIdx(0);
+                  setSpeedSec(60);
+                  setSpeedActive(true);
+                  speakOffline(SPEED_DECK[0].q, getSelectedVoice(), lang);
+                }}
+                className={`px-3 py-2 border text-left font-mono text-xs flex items-center justify-between transition-colors ${
+                  speedActive
+                    ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 text-[#4ECDC4] font-bold'
+                    : isCream ? 'border-[#2B241C]/40 bg-[#EFE1C6] hover:bg-[#E4D1AD]' : 'border-[#EBE4D6]/20 bg-[#141218] hover:border-[#F0CC66]'
+                }`}
+              >
+                <span>{speedActive ? `SPEED-RUN (${speedSec}s · ${speedScore})` : 'SPEED-RUN 60s BLITZ'}</span>
+                <span className="text-[10px] font-bold">+XP</span>
+              </button>
+              {speedActive && (() => {
+                const curQ = SPEED_DECK[speedIdx % SPEED_DECK.length];
+                return (
+                  <div className="p-2.5 border border-[#4ECDC4]/50 bg-[#141218]/90 text-[#F2ECE1] space-y-2 text-xs">
+                    <div className="font-mono text-[10px] text-[#4ECDC4] font-bold">BLITZ Q{speedIdx + 1}: {speedSec}s LEFT</div>
+                    <div>{curQ.q}</div>
+                    <div className="flex items-center gap-1.5">
+                      <SttMicButton
+                        lang={lang}
+                        onTranscript={(ans) => {
+                          if (ans.toLowerCase().includes(curQ.a)) {
+                            setSpeedScore((s) => s + 1);
+                          }
+                          const next = speedIdx + 1;
+                          setSpeedIdx(next);
+                          speakOffline(SPEED_DECK[next % SPEED_DECK.length].q, getSelectedVoice(), lang);
+                        }}
+                      />
+                      <button
+                        onClick={() => {
+                          setSpeedScore((s) => s + 1);
+                          const next = speedIdx + 1;
+                          setSpeedIdx(next);
+                          speakOffline(SPEED_DECK[next % SPEED_DECK.length].q, getSelectedVoice(), lang);
+                        }}
+                        className="px-2 py-1 border border-[#F0CC66] text-[#F0CC66] font-mono text-[10px] uppercase"
+                      >
+                        ANSWERED ✓
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
               <button
                 onClick={() => {
                   const cards: string[] = [];

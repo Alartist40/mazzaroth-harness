@@ -362,3 +362,28 @@ export async function transcribeAudio(audioB64: string, lang = 'en'): Promise<{ 
     return null;
   }
 }
+
+export async function fetchTtsVoices(): Promise<{ id: string; label: string }[]> {
+  try {
+    const res = await fetch('/api/tts/voices');
+    if (!res.ok) return [...POCKET_VOICES];
+    const data = await res.json();
+    return Array.isArray(data?.en_voices) ? data.en_voices : [...POCKET_VOICES];
+  } catch {
+    return [...POCKET_VOICES];
+  }
+}
+
+export async function cloneVoiceSample(name: string, audioB64: string): Promise<{ id: string; label: string } | null> {
+  try {
+    const res = await fetch('/api/tts/clone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, audio_b64: audioB64 }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
+import { TutorialModal } from './components/TutorialModal';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, type SoundProfile } from './utils/sfx';
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
@@ -447,6 +448,21 @@ export default function App() {
   const [academySeed, setAcademySeed] = useState<AcademySeed | null>(null);
   const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
+    try { return !localStorage.getItem('mazzaroth_tutorial_seen'); } catch { return false; }
+  });
+  const [tutorialFirstPrompt, setTutorialFirstPrompt] = useState<boolean>(() => {
+    try { return !localStorage.getItem('mazzaroth_tutorial_seen'); } catch { return false; }
+  });
+
+  useEffect(() => {
+    const onOpenMod = (e: Event) => {
+      const detail = (e as CustomEvent<{ moduleId?: ModuleId }>).detail;
+      if (detail?.moduleId) setActiveModuleId(detail.moduleId);
+    };
+    window.addEventListener('mazzaroth:open-module', onOpenMod);
+    return () => window.removeEventListener('mazzaroth:open-module', onOpenMod);
+  }, []);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
@@ -673,6 +689,21 @@ export default function App() {
             >
               <span>{lang === 'ja' ? 'スイート検索' : 'Search Suite'}</span>
               <span className={`px-1 py-0.5 text-[0.55rem] ${isCream ? 'bg-[#221C16] text-[#EFE1C6]' : 'bg-[#22202B] text-[#F0CC66]'}`}>⌘K</span>
+            </button>
+            <button
+              onClick={() => {
+                playClick();
+                setTutorialFirstPrompt(false);
+                setTutorialOpen(true);
+              }}
+              className={`ml-1.5 px-2.5 py-1 border font-mono text-[0.65rem] font-bold uppercase transition-colors ${
+                isCream
+                  ? 'border-[#2B241C]/45 hover:border-[#2B241C] bg-[#EFE1C6] text-[#221C16]'
+                  : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] bg-[#141218] text-[#F2ECE1] hover:text-[#F0CC66]'
+              }`}
+              title="Open Mazzaroth Interactive Field Guide"
+            >
+              ? GUIDE
             </button>
           </div>
 
@@ -1466,6 +1497,17 @@ export default function App() {
           setNavTarget(target);
           setActiveModuleId(target.moduleId as ModuleId);
         }}
+      />
+
+      <TutorialModal
+        open={tutorialOpen}
+        isFirstPrompt={tutorialFirstPrompt}
+        isCream={isCream}
+        onClose={() => {
+          setTutorialOpen(false);
+          try { localStorage.setItem('mazzaroth_tutorial_seen', '1'); } catch {}
+        }}
+        onJumpModule={(id) => setActiveModuleId(id as ModuleId)}
       />
 
       {rewardToast && (

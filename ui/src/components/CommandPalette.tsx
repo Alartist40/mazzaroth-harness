@@ -3,6 +3,7 @@ import * as api from '../api';
 import { WORLD_PLACES } from '../data/worldPlaces';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
+import { SttMicButton } from './VoiceControls';
 
 export interface CommandTarget {
   moduleId: string;
@@ -210,6 +211,7 @@ export const CommandPalette: React.FC<{
           }`}
         >
           <span className={`font-mono text-xs font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>⌘K</span>
+          <SttMicButton onTranscript={(t) => setQuery(t)} />
           <input
             ref={inputRef}
             type="text"

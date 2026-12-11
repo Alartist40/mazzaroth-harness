@@ -139,10 +139,21 @@ export function playStarHop(step = 0): void {
 // ── Procedural Offline Ambient Soundscapes (zero audio asset bloat) ──
 export type AmbientMode = 'off' | 'campfire' | 'rain' | 'wind';
 let ambientMode: AmbientMode = 'off';
+let ambientGainNode: GainNode | null = null;
+let ambientVolume = 0.045;
 let ambientStopper: (() => void) | null = null;
 
 export function getAmbientMode(): AmbientMode {
   return ambientMode;
+}
+
+export function getAmbientGain(): number {
+  return ambientVolume;
+}
+
+export function setAmbientGain(v: number): void {
+  ambientVolume = Math.max(0, Math.min(0.25, v));
+  if (ambientGainNode) ambientGainNode.gain.value = ambientVolume;
 }
 
 export function setAmbientMode(mode: AmbientMode): void {
@@ -178,7 +189,8 @@ export function setAmbientMode(mode: AmbientMode): void {
   filter.Q.value = mode === 'wind' ? 2.4 : 0.9;
 
   const master = ctx.createGain();
-  master.gain.value = mode === 'campfire' ? 0.05 : mode === 'rain' ? 0.035 : 0.045;
+  master.gain.value = ambientVolume;
+  ambientGainNode = master;
 
   src.connect(filter);
   filter.connect(master);

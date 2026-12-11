@@ -79,6 +79,12 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   });
   const [showEclipseLab, setShowEclipseLab] = useState<boolean>(false);
   const [eclipseAngle, setEclipseAngle] = useState<number>(0);
+  const [depth3d, setDepth3d] = useState<boolean>(false);
+  const [nightAudioTour, setNightAudioTour] = useState<boolean>(false);
+  const [fieldLab, setFieldLab] = useState<'none' | 'sundial' | 'compass'>('none');
+  const [sundialHour, setSundialHour] = useState<number>(10);
+  const [compassDial, setCompassDial] = useState<number>(0);
+  const [compassTargetIdx, setCompassTargetIdx] = useState<number>(0);
 
   useEffect(() => {
     if (cachedAstronomy) return;
@@ -338,11 +344,15 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
 
         visibleConstellations.forEach((c) => {
           const isPotent = c.id === focusId;
-          const pts = c.stars.map((st) => ({
-            x: cx + Math.cos(st.a + 0.25) * (st.r * maxR),
-            y: cy + Math.sin(st.a + 0.25) * (st.r * maxR),
-            star: st
-          }));
+          const pts = c.stars.map((st, sIdx) => {
+            const parallax = depth3d ? 1 + ((sIdx % 3) - 1) * 0.14 : 1;
+            const rr = Math.min(0.98, st.r * parallax) * maxR;
+            return {
+              x: cx + Math.cos(st.a + 0.25) * rr,
+              y: cy + Math.sin(st.a + 0.25) * rr,
+              star: st
+            };
+          });
           coordsMap[c.id] = pts;
 
           ctx.save();
@@ -822,13 +832,15 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       cancelAnimationFrame(animId);
       ro.disconnect();
     };
-  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep]);
+  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep, depth3d]);
 
   useEffect(() => {
     if (!starHopKey || !STAR_HOP_ROUTES[starHopKey]) return;
+    const hops = STAR_HOP_ROUTES[starHopKey].hops;
     setStarHopStep(0);
     playStarHop(0);
-    const maxSteps = STAR_HOP_ROUTES[starHopKey].hops.length - 1;
+    api.speakOffline(`Step 1: ${hops[0][2]}`, 'jean');
+    const maxSteps = hops.length - 1;
     let step = 0;
     const id = window.setInterval(() => {
       step += 1;
@@ -838,9 +850,31 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       }
       setStarHopStep(step);
       playStarHop(step);
-    }, 850);
+      api.speakOffline(step === maxSteps ? `Target reached: ${hops[step][2]}` : `Hop ${step + 1}: ${hops[step][2]}`, 'jean');
+    }, 1500);
     return () => clearInterval(id);
   }, [starHopKey]);
+
+  useEffect(() => {
+    if (!nightAudioTour) return;
+    setNightVision(true);
+    const tourIds = Object.keys(CONSTELLATION_LORE);
+    let idx = 0;
+    const announce = (id: string) => {
+      setSelectedConstId(id);
+      const lore = CONSTELLATION_LORE[id];
+      if (lore) api.speakOffline(`${id.replace('_', ' ')}. ${lore.story}`, 'jean');
+    };
+    announce(tourIds[0]);
+    const timer = window.setInterval(() => {
+      idx = (idx + 1) % tourIds.length;
+      announce(tourIds[idx]);
+    }, 8000);
+    return () => {
+      clearInterval(timer);
+      api.stopSpeech();
+    };
+  }, [nightAudioTour]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -1039,6 +1073,46 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
             >
               {tr('redNight')}
             </button>
+            <button
+              onClick={() => { playToggle(); setDepth3d((v) => !v); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                depth3d
+                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#80C6F2] bg-[#80C6F2] text-[#141218] font-bold'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+            >
+              3D DEPTH
+            </button>
+            <button
+              onClick={() => { playToggle(); setNightAudioTour((v) => !v); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                nightAudioTour
+                  ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+            >
+              {nightAudioTour ? '■ AUDIO TOUR' : '▶ AUDIO TOUR'}
+            </button>
+            <button
+              onClick={() => { playClick(); setFieldLab((f) => (f === 'sundial' ? 'none' : 'sundial')); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                fieldLab === 'sundial'
+                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+            >
+              SUNDIAL
+            </button>
+            <button
+              onClick={() => { playClick(); setFieldLab((f) => (f === 'compass' ? 'none' : 'compass')); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                fieldLab === 'compass'
+                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+            >
+              COMPASS
+            </button>
             <ThemedSelect
               value={starHopKey}
               onChange={(v) => {
@@ -1182,6 +1256,75 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                 )}
               </div>
             </div>
+            {fieldLab === 'sundial' && (() => {
+              const hrOff = sundialHour - 12;
+              const shadowAng = hrOff * 15 - 90;
+              const shadowLen = 18 + Math.abs(hrOff) * 6.5;
+              const rad = (shadowAng * Math.PI) / 180;
+              return (
+                <div className={`pointer-events-auto self-start w-72 border p-3 backdrop-blur-sm space-y-2 ${
+                  isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+                }`}>
+                  <div className="flex items-center justify-between font-mono text-[0.58rem] font-bold">
+                    <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>SUNDIAL &amp; GNOMON SIMULATOR</span>
+                    <span>{sundialHour}:00</span>
+                  </div>
+                  <svg viewBox="0 0 180 110" className="w-full h-24 bg-[#09070f] border border-current/20">
+                    <circle cx="90" cy="60" r="42" fill="none" stroke="rgba(240,204,102,0.25)" strokeDasharray="3 3" />
+                    <line x1="90" y1="60" x2={90 + Math.cos(rad) * shadowLen} y2={60 + Math.sin(rad) * shadowLen} stroke="#4ECDC4" strokeWidth="3.5" strokeLinecap="round" />
+                    <line x1="90" y1="60" x2="90" y2="28" stroke="#F0CC66" strokeWidth="2.5" />
+                    <circle cx="90" cy="60" r="3" fill="#F0CC66" />
+                    <text x="86" y="16" fill="#94a3b8" fontSize="7" fontFamily="monospace">N</text>
+                  </svg>
+                  <input type="range" min={6} max={18} step={0.5} value={sundialHour} onChange={(e) => setSundialHour(Number(e.target.value))} className="w-full accent-[#F0CC66]" />
+                </div>
+              );
+            })()}
+
+            {fieldLab === 'compass' && (() => {
+              const TARGETS = [
+                { deg: 45, label: '045° NE · Ridge Trail' },
+                { deg: 210, label: '210° SSW · Water Creek' },
+                { deg: 315, label: '315° NW · North Camp' },
+                { deg: 135, label: '135° SE · Base Lookout' },
+              ];
+              const target = TARGETS[compassTargetIdx % TARGETS.length];
+              const diff = Math.abs(((compassDial - target.deg + 540) % 360) - 180);
+              const locked = diff <= 6;
+              return (
+                <div className={`pointer-events-auto self-start w-72 border p-3 backdrop-blur-sm space-y-2 ${
+                  isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+                }`}>
+                  <div className="flex items-center justify-between font-mono text-[0.58rem] font-bold">
+                    <span className={isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}>COMPASS BEARING GAME</span>
+                    <span>{compassDial}°</span>
+                  </div>
+                  <div className="font-mono text-[10px]">TARGET: <strong>{target.label}</strong></div>
+                  <svg viewBox="0 0 120 120" className="w-24 h-24 mx-auto">
+                    <circle cx="60" cy="60" r="52" fill="#0b0812" stroke={locked ? '#6FE0A4' : '#F0CC66'} strokeWidth="2" />
+                    <line x1="60" y1="60" x2={60 + Math.sin((compassDial * Math.PI) / 180) * 40} y2={60 - Math.cos((compassDial * Math.PI) / 180) * 40} stroke={locked ? '#6FE0A4' : '#ef4444'} strokeWidth="3" strokeLinecap="round" />
+                    <circle cx="60" cy="60" r="4" fill="#F0CC66" />
+                  </svg>
+                  <input type="range" min={0} max={359} value={compassDial} onChange={(e) => setCompassDial(Number(e.target.value))} className="w-full accent-[#4ECDC4]" />
+                  <button
+                    onClick={() => {
+                      if (!locked) return;
+                      playSuccess();
+                      recordMasterySeal('astrolabe', 'compass_master', 'Compass Navigator');
+                      awardHabitsXp(15, 5, `Compass Bearing: ${target.label}`);
+                      setCompassTargetIdx((i) => (i + 1) % TARGETS.length);
+                    }}
+                    disabled={!locked}
+                    className={`w-full py-1 border font-mono text-[10px] font-bold uppercase disabled:opacity-40 ${
+                      isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#6FE0A4] bg-[#6FE0A4] text-[#141218]'
+                    }`}
+                  >
+                    {locked ? '★ LOCK BEARING (+15 XP)' : `ALIGN WITHIN 6° (${diff}° OFF)`}
+                  </button>
+                </div>
+              );
+            })()}
+
             <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
               isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
             }`}>
@@ -1311,6 +1454,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                 </div>
               );
             })()}
+
             <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
               isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
             }`}>

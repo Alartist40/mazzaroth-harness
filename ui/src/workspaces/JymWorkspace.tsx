@@ -13,8 +13,8 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
-import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
-import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { TtsReadButton, VoicePicker, SttMicButton } from '../components/VoiceControls';
+import { awardHabitsXp, getMasterySeals, recordMasterySeal } from '../utils/habitsReward';
 import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
 const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = ({ type, className = 'w-6 h-6' }) => {
@@ -180,6 +180,8 @@ const JymWorkspace: React.FC = () => {
   const [readingView, setReadingView] = useState<{ courseId: string; moduleId: string } | null>(null);
   const [showFieldTree, setShowFieldTree] = useState<boolean>(false);
   const [showKnotLab, setShowKnotLab] = useState<boolean>(false);
+  const [showSash, setShowSash] = useState<boolean>(false);
+  const [activeTreeId, setActiveTreeId] = useState<'water' | 'splint' | 'compass'>('water');
   const [knotType, setKnotType] = useState<'square' | 'bowline' | 'clove' | 'taut'>('square');
   const [knotStep, setKnotStep] = useState<number>(1);
   const [knotTension, setKnotTension] = useState<number>(45);
@@ -415,6 +417,7 @@ const JymWorkspace: React.FC = () => {
                 playToggle();
                 setReadingView(null);
                 setShowFieldTree(false);
+                setShowSash(false);
                 setShowKnotLab((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -427,6 +430,25 @@ const JymWorkspace: React.FC = () => {
             >
               <span>Knot-Tying Animator</span>
               <span className="text-[9px]">4</span>
+            </button>
+            <button
+              onClick={() => {
+                playToggle();
+                setReadingView(null);
+                setShowFieldTree(false);
+                setShowKnotLab(false);
+                setShowSash((v) => !v);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                showSash
+                  ? `${accentBg} font-bold`
+                  : isCream
+                    ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                    : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
+              }`}
+            >
+              <span>Honor Sash Showcase</span>
+              <span className="text-[9px]">★</span>
             </button>
 
             <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
@@ -486,7 +508,41 @@ const JymWorkspace: React.FC = () => {
 
       {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
       <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-        {showKnotLab && !activeReadingData ? (() => {
+        {showSash && !activeReadingData ? (() => {
+          const earned = getMasterySeals().filter((s) => s.app === 'vesper' || s.app === 'astrolabe' || s.app === 'nova');
+          return (
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="flex items-center justify-between border-b border-current/20 pb-3">
+                <div>
+                  <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    PATHFINDER UNIFORM &amp; HONORS
+                  </div>
+                  <h2 className="text-xl font-extrabold mt-0.5">Mastery Honor Sash ({earned.length} Pinned)</h2>
+                </div>
+                <button onClick={() => setShowSash(false)} className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}>
+                  ← Back to Classes
+                </button>
+              </div>
+              <div className="relative border-2 border-[#2F6F4E] bg-gradient-to-br from-[#1b4332] to-[#081c15] text-[#F2ECE1] p-6 space-y-4 shadow-xl">
+                <div className="font-mono text-[10px] uppercase tracking-widest text-[#F0CC66]">
+                  CLASS RANK: {selectedRank.toUpperCase()} · {stats.earnedBadgesCount} COURSE BADGES
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  {earned.length === 0 ? (
+                    <p className="text-xs opacity-75">Complete Knot Animator, Field Decision Trees, Sanctuary 3D, or Sky Logbook to pin badges onto your sash!</p>
+                  ) : (
+                    earned.map((s) => (
+                      <div key={`${s.app}-${s.id}`} className="w-24 h-24 rounded-full border-2 border-[#F0CC66] bg-[#141218]/80 flex flex-col items-center justify-center p-2 text-center shadow-lg">
+                        <span className="text-sm text-[#F0CC66]">★</span>
+                        <span className="font-mono text-[9px] font-bold leading-tight mt-1">{s.label}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })() : showKnotLab && !activeReadingData ? (() => {
           const KNOTS = {
             square: {
               name: 'Square Knot (Reef)',
@@ -648,19 +704,42 @@ const JymWorkspace: React.FC = () => {
           );
         })() : showFieldTree && !activeReadingData ? (
           <div className="max-w-4xl mx-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-current/20 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-current/20 pb-3">
               <div>
                 <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-                  INTERACTIVE FIELD DECISION TREES
+                  INTERACTIVE FIELD DECISION TREES · HANDS-FREE VOICE COACH
                 </div>
                 <h2 className="text-xl font-extrabold mt-0.5">Survival &amp; First-Aid Protocols</h2>
               </div>
-              <button
-                onClick={() => setShowFieldTree(false)}
-                className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
-              >
-                ← Back to Classes
-              </button>
+              <div className="flex items-center gap-2">
+                <SttMicButton
+                  onTranscript={(cmd) => {
+                    const lower = cmd.toLowerCase();
+                    if (lower.includes('next')) {
+                      const nextIdx = Math.min(2, (treeStep[activeTreeId] || 0) + 1);
+                      setTreeStep((p) => ({ ...p, [activeTreeId]: nextIdx }));
+                    } else if (lower.includes('water')) setActiveTreeId('water');
+                    else if (lower.includes('splint')) setActiveTreeId('splint');
+                    else if (lower.includes('compass')) setActiveTreeId('compass');
+                  }}
+                />
+                <TtsReadButton
+                  text={
+                    activeTreeId === 'water'
+                      ? 'Water Purification. Pre-filter turbid water, bring to a rolling boil, then cool in a covered clean vessel.'
+                      : activeTreeId === 'splint'
+                        ? 'Splint and Bandage. Check pulse and sensation, pad rigid splint, immobilize joints above and below.'
+                        : 'Compass Bearing. Hold compass flat, rotate housing to match bearing, follow landmark.'
+                  }
+                  label="VOICE COACH"
+                />
+                <button
+                  onClick={() => setShowFieldTree(false)}
+                  className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
+                >
+                  ← Back to Classes
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {([

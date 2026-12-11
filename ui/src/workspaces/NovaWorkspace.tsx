@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { SttMicButton } from '../components/VoiceControls';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
@@ -226,16 +227,19 @@ const NovaWorkspace: React.FC = () => {
           ))}
         </div>
         <form onSubmit={generateFromPrompt} className={`space-y-2 pt-2 border-t ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          <input
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Describe a 3D shape (ring, spire, cube)..."
-            className={`w-full h-9 px-3 border text-xs focus:outline-none ${
-              isCream
-                ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
-                : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
-            }`}
-          />
+          <div className="flex gap-1.5 items-center">
+            <SttMicButton onTranscript={(t) => setPrompt((cur) => (cur ? `${cur} ${t}` : t))} className="h-9" />
+            <input
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Describe or speak a 3D shape..."
+              className={`flex-1 h-9 px-3 border text-xs focus:outline-none ${
+                isCream
+                  ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
+                  : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
+              }`}
+            />
+          </div>
           <button
             type="submit"
             className={`w-full py-1.5 border font-mono text-xs font-bold uppercase transition-colors ${
@@ -326,6 +330,14 @@ const NovaWorkspace: React.FC = () => {
               }`}
             >
               {tr('exportObj')}
+            </button>
+            <button
+              onClick={() => window.print()}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              ZINE PRINT
             </button>
           </div>
         </div>

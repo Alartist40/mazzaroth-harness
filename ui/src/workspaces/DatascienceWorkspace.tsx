@@ -3,6 +3,7 @@ import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import SpectraWorkstation from '../components/SpectraWorkstation';
+import { TtsReadButton } from '../components/VoiceControls';
 import {
   PROPHECIES_OF_CHRIST,
   GENEALOGY_SHARED,
@@ -438,6 +439,7 @@ const DatascienceWorkspace: React.FC<{
                         </button>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-[10px] text-[#8f84ab]">{lk.tskCount} refs</span>
+                          <TtsReadButton text={`${other.name}. ${lk.note}`} label="ECHO" />
                           {onOpenBibleRef && (
                             <button
                               onClick={() => onOpenBibleRef(other.name, 1, 1)}
