@@ -137,7 +137,18 @@ export function playStarHop(step = 0): void {
 }
 
 // ── Procedural Offline Ambient Soundscapes (zero audio asset bloat) ──
-export type AmbientMode = 'off' | 'campfire' | 'rain' | 'wind' | 'ocean' | 'forest' | 'stream';
+export type AmbientMode =
+  | 'off'
+  | 'campfire'
+  | 'rain'
+  | 'wind'
+  | 'ocean'
+  | 'forest'
+  | 'stream'
+  | 'night_crickets'
+  | 'library_hum'
+  | 'temple_chime'
+  | 'binaural_focus';
 let ambientMode: AmbientMode = 'off';
 let ambientGainNode: GainNode | null = null;
 let ambientVolume = 0.045;
@@ -187,13 +198,31 @@ export function setAmbientMode(mode: AmbientMode): void {
   src.loop = true;
 
   const filter = ctx.createBiquadFilter();
-  filter.type = mode === 'rain' || mode === 'stream' ? 'bandpass' : 'lowpass';
+  filter.type = mode === 'rain' || mode === 'stream' || mode === 'night_crickets' ? 'bandpass' : 'lowpass';
   filter.frequency.value =
-    mode === 'campfire' ? 320 : mode === 'rain' ? 1400 : mode === 'ocean' ? 240 : mode === 'stream' ? 980 : mode === 'forest' ? 620 : 480;
+    mode === 'campfire'
+      ? 320
+      : mode === 'rain'
+      ? 1400
+      : mode === 'ocean'
+      ? 240
+      : mode === 'stream'
+      ? 980
+      : mode === 'forest'
+      ? 620
+      : mode === 'night_crickets'
+      ? 420
+      : mode === 'library_hum'
+      ? 160
+      : mode === 'temple_chime'
+      ? 280
+      : mode === 'binaural_focus'
+      ? 220
+      : 480;
   filter.Q.value = mode === 'wind' ? 2.4 : mode === 'stream' ? 1.4 : 0.9;
 
   const master = ctx.createGain();
-  master.gain.value = ambientVolume;
+  master.gain.value = mode === 'temple_chime' || mode === 'binaural_focus' ? ambientVolume * 0.45 : ambientVolume;
   ambientGainNode = master;
 
   src.connect(filter);
@@ -201,8 +230,32 @@ export function setAmbientMode(mode: AmbientMode): void {
   master.connect(ctx.destination);
   src.start();
 
+  // Optional binaural / pure 40Hz focus carrier
+  let oscL: OscillatorNode | null = null;
+  let oscR: OscillatorNode | null = null;
+  if (mode === 'binaural_focus') {
+    oscL = ctx.createOscillator();
+    oscR = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    oscL.frequency.value = 180;
+    oscR.frequency.value = 220; // 40Hz beat
+    oscGain.gain.value = 0.025;
+    oscL.connect(oscGain);
+    oscR.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    oscL.start();
+    oscR.start();
+  }
+
   let lfoTimer: number | null = null;
-  if (mode === 'campfire' || mode === 'wind' || mode === 'ocean' || mode === 'forest') {
+  if (
+    mode === 'campfire' ||
+    mode === 'wind' ||
+    mode === 'ocean' ||
+    mode === 'forest' ||
+    mode === 'night_crickets' ||
+    mode === 'temple_chime'
+  ) {
     lfoTimer = window.setInterval(() => {
       if (mode === 'wind') {
         filter.frequency.setTargetAtTime(280 + Math.random() * 380, ctx.currentTime, 0.9);
@@ -214,12 +267,22 @@ export function setAmbientMode(mode: AmbientMode): void {
         tone(base * 1.18, 0.055, 'sine', 0.01, 0.07);
       } else if (mode === 'campfire' && Math.random() > 0.35) {
         tone(180 + Math.random() * 900, 0.025, 'triangle', 0.014);
+      } else if (mode === 'night_crickets' && Math.random() > 0.25) {
+        const f = 3850 + Math.random() * 250;
+        tone(f, 0.028, 'sine', 0.009);
+        tone(f, 0.028, 'sine', 0.009, 0.05);
+        tone(f, 0.028, 'sine', 0.009, 0.1);
+      } else if (mode === 'temple_chime' && Math.random() > 0.35) {
+        tone(432, 1.4, 'sine', 0.025);
+        tone(648, 1.1, 'sine', 0.012, 0.04);
       }
-    }, mode === 'wind' ? 1400 : mode === 'ocean' ? 2400 : mode === 'forest' ? 1600 : 280);
+    }, mode === 'wind' ? 1400 : mode === 'ocean' ? 2400 : mode === 'forest' ? 1600 : mode === 'night_crickets' ? 950 : mode === 'temple_chime' ? 5200 : 280);
   }
 
   ambientStopper = () => {
     try { src.stop(); src.disconnect(); } catch {}
+    try { oscL?.stop(); oscL?.disconnect(); } catch {}
+    try { oscR?.stop(); oscR?.disconnect(); } catch {}
     if (lfoTimer !== null) clearInterval(lfoTimer);
   };
 }

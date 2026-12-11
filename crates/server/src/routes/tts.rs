@@ -204,6 +204,7 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
                     if !bytes.is_empty() {
                         let _ = tokio::fs::create_dir_all("data/tts_cache").await;
                         let _ = tokio::fs::write(&cache_path, &bytes).await;
+                        tokio::spawn(prune_tts_cache());
                         return ([(header::CONTENT_TYPE, "audio/wav")], bytes.to_vec()).into_response();
                     }
                 }
@@ -241,6 +242,7 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
                 if !bytes.is_empty() {
                     let _ = tokio::fs::create_dir_all("data/tts_cache").await;
                     let _ = tokio::fs::write(&cache_path, &bytes).await;
+                    tokio::spawn(prune_tts_cache());
                 }
                 return ([(header::CONTENT_TYPE, "audio/wav")], bytes).into_response();
             }
@@ -257,6 +259,35 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
             let _ = tokio::fs::remove_file(&tmp_wav).await;
             tracing::warn!("pocket-tts spawn error: {}", e);
             (StatusCode::SERVICE_UNAVAILABLE, "pocket-tts spawn failed").into_response()
+        }
+    }
+}
+
+/// Automatically prune data/tts_cache so lingering WAV files stay under 40 MB / 150 files.
+async fn prune_tts_cache() {
+    const MAX_FILES: usize = 150;
+    const MAX_BYTES: u64 = 40 * 1024 * 1024;
+    let Ok(mut entries) = tokio::fs::read_dir("data/tts_cache").await else { return; };
+    let mut files: Vec<(PathBuf, std::time::SystemTime, u64)> = Vec::new();
+    let mut total_bytes: u64 = 0;
+    while let Ok(Some(ent)) = entries.next_entry().await {
+        let p = ent.path();
+        if p.extension().and_then(|s| s.to_str()) != Some("wav") { continue; }
+        if let Ok(meta) = ent.metadata().await {
+            let mtime = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+            let len = meta.len();
+            total_bytes += len;
+            files.push((p, mtime, len));
+        }
+    }
+    if files.len() <= MAX_FILES && total_bytes <= MAX_BYTES { return; }
+    files.sort_by_key(|f| f.1);
+    let mut count = files.len();
+    for (p, _, len) in files {
+        if count <= MAX_FILES && total_bytes <= MAX_BYTES { break; }
+        if tokio::fs::remove_file(&p).await.is_ok() {
+            count = count.saturating_sub(1);
+            total_bytes = total_bytes.saturating_sub(len);
         }
     }
 }

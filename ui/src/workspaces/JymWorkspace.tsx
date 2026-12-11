@@ -737,32 +737,175 @@ const JymWorkspace: React.FC = () => {
                     STEP {knotStep} / 6
                   </span>
                 </div>
-                <svg viewBox="0 0 420 150" className="w-full h-44 bg-[#0e0c14] border border-current/20">
+                <svg viewBox="0 0 420 155" className="w-full h-44 bg-[#0e0c14] border border-current/20">
                   {/* Spar / Stake reference for hitches */}
                   {(knotType === 'clove' || knotType === 'taut') && (
-                    <rect x="195" y="12" width="30" height="126" rx="6" fill="#3a2f24" stroke="#8a7256" strokeWidth="1.5" />
+                    <rect x="192" y="10" width="36" height="135" rx="7" fill="#3a2f24" stroke="#8a7256" strokeWidth="1.5" />
                   )}
-                  {/* Left / Standing Rope (Gold) */}
-                  <path
-                    d={`M ${28 - pull} 75 C 120 ${knotStep >= 2 ? 42 : 75}, 185 ${knotStep >= 3 ? 105 : 75}, ${220 + knotStep * 18} ${knotStep >= 4 ? 46 : 75}`}
-                    fill="none"
-                    stroke="#F0CC66"
-                    strokeWidth="7"
-                    strokeLinecap="round"
-                  />
-                  {/* Right / Working Rope (Teal) */}
-                  <path
-                    d={`M ${392 + pull} 75 C 300 ${knotStep >= 2 ? 108 : 75}, 235 ${knotStep >= 4 ? 44 : 75}, ${200 - knotStep * 16} ${knotStep >= 5 ? 98 : 75}`}
-                    fill="none"
-                    stroke="#4ECDC4"
-                    strokeWidth="7"
-                    strokeLinecap="round"
-                  />
+
+                  {knotType === 'square' && (() => {
+                    const slip = knotTestGranny && knotTension > 60 ? (knotTension - 60) * 0.45 : 0;
+                    const lockPull = Math.min(18, pull * 0.6);
+                    // Square knot: symmetrical interlocking left (gold) & right (teal) bights.
+                    // Granny knot: right bight crosses asymmetrically and slips apart under load!
+                    return (
+                      <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+                        {/* Left Bight (Gold) */}
+                        <path
+                          d={`M ${24 - lockPull} 56 L 145 56 C ${195 - slip} 56, ${195 - slip} 102, 145 102 L ${24 - lockPull} 102`}
+                          stroke="#F0CC66"
+                          strokeWidth="8"
+                        />
+                        {/* Right Bight Under-pass Casing + Rope (Teal) */}
+                        {knotStep >= 2 && (
+                          <>
+                            <path
+                              d={
+                                knotTestGranny
+                                  ? `M ${396 + lockPull} 56 L ${265 + slip} 56 C ${212 + slip} 56, ${212 + slip} 102, ${265 + slip} 102 L ${396 + lockPull} 102`
+                                  : `M ${396 + lockPull} 56 L 265 56 C 215 56, 215 102, 265 102 L ${396 + lockPull} 102`
+                              }
+                              stroke="#0e0c14"
+                              strokeWidth="12"
+                            />
+                            <path
+                              d={
+                                knotTestGranny
+                                  ? `M ${396 + lockPull} 56 L ${265 + slip} 56 C ${212 + slip} 56, ${212 + slip} 102, ${265 + slip} 102 L ${396 + lockPull} 102`
+                                  : `M ${396 + lockPull} 56 L 265 56 C 215 56, 215 102, 265 102 L ${396 + lockPull} 102`
+                              }
+                              stroke="#4ECDC4"
+                              strokeWidth="8"
+                            />
+                          </>
+                        )}
+                        {/* Interlock Cross-overs (step 3+) */}
+                        {knotStep >= 3 && (
+                          <>
+                            <path
+                              d={`M 160 56 C 185 56, 185 102, 160 102`}
+                              stroke="#0e0c14"
+                              strokeWidth="11"
+                            />
+                            <path
+                              d={`M 160 56 C 185 56, 185 102, 160 102`}
+                              stroke="#F0CC66"
+                              strokeWidth="8"
+                            />
+                          </>
+                        )}
+                        {knotStep >= 5 && !knotTestGranny && (
+                          <>
+                            <path d="M 250 102 C 225 102, 225 56, 250 56" stroke="#0e0c14" strokeWidth="11" />
+                            <path d="M 250 102 C 225 102, 225 56, 250 56" stroke="#4ECDC4" strokeWidth="8" />
+                          </>
+                        )}
+                        {knotStep >= 5 && knotTestGranny && (
+                          <path
+                            d={`M ${250 + slip} 56 C ${222 + slip} 56, ${222 + slip} 102, ${250 + slip} 102`}
+                            stroke="#ef4444"
+                            strokeWidth="3"
+                            strokeDasharray="3 3"
+                          />
+                        )}
+                      </g>
+                    );
+                  })()}
+
+                  {knotType === 'bowline' && (
+                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+                      {/* Standing line + Rabbit Hole */}
+                      <path d="M 35 78 L 155 78" stroke="#F0CC66" strokeWidth="8" />
+                      {knotStep >= 1 && (
+                        <circle cx="176" cy="64" r="18" stroke="#F0CC66" strokeWidth="8" />
+                      )}
+                      {/* Rescue Loop */}
+                      {knotStep >= 2 && (
+                        <path
+                          d={`M 176 82 C 176 132, ${325 + pull * 0.5} 132, ${325 + pull * 0.5} 78 C ${325 + pull * 0.5} 30, 210 30, 195 56`}
+                          stroke="#4ECDC4"
+                          strokeWidth="8"
+                        />
+                      )}
+                      {/* Around the tree + back down the hole */}
+                      {knotStep >= 3 && (
+                        <>
+                          <path d="M 155 78 L 176 46" stroke="#0e0c14" strokeWidth="11" />
+                          <path d="M 155 78 L 176 46" stroke="#F0CC66" strokeWidth="8" />
+                        </>
+                      )}
+                      {knotStep >= 4 && (
+                        <>
+                          <path d="M 195 56 C 180 60, 174 75, 176 98" stroke="#0e0c14" strokeWidth="11" />
+                          <path d="M 195 56 C 180 60, 174 75, 176 98" stroke="#4ECDC4" strokeWidth="8" />
+                        </>
+                      )}
+                    </g>
+                  )}
+
+                  {knotType === 'clove' && (
+                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+                      {/* First wrap around spar */}
+                      <path d={`M ${48 - pull * 0.4} 58 L 228 58`} stroke="#F0CC66" strokeWidth="8" />
+                      {knotStep >= 2 && (
+                        <path d="M 192 58 L 228 96" stroke="#0e0c14" strokeWidth="11" />
+                      )}
+                      {knotStep >= 2 && (
+                        <path d="M 192 58 L 228 96" stroke="#F0CC66" strokeWidth="8" />
+                      )}
+                      {/* Second wrap + tuck under X bridge */}
+                      {knotStep >= 3 && (
+                        <path d={`M 192 96 L ${372 + pull * 0.4} 96`} stroke="#4ECDC4" strokeWidth="8" />
+                      )}
+                      {knotStep >= 4 && (
+                        <>
+                          <path d="M 210 42 L 210 112" stroke="#0e0c14" strokeWidth="10" />
+                          <path d="M 210 42 L 210 112" stroke="#4ECDC4" strokeWidth="7" />
+                        </>
+                      )}
+                    </g>
+                  )}
+
+                  {knotType === 'taut' && (
+                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+                      {/* Standing guyline */}
+                      <path d={`M 38 78 L 192 78`} stroke="#F0CC66" strokeWidth="8" />
+                      {/* Guyline bight around stake */}
+                      {knotStep >= 1 && (
+                        <path d={`M 228 78 L ${365 + pull * 0.4} 78`} stroke="#F0CC66" strokeWidth="8" />
+                      )}
+                      {/* Two inner coils */}
+                      {knotStep >= 2 && (
+                        <>
+                          <ellipse cx="135" cy="78" rx="9" ry="22" stroke="#0e0c14" strokeWidth="11" />
+                          <ellipse cx="135" cy="78" rx="9" ry="22" stroke="#4ECDC4" strokeWidth="7" />
+                          <ellipse cx="155" cy="78" rx="9" ry="22" stroke="#0e0c14" strokeWidth="11" />
+                          <ellipse cx="155" cy="78" rx="9" ry="22" stroke="#4ECDC4" strokeWidth="7" />
+                        </>
+                      )}
+                      {/* One outer locking half-hitch */}
+                      {knotStep >= 4 && (
+                        <>
+                          <ellipse cx="102" cy="78" rx="8" ry="20" stroke="#0e0c14" strokeWidth="11" />
+                          <ellipse cx="102" cy="78" rx="8" ry="20" stroke="#6FE0A4" strokeWidth="7" />
+                        </>
+                      )}
+                    </g>
+                  )}
+
                   {knotStep === 6 && (
-                    <circle cx="210" cy="75" r={16 - Math.abs(pull) * 0.3} fill="none" stroke="#6FE0A4" strokeWidth="2" strokeDasharray="4 3" />
+                    <circle
+                      cx="210"
+                      cy="78"
+                      r={24}
+                      fill="none"
+                      stroke={knotType === 'square' && knotTestGranny && knotTension > 60 ? '#ef4444' : '#6FE0A4'}
+                      strokeWidth="1.6"
+                      strokeDasharray="4 3"
+                    />
                   )}
-                  <text x="16" y="138" fill="#94a3b8" fontSize="9" fontFamily="monospace">
-                    TENSION: {knotTension}% · STEP {knotStep}/6
+                  <text x="16" y="143" fill="#94a3b8" fontSize="9" fontFamily="monospace">
+                    TENSION: {knotTension}% · STEP {knotStep}/6 · {knotType === 'square' ? (knotTestGranny ? 'GRANNY KNOT (UNSAFE)' : 'SQUARE REEF KNOT') : activeKnot.name.toUpperCase()}
                   </text>
                 </svg>
                 <div className="p-3 border border-current/20 font-mono text-xs">

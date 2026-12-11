@@ -301,6 +301,8 @@ let pendingSpeechResolve: (() => void) | null = null;
 export function stopSpeech(): void {
   speechEpoch += 1;
   if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
     activeAudio.pause();
     activeAudio.src = '';
     activeAudio = null;
@@ -314,11 +316,13 @@ export function stopSpeech(): void {
   }
 }
 
-export async function speakOffline(text: string, voice = getSelectedVoice(), lang = 'en'): Promise<void> {
+export async function speakOffline(text: string, voice = getSelectedVoice(), lang = 'en'): Promise<boolean> {
   const clean = text.replace(/\s+/g, ' ').trim().slice(0, 600);
-  if (!clean) return;
+  if (!clean) return false;
   const myEpoch = ++speechEpoch;
   if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
     activeAudio.pause();
     activeAudio.src = '';
     activeAudio = null;
@@ -334,42 +338,44 @@ export async function speakOffline(text: string, voice = getSelectedVoice(), lan
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean, voice, lang }),
       });
-      if (myEpoch !== speechEpoch) return;
+      if (myEpoch !== speechEpoch) return false;
       if (res.ok) {
         const blob = await res.blob();
-        if (myEpoch !== speechEpoch) return;
+        if (myEpoch !== speechEpoch) return false;
         const url = URL.createObjectURL(blob);
-        return await new Promise((resolve) => {
-          pendingSpeechResolve = resolve;
-          activeAudio = new Audio(url);
-          const done = () => {
+        return await new Promise<boolean>((resolve) => {
+          const finish = () => {
             URL.revokeObjectURL(url);
-            if (pendingSpeechResolve === resolve) pendingSpeechResolve = null;
-            resolve();
+            if (pendingSpeechResolve === cancelDone) pendingSpeechResolve = null;
+            resolve(myEpoch === speechEpoch);
           };
-          activeAudio.onended = done;
-          activeAudio.onerror = done;
-          activeAudio.play().catch(done);
+          const cancelDone = () => finish();
+          pendingSpeechResolve = cancelDone;
+          activeAudio = new Audio(url);
+          activeAudio.onended = finish;
+          activeAudio.onerror = finish;
+          activeAudio.play().catch(finish);
         });
       }
     } catch {}
   }
-  if (myEpoch !== speechEpoch) return;
+  if (myEpoch !== speechEpoch) return false;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
-    await new Promise<void>((resolve) => {
-      pendingSpeechResolve = resolve;
+    return await new Promise<boolean>((resolve) => {
+      const finish = () => {
+        if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+        resolve(myEpoch === speechEpoch);
+      };
+      pendingSpeechResolve = finish;
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
-      const done = () => {
-        if (pendingSpeechResolve === resolve) pendingSpeechResolve = null;
-        resolve();
-      };
-      u.onend = done;
-      u.onerror = done;
+      u.onend = finish;
+      u.onerror = finish;
       window.speechSynthesis.speak(u);
     });
   }
+  return false;
 }
 
 export async function transcribeAudio(audioB64: string, lang = 'en'): Promise<{ text: string; engine?: string } | null> {

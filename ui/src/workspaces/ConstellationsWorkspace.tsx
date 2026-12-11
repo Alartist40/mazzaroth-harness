@@ -153,11 +153,11 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const visibleConstellations = useMemo(
     () =>
       constellations.filter((c) => {
-        const hOk = c.hemisphere === hemisphere || c.hemisphere === 'both';
+        const hOk = dome3d || c.hemisphere === hemisphere || c.hemisphere === 'both';
         const sOk = season === 'all' || c.season === season || c.season === 'circumpolar';
         return hOk && sOk;
       }),
-    [constellations, hemisphere, season]
+    [constellations, hemisphere, season, dome3d]
   );
 
   const activeConst = useMemo(
@@ -261,11 +261,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           ctx.translate(-cx, -cy);
         }
 
-        const projDome = (ang: number, radFrac: number) => {
-          if (!dome3d) {
-            return { x: cx + Math.cos(ang) * (radFrac * maxR), y: cy + Math.sin(ang) * (radFrac * maxR) };
-          }
-          const phi = radFrac * (Math.PI * 0.48);
+        const project3D = (phi: number, ang: number, radScale = 1) => {
           const sx = Math.sin(phi) * Math.cos(ang);
           const sy = Math.sin(phi) * Math.sin(ang);
           const sz = Math.cos(phi);
@@ -275,58 +271,139 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           const z1 = sx * Math.sin(yaw) + sz * Math.cos(yaw);
           const y2 = sy * Math.cos(pit) - z1 * Math.sin(pit);
           const z2 = sy * Math.sin(pit) + z1 * Math.cos(pit);
-          const persp = 2.4 / (2.4 - z2 * 0.65);
-          return { x: cx + x1 * maxR * persp, y: cy + y2 * maxR * persp };
+          const persp = 2.6 / (2.6 - z2 * 0.52);
+          return { x: cx + x1 * maxR * radScale * persp, y: cy + y2 * maxR * radScale * persp, z: z2 };
         };
 
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
-        ctx.lineWidth = 1;
-        for (let r = 1; r <= 5; r++) {
-          ctx.beginPath();
-          ctx.arc(cx, cy, (maxR / 5) * r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        for (let sp = 0; sp < 12; sp++) {
-          const ang = (sp / 12) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
-          ctx.stroke();
-        }
-        // Planisphere 12-Month & Cardinal Compass Rim (Image 3 style)
-        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        ctx.save();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, maxR + 12, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.font = '600 9px "JetBrains Mono", monospace';
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        months.forEach((m, i) => {
-          const a = -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / 12);
-          ctx.fillText(m.toUpperCase().slice(0, 3), cx + Math.cos(a) * (maxR + 24), cy + Math.sin(a) * (maxR + 24));
-        });
-        [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]].forEach(([lbl, a]) => {
-          const x = cx + Math.cos(a as number) * (maxR + 12);
-          const y = cy + Math.sin(a as number) * (maxR + 12);
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(x, y, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#06040a';
-          ctx.font = '800 9px "JetBrains Mono", monospace';
-          ctx.fillText(lbl as string, x, y + 0.5);
-        });
-        ctx.restore();
+        const projDome = (ang: number, radFrac: number, hemi: 'north' | 'south' | 'both' = 'north') => {
+          if (!dome3d) {
+            return { x: cx + Math.cos(ang) * (radFrac * maxR), y: cy + Math.sin(ang) * (radFrac * maxR), z: 1 };
+          }
+          const phi =
+            hemi === 'south'
+              ? Math.PI - radFrac * (Math.PI * 0.48)
+              : hemi === 'both'
+              ? Math.PI * 0.5 + (radFrac - 0.5) * (Math.PI * 0.44)
+              : radFrac * (Math.PI * 0.48);
+          return project3D(phi, ang);
+        };
 
-        const coordsMap: Record<string, { x: number; y: number }[]> = {};
+        if (dome3d) {
+          // Full 3D Celestial Sphere with North + South poles & 3D net lining (no flat overlap)
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * 1.06, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 3D Declination / Latitude rings (including Celestial Equator at 90°)
+          const latRings = [Math.PI / 6, Math.PI / 3, Math.PI / 2, (Math.PI * 2) / 3, (Math.PI * 5) / 6];
+          latRings.forEach((phi, idx) => {
+            const isEq = idx === 2;
+            for (let s = 0; s < 48; s++) {
+              const a1 = (s / 48) * Math.PI * 2;
+              const a2 = ((s + 1) / 48) * Math.PI * 2;
+              const p1 = project3D(phi, a1);
+              const p2 = project3D(phi, a2);
+              const front = (p1.z + p2.z) * 0.5 >= 0;
+              ctx.strokeStyle = isEq
+                ? front ? 'rgba(240, 204, 102, 0.42)' : 'rgba(240, 204, 102, 0.1)'
+                : front ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.06)';
+              ctx.lineWidth = isEq ? 1.2 : 0.8;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          });
+
+          // 12 3D Right-Ascension Meridians from North Pole to South Pole
+          for (let m = 0; m < 12; m++) {
+            const ang = (m / 12) * Math.PI * 2;
+            for (let s = 0; s < 24; s++) {
+              const ph1 = (s / 24) * Math.PI;
+              const ph2 = ((s + 1) / 24) * Math.PI;
+              const p1 = project3D(ph1, ang);
+              const p2 = project3D(ph2, ang);
+              const front = (p1.z + p2.z) * 0.5 >= 0;
+              ctx.strokeStyle = front ? 'rgba(56, 189, 248, 0.2)' : 'rgba(56, 189, 248, 0.05)';
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+
+          // North & South Pole Badges on 3D Sphere
+          [
+            { lbl: 'N', phi: 0, col: '#38bdf8' },
+            { lbl: 'S', phi: Math.PI, col: '#F0CC66' },
+          ].forEach((pole) => {
+            const p = project3D(pole.phi, 0);
+            ctx.globalAlpha = p.z >= 0 ? 1 : 0.35;
+            ctx.fillStyle = pole.col;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#06040a';
+            ctx.font = '800 9px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(pole.lbl, p.x, p.y + 0.5);
+          });
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+          ctx.lineWidth = 1;
+          for (let r = 1; r <= 5; r++) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, (maxR / 5) * r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          for (let sp = 0; sp < 12; sp++) {
+            const ang = (sp / 12) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+            ctx.stroke();
+          }
+          // Planisphere 12-Month & Cardinal Compass Rim (Image 3 style)
+          const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR + 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          months.forEach((m, i) => {
+            const a = -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / 12);
+            ctx.fillText(m.toUpperCase().slice(0, 3), cx + Math.cos(a) * (maxR + 24), cy + Math.sin(a) * (maxR + 24));
+          });
+          [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]].forEach(([lbl, a]) => {
+            const x = cx + Math.cos(a as number) * (maxR + 12);
+            const y = cy + Math.sin(a as number) * (maxR + 12);
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#06040a';
+            ctx.font = '800 9px "JetBrains Mono", monospace';
+            ctx.fillText(lbl as string, x, y + 0.5);
+          });
+          ctx.restore();
+        }
+
+        const coordsMap: Record<string, { x: number; y: number; z?: number }[]> = {};
         const focusId = hoveredConstId || selectedConstId;
 
-        // Layer full offline astrometry catalog from Rust /api/sky (normalized by server radius)
-        if (liveSky) {
+        // Layer full offline astrometry catalog from Rust /api/sky in flat 2D mode only
+        if (liveSky && !dome3d) {
           const skyScale = maxR / (Number(liveSky.radius) || 300);
           (liveSky.background_stars || []).forEach((bs: any) => {
             if (!bs.is_visible) return;
@@ -379,15 +456,17 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           const pts = c.stars.map((st, sIdx) => {
             const parallax = depth3d ? 1 + ((sIdx % 3) - 1) * 0.14 : 1;
             const rr = Math.min(0.98, st.r * parallax);
-            const p = projDome(st.a + 0.25, rr);
-            return { x: p.x, y: p.y, star: st };
+            const p = projDome(st.a + 0.25, rr, c.hemisphere);
+            return { x: p.x, y: p.y, z: p.z, star: st };
           });
           coordsMap[c.id] = pts;
+          const avgZ = pts.reduce((acc, p) => acc + (p.z ?? 1), 0) / pts.length;
+          const depthDim = dome3d && avgZ < 0 ? 0.22 : 1;
 
           ctx.save();
           ctx.strokeStyle = c.color;
-          ctx.globalAlpha = isPotent ? 0.95 : 0.28;
-          ctx.lineWidth = isPotent ? 2.2 : 1.0;
+          ctx.globalAlpha = (isPotent ? 0.95 : 0.34) * depthDim;
+          ctx.lineWidth = isPotent ? 2.2 : 1.05;
           if (isPotent) {
             ctx.shadowColor = c.color;
             ctx.shadowBlur = 10;
@@ -401,13 +480,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           ctx.restore();
 
           pts.forEach((p) => {
-            ctx.globalAlpha = isPotent ? 1.0 : 0.5;
+            ctx.globalAlpha = (isPotent ? 1.0 : 0.58) * depthDim;
             ctx.fillStyle = isPotent ? '#ffffff' : c.color;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.star.primary ? (isPotent ? 3.8 : 2.4) : 1.8, 0, Math.PI * 2);
             ctx.fill();
 
-            if (isPotent && p.star.primary) {
+            if (isPotent && p.star.primary && (!dome3d || avgZ >= -0.15)) {
               ctx.font = '500 10px "JetBrains Mono", monospace';
               ctx.fillStyle = '#cbd5e1';
               ctx.fillText(p.star.label, p.x + 7, p.y + 3);
@@ -422,7 +501,9 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
             ctx.fillText(c.name.toUpperCase(), avgX + 10, avgY - 10);
           }
 
-          hitRef.current.push({ type: 'const', id: c.id, x: avgX, y: avgY, r: 36 });
+          if (!dome3d || avgZ >= -0.15) {
+            hitRef.current.push({ type: 'const', id: c.id, x: avgX, y: avgY, r: 36 });
+          }
         });
 
         const focusedConst = visibleConstellations.find((c) => c.id === focusId);
@@ -944,10 +1025,15 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       const cy = rect.height * 0.5;
       const dx = (mx - cx) / domeRotRef.current.zoom;
       const dy = (my - cy) / domeRotRef.current.zoom;
-      const cos = Math.cos(-domeRotRef.current.angle);
-      const sin = Math.sin(-domeRotRef.current.angle);
-      hx = cx + dx * cos - dy * sin;
-      hy = cy + dx * sin + dy * cos;
+      if (dome3d) {
+        hx = cx + dx;
+        hy = cy + dy;
+      } else {
+        const cos = Math.cos(-domeRotRef.current.angle);
+        const sin = Math.sin(-domeRotRef.current.angle);
+        hx = cx + dx * cos - dy * sin;
+        hy = cy + dx * sin + dy * cos;
+      }
     }
 
     let cHit: string | null = null;
@@ -1125,11 +1211,89 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               3D BOWL
             </button>
             <button
-              onClick={() => { playClick(); window.print(); }}
+              onClick={() => {
+                playClick();
+                const off = document.createElement('canvas');
+                off.width = 1000;
+                off.height = 1000;
+                const pctx = off.getContext('2d');
+                if (!pctx) { window.print(); return; }
+                const c = 500;
+                const R = 415;
+                pctx.fillStyle = '#ffffff';
+                pctx.fillRect(0, 0, 1000, 1000);
+                pctx.strokeStyle = '#111827';
+                pctx.lineWidth = 2.4;
+                pctx.beginPath();
+                pctx.arc(c, c, R + 24, 0, Math.PI * 2);
+                pctx.stroke();
+                pctx.lineWidth = 1.4;
+                pctx.beginPath();
+                pctx.arc(c, c, R, 0, Math.PI * 2);
+                pctx.stroke();
+                pctx.strokeStyle = '#9ca3af';
+                pctx.lineWidth = 0.8;
+                for (let r = 1; r <= 4; r++) {
+                  pctx.beginPath();
+                  pctx.arc(c, c, (R / 5) * r, 0, Math.PI * 2);
+                  pctx.stroke();
+                }
+                for (let sp = 0; sp < 12; sp++) {
+                  const a = (sp / 12) * Math.PI * 2;
+                  pctx.beginPath();
+                  pctx.moveTo(c, c);
+                  pctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
+                  pctx.stroke();
+                }
+                const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+                pctx.fillStyle = '#111827';
+                pctx.font = 'bold 16px monospace';
+                pctx.textAlign = 'center';
+                pctx.textBaseline = 'middle';
+                months.forEach((m, i) => {
+                  const a = -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / 12);
+                  pctx.fillText(m, c + Math.cos(a) * (R + 40), c + Math.sin(a) * (R + 40));
+                });
+                constellations.filter((cs) => cs.hemisphere === hemisphere || cs.hemisphere === 'both').forEach((cs) => {
+                  const pts = cs.stars.map((st) => ({
+                    x: c + Math.cos(st.a + 0.25) * (st.r * R),
+                    y: c + Math.sin(st.a + 0.25) * (st.r * R),
+                    primary: st.primary,
+                  }));
+                  pctx.strokeStyle = '#1e293b';
+                  pctx.lineWidth = 1.6;
+                  cs.lines.forEach(([i1, i2]) => {
+                    pctx.beginPath();
+                    pctx.moveTo(pts[i1].x, pts[i1].y);
+                    pctx.lineTo(pts[i2].x, pts[i2].y);
+                    pctx.stroke();
+                  });
+                  pts.forEach((pt) => {
+                    pctx.fillStyle = '#0f172a';
+                    pctx.beginPath();
+                    pctx.arc(pt.x, pt.y, pt.primary ? 4.2 : 2.6, 0, Math.PI * 2);
+                    pctx.fill();
+                  });
+                  const ax = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+                  const ay = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+                  pctx.font = 'bold 12px sans-serif';
+                  pctx.fillText(cs.name.toUpperCase(), ax, ay - 10);
+                });
+                pctx.font = 'bold 18px monospace';
+                pctx.fillText(`MAZZAROTH PLANISPHERE · ${hemisphere.toUpperCase()} HEMISPHERE`, c, 28);
+                const dataUrl = off.toDataURL('image/png');
+                const win = window.open('', '_blank', 'width=850,height=900');
+                if (win) {
+                  win.document.write(`<html><head><title>Mazzaroth Planisphere</title><style>@page{margin:10mm}body{margin:0;display:flex;justify-content:center;align-items:center;background:#fff}img{max-width:100%;max-height:95vh}</style></head><body><img src="${dataUrl}" onload="window.print();"/></body></html>`);
+                  win.document.close();
+                } else {
+                  window.print();
+                }
+              }}
               className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
                 isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
               }`}
-              title="Print Planisphere Cutout"
+              title="Print High-Contrast Planisphere Cutout"
             >
               PLANISPHERE
             </button>

@@ -85,7 +85,8 @@ export const TtsReadButton: React.FC<{
 
     for (const chunk of chunks) {
       if (cancelRef.current) break;
-      await speakOffline(chunk, getSelectedVoice(), lang);
+      const ok = await speakOffline(chunk, getSelectedVoice(), lang);
+      if (!ok) break;
     }
     setSpeaking(false);
   };
@@ -219,7 +220,7 @@ export const SttMicButton: React.FC<{
   );
 };
 
-/** Shared procedural ambient soundscape bar for Bible, EGW & JYM */
+/** Shared procedural ambient soundscape dropdown for Bible, EGW & JYM */
 export const AmbientBar: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [mode, setMode] = useState<AmbientMode>(() => getAmbientMode());
   const [vol, setVol] = useState<number>(() => getAmbientGain());
@@ -230,25 +231,41 @@ export const AmbientBar: React.FC<{ className?: string }> = ({ className = '' })
     return () => window.removeEventListener('mazzaroth:ambient-change', sync);
   }, []);
 
+  const MODES: { id: AmbientMode; label: string }[] = [
+    { id: 'off', label: 'AMBIENT: OFF' },
+    { id: 'campfire', label: 'AMBIENT: CAMPFIRE' },
+    { id: 'rain', label: 'AMBIENT: RAIN' },
+    { id: 'wind', label: 'AMBIENT: WIND' },
+    { id: 'ocean', label: 'AMBIENT: OCEAN' },
+    { id: 'forest', label: 'AMBIENT: FOREST' },
+    { id: 'stream', label: 'AMBIENT: STREAM' },
+    { id: 'night_crickets', label: 'AMBIENT: NIGHT CRICKETS' },
+    { id: 'library_hum', label: 'AMBIENT: LIBRARY HUM' },
+    { id: 'temple_chime', label: 'AMBIENT: TEMPLE CHIME' },
+    { id: 'binaural_focus', label: 'AMBIENT: FOCUS 40HZ' },
+  ];
+
   return (
-    <div className={`inline-flex flex-wrap items-center gap-1 font-mono text-[10px] ${className}`}>
-      <span className="opacity-55">AMBIENT:</span>
-      {(['off', 'campfire', 'rain', 'wind', 'ocean', 'forest', 'stream'] as AmbientMode[]).map((m) => (
-        <button
-          key={m}
-          type="button"
-          onClick={() => {
-            playToggle();
-            setAmbientMode(m);
-            setMode(m);
-          }}
-          className={`px-2 py-0.5 border uppercase transition-colors ${
-            mode === m ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold' : 'border-current/25 opacity-70 hover:opacity-100'
-          }`}
-        >
-          {m}
-        </button>
-      ))}
+    <div className={`inline-flex items-center gap-1.5 font-mono text-[10px] ${className}`}>
+      <select
+        value={mode}
+        onChange={(e) => {
+          const m = e.target.value as AmbientMode;
+          playToggle();
+          setAmbientMode(m);
+          setMode(m);
+        }}
+        title="Select Ambient Soundscape"
+        className={`h-7 max-w-[165px] px-2 border bg-transparent font-mono text-[10px] uppercase focus:outline-none ${
+          mode !== 'off' ? 'border-[#F0CC66] text-[#F0CC66] font-bold' : 'border-current/25 opacity-80'
+        }`}
+      >
+        {MODES.map((m) => (
+          <option key={m.id} value={m.id} className="bg-[#18161E] text-[#F2ECE1]">
+            {m.label}
+          </option>
+        ))}
+      </select>
       {mode !== 'off' && (
         <input
           type="range"

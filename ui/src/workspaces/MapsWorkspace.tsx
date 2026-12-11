@@ -882,33 +882,81 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           </button>
         </div>
       </div>
-      {showWeather && (
-        <div className={`absolute bottom-16 right-4 w-72 border p-3 font-mono text-[10px] space-y-2 shadow-2xl ${
-          isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#18161E]/95 border-[#F0CC66]/50 text-[#F2ECE1]'
-        }`}>
-          <div className="flex justify-between font-bold">
-            <span>TRAIL BAROMETER LOGBOOK</span>
-            <span className={pressureHpa < 1005 || cloudType === 'Cumulonimbus' ? 'text-[#ef4444]' : 'text-[#4ECDC4]'}>
-              {pressureHpa < 1005 || cloudType === 'Cumulonimbus' ? 'STORM ALERT' : 'FAIR WEATHER'}
-            </span>
+      {showWeather && (() => {
+        const isStorm = pressureHpa < 1005 || cloudType === 'Cumulonimbus';
+        const needleDeg = -70 + ((pressureHpa - 975) / (1040 - 975)) * 140;
+        return (
+          <div className={`absolute bottom-16 right-4 w-80 border p-3 font-mono text-[10px] space-y-2.5 shadow-2xl ${
+            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#18161E]/95 border-[#F0CC66]/50 text-[#F2ECE1]'
+          }`}>
+            <div className="flex justify-between font-bold">
+              <span>TRAIL BAROMETER LOGBOOK</span>
+              <span className={isStorm ? 'text-[#ef4444] animate-pulse' : 'text-[#4ECDC4]'}>
+                {isStorm ? 'STORM ALERT' : 'FAIR WEATHER'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 border border-current/15 p-2 bg-black/20">
+              {/* Animated Analog Barometer Dial */}
+              <svg viewBox="0 0 110 68" className="w-28 h-16 shrink-0">
+                <path d="M 14 56 A 41 41 0 0 1 96 56" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="6" />
+                <path d="M 14 56 A 41 41 0 0 1 42 18" fill="none" stroke="#ef4444" strokeOpacity="0.7" strokeWidth="6" />
+                <path d="M 68 18 A 41 41 0 0 1 96 56" fill="none" stroke="#4ECDC4" strokeOpacity="0.7" strokeWidth="6" />
+                <g transform={`translate(55, 56) rotate(${needleDeg})`} style={{ transition: 'transform 260ms ease-out' }}>
+                  <line x1="0" y1="0" x2="0" y2="-35" stroke="#F0CC66" strokeWidth="2.4" strokeLinecap="round" />
+                </g>
+                <circle cx="55" cy="56" r="4" fill="#F0CC66" />
+                <text x="55" y="42" textAnchor="middle" fill="currentColor" fontSize="8" fontWeight="bold">
+                  {pressureHpa} hPa
+                </text>
+              </svg>
+              {/* Animated Sky / Weather Visual */}
+              <svg viewBox="0 0 90 60" className="w-24 h-16 shrink-0">
+                {!isStorm && (
+                  <circle cx="62" cy="18" r="9" fill="#F0CC66" opacity="0.9">
+                    <animate attributeName="r" values="8.5;10.5;8.5" dur="2.6s" repeatCount="indefinite" />
+                  </circle>
+                )}
+                <g>
+                  <animateTransform attributeName="transform" type="translate" values="-4 0; 4 0; -4 0" dur="5s" repeatCount="indefinite" />
+                  <ellipse cx="44" cy="28" rx="22" ry="10" fill={isStorm ? '#64748b' : '#cbd5e1'} opacity="0.9" />
+                  <ellipse cx="32" cy="24" rx="14" ry="9" fill={isStorm ? '#475569' : '#e2e8f0'} opacity="0.9" />
+                </g>
+                {isStorm && (
+                  <>
+                    <line x1="30" y1="40" x2="26" y2="54" stroke="#38bdf8" strokeWidth="1.6">
+                      <animate attributeName="y1" values="36;44;36" dur="0.7s" repeatCount="indefinite" />
+                    </line>
+                    <line x1="45" y1="40" x2="41" y2="54" stroke="#38bdf8" strokeWidth="1.6">
+                      <animate attributeName="y1" values="42;36;42" dur="0.6s" repeatCount="indefinite" />
+                    </line>
+                    <polygon points="56,36 50,47 55,47 51,58 62,44 56,44" fill="#facc15">
+                      <animate attributeName="opacity" values="1;0.15;1" dur="1.4s" repeatCount="indefinite" />
+                    </polygon>
+                  </>
+                )}
+              </svg>
+            </div>
+            <div className="text-[9px] opacity-70 leading-snug">
+              Set your watch/field barometer pressure & sky cloud type to forecast offline weather shifts (&lt;1005 hPa or Cumulonimbus = Storm).
+            </div>
+            <label className="block space-y-1">
+              <span>PRESSURE: {pressureHpa} hPa</span>
+              <input type="range" min={975} max={1040} value={pressureHpa} onChange={(e) => setPressureHpa(Number(e.target.value))} className="w-full accent-[#F0CC66]" />
+            </label>
+            <div className="grid grid-cols-2 gap-1">
+              {(['Cumulus', 'Cirrus', 'Cumulonimbus', 'Stratus'] as const).map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCloudType(c)}
+                  className={`py-1 border uppercase ${cloudType === c ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 font-bold' : 'border-current/20 opacity-75'}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
           </div>
-          <label className="block space-y-1">
-            <span>PRESSURE: {pressureHpa} hPa</span>
-            <input type="range" min={975} max={1040} value={pressureHpa} onChange={(e) => setPressureHpa(Number(e.target.value))} className="w-full accent-[#F0CC66]" />
-          </label>
-          <div className="grid grid-cols-2 gap-1">
-            {(['Cumulus', 'Cirrus', 'Cumulonimbus', 'Stratus'] as const).map((c) => (
-              <button
-                key={c}
-                onClick={() => setCloudType(c)}
-                className={`py-1 border uppercase ${cloudType === c ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 font-bold' : 'border-current/20 opacity-75'}`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
