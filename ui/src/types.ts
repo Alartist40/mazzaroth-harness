@@ -5,7 +5,8 @@ export type ModuleId =
   | 'vesper'
   | 'spectra'
   | 'solstice'
-  | 'nova';
+  | 'nova'
+  | 'lyra';
 
 export interface ModuleFeature {
   num: string;

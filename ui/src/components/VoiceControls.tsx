@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   POCKET_VOICES,
-  cloneVoiceSample,
   fetchTtsVoices,
   getSelectedVoice,
   setSelectedVoice,
@@ -13,178 +12,38 @@ import {
   getAmbientGain,
   getAmbientMode,
   playClick,
-  playSuccess,
   playToggle,
   setAmbientGain,
   setAmbientMode,
   type AmbientMode,
 } from '../utils/sfx';
 
-/** Compact global voice selector + Offline Pocket-TTS Voice Cloning Studio */
+/** Compact global voice selector synced across Bible, EGW, JYM, Academy, Librarian & Lyra */
 export const VoicePicker: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [voice, setVoice] = useState<string>(() => getSelectedVoice());
   const [voices, setVoices] = useState<{ id: string; label: string }[]>(() => [...POCKET_VOICES]);
-  const [studioOpen, setStudioOpen] = useState(false);
-  const [cloneName, setCloneName] = useState('');
-  const [recording, setRecording] = useState(false);
-  const [sampleB64, setSampleB64] = useState('');
-  const [testPhrase, setTestPhrase] = useState('The heavens declare the glory of God.');
-  const [status, setStatus] = useState('');
-  const recStopRef = useRef<(() => void) | null>(null);
-
-  const refreshVoices = () => {
-    fetchTtsVoices().then((list) => { if (list.length) setVoices(list); });
-  };
 
   useEffect(() => {
-    refreshVoices();
+    fetchTtsVoices().then((list) => { if (list.length) setVoices(list); });
   }, []);
 
-  const toggleRecordSample = async () => {
-    if (recording) {
-      recStopRef.current?.();
-      setRecording(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const ctx = new AudioContext();
-      const src = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor(4096, 1, 1);
-      const chunks: Float32Array[] = [];
-      proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-      src.connect(proc);
-      proc.connect(ctx.destination);
-      setRecording(true);
-      setStatus('Recording 5–10s clean voice sample...');
-      recStopRef.current = () => {
-        proc.disconnect();
-        src.disconnect();
-        stream.getTracks().forEach((t) => t.stop());
-        const total = chunks.reduce((a, c) => a + c.length, 0);
-        const merged = new Float32Array(total);
-        let off = 0;
-        chunks.forEach((c) => { merged.set(c, off); off += c.length; });
-        setSampleB64(encodeWav16k(merged, ctx.sampleRate));
-        ctx.close().catch(() => {});
-        setStatus('Sample captured — enter a name & click SAVE CLONE.');
-      };
-    } catch {
-      setStatus('Microphone unavailable — upload a .wav file instead.');
-    }
-  };
-
   return (
-    <div className={`inline-flex flex-wrap items-center gap-1 min-w-0 ${className}`}>
-      <select
-        value={voice}
-        onChange={(e) => {
-          playClick();
-          setVoice(e.target.value);
-          setSelectedVoice(e.target.value);
-        }}
-        title="Select TTS Voice"
-        className="h-7 max-w-[125px] truncate px-2 border border-current/25 bg-transparent font-mono text-[10px] uppercase focus:outline-none"
-      >
-        {voices.map((v) => (
-          <option key={v.id} value={v.id} className="bg-[#18161E] text-[#F2ECE1]">
-            {v.label}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        onClick={() => { playToggle(); setStudioOpen(true); }}
-        title="Open Offline Voice Cloning Studio"
-        className="h-7 px-2 border border-current/25 font-mono text-[9px] font-bold uppercase hover:border-current"
-      >
-        +CLONE
-      </button>
-
-      {studioOpen && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md border border-[#F0CC66]/50 bg-[#18161E] text-[#F2ECE1] p-4 space-y-3 font-mono text-xs shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/15 pb-2">
-              <span className="font-bold text-[#F0CC66] uppercase">OFFLINE VOICE STUDIO (POCKET-TTS)</span>
-              <button type="button" onClick={() => setStudioOpen(false)} className="px-2 py-0.5 border border-white/25 text-[10px]">CLOSE</button>
-            </div>
-            <p className="text-[11px] opacity-75">Record or upload a 5–15s .WAV voice sample to clone any voice offline into data/voices/.</p>
-            <input
-              type="text"
-              value={cloneName}
-              onChange={(e) => setCloneName(e.target.value)}
-              placeholder="Voice name (e.g. Grandpa, Narrator)..."
-              className="w-full h-8 px-2.5 bg-[#141218] border border-white/25 text-xs focus:outline-none focus:border-[#F0CC66]"
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={toggleRecordSample}
-                className={`flex-1 py-1.5 border font-bold uppercase text-[10px] ${
-                  recording ? 'border-[#ef4444] bg-[#ef4444]/20 text-[#ef4444]' : 'border-[#4ECDC4]/60 text-[#4ECDC4]'
-                }`}
-              >
-                {recording ? '■ STOP RECORDING' : '● RECORD MIC SAMPLE'}
-              </button>
-              <label className="px-3 py-1.5 border border-white/25 text-[10px] uppercase cursor-pointer hover:border-[#F0CC66]">
-                UPLOAD .WAV
-                <input
-                  type="file"
-                  accept=".wav,audio/wav"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const r = new FileReader();
-                    r.onload = () => {
-                      setSampleB64(String(r.result || ''));
-                      if (!cloneName) setCloneName(f.name.replace(/\.[^.]+$/, ''));
-                      setStatus(`Loaded ${f.name} — ready to save.`);
-                    };
-                    r.readAsDataURL(f);
-                  }}
-                />
-              </label>
-            </div>
-            <button
-              type="button"
-              disabled={!cloneName.trim() || !sampleB64}
-              onClick={async () => {
-                const res = await cloneVoiceSample(cloneName.trim(), sampleB64);
-                if (res?.id) {
-                  playSuccess();
-                  setSelectedVoice(res.id);
-                  setVoice(res.id);
-                  refreshVoices();
-                  setStatus(`✓ Cloned "${res.label}"! Ready to speak.`);
-                } else {
-                  setStatus('Failed to save clone (check name & WAV sample).');
-                }
-              }}
-              className="w-full py-1.5 bg-[#F0CC66] text-[#141218] font-bold uppercase text-[11px] disabled:opacity-40"
-            >
-              SAVE &amp; ACTIVATE CLONED VOICE
-            </button>
-            <div className="pt-2 border-t border-white/15 space-y-1.5">
-              <input
-                type="text"
-                value={testPhrase}
-                onChange={(e) => setTestPhrase(e.target.value)}
-                className="w-full h-8 px-2.5 bg-[#141218] border border-white/20 text-[11px]"
-              />
-              <button
-                type="button"
-                onClick={() => speakOffline(testPhrase, voice)}
-                className="w-full py-1 border border-[#4ECDC4]/50 text-[#4ECDC4] text-[10px] uppercase font-bold"
-              >
-                ▶ TEST ACTIVE VOICE ({voice})
-              </button>
-            </div>
-            {status && <div className="text-[10px] text-[#4ECDC4]">{status}</div>}
-          </div>
-        </div>
-      )}
-    </div>
+    <select
+      value={voice}
+      onChange={(e) => {
+        playClick();
+        setVoice(e.target.value);
+        setSelectedVoice(e.target.value);
+      }}
+      title="Select TTS Voice"
+      className={`h-7 max-w-[140px] truncate px-2 border border-current/25 bg-transparent font-mono text-[10px] uppercase focus:outline-none ${className}`}
+    >
+      {voices.map((v) => (
+        <option key={v.id} value={v.id} className="bg-[#18161E] text-[#F2ECE1]">
+          {v.label}
+        </option>
+      ))}
+    </select>
   );
 };
 
@@ -246,8 +105,8 @@ export const TtsReadButton: React.FC<{
   );
 };
 
-/** Encode Float32 PCM samples into 16kHz mono WAV base64 for /api/stt */
-function encodeWav16k(samples: Float32Array, srcRate: number): string {
+/** Encode Float32 PCM samples into 16kHz mono WAV base64 for /api/stt & /api/tts/clone */
+export function encodeWav16k(samples: Float32Array, srcRate: number): string {
   const ratio = srcRate / 16000;
   const len = Math.floor(samples.length / ratio);
   const buf = new ArrayBuffer(44 + len * 2);

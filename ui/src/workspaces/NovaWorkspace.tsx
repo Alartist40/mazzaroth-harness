@@ -101,8 +101,14 @@ const NovaWorkspace: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     let animId = 0;
+    let lastFrame = 0;
 
-    const draw = () => {
+    const draw = (ts = 0) => {
+      if (ts && ts - lastFrame < 33 && !rotRef.current.dragging) {
+        if (canvasActive && renderMode === 'turntable') animId = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = ts;
       const parent = canvas.parentElement;
       if (parent) {
         const r = parent.getBoundingClientRect();
@@ -177,12 +183,14 @@ const NovaWorkspace: React.FC = () => {
         ctx.fillText(m.name, c.x + r + 8, c.y + 3);
       });
 
-      if (canvasActive) animId = requestAnimationFrame(draw);
+      if (canvasActive && (rotRef.current.dragging || renderMode === 'turntable')) {
+        animId = requestAnimationFrame(draw);
+      }
     };
 
     if (canvasActive) animId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animId);
-  }, [scene, selectedId, wireframe, canvasActive, renderMode]);
+  }, [scene, selectedId, wireframe, canvasActive, renderMode, snapGrid]);
 
   return (
     <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>

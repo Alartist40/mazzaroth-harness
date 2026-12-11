@@ -9,19 +9,22 @@ export const useDraftingCoords = () => {
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    let raf = 0;
+    let last = 0;
+    let lx = 0;
+    let ly = 0;
     const onMove = (e: MouseEvent) => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        setCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
-        raf = 0;
-      });
+      const now = performance.now();
+      if (now - last < 66) return;
+      const nx = Math.round(e.clientX);
+      const ny = Math.round(e.clientY);
+      if (Math.abs(nx - lx) + Math.abs(ny - ly) < 6) return;
+      last = now;
+      lx = nx;
+      ly = ny;
+      setCoords({ x: nx, y: ny });
     };
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      if (raf) cancelAnimationFrame(raf);
-    };
+    return () => window.removeEventListener('mousemove', onMove);
   }, []);
 
   return coords;

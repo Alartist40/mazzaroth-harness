@@ -12,7 +12,7 @@ const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
   const { pinnedCoords, setPinnedCoords, theme, tr } = useSuite();
   const isCream = theme === 'cream';
-  const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
+  const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords ? 'streets' : 'globe'));
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
   const [offlineOnly, setOfflineOnly] = useState(true);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -78,6 +78,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
       });
       rotRef.current.lat = pinnedCoords.lat;
       rotRef.current.lon = pinnedCoords.lon;
+      setMapMode('streets');
       mapInstanceRef.current?.flyTo?.({ center: [pinnedCoords.lon, pinnedCoords.lat], zoom: 5.5 });
     }
   }, [pinnedCoords]);
@@ -459,7 +460,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         ctx.textAlign = 'left';
       }
 
-      if (canvasActive) animId = requestAnimationFrame(draw);
+      if (canvasActive && mapMode === 'globe') {
+        setTimeout(() => { animId = requestAnimationFrame(draw); }, 40);
+      }
     };
 
     if (canvasActive) animId = requestAnimationFrame(draw);
@@ -529,7 +532,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         container,
         style,
         center: isWorld ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
-        zoom: isWorld ? 2.1 : 10.5,
+        zoom: selectedPlace.id.startsWith('fly-') ? 5.5 : isWorld ? 2.1 : 10.5,
         attributionControl: false
       });
       map.on('load', () => {

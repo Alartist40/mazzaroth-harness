@@ -181,6 +181,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
 
     let animId = 0;
     let pulsePhase = 0;
+    let lastFrame = 0;
 
     const syncSize = () => {
       const parent = canvas.parentElement;
@@ -198,7 +199,12 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
     const ro = new ResizeObserver(syncSize);
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
-    const render = () => {
+    const render = (ts = 0) => {
+      if (ts && ts - lastFrame < 33 && !rotRef.current.dragging) {
+        if (canvasActive) animId = requestAnimationFrame(render);
+        return;
+      }
+      lastFrame = ts;
       syncSize();
       const w = canvas.width;
       const h = canvas.height;

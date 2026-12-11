@@ -18,6 +18,7 @@ const VesperWorkspace = lazy(() => import('./workspaces/VesperWorkspace'));
 const DatascienceWorkspace = lazy(() => import('./workspaces/DatascienceWorkspace'));
 const SolsticeWorkspace = lazy(() => import('./workspaces/SolsticeWorkspace'));
 const NovaWorkspace = lazy(() => import('./workspaces/NovaWorkspace'));
+const LyraWorkspace = lazy(() => import('./workspaces/LyraWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -140,6 +141,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     spectra: { name: 'Spectra (スペクトラ)', tagline: '聖書データ可視化＆SQLite SQLワークベンチ', description: '相互参照・預言・系図グラフとリアルタイムSQLiteクエリ実行。' },
     solstice: { name: 'Solstice (ソルスティス)', tagline: 'アカデミー単語帳・クイズ＆習慣トラッカー', description: '蔵書から単語帳＆クイズを自動生成し、日々の習慣とXPに連動。' },
     nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
+    lyra: { name: 'Lyra (ライラ)', tagline: '音声クローン・TTS＆STTディクテーション', description: 'オフライン音声クローン作成、Pocket-TTS試聴、Handy音声入力メモ。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -148,6 +150,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     spectra: { name: 'Spectra', tagline: 'Diagramas bíblicos y banco SQL SQLite en vivo', description: 'Gráficos de profecías/genealogía y consultas SQLite de solo lectura.' },
     solstice: { name: 'Solstice', tagline: 'Academia (tarjetas y quiz) y Hábitos diarios', description: 'Convierte pasajes en estudio activo ligado a rachas y XP.' },
     nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
+    lyra: { name: 'Lyra', tagline: 'Estudio de Clonación de Voz, TTS y Dictado Offline', description: 'Clona voces localmente con Pocket-TTS y dicta notas sin conexión.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -156,6 +159,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     spectra: { name: 'Spectra', tagline: 'Diagrammes bibliques & atelier SQL SQLite en direct', description: 'Graphiques prophétiques, généalogie et requêtes SQLite lecture seule.' },
     solstice: { name: 'Solstice', tagline: 'Académie (fiches/quiz) & Suivi des habitudes', description: 'Étude active reliée aux séries quotidiennes et points XP.' },
     nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
+    lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
   },
   ar: {
     nebula: { name: 'Nebula', tagline: 'المجرة المعرفية وأمين المكتبة والبحث وباني الويكي', description: 'نواة معرفة محلية مع بحث نصي كامل وإدراج مباشر في mazzaroth.db.' },
@@ -164,6 +168,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     spectra: { name: 'Spectra', tagline: 'مخططات الكتاب المقدس ومنصة SQLite SQL المباشرة', description: 'تحليل النبوات والأنساب وتشغيل استعلامات SQL للقراءة فقط.' },
     solstice: { name: 'Solstice', tagline: 'الأكاديمية والبطاقات التعليمية ومتتبع العادات', description: 'حوّل النصوص إلى اختبارات مرتبطة بسلاسل العادات اليومية.' },
     nova: { name: 'Nova', tagline: 'استوديو التصميم ثلاثي الأبعاد وتصدير .OBJ', description: 'توليد وتعديل الأشكال ثلاثية الأبعاد محلياً وتصديرها بصيغة .OBJ.' },
+    lyra: { name: 'Lyra', tagline: 'استوديو استنساخ الصوت والإملاء المحلي', description: 'استنساخ الأصوات محلياً عبر Pocket-TTS والإملاء الصوتي بدون إنترنت.' },
   },
 };
 
@@ -311,6 +316,30 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Live Transform Inspector', desc: 'Adjust X/Y/Z coordinates, scale, and wireframe mode in real time.' },
       { num: '03', title: 'Offline .OBJ Export', desc: 'Export your procedural scene as a standard .obj 3D file.' }
     ]
+  },
+  {
+    id: 'lyra',
+    name: 'Lyra',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 11, 2026',
+    accent: '#4ecdc4',
+    hoverBg: '#0b1a1c',
+    tagline: 'Offline Voice Cloning Studio (Pocket-TTS + Handy STT)',
+    description: 'Record or upload WAV samples to clone voices locally, select narrators, and dictate offline memos.',
+    overview: 'Dedicated offline voice development studio powered by Pocket-TTS / PocketTTS.cpp and Handy/Whisper STT with zero cloud dependency.',
+    bundleSize: '12 MB',
+    releaseNote: 'Initial v1.0.0 Voice Bank, .WAV cloning studio & offline STT dictation scratchpad.',
+    updating: false,
+    downloadedMb: 12,
+    totalMb: 12,
+    slides: ['Offline Voice Cloning Studio', 'Global 12+ Voice Bank', 'Handy / Whisper STT Dictation'],
+    features: [
+      { num: '01', title: 'Offline Voice Cloning', desc: 'Record 5–15s or upload a .WAV sample into data/voices/ for Pocket-TTS.' },
+      { num: '02', title: 'Global Voice Bank', desc: 'Pick from 12 built-in + custom cloned voices used across the whole suite.' },
+      { num: '03', title: 'Handy / Whisper STT Pad', desc: 'Dictate notes and memos completely offline.' }
+    ]
   }
 ];
 
@@ -386,6 +415,13 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <polygon points="18,7 29,13 29,23 18,29 7,23 7,13" />
           <path d="M7 13l11 6 11-6M18 19v10" />
+        </svg>
+      );
+    case 'lyra':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="18" cy="18" r="11" />
+          <path d="M12 13v10M18 10v16M24 13v10" />
         </svg>
       );
   }
@@ -869,6 +905,7 @@ export default function App() {
             )}
             {activeModule.id === 'solstice' && <SolsticeWorkspace />}
             {activeModule.id === 'nova' && <NovaWorkspace />}
+            {activeModule.id === 'lyra' && <LyraWorkspace />}
           </Suspense>
         </div>
       ) : (

@@ -222,7 +222,13 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
     const ro = new ResizeObserver(syncSize);
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
-    const draw = () => {
+    let lastFrame = 0;
+    const draw = (ts = 0) => {
+      if (ts && ts - lastFrame < 33 && view !== 'dome') {
+        if (canvasActive) animId = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = ts;
       syncSize();
       const w = canvas.width;
       const h = canvas.height;

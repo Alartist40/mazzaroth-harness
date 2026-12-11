@@ -111,6 +111,15 @@ const TOUR_STOPS: TourStop[] = [
     text: 'Build 3D dioramas with + Tent/Rocket presets or MIC (Voice-to-3D), SNAP grid, Blueprint/Turntable modes, and .OBJ/.PNG export.',
     actionLabel: 'OPEN NOVA →',
   },
+  {
+    id: 'lyra',
+    selector: '[data-tour="app-lyra"]',
+    moduleId: null,
+    badge: 'STEP 10 · LYRA',
+    title: 'Lyra (Offline Voice Studio)',
+    text: 'Clone voices offline from 5–15s .WAV samples, switch the global Pocket-TTS narrator, and dictate memos with Handy/Whisper STT.',
+    actionLabel: 'OPEN LYRA →',
+  },
 ];
 
 export const TutorialModal: React.FC<{
