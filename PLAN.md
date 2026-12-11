@@ -1,9 +1,22 @@
-# PLAN.md — Mazzaroth Frontend Rebuild (Sovereign Reference, copy-exact)
+# PLAN.md — Mazzaroth Sovereign Suite & Harness
 
-Mode: **CLEAN-ROOM C0–C8 [ACTIVE]** — backend frozen & verified. Supersedes the failed
-R-series (§H) and the rejected partial C-build. Companion ledger: `GATES.md`.
+Mode: **6-PILLAR CONSOLIDATED SUITE [LIVE]** — Rust backend (`crates/core`, `crates/server`, `crates/cli`) + TypeScript/React frontend (`ui/` → `web/dist/`). Companion ledgers: `GATES.md`, `IMPLEMENT.md`, `README.md`.
 
-## Next action
+## Current Suite State (2026-12-11)
+
+- **6 Consolidated Pillars** (synced to standalone repos via `tools/sync-app-repos.sh`):
+  1. **Nebula**: 3D Galaxy/Neuron Vault (11,611+ nodes, Story Mode trails, topic magnets, focus pulse rings), Librarian AI, Research & Drop-to-Wiki particle ingestion.
+  2. **Astrolabe**: Offline PMTiles Earth Globe (`world.pmtiles`, `japan.pmtiles`, field pin stickers) + Celestial Alt/Az Sky Dome (360° drag/zoom, Discovery Mode, Star-Hopping laser guide, Constellation lore & sky logbook, Eclipse & Moon Phase lab).
+  3. **Vesper**: 66-Book Bible + Strong's Lexicon (66 languages / 226 translations, book covers, Memory Echo word-blank trainer, Sanctuary 3D walkthrough, procedural ambient soundscapes, chapter seals), 122 EGW books, and JYM Pathfinder curriculum (Field Decision Trees, Knot-Tying Step Animator).
+  4. **Spectra**: Bible Chord, Prophecy Time-Wheel scrubber, Kinship Spotlight & Chronicle Timeline + Reactive SQLite/Python Notebook (`ELI10` chart narrator).
+  5. **Solstice**: Academy Flashcards/Quizzes + Daily GitHub-style Habit Grids (Cross-App Mastery Seal Stamp Book & dynamic Streak Lantern).
+  6. **Nova**: Procedural 3D Creation Studio (kid-friendly presets, Snap Grid, Clay/Blueprint/Turntable shutter, Diorama Challenges, `.OBJ` & `.PNG` export).
+- **Universal UX**: 4 universal themes (`Cream`, `Night`, `Terracotta`, `Amethyst`), calibrated cursor-tracking drafting rulers, full EN / 日本語 translation, ⌘K global launcher/search, `Performance` vs `Field` power modes, and procedural WebAudio SFX.
+- **Distribution & Offline AI**: Automated Linux AppImage (`x86_64`, `aarch64`), Windows `.exe`, SHA-256 `manifest.json` updater, auto-launched browser on `serve`, and auto-started local `llama-server` (`data/bin/` + `data/models/*.gguf`).
+
+---
+
+## Historical Log (Clean-Room C0–C8)
 
 **Map tab is live & browser-verified** (2026-09-29 evening): headless Chromium
 ran the app end-to-end — chip `world.pmtiles ACTIVE (z0–z6 offline)`, 7 markers,

@@ -283,6 +283,11 @@ copy-exact definitions below.
   EXPECT: 0 exit code across all targets
   EVIDENCE: 2026-12-07 — `tsc --noEmit && vite build` clean (`111.6 kB` gzipped), 22/22 Rust tests pass, live server probe verified `ALL_6_GATES_PASSED` (`438 docs, 21,501 chunks`, `66 languages`, `11,611 galaxy nodes`, `120 academy sources`, `japan.pmtiles + world.pmtiles`).
 
+- [x] L30_CONSOLIDATED_6PILLAR_SUITE_AND_IMMERSION: Consolidated 16 workspaces into 6 pillars (`nebula`, `astrolabe`, `vesper`, `spectra`, `solstice`, `nova`), universal themes (`Cream`/`Night`/`Terracotta`/`Amethyst`), EN/日本語 UI parity, calibrated drafting rulers, `ReaderHighlightBar` debloat, dead-code removal (`WorkspaceShell.tsx`), and 19 immersion features (Star-Hopper, Constellation Lore, Eclipse Lab, Field Pins, Sanctuary 3D, Memory Echo, Ambient Audio, Knot Animator, Story Mode, Magnets, Particle Burst, Snap Grid, Blueprint/Turntable, Diorama Challenges, Time-Wheel, Kinship Spotlight, ELI10, Seal Book, Streak Lantern)
+  CHECK: (cd ui && npm run build) && cargo check --workspace && cargo test --workspace --no-run
+  EXPECT: 0 exit code across TypeScript, Vite (`65 modules transformed`), and all Rust workspace targets
+  EVIDENCE: 2026-12-11 — `tsc --noEmit && vite build` (`65 modules transformed`, `1.61s`), `cargo check --workspace` (`0.23s`), `cargo test --workspace --no-run` (all 10 test binaries compiled, 0 errors), committed `b140dd1` and synced all 6 pillar repos via `./tools/sync-app-repos.sh --push`.
+
 
 
 

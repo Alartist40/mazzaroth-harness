@@ -275,6 +275,23 @@
   - Added backward-compatible SQLite tables `habits_state` and `bible_state` + live endpoints `GET/POST /api/habits`, `GET/POST /api/bible/state`, and `GET /api/datascience/stats`.
   - Created typed client `ui/src/api.ts` and connected all suite workspaces (`DatabaseWorkspace`, `LibrarianWorkspace`, `ResearchWorkspace`, `MapsWorkspace`, `AcademyWorkspace`, `HabitsWorkspace`, `DatascienceWorkspace`, and `BibleWorkspace` with all 66 languages / 226 translations side-by-side + `✦ Ask AI`) to the live Rust Axum backend.
 
+## [2026-12-10] 6-Pillar Consolidation, Universal Themes, Drafting Rulers, Packaging & `llama.cpp`
+- **6-Pillar Ecosystem & Repo Sync (`tools/sync-app-repos.sh`, `manifest.json`)**:
+  - Consolidated the suite into 6 cohesive pillars (`nebula`, `astrolabe`, `vesper`, `spectra`, `solstice`, `nova`) synced to standalone GitHub repos (`Alartist40/*`) with SHA-256 `manifest.json` updates (`GET /api/updates/check`, `POST /api/updates/apply`).
+  - Added `packaging/build-appimage.sh` (`x86_64` & `aarch64`), GitHub Actions CI for Linux AppImages + Windows `.exe`, auto-browser launch on `mazzaroth serve` (`--no-open` opt-out), and automatic local `llama-server` startup from `data/bin/` + `data/models/*.gguf`.
+- **Universal Architectural UX (`ui/src/context/SuiteContext.tsx`, `ui/src/components/DraftingRulers.tsx`, `ui/src/components/ArchitecturalFrame.tsx`)**:
+  - Unified 4 system themes (`Cream`, `Night`, `Terracotta`, `Amethyst`) across all 6 pillars, added mouse-tracking calibrated drafting rulers (`DraftingRulers.tsx`), custom SVG icons (`Icon.tsx`, replacing emoji slop), full EN / 日本語 translations, and 4 procedural WebAudio SFX profiles (`crystal`, `mechanical`, `wood`, `muted`).
+- **Debloat & Shared Components (`ui/src/components/ReaderHighlightBar.tsx`)**:
+  - Deleted unused dead code (`WorkspaceShell.tsx`) and extracted shared `<ReaderHighlightBar />` across `EgwWorkspace.tsx` and `JymWorkspace.tsx`; connected full Bible & EGW book covers and 122 EGW JSON books.
+
+## [2026-12-11] 19 Cross-Pillar Immersion & Kid-Friendly Features
+- **Astrolabe (`ConstellationsWorkspace.tsx`, `MapsWorkspace.tsx`)**: Added Celestial Dome 360° drag/zoom, `DISCOVERY` mode (`+15 XP`), Live Star-Hopping Laser Guide (`Polaris`, `Pleiades`, `Sirius` with `playStarHop`), Constellation Lore + `"Mark Seen Tonight"` sky logbook, `ECLIPSE & PHASE LAB` interactive Sun/Moon/Earth shadow scrubber, and persistent Offline Field Pin Stickers (`+CAMP`, `+WATER`, `+LOOKOUT`, `+STAR`) synced to the dome horizon.
+- **Vesper (`BibleWorkspace.tsx`, `SanctuaryWalkthrough.tsx`, `EgwWorkspace.tsx`, `JymWorkspace.tsx`, `sfx.ts`)**: Added `Sanctuary 3D` interactive walkthrough, `MEMORY ECHO` word-blank verse trainer (`25% / 50% / 75%`), procedural WebAudio ambient soundscapes (`campfire`, `rain`, `wind`), chapter completion seals (`★ SEAL`), JYM `Field Decision Trees`, and interactive SVG `Knot-Tying Animator` (`Step 1 → 6` + rope tension slider for Square, Bowline, Clove, Taut-Line).
+- **Nebula (`DatabaseWorkspace.tsx`, `NebulaWorkspace.tsx`)**: Added `▶ FOLLOW TRAIL` Story Mode camera tour, topic clustering `MAGNETS`, expanding node focus pulse rings, and Drop-to-Wiki animated SVG particle ingestion burst.
+- **Nova (`NovaWorkspace.tsx`)**: Added kid-friendly 3D presets (`Tent`, `Compass`, `Rocket`, `Beacon`), `SNAP ON/OFF` `0.5`-unit grid snapping, `MODE: CLAY | BLUEPRINT | TURNTABLE`, `.PNG` snapshot export, and Biblical/Survival Diorama Challenges.
+- **Spectra (`DatascienceWorkspace.tsx`, `SpectraWorkstation.tsx`)**: Added Daniel 2/7 `TIME-WHEEL` scrubber cross-linked to `CHRONICLE TIMELINE`, Kinship `SPOTLIGHT` + lifespan overlap bar, and 1-click `ELI10` plain-English chart narrator on reactive notebook blocks.
+- **Solstice (`HabitsWorkspace.tsx`, `habitsReward.ts`)**: Added `SEAL BOOK` cross-app mastery stamp album (`getMasterySeals` / `recordMasterySeal`) and dynamic `Streak Lantern` SVG flame meter.
+
 
 
 

@@ -63,13 +63,15 @@ cargo run --release --bin mazzaroth -- ingest content/egw
 
 ## 5. Modular 6-Pillar App Ecosystem
 
-Core harness: `Alartist40/mazzaroth-harness`. Standalone pillar repositories:
-- **`nebula`** — 3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki
-- **`astrolabe`** — Offline PMTiles Earth Globe & Celestial Alt/Az Sky Dome
-- **`vesper`** — 66-Book Bible + Strong's Lexicon, 122 EGW Books & JYM Curriculum
-- **`spectra`** — Bible Diagrams & Live Read-Only SQLite SQL Workbench
-- **`solstice`** — Academy Flashcards/Quizzes & Daily Habit Streaks
-- **`nova`** — Procedural 3D AI Creation Studio & `.OBJ` Export
+Core harness: `Alartist40/mazzaroth-harness`. Standalone pillar repositories (synced via `./tools/sync-app-repos.sh`):
+- **`nebula`** — 3D Galaxy/Neuron Vault (Story Mode trails, topic clustering magnets, node pulse rings), Librarian AI, Research & Drop-to-Wiki (particle ingestion burst)
+- **`astrolabe`** — Offline PMTiles Earth Globe (field pin stickers syncing GPS coordinates) & Celestial Alt/Az Sky Dome (Discovery Mode, Star-Hopping laser guide, Constellation lore & sky logbook, Eclipse & Moon Phase lab)
+- **`vesper`** — 66-Book Bible + Strong's Lexicon (Memory Echo word-blank trainer, 3D Sanctuary walkthrough, procedural campfire/rain/wind soundscapes, chapter seals), 122 EGW Books & JYM Curriculum (Pathfinder grades, Field Decision Trees, Knot-Tying Step Animator)
+- **`spectra`** — Bible Chord, Prophecy Time-Wheel scrubber, Kinship Spotlight & Chronicle Timeline + Live Read-Only SQLite SQL & Python Reactive Notebook (`ELI10` chart narrator)
+- **`solstice`** — Academy Flashcards/Quizzes & Daily GitHub-Style Habit Grids (Cross-App Mastery Seal Stamp Book & dynamic Streak Lantern)
+- **`nova`** — Procedural 3D Creation Studio (kid-friendly presets, Snap Grid, Clay/Blueprint/Turntable shutter, Diorama Challenges, `.OBJ` & `.PNG` export)
+
+All 6 pillars inherit the **universal theme system** (`Cream`, `Night`, `Terracotta`, `Amethyst`), **calibrated drafting rulers**, **EN / 日本語** localization, **⌘K global search**, and **procedural WebAudio SFX**.
 
 Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** (up to 2 GB per release asset) and indexed in `manifest.json` rather than committed into git history.
 

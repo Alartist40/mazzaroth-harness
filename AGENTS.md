@@ -2,19 +2,27 @@
 
 ## 1. Project Overview
 
-Mazzaroth is a sovereign, local-first cognitive memory daemon, MCP server, and 3D celestial particle visualizer built in Rust (Axum + SQLite) with a vanilla Three.js frontend.
+Mazzaroth is a sovereign, local-first cognitive memory daemon, MCP server, and 6-pillar modular knowledge & celestial suite built in Rust (Axum + SQLite FTS5) with a TypeScript + React + Canvas frontend (`ui/` → `web/dist/`).
 
 ### Repository Architecture
 
-- `crates/`: Rust workspace — `core` (SQLite FTS5 persistence, config, notes, provenance, PMTiles reader, closed-form offline astrometry engine `sky.rs`, scripture/constellation loaders), `server` (Axum HTTP API: `/api/status`, `/galaxy`, `/search`, `/read`, `/api/tree`, `/api/sky`, `/ask`, `/maps`, `/api/maps/fetch` start+status, `DELETE /api/maps/{file}`, shared fetch engine `fetch.rs` → `maps/*.pmtiles`, ...), `cli` (`mazzaroth` binary: serve, ingest, doctor, optimize, maps fetch/list — fetch delegates to `server::fetch`).
-- `web/`: Single-page frontend — `index.html` (5-zone UI, 4 system section workspaces: 01 Galaxy, 02 Constellations & Celestial Dome, 03 Librarian, 04 Maps), `css/app.css` (theme tokens, breadcrumbs, hierarchy cards, constellation & sky HUD), `js/api.js` (API contract incl. sky projection, knowledge tree, fetch/delete map calls), `js/app.js` (4-module switcher, deep reading deck hierarchy explorer with breadcrumbs, ⌘K, telemetry), `js/galaxy.js` (Three.js spiral), `js/sections.js` (unified constellations with live astrometry Alt/Az dome projection, 3D celestial sphere, and poster grid modes; MapLibre map: schema-aware overview/street styles + region switcher + zoom/download tool buttons + 62-country download panel with chip delete, librarian), `vendor/` (offline three, maplibre-gl, pmtiles, tailwind), `fonts/Noto Sans Regular/` (complete 256-range Klokantech Noto Sans CJK glyph PBFs, 30.4 MB — kana/kanji/Latin; `/fonts` is a strict sub-service: missing range → 404, never the SPA index.html).
-- `data/`: Live database `data/mazzaroth.db` (CLI `--db` default; nodes, links, constellations, documents, notes); `data/bin/pmtiles` (auto-downloaded official extract binary, gitignored).
-- `maps/`: Offline vector tiles served at `/maps/{filename}` (gitignored, regenerable): `world.pmtiles` overview (tools/gen-map-tiles.py) + street packs from `mazzaroth maps fetch <bbox>` **or the in-app ↓DOWNLOAD tool** (same `POST /api/maps/fetch` job; e.g. `japan.pmtiles` 1.59 GB z14).
-- `content/`: Seed corpus JSON (`content/pd-demo/`) consumed by `mazzaroth ingest`.
-- `galaxy/data/bibles/`, `constellation/data/`: Raw ingestion assets only (JSON data; loader code lives in `crates/core`).
-- `tools/`: Standalone ingestion utility scripts.
-- `docs/`: Reference docs — `SCHEMA.md`, `SOURCING.md`, `AUDIT.md`, `contract-probes.txt`.
-- Root harness: `PLAN.md`, `GATES.md`, `IMPLEMENT.md`, `README.md`, `AGENTS.md`, `install.sh`.
+- `crates/`: Rust workspace — `core` (SQLite FTS5 persistence, config, notes, provenance, PMTiles reader, closed-form offline astrometry engine `sky.rs`, scripture/constellation loaders), `server` (Axum HTTP API: `/api/status`, `/api/galaxy`, `/api/search`, `/api/read`, `/api/tree`, `/api/sky`, `/api/ask`, `/api/maps`, `/api/maps/fetch`, `DELETE /api/maps/{file}`, `/api/habits`, `/api/bible/state`, `/api/datascience/stats`, `/api/academy/*`, `/api/tts`, `/api/updates/*`), `cli` (`mazzaroth` binary: `serve`, `ingest`, `doctor`, `optimize`, `export`, `import`, `maps fetch/list` — auto-opens browser on `serve` unless `--no-open`).
+- `ui/`: TypeScript + React + Tailwind v4 frontend (16 workspaces in `ui/src/workspaces/`, 9 shared components in `ui/src/components/`, compiled into `web/dist/`) powering the 6-pillar suite:
+  - `nebula`: 3D Galaxy/Neuron Vault (Story Mode trails, topic magnets), Librarian AI, Research & Drop-to-Wiki (particle burst).
+  - `astrolabe`: Offline PMTiles Earth Globe (field pin stickers) & Celestial Alt/Az Sky Dome (Discovery Mode, Star-Hopper laser guide, Eclipse & Phase Lab).
+  - `vesper`: 66-Book Bible + Strong's Lexicon (Memory Echo, Sanctuary 3D Walkthrough, procedural ambient soundscapes), 122 EGW Books & JYM Curriculum (Field Decision Trees, Knot-Tying Step Animator).
+  - `spectra`: Bible Chord/Prophecy Time-Wheel/Kinship Spotlight/Chronicle Timeline + Reactive SQLite SQL & Python Workbench (`ELI10` narrator).
+  - `solstice`: Academy Flashcards/Quizzes & Daily Habit Grids (Cross-App Mastery Seal Book, Streak Lantern).
+  - `nova`: Procedural 3D Creation Studio (Snap Grid, Clay/Blueprint/Turntable shutter, Diorama Challenges, `.OBJ` & `.PNG` export).
+- `web/`: Production compiled bundle (`web/dist/`), vendored offline assets (`vendor/`), and complete 256-range Klokantech Noto Sans CJK glyph PBFs (`fonts/Noto Sans Regular/`).
+- `resources/`: Bible & EGW book covers and lazy-loaded JSON catalogs (`resources/catalogs/`).
+- `data/`: Live database `data/mazzaroth.db` (CLI `--db` default), `data/models/` (`.gguf` for auto-started `llama-server`), `data/bin/`, `data/updates/` (gitignored).
+- `maps/`: Offline vector tiles served at `/maps/{filename}` (`world.pmtiles` + street packs, gitignored).
+- `content/`: Seed & ingested corpus JSON (`content/pd-demo/`, `content/egw/`, `content/ja/`, etc.) consumed by `mazzaroth ingest`.
+- `packaging/` & `.github/workflows/`: Automated Linux AppImage (`x86_64`, `aarch64`), Windows `.exe`, and SHA-256 `manifest.json` release pipeline.
+- `tools/`: Sync (`tools/sync-app-repos.sh`) & ingestion utility scripts.
+- `docs/`: Reference docs — `SCHEMA.md`, `SOURCING.md`, `AUDIT.md`, `ECLIPTIC_1.7B_MODEL_CARD.md`, `MAZZAROTH_MODEL_TRAINING_SPEC.md`, `contract-probes.txt`.
+- Root harness: `PLAN.md`, `GATES.md`, `IMPLEMENT.md`, `README.md`, `AGENTS.md`, `manifest.json`, `install.sh`.
 
 ## 2. Tool Permissions & Rules
 
