@@ -484,7 +484,11 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
       (window as any).__MAZZ_PMTILES_PROTO__ = protocol;
     }
 
-    const file = mapMode === 'streets'
+    const inJapan = selectedPlace.lat >= 24 && selectedPlace.lat <= 46 && selectedPlace.lon >= 122 && selectedPlace.lon <= 148;
+    const forceWorld = selectedPlace.id.startsWith('fly-') && !inJapan;
+    const file = forceWorld
+      ? 'world.pmtiles'
+      : mapMode === 'streets'
       ? (packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))?.id
           ? `${packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))!.id}.pmtiles`
           : activePmtiles)
@@ -531,13 +535,20 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
       map = new ml.Map({
         container,
         style,
-        center: isWorld ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
-        zoom: selectedPlace.id.startsWith('fly-') ? 5.5 : isWorld ? 2.1 : 10.5,
+        center: isWorld || selectedPlace.id.startsWith('fly-') ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
+        zoom: selectedPlace.id.startsWith('fly-') ? 5.2 : isWorld ? 2.1 : 10.5,
         attributionControl: false
       });
       map.on('load', () => {
         if (mapMode === 'globe' && typeof map.setProjection === 'function') {
           try { map.setProjection({ type: 'globe' }); } catch {}
+        }
+        if (selectedPlace.id.startsWith('fly-') && typeof ml.Marker === 'function') {
+          try {
+            new ml.Marker({ color: '#facc15' })
+              .setLngLat([selectedPlace.lon, selectedPlace.lat])
+              .addTo(map);
+          } catch {}
         }
       });
       map.on('error', () => {});

@@ -18,6 +18,7 @@ pub struct SystemStatus {
     pub total_maps: usize,
     pub total_nodes: usize,
     pub total_links: usize,
+    pub recommended_power_mode: String,
     pub version: String,
 }
 
@@ -72,6 +73,12 @@ pub async fn handle_status(State(state): State<ServerState>) -> Json<SystemStatu
     let total_nodes = state.db.list_nodes().unwrap_or_default().len() + total_documents + 1;
     let total_links = state.db.list_links().unwrap_or_default().len() + total_documents;
 
+    let recommended_power_mode = if cfg!(target_arch = "aarch64") || total_ram_mb <= 4096 {
+        "field".to_string()
+    } else {
+        "performance".to_string()
+    };
+
     Json(SystemStatus {
         llm_online: is_online,
         llm_endpoint: endpoint,
@@ -86,6 +93,7 @@ pub async fn handle_status(State(state): State<ServerState>) -> Json<SystemStatu
         total_maps: maps_count,
         total_nodes,
         total_links,
+        recommended_power_mode,
         version: "3.2.0".to_string(),
     })
 }

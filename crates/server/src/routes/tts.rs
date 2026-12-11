@@ -169,6 +169,20 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
 
     let clipped: String = text.chars().take(650).collect();
 
+    // Disk WAV cache (0% CPU on repeat plays of Bible/EGW/JYM chapters)
+    let mut hash: u64 = 14695981039346656037;
+    for b in safe_voice.as_bytes().iter().chain(clipped.as_bytes().iter()) {
+        hash ^= *b as u64;
+        hash = hash.wrapping_mul(1099511628211);
+    }
+    let cache_tag: String = safe_voice.chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect();
+    let cache_path = PathBuf::from("data/tts_cache").join(format!("{cache_tag}_{hash:016x}.wav"));
+    if let Ok(cached) = tokio::fs::read(&cache_path).await {
+        if !cached.is_empty() {
+            return ([(header::CONTENT_TYPE, "audio/wav")], cached).into_response();
+        }
+    }
+
     ensure_pocket_tts_daemon(&bin).await;
     if tokio::net::TcpStream::connect("127.0.0.1:8082").await.is_ok() {
         let bnd = "----MazzarothTtsBoundary";
@@ -188,6 +202,8 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
             if resp.status().is_success() {
                 if let Ok(bytes) = resp.bytes().await {
                     if !bytes.is_empty() {
+                        let _ = tokio::fs::create_dir_all("data/tts_cache").await;
+                        let _ = tokio::fs::write(&cache_path, &bytes).await;
                         return ([(header::CONTENT_TYPE, "audio/wav")], bytes.to_vec()).into_response();
                     }
                 }
@@ -222,6 +238,10 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
         Ok(res) if res.status.success() => {
             if let Ok(bytes) = tokio::fs::read(&tmp_wav).await {
                 let _ = tokio::fs::remove_file(&tmp_wav).await;
+                if !bytes.is_empty() {
+                    let _ = tokio::fs::create_dir_all("data/tts_cache").await;
+                    let _ = tokio::fs::write(&cache_path, &bytes).await;
+                }
                 return ([(header::CONTENT_TYPE, "audio/wav")], bytes).into_response();
             }
             let _ = tokio::fs::remove_file(&tmp_wav).await;

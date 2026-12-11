@@ -493,6 +493,13 @@ export default function App() {
   const [ambientActive, setAmbientActive] = useState<AmbientMode>(() => getAmbientMode());
 
   useEffect(() => {
+    try {
+      if (!localStorage.getItem('mazzaroth_power_mode')) {
+        api.getStatus().then((st: any) => {
+          if (st?.recommended_power_mode === 'field') setPowerMode('field');
+        }).catch(() => {});
+      }
+    } catch {}
     const onOpenMod = (e: Event) => {
       const detail = (e as CustomEvent<{ moduleId?: ModuleId }>).detail;
       if (detail?.moduleId) setActiveModuleId(detail.moduleId);
