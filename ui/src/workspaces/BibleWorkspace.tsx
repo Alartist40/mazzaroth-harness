@@ -8,7 +8,7 @@ import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbien
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
-import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
+import { SttMicButton, TtsReadButton, VoicePicker, AmbientBar } from '../components/VoiceControls';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
@@ -260,6 +260,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [sleepTimer, setSleepTimer] = useState<boolean>(false);
   const [dualVoiceBusy, setDualVoiceBusy] = useState<boolean>(false);
   const [reciteResult, setReciteResult] = useState<{ spoken: string; score: number } | null>(null);
+  const [showMeasures, setShowMeasures] = useState(false);
+  const [measureQty, setMeasureQty] = useState(1);
   const [memoryEchoOpen, setMemoryEchoOpen] = useState(false);
   const [memoryRatio, setMemoryRatio] = useState<0.25 | 0.5 | 0.75>(0.25);
   const [memoryRevealed, setMemoryRevealed] = useState<number[]>([]);
@@ -561,38 +563,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
           >
             ECHO EN→JA
           </button>
-          <span className="opacity-55 ml-1">AMBIENT:</span>
-          {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                playToggle();
-                setAmbientMode(m);
-                setAmbient(m);
-              }}
-              className={`px-2 py-0.5 border uppercase transition-colors ${
-                ambient === m ? accentBtnClass : 'border-current/20 opacity-65 hover:opacity-100'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-          {ambient !== 'off' && (
-            <input
-              type="range"
-              min={0.01}
-              max={0.18}
-              step={0.01}
-              value={ambientVol}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setAmbientVol(v);
-                setAmbientGain(v);
-              }}
-              title="Foley Mixer Gain"
-              className="w-12 accent-[#F0CC66]"
-            />
-          )}
+          <AmbientBar />
           <button
             type="button"
             onClick={() => {
@@ -636,8 +607,58 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
             <option value="Sinai" className="bg-[#18161E]">Mount Sinai</option>
             <option value="Patmos" className="bg-[#18161E]">Isle of Patmos</option>
           </select>
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              const map: Record<string, [string, number]> = {
+                Courage: ['Joshua', 1],
+                Peace: ['Psalms', 23],
+                Wisdom: ['Proverbs', 3],
+                Gratitude: ['Psalms', 100],
+                Comfort: ['Isaiah', 40],
+              };
+              const target = map[e.target.value];
+              if (target) {
+                playClick();
+                setBook(target[0]);
+                setChapter(target[1]);
+                setVerseNum(1);
+                setTab('read');
+              }
+            }}
+            className="h-6 px-1.5 border border-current/25 bg-transparent text-[10px] uppercase"
+            title="Scripture Topic & Emotion Compass"
+          >
+            <option value="" className="bg-[#18161E]">COMPASS</option>
+            <option value="Courage" className="bg-[#18161E]">Courage (Josh 1)</option>
+            <option value="Peace" className="bg-[#18161E]">Peace (Ps 23)</option>
+            <option value="Wisdom" className="bg-[#18161E]">Wisdom (Prov 3)</option>
+            <option value="Gratitude" className="bg-[#18161E]">Gratitude (Ps 100)</option>
+            <option value="Comfort" className="bg-[#18161E]">Comfort (Isa 40)</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setShowMeasures((v) => !v)}
+            className={`px-2 py-0.5 border uppercase ${showMeasures ? accentBtnClass : 'border-current/25 opacity-75 hover:opacity-100'}`}
+          >
+            MEASURES
+          </button>
         </div>
       </div>
+
+      {showMeasures && (
+        <div className="px-4 py-2 border-b border-current/15 flex flex-wrap items-center gap-3 font-mono text-[10px] shrink-0">
+          <label className="flex items-center gap-1.5">
+            <span>QTY: <strong>{measureQty}</strong></span>
+            <input type="range" min={1} max={300} value={measureQty} onChange={(e) => setMeasureQty(Number(e.target.value))} className="w-24 accent-[#F0CC66]" />
+          </label>
+          <span><strong>{measureQty} Cubit</strong> = {(measureQty * 0.45).toFixed(1)} m</span>
+          <span><strong>{measureQty} Talent</strong> = {(measureQty * 34).toFixed(0)} kg</span>
+          <span><strong>{measureQty} Shekel</strong> = {(measureQty * 11.4).toFixed(1)} g</span>
+          <span><strong>{measureQty} Ephah</strong> = {(measureQty * 22).toFixed(0)} L</span>
+          <span><strong>{measureQty} Denarius</strong> = {measureQty} day(s) wage</span>
+        </div>
+      )}
 
       {tab === 'sanctuary' && <SanctuaryWalkthrough isCream={!isDarkTheme} />}
 

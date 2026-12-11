@@ -137,7 +137,7 @@ export function playStarHop(step = 0): void {
 }
 
 // ── Procedural Offline Ambient Soundscapes (zero audio asset bloat) ──
-export type AmbientMode = 'off' | 'campfire' | 'rain' | 'wind';
+export type AmbientMode = 'off' | 'campfire' | 'rain' | 'wind' | 'ocean' | 'forest' | 'stream';
 let ambientMode: AmbientMode = 'off';
 let ambientGainNode: GainNode | null = null;
 let ambientVolume = 0.045;
@@ -187,9 +187,10 @@ export function setAmbientMode(mode: AmbientMode): void {
   src.loop = true;
 
   const filter = ctx.createBiquadFilter();
-  filter.type = mode === 'rain' ? 'bandpass' : 'lowpass';
-  filter.frequency.value = mode === 'campfire' ? 320 : mode === 'rain' ? 1400 : 480;
-  filter.Q.value = mode === 'wind' ? 2.4 : 0.9;
+  filter.type = mode === 'rain' || mode === 'stream' ? 'bandpass' : 'lowpass';
+  filter.frequency.value =
+    mode === 'campfire' ? 320 : mode === 'rain' ? 1400 : mode === 'ocean' ? 240 : mode === 'stream' ? 980 : mode === 'forest' ? 620 : 480;
+  filter.Q.value = mode === 'wind' ? 2.4 : mode === 'stream' ? 1.4 : 0.9;
 
   const master = ctx.createGain();
   master.gain.value = ambientVolume;
@@ -201,14 +202,20 @@ export function setAmbientMode(mode: AmbientMode): void {
   src.start();
 
   let lfoTimer: number | null = null;
-  if (mode === 'campfire' || mode === 'wind') {
+  if (mode === 'campfire' || mode === 'wind' || mode === 'ocean' || mode === 'forest') {
     lfoTimer = window.setInterval(() => {
       if (mode === 'wind') {
         filter.frequency.setTargetAtTime(280 + Math.random() * 380, ctx.currentTime, 0.9);
-      } else if (Math.random() > 0.35) {
+      } else if (mode === 'ocean') {
+        filter.frequency.setTargetAtTime(140 + Math.random() * 260, ctx.currentTime, 1.8);
+      } else if (mode === 'forest' && Math.random() > 0.55) {
+        const base = 1800 + Math.random() * 900;
+        tone(base, 0.045, 'sine', 0.012);
+        tone(base * 1.18, 0.055, 'sine', 0.01, 0.07);
+      } else if (mode === 'campfire' && Math.random() > 0.35) {
         tone(180 + Math.random() * 900, 0.025, 'triangle', 0.014);
       }
-    }, mode === 'wind' ? 1400 : 280);
+    }, mode === 'wind' ? 1400 : mode === 'ocean' ? 2400 : mode === 'forest' ? 1600 : 280);
   }
 
   ambientStopper = () => {

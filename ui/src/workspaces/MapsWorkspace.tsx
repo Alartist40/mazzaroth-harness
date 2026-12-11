@@ -29,6 +29,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
   const [fieldPins, setFieldPins] = useState<{ id: string; tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR'; name: string; lat: number; lon: number }[]>(() => {
     try { return JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]'); } catch { return []; }
   });
+  const [showWeather, setShowWeather] = useState(false);
+  const [pressureHpa, setPressureHpa] = useState(1013);
+  const [cloudType, setCloudType] = useState<'Cumulus' | 'Cirrus' | 'Cumulonimbus' | 'Stratus'>('Cumulus');
   const stampFieldPin = (tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR') => {
     playSuccess();
     const next = [
@@ -869,8 +872,43 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               [{fp.tag}] {fp.name}
             </button>
           ))}
+          <button
+            onClick={() => setShowWeather((w) => !w)}
+            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              showWeather ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
+            }`}
+          >
+            BAROMETER
+          </button>
         </div>
       </div>
+      {showWeather && (
+        <div className={`absolute bottom-16 right-4 w-72 border p-3 font-mono text-[10px] space-y-2 shadow-2xl ${
+          isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#18161E]/95 border-[#F0CC66]/50 text-[#F2ECE1]'
+        }`}>
+          <div className="flex justify-between font-bold">
+            <span>TRAIL BAROMETER LOGBOOK</span>
+            <span className={pressureHpa < 1005 || cloudType === 'Cumulonimbus' ? 'text-[#ef4444]' : 'text-[#4ECDC4]'}>
+              {pressureHpa < 1005 || cloudType === 'Cumulonimbus' ? 'STORM ALERT' : 'FAIR WEATHER'}
+            </span>
+          </div>
+          <label className="block space-y-1">
+            <span>PRESSURE: {pressureHpa} hPa</span>
+            <input type="range" min={975} max={1040} value={pressureHpa} onChange={(e) => setPressureHpa(Number(e.target.value))} className="w-full accent-[#F0CC66]" />
+          </label>
+          <div className="grid grid-cols-2 gap-1">
+            {(['Cumulus', 'Cirrus', 'Cumulonimbus', 'Stratus'] as const).map((c) => (
+              <button
+                key={c}
+                onClick={() => setCloudType(c)}
+                className={`py-1 border uppercase ${cloudType === c ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 font-bold' : 'border-current/20 opacity-75'}`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

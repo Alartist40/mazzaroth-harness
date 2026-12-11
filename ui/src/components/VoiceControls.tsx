@@ -233,7 +233,7 @@ export const AmbientBar: React.FC<{ className?: string }> = ({ className = '' })
   return (
     <div className={`inline-flex flex-wrap items-center gap-1 font-mono text-[10px] ${className}`}>
       <span className="opacity-55">AMBIENT:</span>
-      {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
+      {(['off', 'campfire', 'rain', 'wind', 'ocean', 'forest', 'stream'] as AmbientMode[]).map((m) => (
         <button
           key={m}
           type="button"

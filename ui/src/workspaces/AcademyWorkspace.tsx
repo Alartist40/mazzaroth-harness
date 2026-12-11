@@ -22,6 +22,8 @@ const AcademyWorkspace: React.FC = () => {
   const [speedSec, setSpeedSec] = useState(60);
   const [speedIdx, setSpeedIdx] = useState(0);
   const [speedScore, setSpeedScore] = useState(0);
+  const [arenaMode, setArenaMode] = useState(false);
+  const [p2Score, setP2Score] = useState(0);
 
   useEffect(() => {
     if (!speedActive) return;
@@ -385,14 +387,24 @@ const AcademyWorkspace: React.FC = () => {
                 const curQ = SPEED_DECK[speedIdx % SPEED_DECK.length];
                 return (
                   <div className="p-2.5 border border-[#4ECDC4]/50 bg-[#141218]/90 text-[#F2ECE1] space-y-2 text-xs">
-                    <div className="font-mono text-[10px] text-[#4ECDC4] font-bold">BLITZ Q{speedIdx + 1}: {speedSec}s LEFT</div>
+                    <div className="flex items-center justify-between font-mono text-[10px] text-[#4ECDC4] font-bold">
+                      <span>{arenaMode ? `P${(speedIdx % 2) + 1} TURN` : `BLITZ Q${speedIdx + 1}`}: {speedSec}s</span>
+                      <button
+                        type="button"
+                        onClick={() => setArenaMode((a) => !a)}
+                        className="px-1.5 py-0.5 border border-[#F0CC66]/50 text-[#F0CC66]"
+                      >
+                        {arenaMode ? `P1:${speedScore} · P2:${p2Score}` : '2P ARENA'}
+                      </button>
+                    </div>
                     <div>{curQ.q}</div>
                     <div className="flex items-center gap-1.5">
                       <SttMicButton
                         lang={lang}
                         onTranscript={(ans) => {
                           if (ans.toLowerCase().includes(curQ.a)) {
-                            setSpeedScore((s) => s + 1);
+                            if (arenaMode && speedIdx % 2 === 1) setP2Score((s) => s + 1);
+                            else setSpeedScore((s) => s + 1);
                           }
                           const next = speedIdx + 1;
                           setSpeedIdx(next);
@@ -401,7 +413,8 @@ const AcademyWorkspace: React.FC = () => {
                       />
                       <button
                         onClick={() => {
-                          setSpeedScore((s) => s + 1);
+                          if (arenaMode && speedIdx % 2 === 1) setP2Score((s) => s + 1);
+                          else setSpeedScore((s) => s + 1);
                           const next = speedIdx + 1;
                           setSpeedIdx(next);
                           speakOffline(SPEED_DECK[next % SPEED_DECK.length].q, getSelectedVoice(), lang);

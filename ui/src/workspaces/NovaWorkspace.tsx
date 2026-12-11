@@ -33,6 +33,7 @@ const NovaWorkspace: React.FC = () => {
   const [renderMode, setRenderMode] = useState<'clay' | 'blueprint' | 'turntable'>('clay');
   const [activeChallengeIdx, setActiveChallengeIdx] = useState(0);
   const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
+  const [buildStep, setBuildStep] = useState<number>(99);
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState('Offline procedural 3D mesh engine ready');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -151,8 +152,8 @@ const NovaWorkspace: React.FC = () => {
         rotRef.current.yaw += 0.012;
       }
 
-      // Draw meshes back-to-front
-      const sorted = [...scene]
+      // Draw meshes back-to-front (respecting Assembly Build Steps)
+      const sorted = [...scene.slice(0, Math.max(1, buildStep))]
         .map((m) => ({ m, c: proj(m.x, m.y, m.z) }))
         .sort((a, b) => b.c.z - a.c.z);
 
@@ -190,12 +191,26 @@ const NovaWorkspace: React.FC = () => {
 
     if (canvasActive) animId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animId);
-  }, [scene, selectedId, wireframe, canvasActive, renderMode, snapGrid]);
+  }, [scene, selectedId, wireframe, canvasActive, renderMode, snapGrid, buildStep]);
 
   return (
     <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
       <aside className={`lg:col-span-3 border-r p-4 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
         <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('novaTree')} ({scene.length})</div>
+        <label className="block space-y-1 font-mono text-[10px] shrink-0">
+          <div className="flex justify-between opacity-75">
+            <span>BUILD STEPS</span>
+            <span>{Math.min(scene.length, buildStep)} / {scene.length}</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={Math.max(1, scene.length)}
+            value={Math.min(scene.length, buildStep)}
+            onChange={(e) => setBuildStep(Number(e.target.value))}
+            className="w-full accent-[#F0CC66]"
+          />
+        </label>
         <div className="grid grid-cols-2 gap-1.5 shrink-0">
           {([
             ['Tent', [{ id: 'p1', name: 'Tent Base', shape: 'cube', x: 0, y: -0.4, z: 0, scale: 1.3, color: '#D97742' }, { id: 'p2', name: 'Canopy', shape: 'cone', x: 0, y: 0.7, z: 0, scale: 1.4, color: '#E5B84B' }]],

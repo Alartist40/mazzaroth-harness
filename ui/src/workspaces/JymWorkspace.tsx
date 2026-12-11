@@ -181,6 +181,11 @@ const JymWorkspace: React.FC = () => {
   const [showFieldTree, setShowFieldTree] = useState<boolean>(false);
   const [showKnotLab, setShowKnotLab] = useState<boolean>(false);
   const [showSash, setShowSash] = useState<boolean>(false);
+  const [showMorse, setShowMorse] = useState<boolean>(false);
+  const [morseText, setMorseText] = useState<string>('SOS');
+  const [morseSpeed, setMorseSpeed] = useState<number>(110);
+  const [morseLit, setMorseLit] = useState<boolean>(false);
+  const [knotTestGranny, setKnotTestGranny] = useState<boolean>(false);
   const [activeTreeId, setActiveTreeId] = useState<'water' | 'splint' | 'compass'>('water');
   const [knotType, setKnotType] = useState<'square' | 'bowline' | 'clove' | 'taut'>('square');
   const [knotStep, setKnotStep] = useState<number>(1);
@@ -451,6 +456,27 @@ const JymWorkspace: React.FC = () => {
               <span className="text-[9px]">★</span>
             </button>
 
+            <button
+              onClick={() => {
+                playToggle();
+                setReadingView(null);
+                setShowFieldTree(false);
+                setShowKnotLab(false);
+                setShowSash(false);
+                setShowMorse((v) => !v);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                showMorse
+                  ? `${accentBg} font-bold`
+                  : isCream
+                    ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                    : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
+              }`}
+            >
+              <span>Morse &amp; Signal Mirror</span>
+              <span className="text-[9px]">···</span>
+            </button>
+
             <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
               <p className="px-2 pb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] opacity-55">
                 // AGE RANKS
@@ -508,7 +534,84 @@ const JymWorkspace: React.FC = () => {
 
       {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
       <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-        {showSash && !activeReadingData ? (() => {
+        {showMorse && !activeReadingData ? (() => {
+          const MORSE: Record<string, string> = {
+            A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---',
+            K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-',
+            U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', '0': '-----', '1': '.----', '2': '..---',
+          };
+          const code = morseText.toUpperCase().split('').map((c) => MORSE[c] || (c === ' ' ? '/' : '')).filter(Boolean).join(' ');
+          const playMorse = async () => {
+            const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+            const ctx = Ctx ? new Ctx() : null;
+            for (const ch of code) {
+              if (ch === '.' || ch === '-') {
+                setMorseLit(true);
+                if (ctx) {
+                  const o = ctx.createOscillator();
+                  const g = ctx.createGain();
+                  o.frequency.value = 650;
+                  g.gain.value = 0.05;
+                  o.connect(g);
+                  g.connect(ctx.destination);
+                  o.start();
+                  await new Promise((r) => setTimeout(r, ch === '.' ? morseSpeed : morseSpeed * 3));
+                  o.stop();
+                } else {
+                  await new Promise((r) => setTimeout(r, ch === '.' ? morseSpeed : morseSpeed * 3));
+                }
+                setMorseLit(false);
+                await new Promise((r) => setTimeout(r, morseSpeed));
+              } else {
+                await new Promise((r) => setTimeout(r, morseSpeed * 2));
+              }
+            }
+            ctx?.close().catch(() => {});
+          };
+          return (
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="flex items-center justify-between border-b border-current/20 pb-3">
+                <div>
+                  <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    FIELD COMMUNICATIONS
+                  </div>
+                  <h2 className="text-xl font-extrabold mt-0.5">Morse Code &amp; Signal Mirror Trainer</h2>
+                </div>
+                <button onClick={() => setShowMorse(false)} className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}>
+                  ← Back to Classes
+                </button>
+              </div>
+              <div className={`border p-5 space-y-4 ${cardBg}`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-16 h-16 rounded-full border-2 flex items-center justify-center font-mono text-xs font-bold transition-all ${
+                    morseLit ? 'bg-[#F0CC66] border-white text-[#141218] shadow-[0_0_24px_#F0CC66]' : 'border-current/30 opacity-60'
+                  }`}>
+                    {morseLit ? 'FLASH' : 'MIRROR'}
+                  </div>
+                  <input
+                    value={morseText}
+                    onChange={(e) => setMorseText(e.target.value)}
+                    placeholder="Type SOS or message..."
+                    className="flex-1 h-10 px-3 border border-current/30 bg-transparent font-mono text-sm uppercase focus:outline-none"
+                  />
+                </div>
+                <div className="p-3 border border-current/20 font-mono text-lg tracking-widest">{code || '... --- ...'}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-1.5 font-mono text-[10px]">
+                    {([['SLOW', 170], ['MED', 110], ['FAST', 65]] as const).map(([lbl, ms]) => (
+                      <button key={lbl} onClick={() => setMorseSpeed(ms)} className={`px-2.5 py-1 border ${morseSpeed === ms ? accentBg : 'border-current/25'}`}>
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={playMorse} className={`px-4 py-1.5 border font-mono text-xs font-bold uppercase ${accentBg}`}>
+                    ▶ TRANSMIT SIGNAL
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })() : showSash && !activeReadingData ? (() => {
           const earned = getMasterySeals().filter((s) => s.app === 'vesper' || s.app === 'astrolabe' || s.app === 'nova');
           return (
             <div className="max-w-3xl mx-auto space-y-4">
@@ -688,7 +791,18 @@ const JymWorkspace: React.FC = () => {
                     />
                   </label>
                   <label className="space-y-1 font-mono text-[10px]">
-                    <span className="uppercase opacity-75">ROPE TENSION CUE ({knotTension}%)</span>
+                    <div className="flex items-center justify-between">
+                      <span className="uppercase opacity-75">
+                        ROPE LOAD ({knotTension}%) · {knotTestGranny && knotTension > 60 ? 'GRANNY SLIPPED!' : 'LOCKED FIRM ✓'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setKnotTestGranny((g) => !g)}
+                        className="px-1.5 py-0.5 border border-current/30 uppercase"
+                      >
+                        {knotTestGranny ? 'MODE: GRANNY' : 'MODE: SQUARE'}
+                      </button>
+                    </div>
                     <input
                       type="range"
                       min={0}

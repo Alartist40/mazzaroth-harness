@@ -1108,6 +1108,10 @@ const DatascienceWorkspace: React.FC<{
                 CHRONICLE · REDEMPTIVE HISTORY TIMELINE
               </div>
               <div className="flex items-center gap-2 font-mono text-xs">
+                <TtsReadButton
+                  text={ERAS.map((e, i) => `Era ${i + 1}: ${e.era}. ${e.span}. ${e.summary}`).join(' ')}
+                  label="PLAY DOCUMENTARY"
+                />
                 <span className="opacity-65">ZOOM</span>
                 <input
                   type="range"

@@ -63,7 +63,8 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const [hoveredConstId, setHoveredConstId] = useState<string | null>(null);
   const [discoveryMode, setDiscoveryMode] = useState<boolean>(false);
   const [spottedIds, setSpottedIds] = useState<string[]>([]);
-  const domeRotRef = useRef({ angle: 0, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0 });
+  const domeRotRef = useRef({ angle: 0, pitch: 0.48, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0 });
+  const [dome3d, setDome3d] = useState<boolean>(false);
   const scheduleDomeDrawRef = useRef<(() => void) | null>(null);
   const [selectedSysId, setSelectedSysId] = useState<string>('sol');
   const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
@@ -249,10 +250,34 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
         const maxR = Math.min(w, h) * 0.42;
 
         ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(domeRotRef.current.angle);
-        ctx.scale(domeRotRef.current.zoom, domeRotRef.current.zoom);
-        ctx.translate(-cx, -cy);
+        if (!dome3d) {
+          ctx.translate(cx, cy);
+          ctx.rotate(domeRotRef.current.angle);
+          ctx.scale(domeRotRef.current.zoom, domeRotRef.current.zoom);
+          ctx.translate(-cx, -cy);
+        } else {
+          ctx.translate(cx, cy);
+          ctx.scale(domeRotRef.current.zoom, domeRotRef.current.zoom);
+          ctx.translate(-cx, -cy);
+        }
+
+        const projDome = (ang: number, radFrac: number) => {
+          if (!dome3d) {
+            return { x: cx + Math.cos(ang) * (radFrac * maxR), y: cy + Math.sin(ang) * (radFrac * maxR) };
+          }
+          const phi = radFrac * (Math.PI * 0.48);
+          const sx = Math.sin(phi) * Math.cos(ang);
+          const sy = Math.sin(phi) * Math.sin(ang);
+          const sz = Math.cos(phi);
+          const yaw = domeRotRef.current.angle;
+          const pit = domeRotRef.current.pitch;
+          const x1 = sx * Math.cos(yaw) - sz * Math.sin(yaw);
+          const z1 = sx * Math.sin(yaw) + sz * Math.cos(yaw);
+          const y2 = sy * Math.cos(pit) - z1 * Math.sin(pit);
+          const z2 = sy * Math.sin(pit) + z1 * Math.cos(pit);
+          const persp = 2.4 / (2.4 - z2 * 0.65);
+          return { x: cx + x1 * maxR * persp, y: cy + y2 * maxR * persp };
+        };
 
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
         ctx.lineWidth = 1;
@@ -353,12 +378,9 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           const isPotent = c.id === focusId;
           const pts = c.stars.map((st, sIdx) => {
             const parallax = depth3d ? 1 + ((sIdx % 3) - 1) * 0.14 : 1;
-            const rr = Math.min(0.98, st.r * parallax) * maxR;
-            return {
-              x: cx + Math.cos(st.a + 0.25) * rr,
-              y: cy + Math.sin(st.a + 0.25) * rr,
-              star: st
-            };
+            const rr = Math.min(0.98, st.r * parallax);
+            const p = projDome(st.a + 0.25, rr);
+            return { x: p.x, y: p.y, star: st };
           });
           coordsMap[c.id] = pts;
 
@@ -844,7 +866,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       scheduleDomeDrawRef.current = null;
       ro.disconnect();
     };
-  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep, depth3d]);
+  }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep, depth3d, dome3d]);
 
   useEffect(() => {
     if (!starHopKey || !STAR_HOP_ROUTES[starHopKey]) return;
@@ -894,14 +916,19 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
     const my = e.clientY - rect.top;
 
     if (view === 'dome' && domeRotRef.current.dragging) {
-      const cx = rect.width * 0.5;
-      const cy = rect.height * 0.5;
-      const a1 = Math.atan2(domeRotRef.current.lastY - cy, domeRotRef.current.lastX - cx);
-      const a2 = Math.atan2(my - cy, mx - cx);
-      let da = a2 - a1;
-      if (da > Math.PI) da -= Math.PI * 2;
-      if (da < -Math.PI) da += Math.PI * 2;
-      domeRotRef.current.angle += da;
+      if (dome3d) {
+        domeRotRef.current.angle += (mx - domeRotRef.current.lastX) * 0.009;
+        domeRotRef.current.pitch = Math.max(-1.2, Math.min(1.2, domeRotRef.current.pitch + (my - domeRotRef.current.lastY) * 0.009));
+      } else {
+        const cx = rect.width * 0.5;
+        const cy = rect.height * 0.5;
+        const a1 = Math.atan2(domeRotRef.current.lastY - cy, domeRotRef.current.lastX - cx);
+        const a2 = Math.atan2(my - cy, mx - cx);
+        let da = a2 - a1;
+        if (da > Math.PI) da -= Math.PI * 2;
+        if (da < -Math.PI) da += Math.PI * 2;
+        domeRotRef.current.angle += da;
+      }
       domeRotRef.current.moved = true;
       domeRotRef.current.lastX = mx;
       domeRotRef.current.lastY = my;
@@ -1085,6 +1112,26 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               }`}
             >
               {tr('redNight')}
+            </button>
+            <button
+              onClick={() => { playToggle(); setDome3d((v) => !v); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                dome3d
+                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="3D Celestial Dome Plate (drag yaw & pitch)"
+            >
+              3D BOWL
+            </button>
+            <button
+              onClick={() => { playClick(); window.print(); }}
+              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Print Planisphere Cutout"
+            >
+              PLANISPHERE
             </button>
             <button
               onClick={() => { playToggle(); setDepth3d((v) => !v); }}

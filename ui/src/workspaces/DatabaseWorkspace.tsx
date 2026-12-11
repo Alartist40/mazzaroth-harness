@@ -599,6 +599,25 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                     #{1000 + lid}
                   </button>
                 ))}
+                <button
+                  onClick={() => {
+                    playSuccess();
+                    const packNodes = nodes.filter((n) => activeFolder === 'all' || n.folderId === activeFolder).slice(0, 120);
+                    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), cluster: activeFolder, nodes: packNodes }, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `nebula-${activeFolder}.mazzaroth-pack.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className={`px-2 py-0.5 border font-mono text-[0.6rem] font-bold uppercase ${
+                    isCream ? 'border-[#2F6F4E] text-[#2F6F4E]' : 'border-[#4ECDC4] text-[#4ECDC4]'
+                  }`}
+                  title="Export Time-Capsule Pack (.mazzaroth-pack.json)"
+                >
+                  CAPSULE ↗
+                </button>
               </div>
             </div>
           </div>

@@ -295,10 +295,19 @@ export function setSelectedVoice(voice: string): void {
 }
 
 let activeAudio: HTMLAudioElement | null = null;
+let speechEpoch = 0;
+let pendingSpeechResolve: (() => void) | null = null;
+
 export function stopSpeech(): void {
+  speechEpoch += 1;
   if (activeAudio) {
     activeAudio.pause();
+    activeAudio.src = '';
     activeAudio = null;
+  }
+  if (pendingSpeechResolve) {
+    pendingSpeechResolve();
+    pendingSpeechResolve = null;
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -308,9 +317,15 @@ export function stopSpeech(): void {
 export async function speakOffline(text: string, voice = getSelectedVoice(), lang = 'en'): Promise<void> {
   const clean = text.replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!clean) return;
+  const myEpoch = ++speechEpoch;
   if (activeAudio) {
     activeAudio.pause();
+    activeAudio.src = '';
     activeAudio = null;
+  }
+  if (pendingSpeechResolve) {
+    pendingSpeechResolve();
+    pendingSpeechResolve = null;
   }
   if (lang !== 'ja') {
     try {
@@ -319,31 +334,39 @@ export async function speakOffline(text: string, voice = getSelectedVoice(), lan
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean, voice, lang }),
       });
+      if (myEpoch !== speechEpoch) return;
       if (res.ok) {
         const blob = await res.blob();
+        if (myEpoch !== speechEpoch) return;
         const url = URL.createObjectURL(blob);
         return await new Promise((resolve) => {
+          pendingSpeechResolve = resolve;
           activeAudio = new Audio(url);
-          activeAudio.onended = () => {
+          const done = () => {
             URL.revokeObjectURL(url);
+            if (pendingSpeechResolve === resolve) pendingSpeechResolve = null;
             resolve();
           };
-          activeAudio.onerror = () => {
-            URL.revokeObjectURL(url);
-            resolve();
-          };
-          activeAudio.play().catch(() => resolve());
+          activeAudio.onended = done;
+          activeAudio.onerror = done;
+          activeAudio.play().catch(done);
         });
       }
     } catch {}
   }
+  if (myEpoch !== speechEpoch) return;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
     await new Promise<void>((resolve) => {
+      pendingSpeechResolve = resolve;
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === 'ja' ? 'ja-JP' : 'en-US';
-      u.onend = () => resolve();
-      u.onerror = () => resolve();
+      const done = () => {
+        if (pendingSpeechResolve === resolve) pendingSpeechResolve = null;
+        resolve();
+      };
+      u.onend = done;
+      u.onerror = done;
       window.speechSynthesis.speak(u);
     });
   }
