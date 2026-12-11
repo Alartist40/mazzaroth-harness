@@ -9,7 +9,16 @@ import {
   stopSpeech,
   transcribeAudio,
 } from '../api';
-import { playClick, playSuccess, playToggle } from '../utils/sfx';
+import {
+  getAmbientGain,
+  getAmbientMode,
+  playClick,
+  playSuccess,
+  playToggle,
+  setAmbientGain,
+  setAmbientMode,
+  type AmbientMode,
+} from '../utils/sfx';
 
 /** Compact global voice selector + Offline Pocket-TTS Voice Cloning Studio */
 export const VoicePicker: React.FC<{ className?: string }> = ({ className = '' }) => {
@@ -66,7 +75,7 @@ export const VoicePicker: React.FC<{ className?: string }> = ({ className = '' }
   };
 
   return (
-    <div className={`inline-flex items-center gap-1 ${className}`}>
+    <div className={`inline-flex flex-wrap items-center gap-1 min-w-0 ${className}`}>
       <select
         value={voice}
         onChange={(e) => {
@@ -75,7 +84,7 @@ export const VoicePicker: React.FC<{ className?: string }> = ({ className = '' }
           setSelectedVoice(e.target.value);
         }}
         title="Select TTS Voice"
-        className="h-7 px-2 border border-current/25 bg-transparent font-mono text-[10px] uppercase focus:outline-none"
+        className="h-7 max-w-[125px] truncate px-2 border border-current/25 bg-transparent font-mono text-[10px] uppercase focus:outline-none"
       >
         {voices.map((v) => (
           <option key={v.id} value={v.id} className="bg-[#18161E] text-[#F2ECE1]">
@@ -348,5 +357,55 @@ export const SttMicButton: React.FC<{
     >
       {listening ? '● REC' : 'MIC'}
     </button>
+  );
+};
+
+/** Shared procedural ambient soundscape bar for Bible, EGW & JYM */
+export const AmbientBar: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const [mode, setMode] = useState<AmbientMode>(() => getAmbientMode());
+  const [vol, setVol] = useState<number>(() => getAmbientGain());
+
+  useEffect(() => {
+    const sync = (e: Event) => setMode((e as CustomEvent<AmbientMode>).detail);
+    window.addEventListener('mazzaroth:ambient-change', sync);
+    return () => window.removeEventListener('mazzaroth:ambient-change', sync);
+  }, []);
+
+  return (
+    <div className={`inline-flex flex-wrap items-center gap-1 font-mono text-[10px] ${className}`}>
+      <span className="opacity-55">AMBIENT:</span>
+      {(['off', 'campfire', 'rain', 'wind'] as AmbientMode[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          onClick={() => {
+            playToggle();
+            setAmbientMode(m);
+            setMode(m);
+          }}
+          className={`px-2 py-0.5 border uppercase transition-colors ${
+            mode === m ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold' : 'border-current/25 opacity-70 hover:opacity-100'
+          }`}
+        >
+          {m}
+        </button>
+      ))}
+      {mode !== 'off' && (
+        <input
+          type="range"
+          min={0.01}
+          max={0.18}
+          step={0.01}
+          value={vol}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setVol(v);
+            setAmbientGain(v);
+          }}
+          title="Ambient Volume"
+          className="w-12 accent-[#F0CC66]"
+        />
+      )}
+    </div>
   );
 };

@@ -64,6 +64,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const [discoveryMode, setDiscoveryMode] = useState<boolean>(false);
   const [spottedIds, setSpottedIds] = useState<string[]>([]);
   const domeRotRef = useRef({ angle: 0, zoom: 1, dragging: false, moved: false, lastX: 0, lastY: 0 });
+  const scheduleDomeDrawRef = useRef<(() => void) | null>(null);
   const [selectedSysId, setSelectedSysId] = useState<string>('sol');
   const [hoveredSysId, setHoveredSysId] = useState<string | null>(null);
   const [selectedBodyId, setSelectedBodyId] = useState<string>('saturn');
@@ -827,9 +828,14 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       }
     };
 
+    scheduleDomeDrawRef.current = () => {
+      cancelAnimationFrame(animId);
+      if (canvasActive) animId = requestAnimationFrame(draw);
+    };
     animId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(animId);
+      scheduleDomeDrawRef.current = null;
       ro.disconnect();
     };
   }, [view, visibleConstellations, hoveredConstId, selectedConstId, hoveredSysId, selectedSysId, hoveredBodyId, selectedBodyId, liveSky, starSystems, canvasActive, powerMode, starHopKey, starHopStep, depth3d]);
@@ -893,6 +899,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
       domeRotRef.current.moved = true;
       domeRotRef.current.lastX = mx;
       domeRotRef.current.lastY = my;
+      scheduleDomeDrawRef.current?.();
       return;
     }
 
@@ -1174,6 +1181,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           onWheel={(e) => {
             if (view !== 'dome') return;
             domeRotRef.current.zoom = Math.max(0.7, Math.min(2.2, domeRotRef.current.zoom - e.deltaY * 0.001));
+            scheduleDomeDrawRef.current?.();
           }}
           onMouseMove={handleCanvasMove}
           onClick={handleCanvasClick}
@@ -1199,7 +1207,23 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
           const sunset = fmtHr(12 + halfDayHrs);
           return (
           <div className="pointer-events-none absolute inset-0 p-4 flex flex-col justify-between">
-            <div className="flex justify-end">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1.5">
+                {discoveryMode && (
+                  <div className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase ${
+                    isCream ? 'bg-[#2F6F4E] border-[#2B241C] text-[#EFE1C6]' : 'bg-[#4ECDC4]/90 border-[#4ECDC4] text-[#141218]'
+                  }`}>
+                    DISCOVERY MODE: CLICK ANY CONSTELLATION IN THE SKY TO SPOT IT ({spottedIds.length}/{visibleConstellations.length})
+                  </div>
+                )}
+                {depth3d && (
+                  <div className={`px-3 py-1 border font-mono text-[10px] uppercase ${
+                    isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/92 border-[#80C6F2]/50 text-[#80C6F2]'
+                  }`}>
+                    3D PARALLAX DEPTH: STARS SHIFT BY DISTANCE
+                  </div>
+                )}
+              </div>
               <div className={`pointer-events-auto relative w-68 border p-3 backdrop-blur-sm space-y-1.5 ${
                 isCream ? 'bg-[#EFE1C6]/92 border-[#2B241C]/55 text-[#221C16]' : 'bg-[#18161E]/92 border-[#EBE4D6]/30 text-[#F2ECE1]'
               }`}>

@@ -1,98 +1,115 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { playClick, playOpen, playToggle } from '../utils/sfx';
 
-interface TutorialStep {
-  title: string;
-  moduleId?: string;
+interface TourStop {
+  id: string;
+  selector?: string;
+  moduleId?: string | null; // null = launcher, undefined = any
   badge: string;
-  summary: string;
-  actions: string[];
+  title: string;
+  text: string;
+  actionLabel?: string;
 }
 
-const STEPS: TutorialStep[] = [
+const TOUR_STOPS: TourStop[] = [
   {
-    badge: '01 · SUITE SHELL',
-    title: 'Launcher, Themes, Rulers & Voice Search (⌘K)',
-    summary: 'Everything in Mazzaroth runs 100% offline with zero telemetry and universal themes across all 6 apps.',
-    actions: [
-      'Switch Cream, Night, Terracotta, or Amethyst in the top-right bar — every app updates automatically.',
-      'Switch EN / 日本語 to translate UI, Bible versions, and speech engines.',
-      'Press ⌘K (or click Search Suite) and tap MIC to jump to any verse, planet, map pin, or book by voice.',
-    ],
+    id: 'theme',
+    selector: '[data-tour="theme"]',
+    moduleId: null,
+    badge: 'STEP 1 · THEMES',
+    title: 'Universal Themes',
+    text: 'Pick Cream, Night, Terracotta, or Amethyst here. Every app in Mazzaroth automatically adapts to your theme.',
   },
   {
-    badge: '02 · NEBULA',
+    id: 'lang',
+    selector: '[data-tour="lang"]',
+    moduleId: null,
+    badge: 'STEP 2 · LANGUAGE',
+    title: 'EN / 日本語 Switcher',
+    text: 'Switch languages here — UI menus, Bible translations, and speech engines update across the entire suite.',
+  },
+  {
+    id: 'search',
+    selector: '[data-tour="search"]',
+    moduleId: null,
+    badge: 'STEP 3 · ⌘K + VOICE',
+    title: 'Search & Voice Jump',
+    text: 'Click Search Suite (or press ⌘K) and tap MIC to jump straight to any Bible verse, star, or survival manual by voice.',
+  },
+  {
+    id: 'nebula',
+    selector: '[data-tour="app-nebula"]',
+    moduleId: null,
+    badge: 'STEP 4 · NEBULA',
+    title: 'Nebula (3D Knowledge Vault)',
+    text: 'Explore your offline vault in 3D Galaxy/Neuron view, talk to Librarian AI, or drop files into Drop-to-Wiki.',
+    actionLabel: 'OPEN NEBULA →',
+  },
+  {
+    id: 'nebula-inside',
     moduleId: 'nebula',
-    title: '3D Knowledge Vault, Concept Trails & Drop-to-Wiki',
-    summary: 'Explore your entire SQLite FTS5 vault as a 3D spiral galaxy or synaptic neuron network.',
-    actions: [
-      'Click ▶ FOLLOW TRAIL for a guided Story Mode fly-through, or click MAGNETS (water, prophecy, survival) to pull matching nodes into a ring.',
-      'Open Drop-to-Wiki and drop any .md/.txt/.json file to trigger a particle ingestion burst into your database.',
-      'Open Librarian AI and use MIC + ▶ LISTEN to ask grounded questions by voice.',
-    ],
+    badge: 'INSIDE NEBULA',
+    title: 'Tabs, Story Trail & Magnets',
+    text: 'Use the top sub-tabs (01 Galaxy, 02 Librarian AI, 03 Research, 04 Drop-to-Wiki). Inside Galaxy, click ▶ FOLLOW TRAIL or topic MAGNETS!',
   },
   {
-    badge: '03 · ASTROLABE',
+    id: 'astrolabe',
+    selector: '[data-tour="app-astrolabe"]',
+    moduleId: null,
+    badge: 'STEP 5 · ASTROLABE',
+    title: 'Astrolabe (Maps & Sky Dome)',
+    text: 'Offline PMTiles Earth Globe + live Celestial Alt/Az Sky Dome synchronized with your GPS coordinates.',
+    actionLabel: 'OPEN ASTROLABE →',
+  },
+  {
+    id: 'astrolabe-inside',
     moduleId: 'astrolabe',
-    title: 'Offline Earth Maps & Celestial Sky Dome',
-    summary: 'Navigate offline PMTiles vector maps and a live closed-form astrometry sky dome.',
-    actions: [
-      'In Earth Maps, stamp +CAMP, +WATER, +LOOKOUT, or +STAR pins — coordinates auto-sync to the Celestial Dome horizon.',
-      'In Celestial Dome, drag to rotate 360°, toggle DISCOVERY to spot constellations (+15 XP), or pick STAR-HOP for spoken laser pointer guides.',
-      'Try 3D DEPTH, ▶ AUDIO TOUR, SUNDIAL, COMPASS game, and ECLIPSE & PHASE LAB (in Orbital View).',
-    ],
+    badge: 'INSIDE ASTROLABE',
+    title: 'Maps Pins & Sky Dome Tools',
+    text: 'In Earth Maps, drop +CAMP/+WATER/+STAR pins. In Celestial Dome, drag 360° to rotate, try DISCOVERY (click constellations), STAR-HOP, SUNDIAL, or COMPASS!',
   },
   {
-    badge: '04 · VESPER (BIBLE)',
+    id: 'vesper',
+    selector: '[data-tour="app-vesper"]',
+    moduleId: null,
+    badge: 'STEP 6 · VESPER',
+    title: 'Vesper (Bible, EGW & JYM)',
+    text: '66-Book Bible with covers & audio, 122 EGW books, and JYM Pathfinder curriculum + Knot Animator.',
+    actionLabel: 'OPEN VESPER →',
+  },
+  {
+    id: 'vesper-inside',
     moduleId: 'vesper',
-    title: 'Bible Audio, Voice Cloning Studio & Sanctuary 3D',
-    summary: 'Read 66 languages side-by-side, listen with cloned voices, and walk the Sanctuary in 3D.',
-    actions: [
-      'Click ▶ BIBLE AUDIO, DUAL-VOICE, or ECHO EN→JA in the reader strip; click +CLONE next to the voice menu to record/upload a custom offline voice.',
-      'Open MEMORY ECHO and tap MIC to recite verses aloud — Mazzaroth grades word-by-word accuracy.',
-      'Open Sanctuary 3D from the left rail, dictate Study Notes with MIC, mix Campfire/Rain/Wind ambience, or jump via FLYOVER MAP.',
-    ],
+    badge: 'INSIDE VESPER',
+    title: 'Audio, Voice Cloning (+CLONE) & Sanctuary 3D',
+    text: 'Click ▶ BIBLE AUDIO or +CLONE to record/clone your own voice. Try MEMORY ECHO (oral recitation), Sanctuary 3D, and JYM Knot Animator / First-Aid Voice Coach!',
   },
   {
-    badge: '05 · VESPER (EGW & JYM)',
-    moduleId: 'vesper',
-    title: '122 EGW Books, Knot Animator & First-Aid Voice Coach',
-    summary: 'Read the full EGW archive and Pathfinder JYM curriculum with interactive field labs.',
-    actions: [
-      'In EGW Archive, click paragraphs to highlight and press ▶ EGW AUDIO to listen hands-free.',
-      'In JYM Curriculum, open Knot-Tying Animator (Step 1→6 + tension slider) or Honor Sash Showcase.',
-      'In Field Decision Trees, tap MIC and say "next" or "water" for the Hands-Free First-Aid Voice Coach.',
-    ],
+    id: 'spectra',
+    selector: '[data-tour="app-spectra"]',
+    moduleId: null,
+    badge: 'STEP 7 · SPECTRA',
+    title: 'Spectra (Data Science & Diagrams)',
+    text: 'Bible Chord, Prophecy Time-Wheel, Kinship Spotlight, Chronicle Timeline & Reactive Python/SQL Notebook (with ELI10 narrator).',
+    actionLabel: 'OPEN SPECTRA →',
   },
   {
-    badge: '06 · SPECTRA',
-    moduleId: 'spectra',
-    title: 'Bible Data Science & Reactive SQLite/Python Notebook',
-    summary: 'Interactive biblical visualizations paired with a zero-boilerplate reactive analytics notebook.',
-    actions: [
-      'Explore Bible Chord (click ECHO to hear cross-refs), Prophecies (drag the Daniel 2/7 TIME-WHEEL), Kinship SPOTLIGHT, and CHRONICLE TIMELINE.',
-      'Switch to Reactive Notebook, load a CSV, and click ELI10 + SPEAK for plain-English audio summaries.',
-    ],
+    id: 'solstice',
+    selector: '[data-tour="app-solstice"]',
+    moduleId: null,
+    badge: 'STEP 8 · SOLSTICE',
+    title: 'Solstice (Academy & Habits)',
+    text: 'Talk back-and-forth with your AI Tutor (MIC + VOICE LOOP), run 60s Speed-Run Blitz, and view earned badges in SEAL BOOK.',
+    actionLabel: 'OPEN SOLSTICE →',
   },
   {
-    badge: '07 · SOLSTICE',
-    moduleId: 'solstice',
-    title: 'Voice AI Tutor, Speed-Run Blitz & Mastery Seal Book',
-    summary: 'Talk back-and-forth with your offline Academy Tutor and collect cross-app seals.',
-    actions: [
-      'In Academy, tap MIC to ask questions aloud and toggle VOICE LOOP: ON for spoken replies, or launch SPEED-RUN 60s BLITZ.',
-      'In Habits, watch your Streak Lantern flame grow and click SEAL BOOK to inspect badges earned across all 6 apps.',
-    ],
-  },
-  {
-    badge: '08 · NOVA',
-    moduleId: 'nova',
-    title: 'Procedural 3D Creation Studio & Diorama Challenges',
-    summary: 'Build 3D models by typing, speaking, or snapping kid-friendly presets.',
-    actions: [
-      'Click + Tent / Compass / Rocket / Beacon or tap MIC (Voice-to-3D) to generate meshes hands-free.',
-      'Toggle SNAP ON, switch MODE: CLAY | BLUEPRINT | TURNTABLE, complete Diorama Challenges, and export .OBJ, .PNG, or ZINE PRINT.',
-    ],
+    id: 'nova',
+    selector: '[data-tour="app-nova"]',
+    moduleId: null,
+    badge: 'STEP 9 · NOVA',
+    title: 'Nova (3D Creation Studio)',
+    text: 'Build 3D dioramas with + Tent/Rocket presets or MIC (Voice-to-3D), SNAP grid, Blueprint/Turntable modes, and .OBJ/.PNG export.',
+    actionLabel: 'OPEN NOVA →',
   },
 ];
 
@@ -100,119 +117,193 @@ export const TutorialModal: React.FC<{
   open: boolean;
   isFirstPrompt: boolean;
   isCream: boolean;
+  activeModuleId: string | null;
   onClose: () => void;
-  onJumpModule: (moduleId: string) => void;
-}> = ({ open, isFirstPrompt, isCream, onClose, onJumpModule }) => {
+  onJumpModule: (moduleId: string | null) => void;
+}> = ({ open, isFirstPrompt, isCream, activeModuleId, onClose, onJumpModule }) => {
   const [started, setStarted] = useState(!isFirstPrompt);
   const [stepIdx, setStepIdx] = useState(0);
+  const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    if (!isFirstPrompt) setStarted(true);
+  }, [isFirstPrompt, open]);
+
+  const step = TOUR_STOPS[stepIdx] || TOUR_STOPS[0];
+
+  // Auto-advance or sync when user opens a module during the tour
+  useEffect(() => {
+    if (!open || !started) return;
+    if (activeModuleId && step.moduleId !== activeModuleId) {
+      const match = TOUR_STOPS.findIndex((s) => s.moduleId === activeModuleId);
+      if (match >= 0) setStepIdx(match);
+    }
+  }, [activeModuleId, open, started]);
+
+  // Measure target element bounding box for road-sign positioning
+  useEffect(() => {
+    if (!open || !started) return;
+    const measure = () => {
+      if (!step.selector) {
+        setRect(null);
+        return;
+      }
+      const el = document.querySelector(step.selector) as HTMLElement | null;
+      if (!el) {
+        setRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+    };
+    measure();
+    const t = setTimeout(measure, 120);
+    window.addEventListener('resize', measure);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', measure);
+    };
+  }, [open, started, stepIdx, step.selector, activeModuleId]);
 
   if (!open) return null;
 
-  const step = STEPS[stepIdx];
+  if (!started) {
+    return (
+      <div className="fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className={`w-full max-w-md border p-5 space-y-3.5 shadow-2xl ${
+          isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/55 text-[#F2ECE1]'
+        }`}>
+          <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+            MAZZAROTH · INTERACTIVE ROAD-SIGN TOUR
+          </div>
+          <h2 className="text-lg font-extrabold">Take a guided tour around the UI?</h2>
+          <p className="text-xs opacity-80 leading-relaxed">
+            Small road-sign popups will appear right beside each button and follow you inside each app. You can restart anytime via <strong>? GUIDE</strong> in the top bar.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              onClick={() => { playToggle(); setStarted(true); setStepIdx(0); onJumpModule(null); }}
+              className={`px-4 py-2 border font-mono text-xs font-bold uppercase ${
+                isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+              }`}
+            >
+              START GUIDED TOUR →
+            </button>
+            <button
+              onClick={() => { playClick(); onClose(); }}
+              className="px-4 py-2 border border-current/30 font-mono text-xs uppercase opacity-80 hover:opacity-100"
+            >
+              SKIP FOR NOW
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Compute road-sign box position next to highlighted element (or top-center inside apps)
+  const popStyle: React.CSSProperties = rect
+    ? {
+        position: 'fixed',
+        top: Math.min(window.innerHeight - 220, rect.top + rect.height + 12),
+        left: Math.max(16, Math.min(window.innerWidth - 340, rect.left)),
+        zIndex: 96,
+      }
+    : {
+        position: 'fixed',
+        bottom: 24,
+        right: 24,
+        zIndex: 96,
+      };
+
+  const targetAppId = step.id.replace('-inside', '');
+  const hasAppLaunch = ['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova'].includes(targetAppId) && !activeModuleId;
 
   return (
-    <div className="fixed inset-0 z-[95] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className={`w-full max-w-xl border p-5 space-y-4 shadow-2xl ${
-        isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/55 text-[#F2ECE1]'
-      }`}>
-        {!started ? (
-          <>
-            <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              MAZZAROTH OFFLINE SUITE · FIELD GUIDE
-            </div>
-            <h2 className="text-xl font-extrabold">Would you like a quick interactive tour?</h2>
-            <p className="text-xs opacity-80 leading-relaxed">
-              Mazzaroth packs 6 offline apps, voice cloning &amp; dictation, 3D labs, and Bible/astronomy tools. Take a 1-minute walkthrough to see where every feature lives, or skip and open this guide anytime from <strong>? GUIDE</strong> in the top bar.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+    <>
+      {rect && (
+        <div
+          className="fixed pointer-events-none z-[94] border-2 border-[#4ECDC4] shadow-[0_0_0_4px_rgba(78,205,196,0.22)] transition-all duration-200"
+          style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8 }}
+        />
+      )}
+
+      <div
+        style={popStyle}
+        className={`w-[320px] border p-3.5 space-y-2.5 shadow-2xl ${
+          isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#4ECDC4] text-[#F2ECE1]'
+        }`}
+      >
+        <div className="flex items-center justify-between font-mono text-[10px] font-bold">
+          <span className={isCream ? 'text-[#9E5B14]' : 'text-[#4ECDC4]'}>{step.badge}</span>
+          <button onClick={() => { playClick(); onClose(); }} className="opacity-65 hover:opacity-100 uppercase">EXIT ✕</button>
+        </div>
+        <div className="text-sm font-extrabold">{step.title}</div>
+        <p className="text-xs opacity-85 leading-relaxed">{step.text}</p>
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-current/15">
+          <div className="flex gap-1">
+            <button
+              disabled={stepIdx === 0}
+              onClick={() => {
+                playClick();
+                const prev = TOUR_STOPS[Math.max(0, stepIdx - 1)];
+                if (prev.moduleId === null && activeModuleId) onJumpModule(null);
+                setStepIdx((i) => Math.max(0, i - 1));
+              }}
+              className="px-2 py-1 border border-current/30 font-mono text-[10px] uppercase disabled:opacity-35"
+            >
+              ←
+            </button>
+            {stepIdx < TOUR_STOPS.length - 1 ? (
               <button
-                onClick={() => { playToggle(); setStarted(true); setStepIdx(0); }}
-                className={`px-4 py-2 border font-mono text-xs font-bold uppercase ${
+                onClick={() => {
+                  playClick();
+                  const next = TOUR_STOPS[stepIdx + 1];
+                  if (next.moduleId === null && activeModuleId) onJumpModule(null);
+                  setStepIdx((i) => i + 1);
+                }}
+                className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase ${
                   isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
                 }`}
               >
-                TAKE INTERACTIVE TOUR →
+                NEXT →
               </button>
+            ) : (
               <button
                 onClick={() => { playClick(); onClose(); }}
-                className="px-4 py-2 border border-current/30 font-mono text-xs uppercase opacity-80 hover:opacity-100"
+                className="px-2.5 py-1 border border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-mono text-[10px] font-bold uppercase"
               >
-                SKIP FOR NOW
+                DONE ✓
               </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center justify-between border-b border-current/20 pb-2.5">
-              <div>
-                <span className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-                  {step.badge} ({stepIdx + 1}/{STEPS.length})
-                </span>
-                <h2 className="text-lg font-extrabold mt-0.5">{step.title}</h2>
-              </div>
-              <button
-                onClick={() => { playClick(); onClose(); }}
-                className="px-2.5 py-1 border border-current/30 font-mono text-[10px] uppercase"
-              >
-                CLOSE
-              </button>
-            </div>
-
-            <p className="text-xs opacity-85 leading-relaxed">{step.summary}</p>
-            <ul className="space-y-2 text-xs">
-              {step.actions.map((a, i) => (
-                <li key={i} className="p-2.5 border border-current/15 flex items-start gap-2">
-                  <span className={`font-mono text-[10px] font-bold mt-0.5 ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>0{i + 1}</span>
-                  <span className="leading-relaxed">{a}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-current/15">
-              <div className="flex gap-1.5">
-                <button
-                  disabled={stepIdx === 0}
-                  onClick={() => { playClick(); setStepIdx((i) => Math.max(0, i - 1)); }}
-                  className="px-3 py-1.5 border border-current/30 font-mono text-xs uppercase disabled:opacity-35"
-                >
-                  ← PREV
-                </button>
-                {stepIdx < STEPS.length - 1 ? (
-                  <button
-                    onClick={() => { playClick(); setStepIdx((i) => i + 1); }}
-                    className={`px-3 py-1.5 border font-mono text-xs font-bold uppercase ${
-                      isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
-                    }`}
-                  >
-                    NEXT →
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => { playClick(); onClose(); }}
-                    className="px-3 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-mono text-xs font-bold uppercase"
-                  >
-                    FINISH TOUR ✓
-                  </button>
-                )}
-              </div>
-              {step.moduleId && (
-                <button
-                  onClick={() => {
-                    playOpen();
-                    onClose();
-                    onJumpModule(step.moduleId!);
-                  }}
-                  className={`px-3 py-1.5 border font-mono text-xs font-bold uppercase ${
-                    isCream ? 'border-[#2F6F4E] text-[#2F6F4E]' : 'border-[#4ECDC4] text-[#4ECDC4]'
-                  }`}
-                >
-                  TRY {step.moduleId.toUpperCase()} ↗
-                </button>
-              )}
-            </div>
-          </>
-        )}
+            )}
+          </div>
+          {hasAppLaunch && (
+            <button
+              onClick={() => {
+                playOpen();
+                onJumpModule(targetAppId);
+              }}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase ${
+                isCream ? 'border-[#2F6F4E] text-[#2F6F4E]' : 'border-[#4ECDC4] text-[#4ECDC4]'
+              }`}
+            >
+              {step.actionLabel || 'OPEN ↗'}
+            </button>
+          )}
+          {activeModuleId && (
+            <button
+              onClick={() => {
+                playClick();
+                onJumpModule(null);
+                setStepIdx((i) => Math.min(TOUR_STOPS.length - 1, i + 1));
+              }}
+              className="px-2 py-1 border border-current/30 font-mono text-[10px] uppercase"
+            >
+              LAUNCHER ↩
+            </button>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 };

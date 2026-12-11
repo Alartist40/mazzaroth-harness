@@ -7,7 +7,7 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playOpen, playSuccess, playToggle } from '../utils/sfx';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
-import { TtsReadButton, VoicePicker } from '../components/VoiceControls';
+import { TtsReadButton, VoicePicker, AmbientBar } from '../components/VoiceControls';
 import { awardHabitsXp } from '../utils/habitsReward';
 
 const EGW_COVER_OVERRIDES: Record<string, string> = {
@@ -490,6 +490,7 @@ const EgwWorkspace: React.FC = () => {
             )}
 
             <div className="flex flex-wrap items-center gap-2">
+              <AmbientBar />
               <VoicePicker />
               <TtsReadButton
                 text={currentCh ? currentCh.sections.map((s) => s.text).join(' ') : activeBook.summary}

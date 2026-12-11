@@ -10,14 +10,18 @@ import type { OfflineMapPack } from '../types';
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
-  const { setPinnedCoords, theme, tr } = useSuite();
+  const { pinnedCoords, setPinnedCoords, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>('globe');
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
   const [offlineOnly, setOfflineOnly] = useState(true);
   const [showDownloads, setShowDownloads] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedPlace, setSelectedPlace] = useState<WorldPlace>(MAP_PLACES[0]);
+  const [selectedPlace, setSelectedPlace] = useState<WorldPlace>(() =>
+    pinnedCoords
+      ? { id: `fly-${pinnedCoords.label}`, name: pinnedCoords.label, country: 'Biblical / Field', lat: pinnedCoords.lat, lon: pinnedCoords.lon, kind: 'city' }
+      : MAP_PLACES[0]
+  );
   const [pins, setPins] = useState<WorldPlace[]>([
     MAP_PLACES.find((p) => p.name === 'Tokyo') || MAP_PLACES[0],
     MAP_PLACES.find((p) => p.name === 'Kyoto') || MAP_PLACES[1],
@@ -53,7 +57,30 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
   const [activePmtiles, setActivePmtiles] = useState<string>('world.pmtiles');
   const [mapError, setMapError] = useState(false);
-  const rotRef = useRef({ lon: 139.65, lat: 35.68, dragging: false, lastX: 0, lastY: 0 });
+  const rotRef = useRef({
+    lon: pinnedCoords?.lon ?? 139.65,
+    lat: pinnedCoords?.lat ?? 35.68,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+  });
+
+  useEffect(() => {
+    if (!pinnedCoords) return;
+    if (Math.abs(pinnedCoords.lat - selectedPlace.lat) > 0.01 || Math.abs(pinnedCoords.lon - selectedPlace.lon) > 0.01) {
+      setSelectedPlace({
+        id: `fly-${pinnedCoords.label}`,
+        name: pinnedCoords.label,
+        country: 'Biblical / Field',
+        lat: pinnedCoords.lat,
+        lon: pinnedCoords.lon,
+        kind: 'city',
+      });
+      rotRef.current.lat = pinnedCoords.lat;
+      rotRef.current.lon = pinnedCoords.lon;
+      mapInstanceRef.current?.flyTo?.({ center: [pinnedCoords.lon, pinnedCoords.lat], zoom: 5.5 });
+    }
+  }, [pinnedCoords]);
 
   const installedPackKeys = useMemo(() => {
     const keys = new Set<string>();

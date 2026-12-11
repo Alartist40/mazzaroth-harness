@@ -13,7 +13,7 @@ import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
-import { TtsReadButton, VoicePicker, SttMicButton } from '../components/VoiceControls';
+import { TtsReadButton, VoicePicker, SttMicButton, AmbientBar } from '../components/VoiceControls';
 import { awardHabitsXp, getMasterySeals, recordMasterySeal } from '../utils/habitsReward';
 import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
@@ -852,7 +852,8 @@ const JymWorkspace: React.FC = () => {
                   <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
                     {activeReadingData.course.title} · MODULE {activeReadingData.mod.number}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AmbientBar />
                     <VoicePicker />
                     <TtsReadButton
                       text={activeReadingData.mod.blocks.map((b) => b.content).join(' ')}

@@ -162,6 +162,9 @@ export function setAmbientMode(mode: AmbientMode): void {
     ambientStopper = null;
   }
   ambientMode = mode;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('mazzaroth:ambient-change', { detail: mode }));
+  }
   if (mode === 'off' || typeof window === 'undefined') return;
   const Ctx = window.AudioContext || (window as any).webkitAudioContext;
   if (!Ctx) return;

@@ -3,7 +3,25 @@ use axum::response::{IntoResponse, Json, Response};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::process::Command;
+
+static POCKET_SERVE_SPAWNED: AtomicBool = AtomicBool::new(false);
+
+async fn ensure_pocket_tts_daemon(bin: &PathBuf) {
+    let is_cpp = bin.file_name().and_then(|n| n.to_str()).unwrap_or("").contains("cpp");
+    if is_cpp || POCKET_SERVE_SPAWNED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if tokio::net::TcpStream::connect("127.0.0.1:8082").await.is_ok() {
+        return;
+    }
+    let _ = Command::new(bin)
+        .args(["serve", "--host", "127.0.0.1", "--port", "8082", "--quantize"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+}
 
 const POCKET_TTS_VOICES_EN: &[(&str, &str)] = &[
     ("fantine", "Fantine (Gentle & Clear)"),
@@ -150,6 +168,33 @@ pub async fn handle_tts_synthesize(Json(req): Json<TtsRequest>) -> Response {
     });
 
     let clipped: String = text.chars().take(650).collect();
+
+    ensure_pocket_tts_daemon(&bin).await;
+    if tokio::net::TcpStream::connect("127.0.0.1:8082").await.is_ok() {
+        let bnd = "----MazzarothTtsBoundary";
+        let body = format!(
+            "--{bnd}\r\nContent-Disposition: form-data; name=\"text\"\r\n\r\n{clipped}\r\n\
+             --{bnd}\r\nContent-Disposition: form-data; name=\"voice_url\"\r\n\r\n{safe_voice}\r\n\
+             --{bnd}--\r\n"
+        );
+        let client = reqwest::Client::new();
+        if let Ok(resp) = client
+            .post("http://127.0.0.1:8082/tts")
+            .header("Content-Type", format!("multipart/form-data; boundary={bnd}"))
+            .body(body)
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(bytes) = resp.bytes().await {
+                    if !bytes.is_empty() {
+                        return ([(header::CONTENT_TYPE, "audio/wav")], bytes.to_vec()).into_response();
+                    }
+                }
+            }
+        }
+    }
+
     let tmp_wav = std::env::temp_dir().join(format!(
         "mazzaroth_tts_{}_{}.wav",
         std::process::id(),

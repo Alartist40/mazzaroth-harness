@@ -154,7 +154,7 @@ export const EditorialShell: React.FC<EditorialShellProps> = ({
       {/* Right Compact AI Study Chat Drawer (Image 5 style) */}
       {aiOpen && (
         <aside className={`hidden md:flex w-72 lg:w-80 border-l flex-col min-h-0 overflow-hidden shrink-0 ${aiPaneCls}`}>
-          <div className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}>
+          <div className={`px-3.5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${isCream ? 'border-[#1e1b18]/15' : 'border-[#241b38]'}`}>
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: brandAccent }} />
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider">{suite.tr('aiAssistant')}</span>

@@ -4,7 +4,7 @@ import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { TutorialModal } from './components/TutorialModal';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
-import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, type SoundProfile } from './utils/sfx';
+import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, getAmbientMode, setAmbientMode, type SoundProfile, type AmbientMode } from './utils/sfx';
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
 import { usePersistedState } from './hooks/usePersistedState';
 import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
@@ -454,14 +454,20 @@ export default function App() {
   const [tutorialFirstPrompt, setTutorialFirstPrompt] = useState<boolean>(() => {
     try { return !localStorage.getItem('mazzaroth_tutorial_seen'); } catch { return false; }
   });
+  const [ambientActive, setAmbientActive] = useState<AmbientMode>(() => getAmbientMode());
 
   useEffect(() => {
     const onOpenMod = (e: Event) => {
       const detail = (e as CustomEvent<{ moduleId?: ModuleId }>).detail;
       if (detail?.moduleId) setActiveModuleId(detail.moduleId);
     };
+    const onAmbient = (e: Event) => setAmbientActive((e as CustomEvent<AmbientMode>).detail);
     window.addEventListener('mazzaroth:open-module', onOpenMod);
-    return () => window.removeEventListener('mazzaroth:open-module', onOpenMod);
+    window.addEventListener('mazzaroth:ambient-change', onAmbient);
+    return () => {
+      window.removeEventListener('mazzaroth:open-module', onOpenMod);
+      window.removeEventListener('mazzaroth:ambient-change', onAmbient);
+    };
   }, []);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [navTarget, setNavTarget] = useState<CommandTarget | null>(null);
@@ -679,6 +685,7 @@ export default function App() {
           {/* Global Command Palette Trigger (⌘K) */}
           <div className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <button
+              data-tour="search"
               onClick={() => setCmdOpen(true)}
               className={`px-2.5 py-1 border font-mono text-[0.62rem] flex items-center gap-1.5 transition-colors ${
                 isCream
@@ -705,10 +712,23 @@ export default function App() {
             >
               ? GUIDE
             </button>
+            {ambientActive !== 'off' && (
+              <button
+                onClick={() => {
+                  playClick();
+                  setAmbientMode('off');
+                  api.stopSpeech();
+                }}
+                className="ml-1.5 px-2.5 py-1 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-[0.62rem] font-bold uppercase"
+                title="Stop Ambient Soundscape & Voice Audio"
+              >
+                ■ {ambientActive}
+              </button>
+            )}
           </div>
 
           {/* Language Dropdown */}
-          <div className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+          <div data-tour="lang" className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <ThemedSelect
               value={lang}
               onChange={(v) => setLang(v as LangCode)}
@@ -754,7 +774,7 @@ export default function App() {
               {powerMode === 'field' ? 'PWR: FIELD' : 'PWR: PERF'}
             </button>
             {/* 4-Theme Architectural Switcher: CREAM · NIGHT · CATACOMB · AMETHYST */}
-            <div className="ml-1">
+            <div data-tour="theme" className="ml-1">
               <ThemedSelect
                 value={launcherTheme}
                 onChange={(v) => selectLauncherTheme(v as 'royal' | 'cream' | 'terracotta' | 'amethyst')}
@@ -1015,7 +1035,7 @@ export default function App() {
                       }}
                       className="group p-4 h-full min-h-[252px] flex flex-col justify-between cursor-pointer"
                     >
-                      <div>
+                      <div data-tour={`app-${mod.id}`}>
                         {/* Top Version & GitHub Strip */}
                         <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
                           <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
@@ -1503,11 +1523,12 @@ export default function App() {
         open={tutorialOpen}
         isFirstPrompt={tutorialFirstPrompt}
         isCream={isCream}
+        activeModuleId={activeModuleId}
         onClose={() => {
           setTutorialOpen(false);
           try { localStorage.setItem('mazzaroth_tutorial_seen', '1'); } catch {}
         }}
-        onJumpModule={(id) => setActiveModuleId(id as ModuleId)}
+        onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
 
       {rewardToast && (
