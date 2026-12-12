@@ -25,6 +25,7 @@ const FieldSuiteWorkspace = lazy(() => import('./workspaces/FieldSuiteWorkspace'
 const GamesWorkspace = lazy(() => import('./workspaces/GamesWorkspace'));
 const PythonWorkspace = lazy(() => import('./workspaces/PythonWorkspace'));
 const LibraryWorkspace = lazy(() => import('./workspaces/LibraryWorkspace'));
+const JymWorkspace = lazy(() => import('./workspaces/JymWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -152,6 +153,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     orion: { name: 'Orion (オリオン)', tagline: '子ども向けミニゲーム・速読・XP武器庫', description: 'クロスワード、速読、ビート発声、習慣XPで解放するRPG装備スタジオ。' },
     pyxis: { name: 'Pyxis (ピクシス)', tagline: '30 Days of Python コーディング入門', description: 'Asabeneh/30-Days-Of-Python に基づく30日Python講座。Spectraと連動。' },
     library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
+    jym: { name: 'JYM (パスファインダー)', tagline: '進級クラス・ロープ結び・救急＆野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -165,6 +167,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     orion: { name: 'Orion', tagline: 'Minijuegos, Lectura Rápida y Armería XP', description: 'Crucigrama, lectura rápida, ritmo y armadura RPG desbloqueable con XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 lecciones basadas en Asabeneh/30-Days-Of-Python conectadas con Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
+    jym: { name: 'JYM', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -178,6 +181,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     orion: { name: 'Orion', tagline: 'Mini-Jeux, Lecture Rapide & Armurerie XP', description: 'Mots croisés, lecture rapide, jeu de rythme et équipement RPG via XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Académie 30 Days of Python', description: '30 leçons basées sur Asabeneh/30-Days-Of-Python liées à Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
+    jym: { name: 'JYM', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -191,6 +195,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     orion: { name: 'Orion', tagline: 'Minijogos, Leitura Rápida e Arsenal XP', description: 'Palavras cruzadas, leitura rápida, ritmo e equipamentos RPG via XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 aulas baseadas em Asabeneh/30-Days-Of-Python ligadas ao Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
+    jym: { name: 'JYM', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
   },
 };
 
@@ -458,6 +463,30 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Add Local PDFs', desc: 'Import any PDF offline and read it directly inside Athenaeum.' },
       { num: '03', title: 'Favorites Shelf', desc: 'Star favorite volumes for instant access.' }
     ]
+  },
+  {
+    id: 'jym',
+    name: 'JYM Academy',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#2dd4bf',
+    hoverBg: '#0c1b1a',
+    tagline: 'Pathfinder Classes, Honors, Knot Animator & Survival Kit',
+    description: 'Standalone Junior Youth Ministry & Pathfinder curriculum with progressive classes, field decision trees, and kit builder.',
+    overview: 'Dedicated course & skill studio separated from Vesper for focused youth & Pathfinder training.',
+    bundleSize: '18 MB',
+    releaseNote: 'Separated from Vesper into a dedicated Pathfinder & JYM Course Studio.',
+    updating: false,
+    downloadedMb: 18,
+    totalMb: 18,
+    slides: ['Pathfinder Progressive Classes', 'Interactive Knot Animator', 'Offline Survival Kit Builder'],
+    features: [
+      { num: '01', title: 'Pathfinder Classes', desc: 'Friend through Guide modules with progress badges.' },
+      { num: '02', title: 'Field Decision Trees', desc: 'Interactive first-aid & wilderness branching scenarios.' },
+      { num: '03', title: 'Survival Kit Builder', desc: 'Pack weight & camp readiness checklist.' }
+    ]
   }
 ];
 
@@ -573,6 +602,13 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
           <rect x="22" y="8" width="6" height="20" />
         </svg>
       );
+    case 'jym':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polygon points="18,6 29,18 18,30 7,18" />
+          <circle cx="18" cy="18" r="3.5" />
+        </svg>
+      );
   }
 };
 
@@ -624,7 +660,7 @@ export default function App() {
   const [lang, setLang] = usePersistedState<LangCode>('mazzaroth_lang', 'en');
   const [activeTab, setActiveTab] = useState<'apps' | 'packs'>('apps');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent'>('suite');
+  const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent' | 'cat:reading' | 'cat:sky' | 'cat:kids' | 'cat:field' | 'cat:pro'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
   const [fontScale, setFontScale] = useState(100);
   const [bookmarked, setBookmarked] = usePersistedState<Record<string, boolean>>('mazzaroth_bookmarks', {});
@@ -698,7 +734,6 @@ export default function App() {
   const [hintDraft, setHintDraft] = useState('');
   const [unlockInput, setUnlockInput] = useState('');
   const [pinError, setPinError] = useState('');
-  const [appCategory, setAppCategory] = useState<'all' | 'reading' | 'sky' | 'kids' | 'field' | 'pro'>('all');
   const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
@@ -855,15 +890,15 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library']),
-    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library']),
-    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library']),
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym']),
+    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym']),
+    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym']),
   };
 
-  const CATEGORY_MAP: Record<Exclude<typeof appCategory, 'all'>, Set<ModuleId>> = {
+  const CATEGORY_MAP: Record<'reading' | 'sky' | 'kids' | 'field' | 'pro', Set<ModuleId>> = {
     reading: new Set(['vesper', 'library']),
     sky: new Set(['astrolabe']),
-    kids: new Set(['solstice', 'orion']),
+    kids: new Set(['solstice', 'orion', 'jym']),
     field: new Set(['field']),
     pro: new Set(['nova', 'lyra', 'spectra', 'pyxis', 'nebula']),
   };
@@ -871,7 +906,8 @@ export default function App() {
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const allowed = TIER_ALLOWED[userTier];
-    const catSet = appCategory === 'all' ? null : CATEGORY_MAP[appCategory];
+    const catKey = sortBy.startsWith('cat:') ? (sortBy.slice(4) as keyof typeof CATEGORY_MAP) : null;
+    const catSet = catKey ? CATEGORY_MAP[catKey] : null;
     const list = localizedModules.filter(
       (m) =>
         allowed.has(m.id) &&
@@ -1264,6 +1300,7 @@ export default function App() {
               />
             )}
             {activeModule.id === 'library' && <LibraryWorkspace />}
+            {activeModule.id === 'jym' && <JymWorkspace />}
           </Suspense>
         </div>
       ) : (
@@ -1297,30 +1334,6 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {activeTab === 'apps' && (
-                <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
-                  {([
-                    ['all', 'ALL'],
-                    ['reading', 'READING'],
-                    ['sky', 'SKY & EARTH'],
-                    ['kids', 'KIDS & COURSES'],
-                    ['field', 'FIELD'],
-                    ['pro', 'CREATE & PRO'],
-                  ] as const).map(([cid, label]) => (
-                    <button
-                      key={cid}
-                      onClick={() => { playClick(); setAppCategory(cid); }}
-                      className={`px-2 py-1 border uppercase transition-colors ${
-                        appCategory === cid
-                          ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C] font-bold' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66] font-bold'
-                          : isCream ? 'border-[#2B241C]/35 text-[#221C16] hover:bg-[#2B241C]/10' : 'border-[#EBE4D6]/20 text-[#F2ECE1] hover:border-[#F0CC66]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
               <button
                 onClick={async () => {
                   if (checkingUpdates) return;
@@ -1376,9 +1389,14 @@ export default function App() {
                   value={sortBy}
                   onChange={(v) => setSortBy(v as typeof sortBy)}
                   options={[
-                    { value: 'suite', label: 'Suite Order' },
-                    { value: 'az', label: 'Name (A–Z)' },
-                    { value: 'recent', label: 'Recently Updated' },
+                    { value: 'suite', label: lang === 'ja' ? 'スイート順' : lang === 'es' ? 'Orden Suite' : lang === 'fr' ? 'Ordre Suite' : lang === 'pt' ? 'Ordem Suite' : 'Suite Order' },
+                    { value: 'az', label: lang === 'ja' ? '名前 (A–Z)' : 'Name (A–Z)' },
+                    { value: 'recent', label: lang === 'ja' ? '更新日順' : lang === 'es' ? 'Recientes' : lang === 'fr' ? 'Récents' : lang === 'pt' ? 'Recentes' : 'Recently Updated' },
+                    { value: 'cat:reading', label: lang === 'ja' ? '分類: 読書＆聖書' : lang === 'es' ? 'Cat: Lectura y Fe' : lang === 'fr' ? 'Cat: Lecture & Foi' : lang === 'pt' ? 'Cat: Leitura e Fé' : 'Category: Reading & Faith' },
+                    { value: 'cat:sky', label: lang === 'ja' ? '分類: 天文＆地図' : lang === 'es' ? 'Cat: Cielo y Tierra' : lang === 'fr' ? 'Cat: Ciel & Terre' : lang === 'pt' ? 'Cat: Céu e Terra' : 'Category: Sky & Earth' },
+                    { value: 'cat:kids', label: lang === 'ja' ? '分類: 学習＆子ども' : lang === 'es' ? 'Cat: Cursos y Niños' : lang === 'fr' ? 'Cat: Cours & Enfants' : lang === 'pt' ? 'Cat: Cursos e Kids' : 'Category: Kids & Courses' },
+                    { value: 'cat:field', label: lang === 'ja' ? '分類: 野外＆通信' : lang === 'es' ? 'Cat: Campo y Superv.' : lang === 'fr' ? 'Cat: Terrain & Survie' : lang === 'pt' ? 'Cat: Campo e Sobrev.' : 'Category: Field & Survival' },
+                    { value: 'cat:pro', label: lang === 'ja' ? '分類: 制作＆プロ' : lang === 'es' ? 'Cat: Crear y Pro' : lang === 'fr' ? 'Cat: Créer & Pro' : lang === 'pt' ? 'Cat: Criar e Pro' : 'Category: Create & Pro' },
                   ]}
                   btnClass={`h-8 px-2.5 border text-xs ${isCream ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1]'}`}
                   menuClass={isCream ? 'bg-[#EFE1C6] border border-[#2B241C]/50 text-[#221C16] text-xs' : 'bg-[#1C1922] border border-[#EBE4D6]/25 text-[#F2ECE1] text-xs'}

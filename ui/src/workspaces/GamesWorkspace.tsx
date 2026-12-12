@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
@@ -254,9 +255,16 @@ const ARMORY_GEAR = [
 ];
 
 export const GamesWorkspace: React.FC = () => {
-  const { theme } = useSuite();
+  const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
   const [tab, setTab] = useState<GameTab>('crossword');
+  const trOr = {
+    en: { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · SUBJECT SCORES' },
+    ja: { t1: '01 · クロスワード戦', t2: '02 · 速読', t3: '03 · ビート発声', t4: '04 · 英雄武器庫', t5: '05 · カード図鑑', t6: '06 · 教科スコア' },
+    es: { t1: '01 · CRUCIGRAMA RPG', t2: '02 · LECTURA RÁPIDA', t3: '03 · HABLA AL RITMO', t4: '04 · ARMERÍA', t5: '05 · ÁLBUM CARTAS', t6: '06 · PUNTOS MATERIA' },
+    fr: { t1: '01 · MOTS CROISÉS RPG', t2: '02 · LECTURE RAPIDE', t3: '03 · RYTHME VOCAL', t4: '04 · ARMURERIE', t5: '05 · CLASSEUR', t6: '06 · SCORES MATIÈRES' },
+    pt: { t1: '01 · CRUZADA RPG', t2: '02 · LEITURA RÁPIDA', t3: '03 · FALE NO RITMO', t4: '04 · ARSENAL', t5: '05 · ÁLBUM CARTAS', t6: '06 · PONTOS MATÉRIA' },
+  }[lang] || { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · SUBJECT SCORES' };
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [subject, setSubject] = useState<Subject>('bible');
   const [cwSeed, setCwSeed] = useState(1);
@@ -378,8 +386,8 @@ export const GamesWorkspace: React.FC = () => {
     setEquippedGear((p) => ({ ...p, [item.slot]: item.id }));
   };
 
-  const cardCls = isCream ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]' : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
-  const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[#EBE4D6]/25 hover:bg-white/10';
+  const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
+  const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[var(--mz-border)] hover:bg-white/10';
 
   const strikeWithAnswers = () => {
     const allPlaced = [...activeCw.across, ...activeCw.down];
@@ -438,19 +446,19 @@ export const GamesWorkspace: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           {([
-            ['crossword', '01 · BATTLE CROSSWORD'],
-            ['speedread', '02 · SPEED READER'],
-            ['beat', '03 · SPEAK TO BEAT'],
-            ['armory', '04 · HERO ARMORY'],
-            ['binder', `05 · CARD BINDER (${cardAlbum.length}/${STUDY_CARDS.length})`],
-            ['more', '06 · SUBJECT SCORES'],
+            ['crossword', trOr.t1],
+            ['speedread', trOr.t2],
+            ['beat', trOr.t3],
+            ['armory', trOr.t4],
+            ['binder', `${trOr.t5} (${cardAlbum.length}/${STUDY_CARDS.length})`],
+            ['more', trOr.t6],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               onClick={() => { playClick(); setTab(id); }}
               className={`px-2.5 py-1.5 border font-mono text-[10.5px] font-bold uppercase ${
                 tab === id
-                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]'
+                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[var(--mz-accent)] text-[#141218] border-[var(--mz-accent)]'
                   : btnCls
               }`}
             >
@@ -477,6 +485,7 @@ export const GamesWorkspace: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* LEFT: Crossword Grid */}
             <div className={`lg:col-span-6 border p-4 flex flex-col items-center gap-3 ${cardCls}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
               <div className="w-full flex items-center justify-between text-xs font-mono">
                 <span className="font-bold uppercase">{subject} · {difficulty} ({activeCw.size}×{activeCw.size})</span>
                 <button onClick={() => { setCwSeed((s) => s + 1); setCwGrid({}); setCwSolved(false); playClick(); }} className={`px-2.5 py-0.5 border text-[10px] font-bold ${btnCls}`}>

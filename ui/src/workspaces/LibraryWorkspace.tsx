@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
@@ -75,9 +76,16 @@ async function saveLocalPdf(entry: LocalPdfEntry): Promise<void> {
 }
 
 export const LibraryWorkspace: React.FC = () => {
-  const { theme } = useSuite();
+  const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
   const [shelf, setShelf] = useState<ShelfId>('all');
+  const trLib = {
+    en: { all: 'ALL SHELVES', fav: '★ FAVORITES', lit: 'CLASSICS', surv: 'SURVIVAL & MED', sci: 'SCIENCE & SKY', pdf: 'MY PDFs', add: '+ ADD PDF BOOK', filter: 'Filter books...' },
+    ja: { all: 'すべての書棚', fav: '★ お気に入り', lit: '古典文学', surv: 'サバイバル', sci: '科学・天文', pdf: 'マイPDF', add: '+ PDFを追加', filter: '書籍を検索...' },
+    es: { all: 'ESTANTERÍAS', fav: '★ FAVORITOS', lit: 'CLÁSICOS', surv: 'SUPERVIVENCIA', sci: 'CIENCIA Y CIELO', pdf: 'MIS PDFs', add: '+ AÑADIR PDF', filter: 'Filtrar libros...' },
+    fr: { all: 'RAYONS', fav: '★ FAVORIS', lit: 'CLASSIQUES', surv: 'SURVIE & MÉD', sci: 'SCIENCE & CIEL', pdf: 'MES PDFs', add: '+ AJOUTER PDF', filter: 'Filtrer...' },
+    pt: { all: 'ESTANTES', fav: '★ FAVORITOS', lit: 'CLÁSSICOS', surv: 'SOBREVIVÊNCIA', sci: 'CIÊNCIA E CÉU', pdf: 'MEUS PDFs', add: '+ ADICIONAR PDF', filter: 'Filtrar livros...' },
+  }[lang] || { all: 'ALL SHELVES', fav: '★ FAVORITES', lit: 'CLASSICS', surv: 'SURVIVAL & MED', sci: 'SCIENCE & SKY', pdf: 'MY PDFs', add: '+ ADD PDF BOOK', filter: 'Filter books...' };
   const [search, setSearch] = useState('');
   const [vaultDocs, setVaultDocs] = useState<any[]>([]);
   const [localPdfs, setLocalPdfs] = useState<LocalPdfEntry[]>([]);
@@ -175,31 +183,29 @@ export const LibraryWorkspace: React.FC = () => {
     e.target.value = '';
   };
 
-  const cardCls = isCream
-    ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
-    : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
+  const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream
     ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
-    : 'border-[#EBE4D6]/25 hover:bg-white/10';
+    : 'border-[var(--mz-border)] hover:bg-white/10';
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           {([
-            ['all', 'ALL SHELVES'],
-            ['favorites', '★ FAVORITES'],
-            ['literature', 'CLASSICS'],
-            ['survival', 'SURVIVAL & MED'],
-            ['science', 'SCIENCE & SKY'],
-            ['pdfs', 'MY PDFs'],
+            ['all', trLib.all],
+            ['favorites', trLib.fav],
+            ['literature', trLib.lit],
+            ['survival', trLib.surv],
+            ['science', trLib.sci],
+            ['pdfs', trLib.pdf],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               onClick={() => { playClick(); setShelf(id); setActiveBook(null); }}
               className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase ${
                 shelf === id
-                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]'
+                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[var(--mz-accent)] text-[#141218] border-[var(--mz-accent)]'
                   : btnCls
               }`}
             >
@@ -211,7 +217,7 @@ export const LibraryWorkspace: React.FC = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter books..."
+            placeholder={trLib.filter}
             className="px-2.5 py-1 border border-current/25 bg-transparent font-mono text-xs w-44"
           />
           <input ref={pdfInputRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={handleUploadPdf} />
@@ -219,7 +225,7 @@ export const LibraryWorkspace: React.FC = () => {
             onClick={() => pdfInputRef.current?.click()}
             className="px-3 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-[10px] font-bold uppercase"
           >
-            + ADD PDF BOOK
+            {trLib.add}
           </button>
         </div>
       </div>
@@ -268,6 +274,7 @@ export const LibraryWorkspace: React.FC = () => {
         </div>
       ) : (
         <div className={`flex-1 border p-6 flex flex-col justify-end overflow-x-auto overflow-y-hidden relative ${cardCls}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
           <div className="text-center mb-auto pt-4 space-y-1">
             <div className="font-mono text-[10px] tracking-[0.25em] uppercase opacity-60">ATHENAEUM · OFFLINE LIBRARY SHELF</div>
             <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playSuccess } from '../utils/sfx';
 
@@ -65,9 +66,16 @@ const HERBARIUM_CARDS: HerbariumEntry[] = [
 ];
 
 export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' | 'herbarium' }> = ({ initialTab = 'chronos' }) => {
-  const { theme, sendToAcademy } = useSuite();
+  const { theme, lang, sendToAcademy } = useSuite();
   const isCream = theme === 'cream';
   const [tab, setTab] = useState<'chronos' | 'hermes' | 'herbarium'>(initialTab);
+  const trField = {
+    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', t3: '03 · HERBARIUM (ENCYCLOPEDIA)', sub: 'Offline Field & Expedition Suite' },
+    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · HERMES（モールス/LoRa）', t3: '03 · HERBARIUM（植物図鑑）', sub: 'オフライン野外・通信スイート' },
+    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (ENCICLOPEDIA)', sub: 'Suite Offline de Campo' },
+    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (HERBIER)', sub: 'Suite Terrain Hors-Ligne' },
+    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (ENCICLOPÉDIA)', sub: 'Suíte Offline de Campo' },
+  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', t3: '03 · HERBARIUM (ENCYCLOPEDIA)', sub: 'Offline Field & Expedition Suite' };
 
   // Chronos state
   const [crew, setCrew] = useState(2);
@@ -102,12 +110,10 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
   const [seasonFilter, setSeasonFilter] = useState<string>('All');
   const [herbQuery, setHerbQuery] = useState('');
 
-  const cardCls = isCream
-    ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
-    : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
+  const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream
     ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
-    : 'border-[#EBE4D6]/25 hover:bg-white/10';
+    : 'border-[var(--mz-border)] hover:bg-white/10';
 
   const encodedMorse = useMemo(
     () =>
@@ -207,16 +213,16 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           {([
-            ['chronos', '01 · CHRONOS (LOGBOOK)'],
-            ['hermes', '02 · HERMES (MORSE / RNS LORA)'],
-            ['herbarium', '03 · HERBARIUM (ENCYCLOPEDIA)'],
+            ['chronos', trField.t1],
+            ['hermes', trField.t2],
+            ['herbarium', trField.t3],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               onClick={() => { playClick(); setTab(id); }}
               className={`px-3 py-1.5 border font-mono text-[11px] font-bold uppercase transition-colors ${
                 tab === id
-                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]'
+                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[var(--mz-accent)] text-[#141218] border-[var(--mz-accent)]'
                   : btnCls
               }`}
             >
@@ -224,7 +230,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
             </button>
           ))}
         </div>
-        <span className="font-mono text-[10px] opacity-65 uppercase">Offline Field & Expedition Suite</span>
+        <span className="font-mono text-[10px] opacity-65 uppercase">{trField.sub}</span>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">

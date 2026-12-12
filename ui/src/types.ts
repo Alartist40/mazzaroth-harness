@@ -11,7 +11,8 @@ export type ModuleId =
   | 'field'
   | 'orion'
   | 'pyxis'
-  | 'library';
+  | 'library'
+  | 'jym';
 
 export interface ModuleFeature {
   num: string;

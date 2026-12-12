@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess } from '../utils/sfx';
@@ -332,18 +333,23 @@ const PYTHON_30_DAYS: PythonLesson[] = [
 ];
 
 export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => void }> = ({ onTestInSpectra }) => {
-  const { theme } = useSuite();
+  const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
   const [dayNum, setDayNum] = useState(1);
   const [completedDays, setCompletedDays] = usePersistedState<number[]>('mazzaroth_pyxis_days', []);
   const lesson = PYTHON_30_DAYS[dayNum - 1] || PYTHON_30_DAYS[0];
+  const trPy = {
+    en: { title: 'Pyxis · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' },
+    ja: { title: 'Pyxis · 30日間Python講座', test: 'Spectraノートで実行 →', done: '完了' },
+    es: { title: 'Pyxis · 30 Días de Python', test: 'Probar en Spectra →', done: 'Completado' },
+    fr: { title: 'Pyxis · 30 Jours de Python', test: 'Tester dans Spectra →', done: 'Terminé' },
+    pt: { title: 'Pyxis · 30 Dias de Python', test: 'Testar no Spectra →', done: 'Concluído' },
+  }[lang] || { title: 'Pyxis · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' };
 
-  const cardCls = isCream
-    ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
-    : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
+  const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream
     ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
-    : 'border-[#EBE4D6]/25 hover:bg-white/10';
+    : 'border-[var(--mz-border)] hover:bg-white/10';
 
   const markComplete = () => {
     if (!completedDays.includes(lesson.day)) {
@@ -357,13 +363,13 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider">Pyxis · 30 Days of Python</h2>
+          <h2 className="text-sm font-mono font-bold uppercase tracking-wider">{trPy.title}</h2>
           <p className="text-[11px] opacity-70">
             Curriculum adapted with gratitude from{' '}
             <a href="https://github.com/Asabeneh/30-Days-Of-Python" target="_blank" rel="noreferrer" className="underline">
               Asabeneh/30-Days-Of-Python
             </a>{' '}
-            (MIT) · {completedDays.length}/30 Completed
+            (MIT) · {completedDays.length}/30 {trPy.done}
           </p>
         </div>
         <button
@@ -374,12 +380,13 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
           }}
           className="px-3.5 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-xs font-bold uppercase"
         >
-          Test in Spectra Notebook →
+          {trPy.test}
         </button>
       </div>
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 overflow-hidden">
         <div className={`lg:col-span-4 border p-3 overflow-y-auto space-y-1.5 min-h-0 ${cardCls}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           {PYTHON_30_DAYS.map((l) => (
             <button
               key={l.day}

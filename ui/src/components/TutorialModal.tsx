@@ -270,6 +270,15 @@ const TOUR_STOPS: TourStop[] = [
     text: 'Browse vertical book spines by theme or Favorites, and upload your own local PDFs to read directly offline!',
     actionLabel: 'OPEN ATHENAEUM →',
   },
+  {
+    id: 'jym',
+    selector: '[data-tour="app-jym"]',
+    moduleId: null,
+    badge: 'STEP 15 · JYM ACADEMY',
+    title: 'JYM Academy (Pathfinder & Skills)',
+    text: 'Dedicated Pathfinder & Junior Youth curriculum with progressive classes, interactive Knot Animator, Field Decision Trees, and Survival Kit Builder!',
+    actionLabel: 'OPEN JYM →',
+  },
 ];
 
 export const TutorialModal: React.FC<{
