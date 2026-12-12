@@ -241,7 +241,25 @@ const TOUR_STOPS: TourStop[] = [
     moduleId: 'field',
     badge: 'INSIDE FIELD SUITE',
     title: 'Logbook, LoRa/Morse & Botany Encyclopedia',
-    text: 'Switch between 01 Chronos (rations & journal), 02 Hermes (Text ↔ Morse + LoRa presets + 650Hz audio), and 03 Herbarium (searchable plants & toxic look-alikes). Also try PROFILES…, TOUCH, and LAN SYNC in the top bar!',
+    text: 'Switch between 01 Chronos (rations & journal), 02 Hermes (Text ↔ Morse + LoRa presets + 650Hz audio), and 03 Herbarium (searchable plants & toxic look-alikes). Also try TIER: KID/CASUAL/PRO and REPORT in the top bar!',
+  },
+  {
+    id: 'orion',
+    selector: '[data-tour="app-orion"]',
+    moduleId: null,
+    badge: 'STEP 12 · ORION',
+    title: 'Orion (Kids Mini-Games & Armory)',
+    text: 'Solve Crosswords, train with the accelerating Speed Reader, play Speak-to-Beat, and spend study XP in the Habitica-inspired Hero Armory!',
+    actionLabel: 'OPEN ORION →',
+  },
+  {
+    id: 'pyxis',
+    selector: '[data-tour="app-pyxis"]',
+    moduleId: null,
+    badge: 'STEP 13 · PYXIS',
+    title: 'Pyxis (30 Days of Python)',
+    text: 'Learn Python from basics to pro (crediting Asabeneh/30-Days-Of-Python) and test any lesson directly inside Spectra Notebook!',
+    actionLabel: 'OPEN PYXIS →',
   },
 ];
 

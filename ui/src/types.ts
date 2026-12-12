@@ -1,4 +1,5 @@
 export type LangCode = 'en' | 'es' | 'fr' | 'ja' | 'pt';
+export type UserTier = 'kid' | 'casual' | 'pro';
 export type ModuleId =
   | 'nebula'
   | 'astrolabe'
@@ -7,7 +8,9 @@ export type ModuleId =
   | 'solstice'
   | 'nova'
   | 'lyra'
-  | 'field';
+  | 'field'
+  | 'orion'
+  | 'pyxis';
 
 export interface ModuleFeature {
   num: string;

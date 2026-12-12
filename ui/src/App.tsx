@@ -11,7 +11,7 @@ import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } fr
 import { usePersistedState } from './hooks/usePersistedState';
 import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
 import { TopDraftingRuler, LeftDraftingRuler, useDraftingCoords } from './components/DraftingRulers';
-import type { LangCode, ModuleId, MazzarothModule } from './types';
+import type { LangCode, ModuleId, MazzarothModule, UserTier } from './types';
 
 // Lazy-loaded unified 6-pillar sovereign workspaces
 const NebulaWorkspace = lazy(() => import('./workspaces/NebulaWorkspace'));
@@ -22,6 +22,8 @@ const SolsticeWorkspace = lazy(() => import('./workspaces/SolsticeWorkspace'));
 const NovaWorkspace = lazy(() => import('./workspaces/NovaWorkspace'));
 const LyraWorkspace = lazy(() => import('./workspaces/LyraWorkspace'));
 const FieldSuiteWorkspace = lazy(() => import('./workspaces/FieldSuiteWorkspace'));
+const GamesWorkspace = lazy(() => import('./workspaces/GamesWorkspace'));
+const PythonWorkspace = lazy(() => import('./workspaces/PythonWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -146,6 +148,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
     lyra: { name: 'Lyra (ライラ)', tagline: '音声クローン・TTS＆STTディクテーション', description: 'オフライン音声クローン作成、Pocket-TTS試聴、Handy音声入力メモ。' },
     field: { name: 'Chronos · Hermes', tagline: '野営ログ・モールス通信・救急植物図鑑', description: '遠征配給計算、オフライン日誌、音声モールス、救急・ロープワーク図鑑。' },
+    orion: { name: 'Orion (オリオン)', tagline: '子ども向けミニゲーム・速読・XP武器庫', description: 'クロスワード、速読、ビート発声、習慣XPで解放するRPG装備スタジオ。' },
+    pyxis: { name: 'Pyxis (ピクシス)', tagline: '30 Days of Python コーディング入門', description: 'Asabeneh/30-Days-Of-Python に基づく30日Python講座。Spectraと連動。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -156,6 +160,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Estudio de Clonación de Voz, TTS y Dictado Offline', description: 'Clona voces localmente con Pocket-TTS y dicta notas sin conexión.' },
     field: { name: 'Chronos · Hermes', tagline: 'Bitácora de Campo, Morse y Guía Herbarium', description: 'Raciones de expedición, clave Morse con audio y guía botánica/primeros auxilios.' },
+    orion: { name: 'Orion', tagline: 'Minijuegos, Lectura Rápida y Armería XP', description: 'Crucigrama, lectura rápida, ritmo y armadura RPG desbloqueable con XP.' },
+    pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 lecciones basadas en Asabeneh/30-Days-Of-Python conectadas con Spectra.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -166,6 +172,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
     field: { name: 'Chronos · Hermes', tagline: 'Journal de Terrain, Morse & Herbier', description: 'Rations, journal hors-ligne, émetteur Morse audio et guide botanique/secours.' },
+    orion: { name: 'Orion', tagline: 'Mini-Jeux, Lecture Rapide & Armurerie XP', description: 'Mots croisés, lecture rapide, jeu de rythme et équipement RPG via XP.' },
+    pyxis: { name: 'Pyxis', tagline: 'Académie 30 Days of Python', description: '30 leçons basées sur Asabeneh/30-Days-Of-Python liées à Spectra.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -176,6 +184,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     nova: { name: 'Nova', tagline: 'Estúdio 3D Procedural, Sprites e Exportação .OBJ', description: 'Crie malhas 3D e recorte folhas de sprites localmente sem internet.' },
     lyra: { name: 'Lyra', tagline: 'Estúdio de Voz Offline (Clonagem TTS e Ditado STT)', description: 'Clone vozes offline com Pocket-TTS e dite notas localmente.' },
     field: { name: 'Chronos · Hermes', tagline: 'Diário de Campo, Morse e Guia Herbarium', description: 'Cálculo de rações, transmissor Morse com áudio e guia de primeiros socorros.' },
+    orion: { name: 'Orion', tagline: 'Minijogos, Leitura Rápida e Arsenal XP', description: 'Palavras cruzadas, leitura rápida, ritmo e equipamentos RPG via XP.' },
+    pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 aulas baseadas em Asabeneh/30-Days-Of-Python ligadas ao Spectra.' },
   },
 };
 
@@ -371,6 +381,54 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Hermes Signal & Mesh', desc: '650Hz audio Morse keyer and local LAN bulletin board.' },
       { num: '03', title: 'Herbarium Field Guide', desc: 'Offline botanical, knot-craft, and first-aid reference cards.' }
     ]
+  },
+  {
+    id: 'orion',
+    name: 'Orion',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 12, 2026',
+    accent: '#fb923c',
+    hoverBg: '#1d140e',
+    tagline: 'Kids Mini-Games, Speed Reader, Beat Speaker & RPG XP Armory',
+    description: 'Crossword, accelerating word speed reader, beat speaking, and Habitica-inspired gear unlocked with study XP.',
+    overview: 'Motivating offline mini-games and RPG hero armory powered by Solstice & Habits XP.',
+    bundleSize: '1.1 MB',
+    releaseNote: 'Initial v1.0.0 Crossword, Speed Reader, Speak-to-Beat & Hero Armory.',
+    updating: false,
+    downloadedMb: 1.1,
+    totalMb: 1.1,
+    slides: ['Biblical & Nature Crossword', 'Accelerating Speed Reader', 'Habitica-Style XP Hero Armory'],
+    features: [
+      { num: '01', title: 'Crossword & Speed Reader', desc: 'Solve offline puzzles and train reading speed up to 480 WPM.' },
+      { num: '02', title: 'Speak to the Beat', desc: 'Rhythmic speaking & cadence mini-game for kids.' },
+      { num: '03', title: 'XP Hero Armory', desc: 'Spend earned study & habit XP on shields, tunics, helms & lanterns.' }
+    ]
+  },
+  {
+    id: 'pyxis',
+    name: 'Pyxis',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 12, 2026',
+    accent: '#a78bfa',
+    hoverBg: '#161124',
+    tagline: '30 Days of Python Coding Academy (linked to Spectra Notebook)',
+    description: '30-day beginner-to-pro Python curriculum crediting Asabeneh/30-Days-Of-Python with live Spectra Notebook testing.',
+    overview: 'Structured offline Python coding lessons designed to pair directly with Spectra SQL/Python cells.',
+    bundleSize: '1.2 MB',
+    releaseNote: 'Initial v1.0.0 30-day Python curriculum with 1-click Test in Spectra.',
+    updating: false,
+    downloadedMb: 1.2,
+    totalMb: 1.2,
+    slides: ['Day 1–30 Python Curriculum', 'Practice Challenges & XP', '1-Click Test in Spectra'],
+    features: [
+      { num: '01', title: '30-Day Curriculum', desc: 'Adapted with credit from Asabeneh/30-Days-Of-Python (MIT).' },
+      { num: '02', title: 'Hands-On Exercises', desc: 'Daily code samples and offline challenges with +25 XP rewards.' },
+      { num: '03', title: 'Spectra Integration', desc: 'Send any lesson snippet straight into Spectra Notebook.' }
+    ]
   }
 ];
 
@@ -460,6 +518,22 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <polygon points="18,6 29,28 7,28" />
           <line x1="18" y1="13" x2="18" y2="28" />
+        </svg>
+      );
+    case 'orion':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <rect x="8" y="12" width="20" height="13" rx="4" />
+          <line x1="13" y1="18.5" x2="17" y2="18.5" />
+          <circle cx="23" cy="18.5" r="1.5" fill="#0b0812" />
+        </svg>
+      );
+    case 'pyxis':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polyline points="14,12 8,18 14,24" />
+          <polyline points="22,12 28,18 22,24" />
+          <line x1="20" y1="10" x2="16" y2="26" />
         </svg>
       );
   }
@@ -579,6 +653,10 @@ export default function App() {
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
+  const [userTier, setUserTier] = usePersistedState<UserTier>('mazzaroth_user_tier', 'pro');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNote, setReportNote] = useState('');
+  const [reportCopied, setReportCopied] = useState(false);
   const [touchDensity, setTouchDensity] = usePersistedState<boolean>('mazzaroth_touch_density', false);
   const applySnapshot = (preset: string) => {
     if (!preset) return;
@@ -719,14 +797,22 @@ export default function App() {
     return modules.map((m) => (loc[m.id] ? { ...m, ...loc[m.id] } : m));
   }, [modules, lang]);
 
+  const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field']),
+    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra']),
+    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis']),
+  };
+
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const allowed = TIER_ALLOWED[userTier];
     const list = localizedModules.filter(
       (m) =>
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        m.tagline.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q)
+        allowed.has(m.id) &&
+        (!q ||
+          m.name.toLowerCase().includes(q) ||
+          m.tagline.toLowerCase().includes(q) ||
+          m.description.toLowerCase().includes(q))
     );
     if (sortBy === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'recent') return [...list].sort((a, b) => b.updated.localeCompare(a.updated));
@@ -856,6 +942,32 @@ export default function App() {
               title="Adaptive Density Mode (Compact vs Touch/Field)"
             >
               {touchDensity ? 'TOUCH' : 'COMPACT'}
+            </button>
+            <select
+              value={userTier}
+              onChange={(e) => {
+                const next = e.target.value as UserTier;
+                playToggle();
+                setUserTier(next);
+                if (activeModuleId && !TIER_ALLOWED[next].has(activeModuleId)) setActiveModuleId(null);
+              }}
+              className={`ml-1.5 h-6 px-1.5 border font-mono text-[0.6rem] font-bold uppercase ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66]'
+              }`}
+              title="Access Tier: Kid (No AI/Code), Casual (Parent/Field), Pro (Full Suite)"
+            >
+              <option value="kid">TIER: KID</option>
+              <option value="casual">TIER: CASUAL</option>
+              <option value="pro">TIER: PRO</option>
+            </select>
+            <button
+              onClick={() => { playClick(); setReportOpen(true); }}
+              className={`ml-1.5 px-2 py-1 border font-mono text-[0.6rem] font-bold uppercase hidden sm:inline-flex ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Confidential Zero-PII Issue Report"
+            >
+              REPORT
             </button>
             <select
               defaultValue=""
@@ -1045,12 +1157,20 @@ export default function App() {
             {activeModule.id === 'nova' && <NovaWorkspace />}
             {activeModule.id === 'lyra' && <LyraWorkspace />}
             {activeModule.id === 'field' && <FieldSuiteWorkspace />}
+            {activeModule.id === 'orion' && <GamesWorkspace />}
+            {activeModule.id === 'pyxis' && (
+              <PythonWorkspace
+                onTestInSpectra={() => {
+                  setActiveModuleId('spectra');
+                }}
+              />
+            )}
           </Suspense>
         </div>
       ) : (
         <>
           {/* LAUNCHER CONTROL TOOLBAR (Architectural Parchment / Night) */}
-          <div className="relative z-10 px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="relative z-40 px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
             <div className={`relative inline-flex items-center border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/75' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
               <button
@@ -1706,6 +1826,64 @@ export default function App() {
         }}
         onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
+
+      {reportOpen && (
+        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setReportOpen(false)}>
+          <div className={`w-full max-w-md border p-5 space-y-3 shadow-2xl font-mono text-xs ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/50 text-[#F2ECE1]'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between font-bold text-[#F0CC66] border-b border-current/15 pb-2">
+              <span>CONFIDENTIAL DIAGNOSTIC REPORT</span>
+              <button onClick={() => setReportOpen(false)}>✕</button>
+            </div>
+            <p className="text-[11px] opacity-80 leading-relaxed">
+              Zero telemetry is ever sent automatically. Your notes, Bible highlights, and local file paths are stripped from this bundle.
+            </p>
+            <textarea
+              value={reportNote}
+              onChange={(e) => setReportNote(e.target.value)}
+              rows={4}
+              placeholder="Describe the bug or feedback…"
+              className="w-full p-2.5 border border-current/25 bg-transparent text-xs resize-none"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  const payload = {
+                    suite_version: '2.0.0',
+                    tier: userTier,
+                    theme: launcherTheme,
+                    lang,
+                    active_module: activeModuleId || 'launcher',
+                    user_agent: navigator.userAgent.split(') ')[0] + ')',
+                    description: reportNote.trim() || '(no description)',
+                    timestamp: new Date().toISOString(),
+                  };
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                  const u = URL.createObjectURL(blob);
+                  const a = document.createElement('a'); a.href = u; a.download = 'mazzaroth-redacted-report.json'; a.click(); URL.revokeObjectURL(u);
+                  playSuccess();
+                }}
+                className="py-2 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-bold"
+              >
+                EXPORT .JSON
+              </button>
+              <button
+                onClick={() => {
+                  const summary = `[Mazzaroth Report | tier=${userTier} | lang=${lang} | module=${activeModuleId || 'launcher'}]\n${reportNote.trim()}`;
+                  navigator.clipboard?.writeText(summary).catch(() => {});
+                  setReportCopied(true);
+                  setTimeout(() => setReportCopied(false), 2000);
+                  playSuccess();
+                }}
+                className="py-2 border border-current/35 font-bold"
+              >
+                {reportCopied ? '✓ COPIED' : 'COPY REDACTED'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {shortcutsOpen && (
         <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShortcutsOpen(false)}>

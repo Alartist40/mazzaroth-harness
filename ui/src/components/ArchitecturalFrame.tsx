@@ -102,6 +102,28 @@ export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
     versionLight: '#047857',
     versionDark: '#6EE7B7',
   },
+  orion: {
+    hex: '#FB923C',
+    iconBgLight: 'rgba(251, 146, 60, 0.34)',
+    iconBgDark: 'rgba(251, 146, 60, 0.22)',
+    hoverTintLight: 'rgba(251, 146, 60, 0.24)',
+    hoverTintDark: 'rgba(251, 146, 60, 0.14)',
+    borderHoverLight: 'rgba(194, 65, 12, 0.85)',
+    borderHoverDark: 'rgba(253, 186, 116, 0.78)',
+    versionLight: '#C2410C',
+    versionDark: '#FDBA74',
+  },
+  pyxis: {
+    hex: '#A78BFA',
+    iconBgLight: 'rgba(167, 139, 250, 0.34)',
+    iconBgDark: 'rgba(167, 139, 250, 0.22)',
+    hoverTintLight: 'rgba(167, 139, 250, 0.24)',
+    hoverTintDark: 'rgba(167, 139, 250, 0.14)',
+    borderHoverLight: 'rgba(109, 40, 217, 0.85)',
+    borderHoverDark: 'rgba(196, 181, 253, 0.78)',
+    versionLight: '#6D28D9',
+    versionDark: '#C4B5FD',
+  },
 };
 
 export const ArchitecturalCrosshairs: React.FC<{ isDark: boolean; arm?: number; colorOverride?: string }> = ({
@@ -250,6 +272,20 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
           <>
             <polygon points="18,6 29,28 7,28" />
             <line x1="18" y1="13" x2="18" y2="28" stroke={accent} />
+          </>
+        )}
+        {id === 'orion' && (
+          <>
+            <rect x="8" y="12" width="20" height="13" rx="4" />
+            <line x1="13" y1="18.5" x2="17" y2="18.5" stroke={accent} />
+            <circle cx="23" cy="18.5" r="1.5" fill={accent} />
+          </>
+        )}
+        {id === 'pyxis' && (
+          <>
+            <polyline points="14,12 8,18 14,24" />
+            <polyline points="22,12 28,18 22,24" stroke={accent} />
+            <line x1="20" y1="10" x2="16" y2="26" />
           </>
         )}
         {id === 'solstice' && (
