@@ -420,7 +420,13 @@ async fn run_server(
         }
     }
 
-    axum::serve(listener, app).await?;
+    let db_for_shutdown = state.db.clone();
+    axum::serve(listener, app)
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    let _ = db_for_shutdown.run_pragma_optimize();
     Ok(())
 }
 

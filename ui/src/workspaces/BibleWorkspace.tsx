@@ -7,6 +7,7 @@ import { useSuite } from '../context/SuiteContext';
 import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbientMode, getAmbientGain, setAmbientGain, type AmbientMode } from '../utils/sfx';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
+import { awardStudyCard } from '../utils/cardRewards';
 import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
 import { FormattedAiText } from '../components/FormattedAiText';
 import { BIBLICAL_LANDMARKS } from '../data/biblicalLandmarks';
@@ -1653,6 +1654,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                                 if (!completedDevs[readKey]) {
                                   setCompletedDevs((p) => ({ ...p, [readKey]: true }));
                                   awardHabitsXp(25, 10, `EGW Devotional: ${reading.section.title}`);
+                                  awardStudyCard('egw');
                                 }
                               }}
                               className={`px-3 py-1 rounded-full text-xs font-bold ${completedDevs[readKey] ? 'bg-[#10b981] text-white' : pillSelectBtn}`}

@@ -1,0 +1,154 @@
+import React, { useMemo, useState } from 'react';
+import { useSuite } from '../context/SuiteContext';
+import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { WorkspaceHeader } from '../components/WorkspaceHeader';
+import { awardStudyCard } from '../utils/cardRewards';
+import { playSuccess } from '../utils/sfx';
+
+type BotanyCat = 'All' | 'Medicinal' | 'Edible' | 'Look-Alike' | 'First-Aid';
+
+interface PlantEntry {
+  id: string;
+  cat: Exclude<BotanyCat, 'All'>;
+  title: string;
+  latin?: string;
+  leaf?: 'Feathery' | 'Broad' | 'Rosette' | 'Needle';
+  flower?: 'White' | 'Yellow' | 'Purple' | 'Green';
+  season?: 'Spring' | 'Summer' | 'Autumn';
+  habitat: string;
+  use: string;
+  prep: string;
+  warn: string;
+}
+
+const BOTANY_CATALOG: PlantEntry[] = [
+  { id: 'yarrow', cat: 'Medicinal', title: 'Yarrow', latin: 'Achillea millefolium', leaf: 'Feathery', flower: 'White', season: 'Summer', habitat: 'Meadows, roadsides, alpine slopes', use: 'Rapid field hemostatic for minor cuts; diaphoretic tea for mild fevers.', prep: 'Crush fresh feathery leaves onto wound, or steep 1 tsp dried flower heads 10 min.', warn: 'Avoid in pregnancy; do not confuse with Poison Hemlock.' },
+  { id: 'plantain', cat: 'Medicinal', title: 'Broadleaf Plantain', latin: 'Plantago major', leaf: 'Broad', flower: 'Green', season: 'Summer', habitat: 'Compacted trails, lawns, clearings', use: 'Draws out bee/wasp stings, nettle rash, and blisters; mild astringent.', prep: 'Bruise clean leaf into a green poultice and bind with cloth.', warn: 'Harvest away from sprayed roadsides.' },
+  { id: 'chamomile', cat: 'Medicinal', title: 'Wild Chamomile', latin: 'Matricaria discoidea', leaf: 'Feathery', flower: 'Yellow', season: 'Summer', habitat: 'Disturbed soil, camp trails', use: 'Calming digestive infusion, mild anti-inflammatory wash.', prep: 'Steep yellow-green cone heads 5–8 min covered.', warn: 'Asteraceae allergy caution.' },
+  { id: 'selfheal', cat: 'Medicinal', title: 'Self-Heal (Heal-All)', latin: 'Prunella vulgaris', leaf: 'Broad', flower: 'Purple', season: 'Summer', habitat: 'Woodland edges, damp pastures', use: 'Sore throat gargle and minor skin abrasion rinse.', prep: 'Infuse purple-violet flower spikes in hot water 10 min.', warn: 'Confirm square mint-family stem.' },
+  { id: 'mullein', cat: 'Medicinal', title: 'Great Mullein', latin: 'Verbascum thapsus', leaf: 'Rosette', flower: 'Yellow', season: 'Summer', habitat: 'Gravel banks, sunny clearings', use: 'Soothing respiratory tea (strain fine hairs); soft emergency bandage.', prep: 'Steep dried leaves and strain through fine cloth.', warn: 'Tiny leaf hairs irritate throat if unstrained.' },
+  { id: 'elder', cat: 'Edible', title: 'Blue / Black Elderberry', latin: 'Sambucus nigra', leaf: 'Feathery', flower: 'White', season: 'Autumn', habitat: 'Stream banks, hedgerows', use: 'Vitamin-rich cooked syrup for seasonal immune support.', prep: 'Simmer ripe berries 15–20 min and strain; discard stems/seeds.', warn: 'Raw berries/bark are toxic — always cook thoroughly.' },
+  { id: 'dandelion', cat: 'Edible', title: 'Dandelion', latin: 'Taraxacum officinale', leaf: 'Rosette', flower: 'Yellow', season: 'Spring', habitat: 'Open fields worldwide', use: 'Young greens (vitamins A/C/K), roasted root coffee substitute.', prep: 'Blanch older leaves; roast scrubbed roots.', warn: 'Hollow single flower stem with milky sap.' },
+  { id: 'cattail', cat: 'Edible', title: 'Broadleaf Cattail', latin: 'Typha latifolia', leaf: 'Broad', flower: 'Green', season: 'Spring', habitat: 'Freshwater marshes, pond margins', use: 'Starchy rhizomes, tender spring shoots, edible pollen flour.', prep: 'Peel lower shoot core raw/boiled; sift golden pollen.', warn: 'Avoid polluted runoff ponds.' },
+  { id: 'clover', cat: 'Edible', title: 'Red & White Clover', latin: 'Trifolium pratense', leaf: 'Broad', flower: 'Purple', season: 'Spring', habitat: 'Pastures, meadows', use: 'Protein-rich blossoms and young leaves; mild expectorant tea.', prep: 'Steep fresh/dried flower heads 8 min.', warn: 'Avoid moldy clover.' },
+  { id: 'pine', cat: 'Edible', title: 'White Pine Needles', latin: 'Pinus strobus', leaf: 'Needle', flower: 'Green', season: 'Autumn', habitat: 'Northern temperate forests', use: 'High vitamin C winter infusion; pitch resin seals small leaks.', prep: 'Steep chopped needles in hot (not boiling) water 10 min.', warn: 'Avoid Yew (Taxus) flat needles.' },
+  { id: 'hemlock', cat: 'Look-Alike', title: 'Poison Hemlock vs Wild Carrot', latin: 'Conium maculatum', leaf: 'Feathery', flower: 'White', season: 'Summer', habitat: 'Ditches, damp waste ground', use: 'DEADLY TOXIC — reference only to prevent misidentification.', prep: 'DO NOT INGEST OR HANDLE BARE-HANDED.', warn: 'Purple-spotted hollow hairless stem + musty odor.' },
+  { id: 'foxglove', cat: 'Look-Alike', title: 'Foxglove vs Comfrey', latin: 'Digitalis purpurea', leaf: 'Rosette', flower: 'Purple', season: 'Summer', habitat: 'Clearings, woodland edges', use: 'TOXIC CARDIAC GLYCOSIDES — reference only.', prep: 'DO NOT CONSUME.', warn: 'Never harvest unknown rosette leaves before flowering.' },
+  { id: 'ors', cat: 'First-Aid', title: 'Oral Rehydration Solution (1 L)', habitat: 'Dehydration & heat exhaustion', use: 'Restores electrolytes rapidly using basic camp rations.', prep: '1 L boiled water + 6 level tsp sugar + 1/2 level tsp salt.', warn: 'Never exceed salt ratio.' },
+  { id: 'water', cat: 'First-Aid', title: 'Emergency Water Disinfection', habitat: 'Backcountry streams', use: 'Eliminates bacteria, viruses, and protozoa offline.', prep: 'Filter through cloth -> rolling boil 1 min (3 min above 2,000 m).', warn: 'Let sediment settle before boiling.' },
+];
+
+export const BotanyWorkspace: React.FC = () => {
+  const { theme, lang, sendToAcademy } = useSuite();
+  const isCream = theme === 'cream';
+  const [cat, setCat] = useState<BotanyCat>('All');
+  const [leaf, setLeaf] = useState('All');
+  const [flower, setFlower] = useState('All');
+  const [season, setSeason] = useState('All');
+  const [query, setQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return BOTANY_CATALOG.filter((p) => {
+      if (cat !== 'All' && p.cat !== cat) return false;
+      if (leaf !== 'All' && p.leaf !== leaf) return false;
+      if (flower !== 'All' && p.flower !== flower) return false;
+      if (season !== 'All' && p.season !== season) return false;
+      if (!q) return true;
+      return `${p.title} ${p.latin || ''} ${p.habitat} ${p.use} ${p.prep}`.toLowerCase().includes(q);
+    });
+  }, [cat, leaf, flower, season, query]);
+
+  const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
+  const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[var(--mz-border)] hover:bg-white/10';
+
+  return (
+    <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
+      <WorkspaceHeader
+        tabs={[
+          { id: 'All', label: lang === 'ja' ? 'すべて' : 'ALL' },
+          { id: 'Medicinal', label: lang === 'ja' ? '薬草' : 'MEDICINAL' },
+          { id: 'Edible', label: lang === 'ja' ? '山菜' : 'EDIBLE' },
+          { id: 'Look-Alike', label: lang === 'ja' ? '毒草注意' : 'LOOK-ALIKES' },
+          { id: 'First-Aid', label: lang === 'ja' ? '応急処置' : 'FIRST-AID' },
+        ] as const}
+        activeTab={cat}
+        onSelect={setCat}
+        isCream={isCream}
+        right={
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={lang === 'ja' ? '植物名・学名で検索…' : 'Search species, Latin name…'}
+            className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-56"
+          />
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] shrink-0">
+        <span className="opacity-70 uppercase">ID MATRIX:</span>
+        <select value={leaf} onChange={(e) => setLeaf(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
+          <option value="All">Leaf: All</option>
+          <option value="Feathery">Leaf: Feathery</option>
+          <option value="Broad">Leaf: Broad</option>
+          <option value="Rosette">Leaf: Rosette</option>
+          <option value="Needle">Leaf: Needle</option>
+        </select>
+        <select value={flower} onChange={(e) => setFlower(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
+          <option value="All">Flower: All</option>
+          <option value="White">Flower: White</option>
+          <option value="Yellow">Flower: Yellow</option>
+          <option value="Purple">Flower: Purple</option>
+          <option value="Green">Flower: Green</option>
+        </select>
+        <select value={season} onChange={(e) => setSeason(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
+          <option value="All">Season: All</option>
+          <option value="Spring">Season: Spring</option>
+          <option value="Summer">Season: Summer</option>
+          <option value="Autumn">Season: Autumn</option>
+        </select>
+      </div>
+
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pb-4">
+          {filtered.map((h) => (
+            <div key={h.id} className={`p-4 space-y-2 ${cardCls}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+              <img
+                src={`/resources/herbarium/${h.id}.jpg`}
+                alt={h.title}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                className="w-full h-28 object-cover border border-current/15 mb-1"
+              />
+              <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase opacity-70">
+                <span>{h.cat}{h.leaf ? ` · ${h.leaf}` : ''}</span>
+                {h.latin && <span className="italic normal-case">{h.latin}</span>}
+              </div>
+              <div className="text-sm font-bold">{h.title}</div>
+              <div className="text-[11px] opacity-70">Habitat: {h.habitat}</div>
+              <p className="text-xs leading-relaxed opacity-90">{h.use}</p>
+              <div className="text-[11px] opacity-80"><strong>Prep:</strong> {h.prep}</div>
+              <div className="pt-1.5 border-t border-current/15 flex items-center justify-between gap-2">
+                <span className={`text-[11px] font-mono ${h.cat === 'Look-Alike' ? 'text-rose-400 font-bold' : 'opacity-75'}`}>
+                  ⚠ {h.warn}
+                </span>
+                <button
+                  onClick={() => {
+                    playSuccess();
+                    awardStudyCard('botany');
+                    sendToAcademy({ title: `${h.title} (${h.cat})`, content: `${h.use} Prep: ${h.prep} Caution: ${h.warn}`, source: 'Botany Atlas' });
+                  }}
+                  className={`px-2 py-0.5 border font-mono text-[10px] font-bold shrink-0 ${btnCls}`}
+                >
+                  → Solstice
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BotanyWorkspace;

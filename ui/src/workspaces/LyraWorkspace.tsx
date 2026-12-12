@@ -218,6 +218,37 @@ const LyraWorkspace: React.FC = () => {
               className={`w-full p-2.5 border text-xs resize-none focus:outline-none ${inputCls}`}
             />
           </div>
+
+          {/* Kids Storyteller Mode (Parent Voice Narration) */}
+          <div className={`relative border p-4 space-y-2.5 ${panelCls}`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-bold uppercase text-[#F0CC66]">KIDS STORYTELLER MODE (PARENT VOICE)</span>
+              <span className="font-mono text-[10px] opacity-70">VOICE: {activeVoice}</span>
+            </div>
+            <p className="text-[11px] opacity-80">Pre-record a parent voice above, then play bedtime Bible &amp; EGW stories offline in Kid Tier.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {[
+                { label: "Noah's Ark", text: 'God told Noah to build an ark of gopher wood. Two by two the animals came, and the Lord shut the door safely.' },
+                { label: 'David & Goliath', text: 'David chose five smooth stones from the brook. With faith in the living God, he stepped forward with courage.' },
+                { label: 'Daniel & Lions', text: 'Daniel prayed three times a day by his open window. In the lions den, God sent His angel to shut the lions mouths.' },
+                { label: 'Steps to Christ', text: 'Nature and revelation alike testify of Gods love. Our Father in heaven is the source of life, wisdom, and joy.' },
+              ].map((st) => (
+                <button
+                  key={st.label}
+                  type="button"
+                  onClick={() => {
+                    playToggle();
+                    setSampleText(st.text);
+                    speakOffline(st.text, activeVoice, lang);
+                  }}
+                  className="px-2 py-1.5 border border-current/25 font-mono text-[10px] font-bold hover:border-[#F0CC66]"
+                >
+                  ▶ {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
       </div>
     </div>

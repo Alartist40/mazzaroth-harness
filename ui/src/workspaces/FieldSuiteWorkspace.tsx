@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playSuccess } from '../utils/sfx';
 
@@ -210,28 +211,17 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2">
-          {([
-            ['chronos', trField.t1],
-            ['hermes', trField.t2],
-            ['herbarium', trField.t3],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => { playClick(); setTab(id); }}
-              className={`px-3 py-1.5 border font-mono text-[11px] font-bold uppercase transition-colors ${
-                tab === id
-                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[var(--mz-accent)] text-[#141218] border-[var(--mz-accent)]'
-                  : btnCls
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <span className="font-mono text-[10px] opacity-65 uppercase">{trField.sub}</span>
-      </div>
+      <WorkspaceHeader
+        tabs={[
+          { id: 'chronos', label: trField.t1 },
+          { id: 'hermes', label: trField.t2 },
+          { id: 'herbarium', label: trField.t3 },
+        ] as const}
+        activeTab={tab}
+        onSelect={setTab}
+        isCream={isCream}
+        right={<span className="font-mono text-[10px] opacity-65 uppercase">{trField.sub}</span>}
+      />
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'chronos' && (

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
@@ -313,6 +314,25 @@ export const GamesWorkspace: React.FC = () => {
 
   const [cwGrid, setCwGrid] = useState<Record<string, string>>({});
   const [cwSolved, setCwSolved] = useState(false);
+  const cellRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const focusCell = (r: number, c: number) => {
+    const el = cellRefs.current[`${r},${c}`];
+    if (el) el.focus();
+  };
+
+  const moveNextActiveCell = (r: number, c: number, dr: number, dc: number) => {
+    for (let step = 1; step <= activeCw.size; step++) {
+      const nr = r + dr * step;
+      const nc = c + dc * step;
+      if (nr < 0 || nr >= activeCw.size || nc < 0 || nc >= activeCw.size) break;
+      if (`${nr},${nc}` in activeCw.solution) {
+        focusCell(nr, nc);
+        return true;
+      }
+    }
+    return false;
+  };
 
   // Speed Reader
   const filteredPassages = useMemo(
@@ -443,42 +463,33 @@ export const GamesWorkspace: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-3 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {([
-            ['crossword', trOr.t1],
-            ['speedread', trOr.t2],
-            ['beat', trOr.t3],
-            ['armory', trOr.t4],
-            ['binder', `${trOr.t5} (${cardAlbum.length}/${STUDY_CARDS.length})`],
-            ['more', trOr.t6],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => { playClick(); setTab(id); }}
-              className={`px-2.5 py-1.5 border font-mono text-[10.5px] font-bold uppercase ${
-                tab === id
-                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[var(--mz-accent)] text-[#141218] border-[var(--mz-accent)]'
-                  : btnCls
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-          <select value={difficulty} onChange={(e) => { setDifficulty(e.target.value as Difficulty); setCwGrid({}); setCwSolved(false); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
-            <option value="easy">EASY (5×5)</option>
-            <option value="medium">MEDIUM (7×7)</option>
-            <option value="hard">HARD (9×9)</option>
-            <option value="extreme">EXTREME (11×11)</option>
-          </select>
-          <select value={subject} onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
-            {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label.toUpperCase()}</option>)}
-          </select>
-          <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">XP: {xpBalance}</span>
-        </div>
-      </div>
+      <WorkspaceHeader
+        tabs={[
+          { id: 'crossword', label: trOr.t1 },
+          { id: 'speedread', label: trOr.t2 },
+          { id: 'beat', label: trOr.t3 },
+          { id: 'armory', label: trOr.t4 },
+          { id: 'binder', label: `${trOr.t5} (${cardAlbum.length}/${STUDY_CARDS.length})` },
+          { id: 'more', label: trOr.t6 },
+        ] as const}
+        activeTab={tab}
+        onSelect={setTab}
+        isCream={isCream}
+        right={
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+            <select value={difficulty} onChange={(e) => { setDifficulty(e.target.value as Difficulty); setCwGrid({}); setCwSolved(false); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
+              <option value="easy">EASY (5×5)</option>
+              <option value="medium">MEDIUM (7×7)</option>
+              <option value="hard">HARD (9×9)</option>
+              <option value="extreme">EXTREME (11×11)</option>
+            </select>
+            <select value={subject} onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
+              {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label.toUpperCase()}</option>)}
+            </select>
+            <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">XP: {xpBalance}</span>
+          </div>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'crossword' && (
@@ -503,9 +514,22 @@ export const GamesWorkspace: React.FC = () => {
                     <div key={key} className={`relative ${cellPx} border border-current/40`}>
                       {num && <span className="absolute top-0.5 left-0.5 text-[8px] leading-none font-mono opacity-75 pointer-events-none">{num}</span>}
                       <input
+                        ref={(el) => { cellRefs.current[key] = el; }}
                         maxLength={1}
                         value={cwGrid[key] || ''}
-                        onChange={(e) => setCwGrid((p) => ({ ...p, [key]: e.target.value.toUpperCase() }))}
+                        onChange={(e) => {
+                          const v = e.target.value.toUpperCase();
+                          setCwGrid((p) => ({ ...p, [key]: v }));
+                          if (v) {
+                            if (!moveNextActiveCell(r, c, 0, 1)) moveNextActiveCell(r, c, 1, 0);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowRight') { e.preventDefault(); moveNextActiveCell(r, c, 0, 1); }
+                          else if (e.key === 'ArrowLeft') { e.preventDefault(); moveNextActiveCell(r, c, 0, -1); }
+                          else if (e.key === 'ArrowDown') { e.preventDefault(); moveNextActiveCell(r, c, 1, 0); }
+                          else if (e.key === 'ArrowUp') { e.preventDefault(); moveNextActiveCell(r, c, -1, 0); }
+                        }}
                         className="w-full h-full text-center font-mono font-bold uppercase bg-transparent focus:outline-none"
                       />
                     </div>

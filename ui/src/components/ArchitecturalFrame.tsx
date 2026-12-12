@@ -146,6 +146,28 @@ export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
     versionLight: '#0F766E',
     versionDark: '#5EEAD4',
   },
+  botany: {
+    hex: '#4ADE80',
+    iconBgLight: 'rgba(74, 222, 128, 0.34)',
+    iconBgDark: 'rgba(74, 222, 128, 0.22)',
+    hoverTintLight: 'rgba(74, 222, 128, 0.24)',
+    hoverTintDark: 'rgba(74, 222, 128, 0.14)',
+    borderHoverLight: 'rgba(21, 128, 61, 0.85)',
+    borderHoverDark: 'rgba(134, 239, 172, 0.78)',
+    versionLight: '#15803D',
+    versionDark: '#86EFAC',
+  },
+  almanac: {
+    hex: '#818CF8',
+    iconBgLight: 'rgba(129, 140, 248, 0.34)',
+    iconBgDark: 'rgba(129, 140, 248, 0.22)',
+    hoverTintLight: 'rgba(129, 140, 248, 0.24)',
+    hoverTintDark: 'rgba(129, 140, 248, 0.14)',
+    borderHoverLight: 'rgba(67, 56, 202, 0.85)',
+    borderHoverDark: 'rgba(165, 180, 252, 0.78)',
+    versionLight: '#4338CA',
+    versionDark: '#A5B4FC',
+  },
 };
 
 export const ArchitecturalCrosshairs: React.FC<{ isDark: boolean; arm?: number; colorOverride?: string }> = ({
@@ -321,6 +343,17 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
           <>
             <polygon points="18,6 29,18 18,30 7,18" />
             <circle cx="18" cy="18" r="3.5" stroke={accent} />
+          </>
+        )}
+        {id === 'botany' && (
+          <>
+            <path d="M18 28V12M18 18c-6 0-9-4-9-9 5 0 9 3 9 9zM18 15c6 0 9-4 9-9-5 0-9 3-9 9z" stroke={accent} />
+          </>
+        )}
+        {id === 'almanac' && (
+          <>
+            <circle cx="18" cy="18" r="10" />
+            <path d="M18 8v20M8 18h20" stroke={accent} />
           </>
         )}
         {id === 'solstice' && (

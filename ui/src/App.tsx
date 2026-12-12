@@ -26,6 +26,8 @@ const GamesWorkspace = lazy(() => import('./workspaces/GamesWorkspace'));
 const PythonWorkspace = lazy(() => import('./workspaces/PythonWorkspace'));
 const LibraryWorkspace = lazy(() => import('./workspaces/LibraryWorkspace'));
 const JymWorkspace = lazy(() => import('./workspaces/JymWorkspace'));
+const BotanyWorkspace = lazy(() => import('./workspaces/BotanyWorkspace'));
+const AstronomyAlmanacWorkspace = lazy(() => import('./workspaces/AstronomyAlmanacWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -154,6 +156,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     pyxis: { name: 'Pyxis (ピクシス)', tagline: '30 Days of Python コーディング入門', description: 'Asabeneh/30-Days-Of-Python に基づく30日Python講座。Spectraと連動。' },
     library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
     jym: { name: 'JYM (パスファインダー)', tagline: '進級クラス・ロープ結び・救急＆野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
+    botany: { name: 'Botany Atlas (植物図鑑)', tagline: '薬草・山菜・毒草識別マトリックス＆応急', description: '葉・花・季節で検索できるオフライン植物＆野草図鑑。' },
+    almanac: { name: 'Astro Almanac (天文年鑑)', tagline: 'メシエ天体・月面クレーター・流星群＆天文百科', description: 'Astrolabeと連動する読み物・観測用オフライン天文辞典。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -168,6 +172,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 lecciones basadas en Asabeneh/30-Days-Of-Python conectadas con Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
     jym: { name: 'JYM', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
+    botany: { name: 'Botany Atlas', tagline: 'Enciclopedia Botánica y Matriz Visual', description: 'Identificación de plantas medicinales, comestibles y tóxicas offline.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Catálogo Messier, Cráteres Lunares y Lluvias', description: 'Enciclopedia astronómica offline conectada con Astrolabe.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -182,6 +188,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     pyxis: { name: 'Pyxis', tagline: 'Académie 30 Days of Python', description: '30 leçons basées sur Asabeneh/30-Days-Of-Python liées à Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
     jym: { name: 'JYM', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
+    botany: { name: 'Botany Atlas', tagline: 'Encyclopédie Botanique & Matrice Visuelle', description: 'Plantes médicinales, comestibles et sosies toxiques hors-ligne.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Catalogue Messier, Cratères Lunaires & Météores', description: 'Almanach astronomique hors-ligne associé à Astrolabe.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -196,6 +204,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 aulas baseadas em Asabeneh/30-Days-Of-Python ligadas ao Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
     jym: { name: 'JYM', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
+    botany: { name: 'Botany Atlas', tagline: 'Enciclopédia Botânica e Matriz Visual', description: 'Identificação offline de plantas medicinais, comestíveis e tóxicas.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Catálogo Messier, Crateras Lunares e Meteoros', description: 'Almanaque astronômico offline pareado com o Astrolabe.' },
   },
 };
 
@@ -487,6 +497,54 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Field Decision Trees', desc: 'Interactive first-aid & wilderness branching scenarios.' },
       { num: '03', title: 'Survival Kit Builder', desc: 'Pack weight & camp readiness checklist.' }
     ]
+  },
+  {
+    id: 'botany',
+    name: 'Botany Atlas',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#4ade80',
+    hoverBg: '#0b1d12',
+    tagline: 'Offline Botanical, Foraging & Apothecary Encyclopedia',
+    description: 'Visual trait identification matrix (leaf, flower, season), toxic look-alike safety alerts & Solstice flashcards.',
+    overview: 'Standalone illustrated botany and foraging encyclopedia separated from survival comms.',
+    bundleSize: '1.6 MB',
+    releaseNote: 'Standalone Botany & Apothecary Atlas with Visual ID Matrix.',
+    updating: false,
+    downloadedMb: 1.6,
+    totalMb: 1.6,
+    slides: ['Visual Trait ID Matrix', 'Toxic Look-Alike Warnings', 'Solstice Field Flashcards'],
+    features: [
+      { num: '01', title: 'Visual ID Matrix', desc: 'Filter species by leaf shape, flower color, and season.' },
+      { num: '02', title: 'Look-Alike Safety', desc: 'Clear warnings separating edible plants from toxic look-alikes.' },
+      { num: '03', title: '→ Solstice Study', desc: 'Send any plant profile directly to Solstice flashcards.' }
+    ]
+  },
+  {
+    id: 'almanac',
+    name: 'Astro Almanac',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#818cf8',
+    hoverBg: '#101226',
+    tagline: 'Deep-Sky Messier Catalog, Lunar Atlas & Astronomy Vault',
+    description: 'Browse Messier deep-sky objects, Moon craters, meteor showers & offline astronomy vault articles.',
+    overview: 'Standalone readable astronomy field almanac paired with Astrolabe Sky Dome.',
+    bundleSize: '1.8 MB',
+    releaseNote: 'Standalone Astronomy Field Almanac with Messier, Lunar & Meteor catalogs.',
+    updating: false,
+    downloadedMb: 1.8,
+    totalMb: 1.8,
+    slides: ['Messier Deep-Sky Catalog', 'Lunar Crater Atlas', 'Meteor Showers & Vault Search'],
+    features: [
+      { num: '01', title: 'Messier & Lunar Atlas', desc: 'Magnitudes, distances, and binocular/scope notes.' },
+      { num: '02', title: 'Meteor Shower Calendar', desc: 'Peak dates, ZHR rates, and radiant constellations.' },
+      { num: '03', title: 'Astronomy Vault Search', desc: 'Query your ingested offline astronomy corpus.' }
+    ]
   }
 ];
 
@@ -609,6 +667,19 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
           <circle cx="18" cy="18" r="3.5" />
         </svg>
       );
+    case 'botany':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <path d="M18 28V12M18 18c-6 0-9-4-9-9 5 0 9 3 9 9zM18 15c6 0 9-4 9-9-5 0-9 3-9 9z" />
+        </svg>
+      );
+    case 'almanac':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="18" cy="18" r="10" />
+          <path d="M18 8v20M8 18h20" />
+        </svg>
+      );
   }
 };
 
@@ -727,6 +798,8 @@ export default function App() {
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
   const [userTier, setUserTier] = usePersistedState<UserTier>('mazzaroth_user_tier', 'pro');
+  const [installedModules, setInstalledModules] = usePersistedState<Record<string, boolean>>('mazzaroth_installed_modules', {});
+  const [showUninstalled, setShowUninstalled] = useState(true);
   const [parentPin, setParentPin] = usePersistedState<{ pin: string; hint: string; recoveryKey: string } | null>('mazzaroth_parent_pin', null);
   const [pinModalMode, setPinModalMode] = useState<'setup' | 'unlock' | null>(null);
   const [pendingTier, setPendingTier] = useState<UserTier | null>(null);
@@ -890,18 +963,20 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym']),
-    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym']),
-    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym']),
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym', 'botany', 'almanac']),
+    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym', 'botany', 'almanac']),
+    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym', 'botany', 'almanac']),
   };
 
   const CATEGORY_MAP: Record<'reading' | 'sky' | 'kids' | 'field' | 'pro', Set<ModuleId>> = {
     reading: new Set(['vesper', 'library']),
-    sky: new Set(['astrolabe']),
+    sky: new Set(['astrolabe', 'almanac']),
     kids: new Set(['solstice', 'orion', 'jym']),
-    field: new Set(['field']),
+    field: new Set(['field', 'botany']),
     pro: new Set(['nova', 'lyra', 'spectra', 'pyxis', 'nebula']),
   };
+
+  const isModInstalled = (id: ModuleId) => installedModules[id] !== false;
 
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -911,6 +986,7 @@ export default function App() {
     const list = localizedModules.filter(
       (m) =>
         allowed.has(m.id) &&
+        (showUninstalled || isModInstalled(m.id)) &&
         (!catSet || catSet.has(m.id)) &&
         (!q ||
           m.name.toLowerCase().includes(q) ||
@@ -1301,6 +1377,8 @@ export default function App() {
             )}
             {activeModule.id === 'library' && <LibraryWorkspace />}
             {activeModule.id === 'jym' && <JymWorkspace />}
+            {activeModule.id === 'botany' && <BotanyWorkspace />}
+            {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace />}
           </Suspense>
         </div>
       ) : (
@@ -1384,6 +1462,17 @@ export default function App() {
               </button>
 
               <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => { playToggle(); setShowUninstalled((s) => !s); }}
+                  className={`h-8 px-2.5 border font-mono text-[10px] uppercase ${
+                    !showUninstalled
+                      ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66] font-bold'
+                      : isCream ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1]'
+                  }`}
+                  title="Minimal Mode: toggle showing all App Store modules vs Installed modules only"
+                >
+                  {showUninstalled ? 'STORE: ALL' : 'INSTALLED'}
+                </button>
                 <span className="font-mono text-[10px] tracking-widest opacity-65 uppercase hidden sm:inline">{t.sortLabel}</span>
                 <ThemedSelect
                   value={sortBy}
@@ -1826,6 +1915,22 @@ export default function App() {
                   <button
                     onClick={() => {
                       const id = modalModule.id;
+                      const currentlyInstalled = isModInstalled(id);
+                      playToggle();
+                      setInstalledModules((p) => ({ ...p, [id]: !currentlyInstalled }));
+                    }}
+                    className={`px-4 h-9 border font-mono text-[10px] font-bold uppercase ${
+                      isModInstalled(modalModule.id)
+                        ? 'border-rose-400/50 text-rose-400 hover:bg-rose-400/10'
+                        : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                    }`}
+                  >
+                    {isModInstalled(modalModule.id) ? 'UNINSTALL' : 'INSTALL'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const id = modalModule.id;
+                      if (!isModInstalled(id)) setInstalledModules((p) => ({ ...p, [id]: true }));
                       playOpen();
                       setModalModuleId(null);
                       setActiveModuleId(id);

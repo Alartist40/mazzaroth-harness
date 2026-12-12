@@ -279,6 +279,24 @@ const TOUR_STOPS: TourStop[] = [
     text: 'Dedicated Pathfinder & Junior Youth curriculum with progressive classes, interactive Knot Animator, Field Decision Trees, and Survival Kit Builder!',
     actionLabel: 'OPEN JYM →',
   },
+  {
+    id: 'botany',
+    selector: '[data-tour="app-botany"]',
+    moduleId: null,
+    badge: 'STEP 16 · BOTANY ATLAS',
+    title: 'Botany & Apothecary Atlas',
+    text: 'Filter wild medicinal and edible plants by Leaf, Flower, and Season, check toxic look-alike warnings, and send cards to Solstice!',
+    actionLabel: 'OPEN BOTANY →',
+  },
+  {
+    id: 'almanac',
+    selector: '[data-tour="app-almanac"]',
+    moduleId: null,
+    badge: 'STEP 17 · ASTRO ALMANAC',
+    title: 'Astronomy Field Almanac',
+    text: 'Browse the Messier Deep-Sky catalog, Lunar Craters, Meteor Showers, and offline astronomy vault articles paired with Astrolabe!',
+    actionLabel: 'OPEN ALMANAC →',
+  },
 ];
 
 export const TutorialModal: React.FC<{

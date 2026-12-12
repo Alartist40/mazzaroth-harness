@@ -12,7 +12,9 @@ export type ModuleId =
   | 'orion'
   | 'pyxis'
   | 'library'
-  | 'jym';
+  | 'jym'
+  | 'botany'
+  | 'almanac';
 
 export interface ModuleFeature {
   num: string;

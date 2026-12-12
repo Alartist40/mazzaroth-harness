@@ -15,6 +15,7 @@ import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { ReaderHighlightBar } from '../components/ReaderHighlightBar';
 import { TtsReadButton, VoicePicker, SttMicButton, AmbientBar } from '../components/VoiceControls';
 import { awardHabitsXp, getMasterySeals, recordMasterySeal } from '../utils/habitsReward';
+import { awardStudyCard } from '../utils/cardRewards';
 import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
 
 const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = ({ type, className = 'w-6 h-6' }) => {
@@ -383,6 +384,7 @@ const JymWorkspace: React.FC = () => {
     if (nextVal) {
       playSuccess();
       awardHabitsXp(25, 10, `JYM ${courseTitle}: ${badgeTitle}`);
+      awardStudyCard('jym');
       notify(`Sticker Earned: ${badgeTitle} (+25 XP)`);
     } else {
       playToggle();

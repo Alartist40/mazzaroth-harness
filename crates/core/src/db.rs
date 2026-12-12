@@ -1443,4 +1443,11 @@ impl LibrarianDb {
         }
         Ok((cols, rows_out))
     }
+
+    /// Run SQLite query-planner optimization and WAL checkpoint on graceful shutdown.
+    pub fn run_pragma_optimize(&self) -> Result<()> {
+        let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("DB mutex poisoned"))?;
+        conn.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
 }

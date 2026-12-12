@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
+import { awardStudyCard } from '../utils/cardRewards';
 import { playClick, playSuccess } from '../utils/sfx';
 
 interface PythonLesson {
@@ -356,33 +358,35 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
       playSuccess();
       setCompletedDays((p) => [...p, lesson.day]);
       awardHabitsXp(25, 10, `Pyxis Day ${lesson.day}`);
+      awardStudyCard('astronomy');
     }
   };
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div>
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider">{trPy.title}</h2>
-          <p className="text-[11px] opacity-70">
-            Curriculum adapted with gratitude from{' '}
-            <a href="https://github.com/Asabeneh/30-Days-Of-Python" target="_blank" rel="noreferrer" className="underline">
-              Asabeneh/30-Days-Of-Python
-            </a>{' '}
-            (MIT) · {completedDays.length}/30 {trPy.done}
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            playClick();
-            try { localStorage.setItem('mazzaroth_spectra_seed_py', lesson.code); } catch {}
-            onTestInSpectra?.(lesson.code);
-          }}
-          className="px-3.5 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-xs font-bold uppercase"
-        >
-          {trPy.test}
-        </button>
-      </div>
+      <WorkspaceHeader
+        tabs={[{ id: 'curriculum', label: `${trPy.title} · ${completedDays.length}/30 ${trPy.done}` }] as const}
+        activeTab="curriculum"
+        onSelect={() => {}}
+        isCream={isCream}
+        right={
+          <div className="flex items-center gap-2">
+            <a href="https://github.com/Asabeneh/30-Days-Of-Python" target="_blank" rel="noreferrer" className="font-mono text-[10px] underline opacity-70">
+              Asabeneh/30-Days-Of-Python (MIT)
+            </a>
+            <button
+              onClick={() => {
+                playClick();
+                try { localStorage.setItem('mazzaroth_spectra_seed_py', lesson.code); } catch {}
+                onTestInSpectra?.(lesson.code);
+              }}
+              className="px-3.5 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-xs font-bold uppercase"
+            >
+              {trPy.test}
+            </button>
+          </div>
+        }
+      />
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 overflow-hidden">
         <div className={`lg:col-span-4 border p-3 overflow-y-auto space-y-1.5 min-h-0 ${cardCls}`}>
