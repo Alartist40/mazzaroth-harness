@@ -3,6 +3,8 @@ import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { TutorialModal } from './components/TutorialModal';
+import { CounselorWidget } from './components/CounselorWidget';
+import { pruneMazzarothStorage } from './utils/storageLru';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, getAmbientMode, setAmbientMode, type SoundProfile, type AmbientMode } from './utils/sfx';
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
@@ -113,23 +115,23 @@ const I18N: Record<
     statusReady: 'ローカルノード準備完了 · MAZZAROTH BY ALARTIST40',
     backLauncher: '← ランチャーへ戻る'
   },
-  ar: {
-    code: 'AR',
-    label: 'العربية',
-    dir: 'rtl',
-    suiteSub: 'حزمة مازاروث المستقلة',
-    appsTab: 'التطبيقات',
-    packsTab: 'حزم البيانات',
-    updateBtn: (n) => `تحديث (${n})`,
-    upToDate: 'محدّث بالكامل',
-    sortLabel: 'ترتيب',
-    searchPlaceholder: 'البحث في التطبيقات',
-    openBtn: 'فتح',
-    appDetails: 'تفاصيل التطبيق',
-    featuresHdr: '01 / المميزات',
-    releaseHdr: '02 / أحدث إصدار',
-    statusReady: 'العقدة المحلية جاهزة · MAZZAROTH BY ALARTIST40',
-    backLauncher: 'العودة إلى المشغّل ←'
+  pt: {
+    code: 'PT',
+    label: 'PORTUGUÊS',
+    dir: 'ltr',
+    suiteSub: 'SUÍTE OFFLINE MAZZAROTH',
+    appsTab: 'APLICATIVOS',
+    packsTab: 'PACOTES DE DADOS',
+    updateBtn: (n) => `ATUALIZAR ${n} APP${n === 1 ? '' : 'S'}`,
+    upToDate: 'TUDO ATUALIZADO',
+    sortLabel: 'ORDENAR',
+    searchPlaceholder: 'Buscar aplicativos',
+    openBtn: 'ABRIR',
+    appDetails: 'DETALHES DO APP',
+    featuresHdr: '01 / RECURSOS',
+    releaseHdr: '02 / ÚLTIMA VERSÃO',
+    statusReady: 'NÓ LOCAL PRONTO · MAZZAROTH POR ALARTIST40',
+    backLauncher: '← INICIADOR MAZZAROTH'
   }
 };
 
@@ -161,14 +163,14 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
   },
-  ar: {
-    nebula: { name: 'Nebula', tagline: 'المجرة المعرفية وأمين المكتبة والبحث وباني الويكي', description: 'نواة معرفة محلية مع بحث نصي كامل وإدراج مباشر في mazzaroth.db.' },
-    astrolabe: { name: 'Astrolabe', tagline: 'خرائط PMTiles المحلية والقبة السماوية عبر GPS', description: 'خرائط الأرض وقبة النجوم متزامنة تلقائياً مع إحداثياتك.' },
-    vesper: { name: 'Vesper', tagline: 'الكتاب المقدس ومعجم سترونج ومكتبة EGW وJYM', description: 'قراءة متوازية مع 8,674 مدخلاً في سترونج و122 كتاباً محلياً.' },
-    spectra: { name: 'Spectra', tagline: 'مخططات الكتاب المقدس ومنصة SQLite SQL المباشرة', description: 'تحليل النبوات والأنساب وتشغيل استعلامات SQL للقراءة فقط.' },
-    solstice: { name: 'Solstice', tagline: 'الأكاديمية والبطاقات التعليمية ومتتبع العادات', description: 'حوّل النصوص إلى اختبارات مرتبطة بسلاسل العادات اليومية.' },
-    nova: { name: 'Nova', tagline: 'استوديو التصميم ثلاثي الأبعاد وتصدير .OBJ', description: 'توليد وتعديل الأشكال ثلاثية الأبعاد محلياً وتصديرها بصيغة .OBJ.' },
-    lyra: { name: 'Lyra', tagline: 'استوديو استنساخ الصوت والإملاء المحلي', description: 'استنساخ الأصوات محلياً عبر Pocket-TTS والإملاء الصوتي بدون إنترنت.' },
+  pt: {
+    nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
+    astrolabe: { name: 'Astrolabe', tagline: 'Mapas PMTiles Offline e Esfera Celeste GPS', description: 'Mapas da Terra e esfera estelar 3D sincronizados com suas coordenadas.' },
+    vesper: { name: 'Vesper', tagline: 'Bíblia 66 Livros, Léxico Strong, 122 Livros EGW e JYM', description: 'Leitura paralela com 8.674 verbetes Strong, 122 livros EGW e currículo JYM.' },
+    spectra: { name: 'Spectra', tagline: 'Diagramas Bíblicos e Bancada SQLite SQL', description: 'Gráficos de profecias e genealogia com consultas SQLite ao vivo.' },
+    solstice: { name: 'Solstice', tagline: 'Academia, Cartões de Estudo e Hábitos Diários', description: 'Transforme passagens em questionários ligados ao seu XP diário.' },
+    nova: { name: 'Nova', tagline: 'Estúdio 3D Procedural, Sprites e Exportação .OBJ', description: 'Crie malhas 3D e recorte folhas de sprites localmente sem internet.' },
+    lyra: { name: 'Lyra', tagline: 'Estúdio de Voz Offline (Clonagem TTS e Ditado STT)', description: 'Clone vozes offline com Pocket-TTS e dite notas localmente.' },
   },
 };
 
@@ -484,6 +486,28 @@ export default function App() {
   const [academySeed, setAcademySeed] = useState<AcademySeed | null>(null);
   const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
+  const [lastModuleId, setLastModuleId] = usePersistedState<ModuleId | null>('mazzaroth_last_module', null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncMsg, setSyncMsg] = useState('');
+  useEffect(() => {
+    if (activeModuleId) setLastModuleId(activeModuleId);
+  }, [activeModuleId, setLastModuleId]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((s) => !s);
+      } else if (e.key === 'Escape') {
+        setShortcutsOpen(false);
+        setSyncOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
     try { return !localStorage.getItem('mazzaroth_tutorial_seen'); } catch { return false; }
   });
@@ -494,6 +518,7 @@ export default function App() {
 
   useEffect(() => {
     try {
+      pruneMazzarothStorage();
       if (!localStorage.getItem('mazzaroth_power_mode')) {
         api.getStatus().then((st: any) => {
           if (st?.recommended_power_mode === 'field') setPowerMode('field');
@@ -755,6 +780,34 @@ export default function App() {
             >
               ? GUIDE
             </button>
+            <div className="ml-1.5">
+              <CounselorWidget isCream={isCream} />
+            </div>
+            <button
+              onClick={() => { playClick(); setSyncOpen(true); }}
+              className={`ml-1.5 px-2.5 py-1 border font-mono text-[0.65rem] font-bold uppercase transition-colors ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Local Mesh / LAN Study Sync & Backup"
+            >
+              LAN SYNC
+            </button>
+            {!activeModuleId && lastModuleId && (
+              <button
+                onClick={() => { playOpen(); setActiveModuleId(lastModuleId); }}
+                className="ml-1.5 px-2.5 py-1 border border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-mono text-[0.62rem] font-bold uppercase"
+                title="Resume your last open workspace"
+              >
+                RESUME: {lastModuleId} →
+              </button>
+            )}
+            <button
+              onClick={() => { playClick(); setShortcutsOpen(true); }}
+              className="ml-1.5 px-2 py-1 border border-current/25 font-mono text-[0.62rem] uppercase opacity-75 hover:opacity-100"
+              title="Keyboard Shortcuts (?)"
+            >
+              [?]
+            </button>
             {ambientActive !== 'off' && (
               <button
                 onClick={() => {
@@ -780,7 +833,7 @@ export default function App() {
                 { value: 'es', label: 'ES · ESPAÑOL' },
                 { value: 'fr', label: 'FR · FRANÇAIS' },
                 { value: 'ja', label: 'JA · 日本語' },
-                { value: 'ar', label: 'AR · العربية' },
+                { value: 'pt', label: 'PT · Português' },
               ]}
               btnClass={`h-7 px-2.5 font-mono text-[0.65rem] tracking-wider border ${
                 isCream ? 'bg-[#EFE1C6] border-[#2B241C]/55 text-[#221C16] hover:bg-[#E4D1AD]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1] hover:border-[#F0CC66]'
@@ -1574,6 +1627,100 @@ export default function App() {
         }}
         onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
+
+      {shortcutsOpen && (
+        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShortcutsOpen(false)}>
+          <div className={`w-full max-w-sm border p-4 space-y-2.5 shadow-2xl font-mono text-xs ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/50 text-[#F2ECE1]'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between font-bold text-[#F0CC66] border-b border-current/15 pb-1.5">
+              <span>KEYBOARD SHORTCUTS</span>
+              <button onClick={() => setShortcutsOpen(false)}>✕</button>
+            </div>
+            <div className="space-y-1.5 text-[11px]">
+              <div className="flex justify-between"><span>Global Search &amp; Jump</span><kbd className="px-1.5 border border-current/30">⌘K / Ctrl+K</kbd></div>
+              <div className="flex justify-between"><span>Prev / Next Bible Chapter</span><kbd className="px-1.5 border border-current/30">[ / ]</kbd></div>
+              <div className="flex justify-between"><span>Close Overlay / Back</span><kbd className="px-1.5 border border-current/30">Esc</kbd></div>
+              <div className="flex justify-between"><span>Toggle Shortcuts</span><kbd className="px-1.5 border border-current/30">?</kbd></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {syncOpen && (
+        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSyncOpen(false)}>
+          <div className={`w-full max-w-md border p-5 space-y-3.5 shadow-2xl font-mono text-xs ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#4ECDC4]/60 text-[#F2ECE1]'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between font-bold text-[#4ECDC4] border-b border-current/15 pb-2">
+              <span>LOCAL MESH &amp; LAN STUDY SYNC</span>
+              <button onClick={() => setSyncOpen(false)}>✕</button>
+            </div>
+            <p className="text-[11px] opacity-80 leading-relaxed">
+              Share your Bible highlights, notes, field pins, GeoJSON routes, and mastery seals across devices on the same local Wi-Fi/hotspot with zero internet.
+            </p>
+            <div className="p-2.5 border border-current/20 bg-black/15 text-[10px] space-y-1">
+              <div className="opacity-65">LAN HOST ADDRESS (SHARE ON SAME WI-FI):</div>
+              <div className="font-bold text-[#F0CC66] select-all">{window.location.origin}</div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  const bundle: Record<string, string> = {};
+                  for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('mazzaroth_')) bundle[k] = localStorage.getItem(k) || '';
+                  }
+                  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), bundle }, null, 2)], { type: 'application/json' });
+                  const u = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = u;
+                  a.download = `study-sync-${new Date().toISOString().slice(0, 10)}.mazzaroth-sync.json`;
+                  a.click();
+                  URL.revokeObjectURL(u);
+                  playSuccess();
+                  setSyncMsg(`Exported ${Object.keys(bundle).length} local study stores.`);
+                }}
+                className="py-2 border border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold uppercase text-[10px]"
+              >
+                EXPORT SYNC BUNDLE
+              </button>
+              <label className="py-2 border border-[#4ECDC4] text-[#4ECDC4] font-bold uppercase text-[10px] text-center cursor-pointer">
+                IMPORT SYNC BUNDLE
+                <input
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      try {
+                        const parsed = JSON.parse(String(reader.result || '{}'));
+                        const b = parsed.bundle || {};
+                        let count = 0;
+                        Object.entries(b).forEach(([k, v]) => {
+                          if (k.startsWith('mazzaroth_') && typeof v === 'string') {
+                            localStorage.setItem(k, v);
+                            count += 1;
+                          }
+                        });
+                        playSuccess();
+                        setSyncMsg(`Imported ${count} study stores — reload to apply everywhere.`);
+                      } catch {
+                        setSyncMsg('Invalid .mazzaroth-sync.json file.');
+                      }
+                    };
+                    reader.readAsText(f);
+                  }}
+                />
+              </label>
+            </div>
+            {syncMsg && <div className="text-[10px] text-[#4ECDC4] font-bold">{syncMsg}</div>}
+          </div>
+        </div>
+      )}
 
       {rewardToast && (
         <div className="fixed bottom-5 right-5 z-[110] bg-[#110d1b]/95 border border-[#34d399] px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 font-mono text-xs text-white">

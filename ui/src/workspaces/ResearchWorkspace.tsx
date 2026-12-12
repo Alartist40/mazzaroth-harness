@@ -3,6 +3,9 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { FormattedAiText } from '../components/FormattedAiText';
+import { TtsReadButton } from '../components/VoiceControls';
+import { playClick, playToggle } from '../utils/sfx';
 import type {
   DbNode, ConstellationStar, ConstellationDef, PlanetaryBody, StarSystemDef,
   OfflineMapPack, HabitTask, StepGoal, BibleVerseEntry, DevotionalItem, MapPlace
@@ -36,6 +39,62 @@ const ResearchWorkspace: React.FC = () => {
   }, []);
 
   const [strictGrounded, setStrictGrounded] = useState(true);
+  const [resTab, setResTab] = useState<'research' | 'news'>('research');
+  const [newsArticles, setNewsArticles] = useState<api.NewsArticle[]>([]);
+  const [newsOnline, setNewsOnline] = useState<boolean | null>(null);
+  const [newsLoading, setNewsLoading] = useState(false);
+
+  const loadNews = async () => {
+    setNewsLoading(true);
+    const res = await api.getDiscoverNews();
+    setNewsOnline(res.online);
+    setNewsArticles(res.articles);
+    setNewsLoading(false);
+  };
+
+  useEffect(() => {
+    if (resTab === 'news' && newsArticles.length === 0 && !newsLoading) {
+      loadNews();
+    }
+  }, [resTab]);
+
+  const summarizeNews = async (art: api.NewsArticle) => {
+    playClick();
+    setResTab('research');
+    const q = `Summarize and discuss this news story: "${art.title}" (${art.source})`;
+    setEntries((prev) => [...prev, { q, answer: 'Summarizing article with local AI...', sources: [art.source, art.url] }]);
+    try {
+      let acc = '';
+      await api.askVaultStream(
+        `Summarize this news article clearly in 3-4 bullet points and explain why it matters:\nTitle: ${art.title}\nSource: ${art.source}\nSummary: ${art.summary}`,
+        {
+          model,
+          worker: 'synthesizer',
+          onToken: (tok) => {
+            acc += tok;
+            setEntries((prev) => {
+              const copy = [...prev];
+              copy[copy.length - 1] = { q, answer: acc, sources: [art.source, art.url] };
+              return copy;
+            });
+          },
+        }
+      );
+      if (!acc.trim()) {
+        setEntries((prev) => {
+          const copy = [...prev];
+          copy[copy.length - 1] = { q, answer: art.summary || 'Article loaded. Start Ollama/llama-server to generate an AI discussion.', sources: [art.source, art.url] };
+          return copy;
+        });
+      }
+    } catch {
+      setEntries((prev) => {
+        const copy = [...prev];
+        copy[copy.length - 1] = { q, answer: art.summary || 'Offline summary fallback.', sources: [art.source, art.url] };
+        return copy;
+      });
+    }
+  };
   const estTokens = useMemo(() => {
     const chars = entries.reduce((acc, it) => acc + it.q.length + it.answer.length, 0) + query.length;
     return Math.min(2048, Math.round(chars / 4));
@@ -100,7 +159,7 @@ const ResearchWorkspace: React.FC = () => {
 
   return (
     <div className={`flex-1 flex flex-col items-center min-h-0 overflow-hidden p-4 ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
-      <div className="w-full max-w-3xl flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className={`w-full ${resTab === 'news' ? 'max-w-7xl px-2' : 'max-w-3xl'} flex-1 flex flex-col min-h-0 overflow-hidden transition-all`}>
         <div className={`flex items-center justify-between pb-3 border-b shrink-0 ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/20'}`}>
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 ${isCream ? 'bg-[#9E5B14]' : 'bg-[#80C6F2]'}`} />
@@ -109,6 +168,20 @@ const ResearchWorkspace: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1.5 mr-2 font-mono text-[10px]">
+              <button
+                onClick={() => { playToggle(); setResTab('research'); }}
+                className={`px-2.5 py-1 border font-bold uppercase ${resTab === 'research' ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/25 opacity-75'}`}
+              >
+                RESEARCH
+              </button>
+              <button
+                onClick={() => { playToggle(); setResTab('news'); }}
+                className={`px-2.5 py-1 border font-bold uppercase ${resTab === 'news' ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/25 opacity-75'}`}
+              >
+                DISCOVER NEWS
+              </button>
+            </div>
             <div className={`flex items-center gap-1.5 px-2 py-1 border font-mono text-[0.55rem] ${
               isCream ? 'border-[#2B241C]/45 bg-[#EAD9B7] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#18161E] text-[#F2ECE1]'
             }`}>
@@ -144,6 +217,79 @@ const ResearchWorkspace: React.FC = () => {
           </div>
         </div>
 
+        {resTab === 'news' ? (
+          <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1 min-h-0">
+            <div className="flex items-center justify-between font-mono text-xs">
+              <span className="opacity-75 uppercase">
+                {newsLoading ? 'Fetching latest stories...' : newsOnline ? `PERPLEXITY-STYLE DISCOVER · ${newsArticles.length} STORIES` : 'OFFLINE — CONNECT TO INTERNET TO REFRESH NEWS'}
+              </span>
+              <button
+                onClick={() => { playClick(); loadNews(); }}
+                className="px-2.5 py-1 border border-current/25 uppercase text-[10px] hover:border-[#4ECDC4]"
+              >
+                ↻ REFRESH
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 auto-rows-[215px] gap-5 pb-4">
+              {newsArticles.map((art, idx) => {
+                const mod = idx % 5;
+                const spanCls =
+                  mod === 0
+                    ? 'md:col-span-2 md:row-span-2'
+                    : mod === 3
+                    ? 'md:col-span-2'
+                    : '';
+                const isHero = mod === 0;
+                return (
+                <div
+                  key={art.id}
+                  className={`${spanCls} border flex flex-col justify-between overflow-hidden ${
+                    isCream ? 'border-[#2B241C]/40 bg-[#F3E5C8]/90' : 'border-[#EBE4D6]/20 bg-[#18161E]/90'
+                  }`}
+                >
+                  <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    {art.image_url && (
+                      <img
+                        src={art.image_url}
+                        alt={art.title}
+                        loading="lazy"
+                        className={`w-full ${isHero ? 'h-56' : 'h-24'} object-cover border-b border-current/15 shrink-0`}
+                      />
+                    )}
+                    <div className="p-4 space-y-1.5 overflow-hidden">
+                      <div className="flex items-center justify-between font-mono text-[9px] uppercase opacity-70">
+                        <span className="text-[#4ECDC4] font-bold">{art.topic || art.source}</span>
+                        <span>{art.published_at.slice(0, 16)}</span>
+                      </div>
+                      <h4 className={`${isHero ? 'text-base' : 'text-xs'} font-bold leading-snug line-clamp-2`}>{art.title}</h4>
+                      {isHero && (
+                        <p className="text-xs opacity-75 line-clamp-3 leading-relaxed">{art.summary}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="px-4 pb-3.5 pt-2 flex gap-2 font-mono text-[10px] shrink-0">
+                    <a
+                      href={art.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-1 border border-current/30 uppercase hover:border-[#F0CC66]"
+                    >
+                      READ ↗
+                    </a>
+                    <button
+                      onClick={() => summarizeNews(art)}
+                      className="flex-1 py-1 border border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold uppercase truncate"
+                    >
+                      ✦ SUMMARIZE &amp; DISCUSS
+                    </button>
+                  </div>
+                </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+        <>
         <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1 min-h-0">
           {entries.map((item, idx) => (
             <div key={idx} className={`relative p-4 border space-y-2.5 ${
@@ -163,8 +309,9 @@ const ResearchWorkspace: React.FC = () => {
                   </span>
                 ))}
               </div>
-              <p className="text-sm opacity-90 leading-relaxed">{item.answer}</p>
+              <FormattedAiText text={item.answer} className="text-sm opacity-90 leading-relaxed" />
               <div className="flex flex-wrap gap-2 pt-1">
+                <TtsReadButton text={item.answer} label="LISTEN" />
                 <button
                   onClick={() => {
                     api.createMemoryNode(item.q, item.answer, ['research', ...item.sources.slice(0, 2)])
@@ -221,6 +368,8 @@ const ResearchWorkspace: React.FC = () => {
             {tr('searchBtn')}
           </button>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

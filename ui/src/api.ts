@@ -316,8 +316,10 @@ export function stopSpeech(): void {
   }
 }
 
+import { stripMarkdownForTts } from './components/FormattedAiText';
+
 export async function speakOffline(text: string, voice = getSelectedVoice(), lang = 'en'): Promise<boolean> {
-  const clean = text.replace(/\s+/g, ' ').trim().slice(0, 600);
+  const clean = stripMarkdownForTts(text).slice(0, 600);
   if (!clean) return false;
   const myEpoch = ++speechEpoch;
   if (activeAudio) {
@@ -400,6 +402,27 @@ export async function fetchTtsVoices(): Promise<{ id: string; label: string }[]>
     return Array.isArray(data?.en_voices) ? data.en_voices : [...POCKET_VOICES];
   } catch {
     return [...POCKET_VOICES];
+  }
+}
+
+export interface NewsArticle {
+  id: string;
+  title: string;
+  summary: string;
+  url: string;
+  image_url: string;
+  source: string;
+  topic?: string;
+  published_at: string;
+}
+
+export async function getDiscoverNews(): Promise<{ online: boolean; articles: NewsArticle[] }> {
+  try {
+    const res = await fetch('/api/news');
+    if (!res.ok) return { online: false, articles: [] };
+    return await res.json();
+  } catch {
+    return { online: false, articles: [] };
   }
 }
 

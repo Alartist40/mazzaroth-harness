@@ -91,6 +91,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/llm/update", post(routes::llm::handle_llm_update))
         .route("/wiki/ingest", post(routes::wiki::handle_wiki_ingest))
         .route("/datascience/sql", post(routes::wiki::handle_datascience_sql))
+        .route("/news", get(routes::news::handle_news))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-store, must-revalidate"),
@@ -125,7 +126,7 @@ pub fn create_app(state: ServerState) -> Router {
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(
-                "default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://127.0.0.1:* http://localhost:* http://192.168.*:* ws://127.0.0.1:*; worker-src 'self' blob:",
+                "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://127.0.0.1:* http://localhost:* http://192.168.*:* ws://127.0.0.1:*; worker-src 'self' blob:",
             ),
         ))
         .with_state(state)

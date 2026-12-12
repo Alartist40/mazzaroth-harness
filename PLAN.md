@@ -2,17 +2,17 @@
 
 Mode: **6-PILLAR CONSOLIDATED SUITE [LIVE]** — Rust backend (`crates/core`, `crates/server`, `crates/cli`) + TypeScript/React frontend (`ui/` → `web/dist/`). Companion ledgers: `GATES.md`, `IMPLEMENT.md`, `README.md`.
 
-## Current Suite State (2026-12-11)
+## Current Suite State (2026-12-12)
 
-- **6 Consolidated Pillars** (synced to standalone repos via `tools/sync-app-repos.sh`):
-  1. **Nebula**: 3D Galaxy/Neuron Vault (11,611+ nodes, Story Mode trails, topic magnets, focus pulse rings), Librarian AI, Research & Drop-to-Wiki particle ingestion.
-  2. **Astrolabe**: Offline PMTiles Earth Globe (`world.pmtiles`, `japan.pmtiles`, field pin stickers) + Celestial Alt/Az Sky Dome (360° drag/zoom, Discovery Mode, Star-Hopping laser guide, Constellation lore & sky logbook, Eclipse & Moon Phase lab).
-  3. **Vesper**: 66-Book Bible + Strong's Lexicon (66 languages / 226 translations, book covers, Memory Echo word-blank trainer, Sanctuary 3D walkthrough, procedural ambient soundscapes, chapter seals), 122 EGW books, and JYM Pathfinder curriculum (Field Decision Trees, Knot-Tying Step Animator).
-  4. **Spectra**: Bible Chord, Prophecy Time-Wheel scrubber, Kinship Spotlight & Chronicle Timeline + Reactive SQLite/Python Notebook (`ELI10` chart narrator).
-  5. **Solstice**: Academy Flashcards/Quizzes + Daily GitHub-style Habit Grids (Cross-App Mastery Seal Stamp Book & dynamic Streak Lantern).
-  6. **Nova**: Procedural 3D Creation Studio (kid-friendly presets, Snap Grid, Clay/Blueprint/Turntable shutter, Diorama Challenges, `.OBJ` & `.PNG` export).
-- **Universal UX**: 4 universal themes (`Cream`, `Night`, `Terracotta`, `Amethyst`), calibrated cursor-tracking drafting rulers, full EN / 日本語 translation, ⌘K global launcher/search, `Performance` vs `Field` power modes, and procedural WebAudio SFX.
-- **Distribution & Offline AI**: Automated Linux AppImage (`x86_64`, `aarch64`), Windows `.exe`, SHA-256 `manifest.json` updater, auto-launched browser on `serve`, and auto-started local `llama-server` (`data/bin/` + `data/models/*.gguf`).
+- **6 Consolidated Pillars + Lyra** (synced to standalone repos via `tools/sync-app-repos.sh`):
+  1. **Nebula**: 3D Galaxy/Neuron Vault (11,611+ nodes, Story Mode trails, topic magnets, **Black Hole** cursor-parting mode), **Claude-Office 5-Room Librarian** (drag-and-drop sprites, room assignment, cross-dataset collaboration), **Research + Perplexity-Style Bento Discover News** (`/api/news` multi-topic World/Tech/Science), and Drop-to-Wiki particle ingestion.
+  2. **Astrolabe**: Offline PMTiles Earth Globe (`world.pmtiles`, `japan.pmtiles`, field pin stickers, **12 Biblical Landmarks** with teardrop pins + floating photo cards + `Nearby <150km`, **Biblical Journey Player** [Ministry of Jesus, Exodus, Paul's 3rd], **Director Mode** `.geojson` route sketching, **Voice-to-Globe** STT, **4D Barometer Forecast**), + **3D Celestial Sphere** (North+South poles, 3D declination/RA grid, `SKY TOOLS ▾`, synced Constellation dropdown, crisp black-on-white Planisphere print).
+  3. **Vesper**: 66-Book Bible + Strong's Lexicon, **Detailed 3D Tabernacle & Sacred Objects Explorer** (Three.js synced to universal day/night theme) + Parchment Diagrams & `.mp4` Clips, 122 EGW books with localized titles & covers, JYM Pathfinder curriculum (**Field Decision Trees**, **Knot-Tying Animator**, **Morse & Signal Mirror**, **Offline Survival Kit Builder**), and **11 Procedural WebAudio Ambience Modes** (`serene space`, `campfire`, `forest`, `temple chime`, etc.).
+  4. **Spectra**: Bible Chord, Prophecy Time-Wheel, Kinship Spotlight & Chronicle Timeline (`PLAY DOCUMENTARY` TTS) + Reactive SQLite/Python Notebook (`ELI10` narrator).
+  5. **Solstice**: Academy Flashcards/Quizzes (`2P ARENA`, oral recitation) + Daily GitHub-style Habit Grids (Cross-App Mastery Seal Book & Streak Lantern).
+  6. **Nova**: Procedural 3D Creation Studio (`BUILD STEPS`, `.OBJ`/`.PNG` export) + **Sprite Cropper & Animator** (slice sheets, preview FPS, export `.png` frames/strips).
+  7. **Lyra**: Offline Pocket-TTS Voice Cloning Studio & Handy/Whisper STT dictation, plus automated `data/tts_cache` pruning.
+- **Universal UX**: 4 universal themes (`Cream`, `Night`, `Terracotta`, `Amethyst`), 5 languages (`EN`, `JA`, `ES`, `FR`, `PT`), `COUNSELOR` (25/5 Focus Timer + meal & screen-time advisor), `LAN SYNC` (`.mazzaroth-sync.json` local mesh backup), `RESUME` chip, `?` Keyboard Shortcuts overlay, `Performance` vs `Field` auto-detection for weak/old PCs & ARM SBCs.
 
 ---
 

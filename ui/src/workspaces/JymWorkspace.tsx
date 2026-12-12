@@ -62,8 +62,81 @@ const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = (
 };
 
 const JymWorkspace: React.FC = () => {
-  const { theme, tr } = useSuite();
+  const { theme, tr, lang } = useSuite();
   const isCream = theme === 'cream';
+  const jt = {
+    en: {
+      explore: 'Explore Classes',
+      saved: 'My Saved',
+      badges: 'Merit Badges',
+      fieldTrees: 'Field Decision Trees',
+      knotLab: 'Knot-Tying Animator',
+      sash: 'Honor Sash Showcase',
+      morse: 'Morse & Signal',
+      backClasses: '← Back to Classes',
+      searchPlaceholder: 'Search merit classes, field skills, or ranks...',
+      archive: 'PATHFINDER DB ARCHIVE',
+    },
+    ja: {
+      explore: 'クラス一覧',
+      saved: '保存済み',
+      badges: '技能章',
+      fieldTrees: '野外判断ツリー',
+      knotLab: 'ロープ結びアニメ',
+      sash: '栄誉サッシュ',
+      morse: 'モールス信号',
+      backClasses: '← クラス一覧へ戻る',
+      searchPlaceholder: '技能章・野外スキル・クラスを検索...',
+      archive: 'パスファインダーDB書庫',
+    },
+    es: {
+      explore: 'Explorar Clases',
+      saved: 'Guardados',
+      badges: 'Especialidades',
+      fieldTrees: 'Árboles de Decisión',
+      knotLab: 'Animador de Nudos',
+      sash: 'Banda de Honores',
+      morse: 'Morse y Señales',
+      backClasses: '← Volver a Clases',
+      searchPlaceholder: 'Buscar clases, habilidades o rangos...',
+      archive: 'ARCHIVO BD CONQUISTADORES',
+    },
+    fr: {
+      explore: 'Explorer les Classes',
+      saved: 'Enregistrés',
+      badges: 'Distinctions',
+      fieldTrees: 'Arbres de Décision',
+      knotLab: 'Animateur de Nœuds',
+      sash: 'Écharpe d’Honneur',
+      morse: 'Morse & Signaux',
+      backClasses: '← Retour aux Classes',
+      searchPlaceholder: 'Rechercher classes ou compétences...',
+      archive: 'ARCHIVE BD EXPLORATEURS',
+    },
+    pt: {
+      explore: 'Explorar Classes',
+      saved: 'Salvos',
+      badges: 'Especialidades',
+      fieldTrees: 'Árvores de Decisão',
+      knotLab: 'Animador de Nós',
+      sash: 'Faixa de Honras',
+      morse: 'Morse e Sinais',
+      backClasses: '← Voltar às Classes',
+      searchPlaceholder: 'Buscar classes, habilidades ou níveis...',
+      archive: 'ARQUIVO BD DESBRAVADORES',
+    },
+  }[lang] || {
+    explore: 'Explore Classes',
+    saved: 'My Saved',
+    badges: 'Merit Badges',
+    fieldTrees: 'Field Decision Trees',
+    knotLab: 'Knot-Tying Animator',
+    sash: 'Honor Sash Showcase',
+    morse: 'Morse & Signal',
+    backClasses: '← Back to Classes',
+    searchPlaceholder: 'Search merit classes, field skills, or ranks...',
+    archive: 'PATHFINDER DB ARCHIVE',
+  };
 
   const [completedMap, setCompletedMap] = usePersistedState<Record<string, boolean>>('mazzaroth_jym_mod_done', {
     'c-knots-1': true,
@@ -183,7 +256,14 @@ const JymWorkspace: React.FC = () => {
   const [showSash, setShowSash] = useState<boolean>(false);
   const [showMorse, setShowMorse] = useState<boolean>(false);
   const [morseText, setMorseText] = useState<string>('SOS');
-  const [morseSpeed, setMorseSpeed] = useState<number>(110);
+  const [morseSpeed, setMorseSpeed] = useState<number>(170);
+  const [showKitBuilder, setShowKitBuilder] = useState<boolean>(false);
+  const [kitChecked, setKitChecked] = useState<Record<string, boolean>>({
+    water: true,
+    first_aid: true,
+    compass: true,
+    fire: true,
+  });
   const [morseLit, setMorseLit] = useState<boolean>(false);
   const [knotTestGranny, setKnotTestGranny] = useState<boolean>(false);
   const [activeTreeId, setActiveTreeId] = useState<'water' | 'splint' | 'compass'>('water');
@@ -366,12 +446,12 @@ const JymWorkspace: React.FC = () => {
             </p>
             {(
               [
-                ['explore', 'Explore Classes'],
-                ['bookmarks', 'My Saved'],
-                ['badges', 'Merit Badges'],
+                ['explore', jt.explore],
+                ['bookmarks', jt.saved],
+                ['badges', jt.badges],
               ] as const
             ).map(([id, label]) => {
-              const isActive = activeNav === id && !readingView;
+              const isActive = activeNav === id && !readingView && !showFieldTree && !showKnotLab && !showSash && !showMorse && !showKitBuilder;
               return (
                 <button
                   key={id}
@@ -379,6 +459,9 @@ const JymWorkspace: React.FC = () => {
                     playToggle();
                     setShowFieldTree(false);
                     setShowKnotLab(false);
+                    setShowSash(false);
+                    setShowMorse(false);
+                    setShowKitBuilder(false);
                     setReadingView(null);
                     setActiveNav(id);
                   }}
@@ -404,6 +487,8 @@ const JymWorkspace: React.FC = () => {
                 playToggle();
                 setReadingView(null);
                 setShowKnotLab(false);
+                setShowSash(false);
+                setShowMorse(false);
                 setShowFieldTree((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -414,7 +499,7 @@ const JymWorkspace: React.FC = () => {
                     : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
               }`}
             >
-              <span>Field Decision Trees</span>
+              <span>{jt.fieldTrees}</span>
               <span className="text-[9px]">3</span>
             </button>
             <button
@@ -423,6 +508,7 @@ const JymWorkspace: React.FC = () => {
                 setReadingView(null);
                 setShowFieldTree(false);
                 setShowSash(false);
+                setShowMorse(false);
                 setShowKnotLab((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -433,7 +519,7 @@ const JymWorkspace: React.FC = () => {
                     : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
               }`}
             >
-              <span>Knot-Tying Animator</span>
+              <span>{jt.knotLab}</span>
               <span className="text-[9px]">4</span>
             </button>
             <button
@@ -442,6 +528,7 @@ const JymWorkspace: React.FC = () => {
                 setReadingView(null);
                 setShowFieldTree(false);
                 setShowKnotLab(false);
+                setShowMorse(false);
                 setShowSash((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -452,7 +539,7 @@ const JymWorkspace: React.FC = () => {
                     : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
               }`}
             >
-              <span>Honor Sash Showcase</span>
+              <span>{jt.sash}</span>
               <span className="text-[9px]">★</span>
             </button>
 
@@ -463,6 +550,7 @@ const JymWorkspace: React.FC = () => {
                 setShowFieldTree(false);
                 setShowKnotLab(false);
                 setShowSash(false);
+                setShowKitBuilder(false);
                 setShowMorse((v) => !v);
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
@@ -476,6 +564,27 @@ const JymWorkspace: React.FC = () => {
               <span>Morse &amp; Signal Mirror</span>
               <span className="text-[9px]">···</span>
             </button>
+            <button
+              onClick={() => {
+                playToggle();
+                setReadingView(null);
+                setShowFieldTree(false);
+                setShowKnotLab(false);
+                setShowSash(false);
+                setShowMorse(false);
+                setShowKitBuilder((v) => !v);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-all ${
+                showKitBuilder
+                  ? `${accentBg} font-bold`
+                  : isCream
+                    ? 'border-transparent hover:border-[#2B241C]/40 hover:bg-[#EFE1C6]'
+                    : 'border-transparent hover:border-[#EBE4D6]/25 hover:bg-[#141218]'
+              }`}
+            >
+              <span>Survival Kit Builder</span>
+              <span className="text-[9px]">KIT</span>
+            </button>
 
             <div className={`pt-4 mt-3 border-t ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
               <p className="px-2 pb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] opacity-55">
@@ -486,6 +595,10 @@ const JymWorkspace: React.FC = () => {
                   onClick={() => {
                     playToggle();
                     setReadingView(null);
+                    setShowFieldTree(false);
+                    setShowKnotLab(false);
+                    setShowSash(false);
+                    setShowMorse(false);
                     setSelectedRank('all');
                   }}
                   className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-mono uppercase border transition-colors ${
@@ -503,6 +616,10 @@ const JymWorkspace: React.FC = () => {
                     onClick={() => {
                       playToggle();
                       setReadingView(null);
+                      setShowFieldTree(false);
+                      setShowKnotLab(false);
+                      setShowSash(false);
+                      setShowMorse(false);
                       setSelectedRank(rank.id);
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-mono border transition-colors ${
@@ -534,7 +651,64 @@ const JymWorkspace: React.FC = () => {
 
       {/* 2. MIDDLE MAIN CONTENT: MODULE READER OR DIRECTORY */}
       <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-        {showMorse && !activeReadingData ? (() => {
+        {showKitBuilder && !activeReadingData ? (() => {
+          const KIT_ITEMS = [
+            { id: 'water', name: '2L Water + Purification Tabs', cat: 'Hydration', kg: 2.1 },
+            { id: 'first_aid', name: 'Trauma & Bandage First-Aid Kit', cat: 'Medical', kg: 0.65 },
+            { id: 'compass', name: 'Baseplate Compass & Paper Map', cat: 'Navigation', kg: 0.18 },
+            { id: 'fire', name: 'Ferro Rod + Waterproof Tinder', cat: 'Firecraft', kg: 0.12 },
+            { id: 'shelter', name: 'Emergency Tarp + 10m Paracord', cat: 'Shelter', kg: 0.85 },
+            { id: 'light', name: 'Headlamp + Spare Batteries', cat: 'Signal', kg: 0.22 },
+            { id: 'rations', name: '72h High-Calorie Field Rations', cat: 'Food', kg: 1.4 },
+            { id: 'whistle', name: 'Signal Mirror & Storm Whistle', cat: 'Signal', kg: 0.08 },
+          ];
+          const packed = KIT_ITEMS.filter((it) => kitChecked[it.id]);
+          const totalKg = packed.reduce((s, it) => s + it.kg, 0);
+          const pct = Math.round((packed.length / KIT_ITEMS.length) * 100);
+          return (
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="flex items-center justify-between border-b border-current/20 pb-3">
+                <div>
+                  <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    FIELD SURVIVAL &amp; FIRST-AID
+                  </div>
+                  <h2 className="text-xl font-extrabold mt-0.5">Offline Pack &amp; Emergency Kit Builder</h2>
+                </div>
+                <button onClick={() => setShowKitBuilder(false)} className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}>
+                  {jt.backClasses}
+                </button>
+              </div>
+              <div className={`border p-4 grid grid-cols-3 gap-3 font-mono text-xs ${cardBg}`}>
+                <div><div className="opacity-60 text-[10px]">PACK WEIGHT</div><div className="text-lg font-extrabold text-[#F0CC66]">{totalKg.toFixed(2)} kg</div></div>
+                <div><div className="opacity-60 text-[10px]">ITEMS PACKED</div><div className="text-lg font-extrabold">{packed.length} / {KIT_ITEMS.length}</div></div>
+                <div><div className="opacity-60 text-[10px]">READINESS</div><div className="text-lg font-extrabold text-[#4ECDC4]">{pct}%</div></div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {KIT_ITEMS.map((it) => {
+                  const on = !!kitChecked[it.id];
+                  return (
+                    <button
+                      key={it.id}
+                      onClick={() => {
+                        playToggle();
+                        setKitChecked((p) => ({ ...p, [it.id]: !p[it.id] }));
+                      }}
+                      className={`p-3 border text-left flex items-center justify-between transition-colors ${
+                        on ? 'border-[#4ECDC4] bg-[#4ECDC4]/15' : cardBg
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-bold">{it.name}</div>
+                        <div className="font-mono text-[10px] opacity-65">{it.cat} · {it.kg} kg</div>
+                      </div>
+                      <span className={`font-mono text-xs font-bold ${on ? 'text-[#4ECDC4]' : 'opacity-40'}`}>{on ? '✓ PACKED' : 'ADD'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })() : showMorse && !activeReadingData ? (() => {
           const MORSE: Record<string, string> = {
             A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---',
             K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-',
@@ -578,7 +752,7 @@ const JymWorkspace: React.FC = () => {
                   <h2 className="text-xl font-extrabold mt-0.5">Morse Code &amp; Signal Mirror Trainer</h2>
                 </div>
                 <button onClick={() => setShowMorse(false)} className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}>
-                  ← Back to Classes
+                  {jt.backClasses}
                 </button>
               </div>
               <div className={`border p-5 space-y-4 ${cardBg}`}>
@@ -598,7 +772,7 @@ const JymWorkspace: React.FC = () => {
                 <div className="p-3 border border-current/20 font-mono text-lg tracking-widest">{code || '... --- ...'}</div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex gap-1.5 font-mono text-[10px]">
-                    {([['SLOW', 170], ['MED', 110], ['FAST', 65]] as const).map(([lbl, ms]) => (
+                    {([['SLOW', 320], ['MED', 170], ['FAST', 85]] as const).map(([lbl, ms]) => (
                       <button key={lbl} onClick={() => setMorseSpeed(ms)} className={`px-2.5 py-1 border ${morseSpeed === ms ? accentBg : 'border-current/25'}`}>
                         {lbl}
                       </button>
@@ -623,7 +797,7 @@ const JymWorkspace: React.FC = () => {
                   <h2 className="text-xl font-extrabold mt-0.5">Mastery Honor Sash ({earned.length} Pinned)</h2>
                 </div>
                 <button onClick={() => setShowSash(false)} className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}>
-                  ← Back to Classes
+                  {jt.backClasses}
                 </button>
               </div>
               <div className="relative border-2 border-[#2F6F4E] bg-gradient-to-br from-[#1b4332] to-[#081c15] text-[#F2ECE1] p-6 space-y-4 shadow-xl">
@@ -711,7 +885,7 @@ const JymWorkspace: React.FC = () => {
                   onClick={() => setShowKnotLab(false)}
                   className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
                 >
-                  ← Back to Classes
+                  {jt.backClasses}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -994,7 +1168,7 @@ const JymWorkspace: React.FC = () => {
                   onClick={() => setShowFieldTree(false)}
                   className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
                 >
-                  ← Back to Classes
+                  {jt.backClasses}
                 </button>
               </div>
             </div>
@@ -1097,7 +1271,7 @@ const JymWorkspace: React.FC = () => {
                     isCream ? 'border-[#2B241C]/55 bg-[#EFE1C6] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 bg-[#141218] hover:border-[#F0CC66]'
                   }`}
                 >
-                  ← Back to Classes
+                  {jt.backClasses}
                 </button>
               }
             />
@@ -1236,7 +1410,7 @@ const JymWorkspace: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search merit classes, field skills, or ranks..."
+                placeholder={jt.searchPlaceholder}
                 className={`flex-1 max-w-xl h-9 px-3.5 border text-xs font-mono focus:outline-none ${
                   isCream
                     ? 'bg-[#F3E5C8] border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/45'
@@ -1496,7 +1670,7 @@ const JymWorkspace: React.FC = () => {
 
           <div className={`pt-2 border-t space-y-2 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/15'}`}>
             <span className={`text-[10px] font-mono uppercase tracking-[0.16em] font-bold block ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              // PATHFINDER DB ARCHIVE ({vaultHits.length})
+              // {jt.archive} ({vaultHits.length})
             </span>
             <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
               {vaultHits.map((hit) => (

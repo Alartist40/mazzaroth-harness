@@ -8,6 +8,8 @@ import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbien
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { SanctuaryWalkthrough } from '../components/SanctuaryWalkthrough';
+import { FormattedAiText } from '../components/FormattedAiText';
+import { BIBLICAL_LANDMARKS } from '../data/biblicalLandmarks';
 import { SttMicButton, TtsReadButton, VoicePicker, AmbientBar } from '../components/VoiceControls';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
@@ -585,27 +587,22 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
           <select
             defaultValue=""
             onChange={(e) => {
-              const coords: Record<string, { lat: number; lon: number; label: string }> = {
-                Jerusalem: { lat: 31.7683, lon: 35.2137, label: 'Jerusalem' },
-                Galilee: { lat: 32.8231, lon: 35.5831, label: 'Sea of Galilee' },
-                Sinai: { lat: 28.5392, lon: 33.975, label: 'Mount Sinai' },
-                Patmos: { lat: 37.309, lon: 26.547, label: 'Isle of Patmos' },
-              };
-              const c = coords[e.target.value];
-              if (c) {
+              const lm = BIBLICAL_LANDMARKS.find((l) => l.id === e.target.value);
+              if (lm) {
                 playSuccess();
-                suite.setPinnedCoords(c);
+                suite.setPinnedCoords({ lat: lm.lat, lon: lm.lon, label: `Biblical: ${lm.name}` });
                 window.dispatchEvent(new CustomEvent('mazzaroth:open-module', { detail: { moduleId: 'astrolabe' } }));
               }
             }}
             className="h-6 px-1.5 border border-current/25 bg-transparent text-[10px] uppercase"
-            title="Flyover Biblical Geography in Astrolabe"
+            title="Flyover Biblical Landmarks in Astrolabe"
           >
-            <option value="" className="bg-[#18161E]">FLYOVER MAP ↗</option>
-            <option value="Jerusalem" className="bg-[#18161E]">Jerusalem</option>
-            <option value="Galilee" className="bg-[#18161E]">Sea of Galilee</option>
-            <option value="Sinai" className="bg-[#18161E]">Mount Sinai</option>
-            <option value="Patmos" className="bg-[#18161E]">Isle of Patmos</option>
+            <option value="" className="bg-[#18161E]">BIBLICAL ATLAS ↗</option>
+            {BIBLICAL_LANDMARKS.map((lm) => (
+              <option key={lm.id} value={lm.id} className="bg-[#18161E]">
+                {lm.name}
+              </option>
+            ))}
           </select>
           <select
             defaultValue=""
@@ -1071,10 +1068,47 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       })}
                     </div>
 
+                    {(() => {
+                      const bLower = book.toLowerCase();
+                      const matchMedia =
+                        bLower === 'genesis' && chapter >= 6 && chapter <= 9
+                          ? { title: "Noah's Ark Blueprint", img: '/resources/noah_ark_diagram.jpeg' }
+                          : bLower === 'exodus' && chapter >= 25
+                          ? { title: 'Tabernacle & Ark Study', img: '/resources/tabernacle_diagram.jpeg', video: '/resources/tabernacle_clip.mp4' }
+                          : bLower === 'numbers' && chapter === 21
+                          ? { title: 'The Bronze Serpent', img: '/resources/bronze_serpent_diagram.jpeg' }
+                          : bLower === '1 kings' && chapter >= 6 && chapter <= 8
+                          ? { title: "Solomon's Temple", img: '/resources/solomon_temple_diagram.jpeg' }
+                          : bLower === 'ezekiel' && chapter >= 40
+                          ? { title: "Ezekiel's Vision Temple", img: '/resources/ezekiel_temple_diagram.jpeg' }
+                          : bLower === 'daniel' && chapter === 2
+                          ? { title: "Nebuchadnezzar's Statue", img: '/resources/nebuchadnezzar_statue_diagram.jpeg' }
+                          : bLower === 'ephesians' && chapter === 6
+                          ? { title: 'The Armor of God', img: '/resources/armor_of_God_diagram.jpeg' }
+                          : bLower === 'revelation' && chapter >= 5 && chapter <= 8
+                          ? { title: 'The Seven-Seal Scroll', img: '/resources/7_seal_scroll_diagram.jpeg' }
+                          : null;
+                      if (!matchMedia) return null;
+                      return (
+                        <div className="p-3 border border-current/20 bg-black/15 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                          <a href={matchMedia.img} target="_blank" rel="noreferrer" className="shrink-0">
+                            <img src={matchMedia.img} alt={matchMedia.title} className="w-32 h-20 object-cover border border-current/20" />
+                          </a>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F0CC66]">
+                              CHAPTER PARCHMENT DIAGRAM · {matchMedia.title}
+                            </div>
+                            {matchMedia.video && (
+                              <video src={matchMedia.video} controls playsInline preload="metadata" className="w-full max-w-xs h-24 bg-black border border-current/20" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {bibleAiAnswer && (
                       <div className="p-3.5 rounded-2xl border border-current/15 bg-black/[0.04] text-sm leading-relaxed">
                         <div className="text-[0.65rem] font-bold uppercase tracking-wider opacity-60 mb-1">ECLIPTIC-2B ARCHIVIST INSIGHT</div>
-                        <p>{bibleAiAnswer}</p>
+                        <FormattedAiText text={bibleAiAnswer} />
                       </div>
                     )}
 

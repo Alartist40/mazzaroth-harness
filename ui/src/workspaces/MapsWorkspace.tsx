@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import * as api from '../api';
 import { WORLD_PLACES, type MapPlace as WorldPlace } from '../data/worldPlaces';
+import { BIBLICAL_LANDMARKS, BIBLICAL_JOURNEYS, type BiblicalLandmark } from '../data/biblicalLandmarks';
+import { SttMicButton } from '../components/VoiceControls';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
@@ -30,8 +32,50 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
     try { return JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]'); } catch { return []; }
   });
   const [showWeather, setShowWeather] = useState(false);
+  const [showBibleAtlas, setShowBibleAtlas] = useState<boolean>(() => Boolean(pinnedCoords?.label?.startsWith('Biblical:')));
+  const [activeLandmark, setActiveLandmark] = useState<BiblicalLandmark>(() => {
+    const lbl = pinnedCoords?.label?.replace(/^Biblical:\s*/i, '').toLowerCase() || '';
+    return BIBLICAL_LANDMARKS.find((l) => l.name.toLowerCase().includes(lbl) || l.id === lbl) || BIBLICAL_LANDMARKS[0];
+  });
+  const [failedLandmarkImgs, setFailedLandmarkImgs] = useState<Record<string, boolean>>({});
   const [pressureHpa, setPressureHpa] = useState(1013);
+  const [forecastHrs, setForecastHrs] = useState(0);
   const [cloudType, setCloudType] = useState<'Cumulus' | 'Cirrus' | 'Cumulonimbus' | 'Stratus'>('Cumulus');
+  const [activeJourneyId, setActiveJourneyId] = useState<string>('');
+  const [journeyStopIdx, setJourneyStopIdx] = useState(0);
+  const [playingJourney, setPlayingJourney] = useState(false);
+  const [directorMode, setDirectorMode] = useState(false);
+  const [directorPts, setDirectorPts] = useState<[number, number][]>([]);
+  const directorModeRef = useRef(directorMode);
+  directorModeRef.current = directorMode;
+
+  const activeJourney = useMemo(
+    () => BIBLICAL_JOURNEYS.find((j) => j.id === activeJourneyId) || null,
+    [activeJourneyId]
+  );
+
+  // Journey Player auto-advance + spoken narration
+  useEffect(() => {
+    if (!playingJourney || !activeJourney) return;
+    const stop = activeJourney.stops[journeyStopIdx];
+    if (stop) {
+      mapInstanceRef.current?.flyTo?.({ center: [stop.lon, stop.lat], zoom: 6.4, duration: 900 });
+      api.speakOffline(`${stop.name}. ${stop.ref}. ${stop.note}`);
+    }
+    const id = window.setInterval(() => {
+      setJourneyStopIdx((i) => {
+        if (i + 1 >= activeJourney.stops.length) {
+          setPlayingJourney(false);
+          return i;
+        }
+        return i + 1;
+      });
+    }, 5200);
+    return () => {
+      clearInterval(id);
+      api.stopSpeech();
+    };
+  }, [playingJourney, activeJourney, journeyStopIdx]);
   const stampFieldPin = (tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR') => {
     playSuccess();
     const next = [
@@ -553,6 +597,67 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               .addTo(map);
           } catch {}
         }
+        // Interactive Biblical Landmark teardrop pins
+        if (typeof ml.Marker === 'function') {
+          BIBLICAL_LANDMARKS.forEach((lm) => {
+            try {
+              const el = document.createElement('button');
+              el.type = 'button';
+              el.title = `${lm.name} (${lm.region})`;
+              el.style.cssText = 'width:28px;height:34px;border:none;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;transform:translateY(-14px);';
+              el.innerHTML = `<svg viewBox="0 0 28 36" width="28" height="36"><path d="M14 1C7.4 1 2 6.4 2 13c0 8.8 12 22 12 22s12-13.2 12-22C26 6.4 20.6 1 14 1z" fill="${lm.id === activeLandmark.id ? '#4ECDC4' : '#F0CC66'}" stroke="#141218" stroke-width="2"/><circle cx="14" cy="13" r="6.5" fill="#141218"/><circle cx="14" cy="13" r="3" fill="#FFFFFF"/></svg>`;
+              el.onclick = (ev) => {
+                ev.stopPropagation();
+                playSuccess();
+                setActiveLandmark(lm);
+                setShowBibleAtlas(true);
+                setSelectedPlace({
+                  id: `lm-${lm.id}`,
+                  name: lm.name,
+                  country: `Biblical · ${lm.region}`,
+                  lat: lm.lat,
+                  lon: lm.lon,
+                  kind: 'city',
+                });
+                map.flyTo?.({ center: [lm.lon, lm.lat], zoom: 6.2, duration: 900 });
+              };
+              new ml.Marker({ element: el })
+                .setLngLat([lm.lon, lm.lat])
+                .addTo(map);
+            } catch {}
+          });
+        }
+        // Biblical Journey Route or Director Mode custom route overlay
+        const routeCoords = activeJourney
+          ? activeJourney.stops.map((s) => [s.lon, s.lat])
+          : directorPts;
+        if (routeCoords.length >= 2 && typeof map.addSource === 'function') {
+          try {
+            map.addSource('mazzaroth-journey-src', {
+              type: 'geojson',
+              data: {
+                type: 'Feature',
+                geometry: { type: 'LineString', coordinates: routeCoords },
+                properties: {},
+              },
+            });
+            map.addLayer({
+              id: 'mazzaroth-journey-line',
+              type: 'line',
+              source: 'mazzaroth-journey-src',
+              paint: {
+                'line-color': activeJourney ? activeJourney.color : '#4ECDC4',
+                'line-width': 3.5,
+                'line-dasharray': [2, 1.5],
+              },
+            });
+          } catch {}
+        }
+      });
+      map.on('click', (ev: any) => {
+        if (!directorModeRef.current || !ev?.lngLat) return;
+        playClick();
+        setDirectorPts((prev) => [...prev, [Number(ev.lngLat.lng.toFixed(4)), Number(ev.lngLat.lat.toFixed(4))]]);
       });
       map.on('error', () => {});
       mapInstanceRef.current = map;
@@ -564,7 +669,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
       if (map) map.remove();
       mapInstanceRef.current = null;
     };
-  }, [mapMode, streetHue, activePmtiles]);
+  }, [mapMode, streetHue, activePmtiles, activeJourneyId, directorPts]);
 
   return (
     <div className="flex-1 relative min-h-0 overflow-hidden bg-[#060812] text-[#f6f3ff]">
@@ -880,11 +985,174 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           >
             BAROMETER
           </button>
+          <button
+            onClick={() => {
+              playClick();
+              setShowBibleAtlas((b) => !b);
+            }}
+            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
+            }`}
+          >
+            BIBLICAL ATLAS
+          </button>
+          <select
+            value={activeJourneyId}
+            onChange={(e) => {
+              playClick();
+              setActiveJourneyId(e.target.value);
+              setJourneyStopIdx(0);
+              setPlayingJourney(false);
+              if (e.target.value) setMapMode('streets');
+            }}
+            className="h-5 px-1 border border-current/30 bg-transparent text-[0.52rem] uppercase"
+            title="Follow Historical Biblical Journey Routes"
+          >
+            <option value="" className="bg-[#18161E]">JOURNEYS: OFF</option>
+            {BIBLICAL_JOURNEYS.map((j) => (
+              <option key={j.id} value={j.id} className="bg-[#18161E]">{j.name}</option>
+            ))}
+          </select>
+          {activeJourney && (
+            <button
+              onClick={() => setPlayingJourney((p) => !p)}
+              className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+                playingJourney ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-[#4ECDC4] text-[#4ECDC4]'
+              }`}
+            >
+              {playingJourney ? `■ STOP (${journeyStopIdx + 1}/${activeJourney.stops.length})` : '▶ PLAY ROUTE'}
+            </button>
+          )}
+          <button
+            onClick={() => { playClick(); setDirectorMode((d) => !d); }}
+            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              directorMode ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
+            }`}
+            title="Director Mode: click map to sketch custom route & export GeoJSON"
+          >
+            {directorMode ? `DIRECTOR (${directorPts.length})` : 'DIRECTOR'}
+          </button>
+          {directorPts.length >= 2 && (
+            <button
+              onClick={() => {
+                const blob = new Blob([JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: directorPts }, properties: { name: 'Custom Mazzaroth Route' } }] }, null, 2)], { type: 'application/geo+json' });
+                const u = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = u; a.download = 'mazzaroth-director-route.geojson'; a.click(); URL.revokeObjectURL(u);
+              }}
+              className="px-1.5 py-0.5 border border-[#4ECDC4] text-[#4ECDC4] text-[0.52rem] font-bold uppercase"
+            >
+              SAVE ROUTE
+            </button>
+          )}
+          <SttMicButton
+            onTranscript={(spoken) => {
+              const ql = spoken.toLowerCase();
+              const lm = BIBLICAL_LANDMARKS.find((l) => ql.includes(l.name.toLowerCase().split(' ')[0]) || ql.includes(l.id.replace('_', ' ')));
+              if (lm) {
+                playSuccess();
+                setActiveLandmark(lm);
+                setShowBibleAtlas(true);
+                setMapMode('streets');
+                setSelectedPlace({ id: `lm-${lm.id}`, name: lm.name, country: `Biblical · ${lm.region}`, lat: lm.lat, lon: lm.lon, kind: 'city' });
+                mapInstanceRef.current?.flyTo?.({ center: [lm.lon, lm.lat], zoom: 6.2, duration: 900 });
+              } else {
+                setQuery(spoken);
+              }
+            }}
+            className="h-5 px-1.5 text-[0.52rem]"
+          />
         </div>
       </div>
+      {showBibleAtlas && (
+        <div
+          className={`absolute top-16 left-1/2 -translate-x-1/2 w-[340px] sm:w-96 z-30 border overflow-hidden shadow-2xl ${
+            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#18161E]/95 border-[#4ECDC4]/60 text-[#F2ECE1]'
+          }`}
+        >
+          <div className="relative h-36 border-b border-current/20 overflow-hidden bg-gradient-to-br from-[#2b2116] to-[#141218] flex items-end p-3">
+            {!failedLandmarkImgs[activeLandmark.id] && (
+              <img
+                src={activeLandmark.image}
+                alt={activeLandmark.name}
+                onError={() => setFailedLandmarkImgs((p) => ({ ...p, [activeLandmark.id]: true }))}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+            <button
+              onClick={() => setShowBibleAtlas(false)}
+              className="absolute top-2 right-2 z-20 w-6 h-6 bg-black/60 text-white border border-white/25 font-mono text-xs flex items-center justify-center hover:bg-black"
+              title="Close Landmark Popup"
+            >
+              ✕
+            </button>
+            <div className="relative z-10 w-full flex items-end justify-between gap-2 text-white">
+              <div>
+                <span className="px-1.5 py-0.5 bg-[#4ECDC4] text-[#141218] font-mono text-[8px] font-bold uppercase">
+                  {activeLandmark.region}
+                </span>
+                <div className="text-sm font-extrabold mt-0.5">{activeLandmark.name}</div>
+              </div>
+              <span className="font-mono text-[9px] opacity-85">{activeLandmark.lat.toFixed(2)}°, {activeLandmark.lon.toFixed(2)}°</span>
+            </div>
+          </div>
+          <div className="p-3 space-y-1.5">
+            <div className="font-mono text-[10px] text-[#F0CC66] font-bold">{activeLandmark.scriptures} · {activeLandmark.era}</div>
+            <p className="text-xs leading-relaxed opacity-85">{activeLandmark.description}</p>
+            {/* Nearby Landmarks (within 150 km) */}
+            <div className="flex flex-wrap items-center gap-1 pt-1">
+              <span className="font-mono text-[8.5px] uppercase opacity-60 mr-1">NEARBY (&lt;150KM):</span>
+              {BIBLICAL_LANDMARKS.filter((other) => other.id !== activeLandmark.id)
+                .map((other) => {
+                  const dLat = (other.lat - activeLandmark.lat) * 111;
+                  const dLon = (other.lon - activeLandmark.lon) * 111 * Math.cos((activeLandmark.lat * Math.PI) / 180);
+                  return { lm: other, km: Math.round(Math.hypot(dLat, dLon)) };
+                })
+                .filter((x) => x.km <= 150)
+                .sort((a, b) => a.km - b.km)
+                .slice(0, 3)
+                .map(({ lm, km }) => (
+                  <button
+                    key={lm.id}
+                    onClick={() => {
+                      playSuccess();
+                      setActiveLandmark(lm);
+                      setMapMode('streets');
+                      mapInstanceRef.current?.flyTo?.({ center: [lm.lon, lm.lat], zoom: 6.4, duration: 800 });
+                    }}
+                    className="px-1.5 py-0.5 border border-[#4ECDC4]/40 text-[#4ECDC4] font-mono text-[8.5px] uppercase hover:bg-[#4ECDC4]/15"
+                  >
+                    {lm.name.split(' ')[0]} ({km}km)
+                  </button>
+                ))}
+            </div>
+            <div className="pt-1.5 flex items-center gap-1.5 overflow-x-auto">
+              {BIBLICAL_LANDMARKS.map((lm) => (
+                <button
+                  key={lm.id}
+                  onClick={() => {
+                    playSuccess();
+                    setActiveLandmark(lm);
+                    setMapMode('streets');
+                    setSelectedPlace({ id: `lm-${lm.id}`, name: lm.name, country: `Biblical · ${lm.region}`, lat: lm.lat, lon: lm.lon, kind: 'city' });
+                    setPinnedCoords({ lat: lm.lat, lon: lm.lon, label: `Biblical: ${lm.name}` });
+                    mapInstanceRef.current?.flyTo?.({ center: [lm.lon, lm.lat], zoom: 6.2, duration: 850 });
+                  }}
+                  className={`px-2 py-0.5 border font-mono text-[9px] uppercase shrink-0 ${
+                    lm.id === activeLandmark.id ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold' : 'border-current/25 opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  {lm.name.split(' ')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {showWeather && (() => {
-        const isStorm = pressureHpa < 1005 || cloudType === 'Cumulonimbus';
-        const needleDeg = -70 + ((pressureHpa - 975) / (1040 - 975)) * 140;
+        const projPressure = Math.round(pressureHpa - forecastHrs * (cloudType === 'Cumulonimbus' ? 0.6 : -0.15));
+        const isStorm = projPressure < 1005 || cloudType === 'Cumulonimbus';
+        const needleDeg = -70 + ((projPressure - 975) / (1040 - 975)) * 140;
         return (
           <div className={`absolute bottom-16 right-4 w-80 border p-3 font-mono text-[10px] space-y-2.5 shadow-2xl ${
             isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#18161E]/95 border-[#F0CC66]/50 text-[#F2ECE1]'
@@ -940,8 +1208,12 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
               Set your watch/field barometer pressure & sky cloud type to forecast offline weather shifts (&lt;1005 hPa or Cumulonimbus = Storm).
             </div>
             <label className="block space-y-1">
-              <span>PRESSURE: {pressureHpa} hPa</span>
+              <span>PRESSURE: {projPressure} hPa · 4D TIME: +{forecastHrs}H</span>
               <input type="range" min={975} max={1040} value={pressureHpa} onChange={(e) => setPressureHpa(Number(e.target.value))} className="w-full accent-[#F0CC66]" />
+            </label>
+            <label className="block space-y-1">
+              <span className="opacity-75">4D FORECAST SCRUB (+0H → +24H)</span>
+              <input type="range" min={0} max={24} step={3} value={forecastHrs} onChange={(e) => setForecastHrs(Number(e.target.value))} className="w-full accent-[#4ECDC4]" />
             </label>
             <div className="grid grid-cols-2 gap-1">
               {(['Cumulus', 'Cirrus', 'Cumulonimbus', 'Stratus'] as const).map((c) => (

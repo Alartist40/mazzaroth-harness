@@ -40,6 +40,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
   const [ftsHits, setFtsHits] = useState<api.SearchHit[]>([]);
   const [storyMode, setStoryMode] = useState<boolean>(false);
   const [activeMagnet, setActiveMagnet] = useState<string>('');
+  const [blackHoleMode, setBlackHoleMode] = useState<boolean>(false);
+  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const bhOffsetsRef = useRef<Map<number, { dx: number; dy: number; vx: number; vy: number }>>(new Map());
 
   useEffect(() => {
     if (!storyMode) return;
@@ -287,10 +290,40 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         const z2 = py0 * sinP + z1 * cosP;
 
         const persp = 2.6 / (2.6 + z2);
+        let px = cx + x1 * radius * persp;
+        let py = cy + y2 * radius * persp;
+        if (blackHoleMode && powerMode !== 'field') {
+          let st = bhOffsetsRef.current.get(n.id);
+          if (!st) {
+            st = { dx: 0, dy: 0, vx: 0, vy: 0 };
+            bhOffsetsRef.current.set(n.id, st);
+          }
+          const h = pointerPosRef.current;
+          if (h) {
+            const rx = px + st.dx - h.x;
+            const ry = py + st.dy - h.y;
+            const dd = Math.hypot(rx, ry);
+            const R = 95;
+            if (dd < R && dd > 0.01) {
+              const f = Math.pow(1 - dd / R, 2) * 7.2;
+              st.vx += (rx / dd) * f;
+              st.vy += (ry / dd) * f;
+            }
+          }
+          st.vx = (st.vx - st.dx * 0.055) * 0.84;
+          st.vy = (st.vy - st.dy * 0.055) * 0.84;
+          st.dx += st.vx;
+          st.dy += st.vy;
+          if (Math.abs(st.dx) < 0.05 && Math.abs(st.dy) < 0.05 && Math.abs(st.vx) < 0.02 && Math.abs(st.vy) < 0.02) {
+            st.dx = 0; st.dy = 0; st.vx = 0; st.vy = 0;
+          }
+          px += st.dx;
+          py += st.dy;
+        }
         projected.push({
           node: n,
-          x: cx + x1 * radius * persp,
-          y: cy + y2 * radius * persp,
+          x: px,
+          y: py,
           z: z2,
           scale: persp,
           magMatch
@@ -384,6 +417,25 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       }
       ctx.globalAlpha = 1;
 
+      if (blackHoleMode && pointerPosRef.current && powerMode !== 'field') {
+        const { x: hx, y: hy } = pointerPosRef.current;
+        ctx.save();
+        const grad = ctx.createRadialGradient(hx, hy, 4, hx, hy, 42);
+        grad.addColorStop(0, 'rgba(6, 4, 12, 0.88)');
+        grad.addColorStop(0.6, 'rgba(139, 92, 246, 0.18)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(240, 204, 102, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Performance mode keeps smooth rotation + link pulse while visible; Field mode renders stationary frames on demand
       const isMorphing = Math.abs(targetMorph - morphRef.current) > 0.002;
       if (canvasActive && (powerMode !== 'field' || rotRef.current.dragging || isMorphing)) {
@@ -401,12 +453,13 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       scheduleDrawRef.current = null;
       ro.disconnect();
     };
-  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream, activeMagnet]);
+  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream, activeMagnet, blackHoleMode]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
+    pointerPosRef.current = { x: mx, y: my };
 
     if (rotRef.current.dragging) {
       rotRef.current.yaw += (mx - rotRef.current.lastX) * 0.007;
@@ -523,6 +576,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           }}
           onMouseLeave={() => {
             rotRef.current.dragging = false;
+            pointerPosRef.current = null;
             setHoveredNodeId(null);
           }}
           onMouseMove={handleCanvasMove}
@@ -538,6 +592,21 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         <div className={`absolute top-3 left-3 flex flex-wrap items-center gap-1.5 border p-1.5 backdrop-blur-sm max-w-[92%] ${
           isCream ? 'bg-[#EFE0BF]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18151F]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
         }`}>
+          <button
+            onClick={() => {
+              playToggle();
+              setBlackHoleMode((b) => !b);
+              bhOffsetsRef.current.clear();
+            }}
+            className={`px-2 py-0.5 border font-mono text-[0.6rem] uppercase transition-colors ${
+              blackHoleMode
+                ? 'border-[#8b5cf6] bg-[#8b5cf6] text-white font-bold'
+                : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+            }`}
+            title="Black Hole Mode: cursor parts stars & nodes like a gravitational lens"
+          >
+            {blackHoleMode ? '● BLACK HOLE' : '○ BLACK HOLE'}
+          </button>
           <button
             onClick={() => {
               playToggle();

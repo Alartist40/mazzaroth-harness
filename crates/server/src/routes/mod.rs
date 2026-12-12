@@ -5,6 +5,7 @@ pub mod kids;
 pub mod llm;
 pub mod maps;
 pub mod models;
+pub mod news;
 pub mod notes;
 pub mod read;
 pub mod scripture;

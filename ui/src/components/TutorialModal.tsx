@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { playClick, playOpen, playToggle } from '../utils/sfx';
+import { useSuite } from '../context/SuiteContext';
+import type { LangCode } from '../types';
 
 interface TourStop {
   id: string;
@@ -10,6 +12,106 @@ interface TourStop {
   text: string;
   actionLabel?: string;
 }
+
+const TOUR_I18N: Record<
+  LangCode,
+  {
+    introBadge: string;
+    introTitle: string;
+    introDesc: string;
+    startBtn: string;
+    skipBtn: string;
+    stops: Partial<Record<string, { badge: string; title: string; text: string; actionLabel?: string }>>;
+  }
+> = {
+  en: {
+    introBadge: 'MAZZAROTH · INTERACTIVE ROAD-SIGN TOUR',
+    introTitle: 'Take a guided tour around the UI?',
+    introDesc: 'Small road-sign popups will appear right beside each button and follow you inside each app. You can restart anytime via ? GUIDE in the top bar.',
+    startBtn: 'START GUIDED TOUR →',
+    skipBtn: 'SKIP FOR NOW',
+    stops: {},
+  },
+  ja: {
+    introBadge: 'MAZZAROTH · インタラクティブ案内ツアー',
+    introTitle: '画面の使い方をガイドツアーで見ますか？',
+    introDesc: '各ボタンのすぐ横に案内ポップアップが表示され、アプリ内部でも順番に説明します。右上の「? GUIDE」からいつでも再開できます。',
+    startBtn: 'ガイドツアーを開始 →',
+    skipBtn: '今はスキップ',
+    stops: {
+      theme: { badge: 'ステップ 1 · テーマ', title: 'ユニバーサルテーマ', text: 'クリーム・ナイト・テラコッタ・アメジストを切り替えられます。すべてのアプリに自動反映されます。' },
+      lang: { badge: 'ステップ 2 · 言語', title: '多言語切り替え', text: 'ここで言語を切り替えると、メニュー・聖書訳・音声案内がスイート全体で即座に切り替わります。' },
+      search: { badge: 'ステップ 3 · ⌘K + 音声', title: 'スイート検索＆音声ジャンプ', text: '「スイート検索」または ⌘K を押し、MIC で聖句・星座・サバイバル資料へ直接ジャンプできます。' },
+      nebula: { badge: 'ステップ 4 · NEBULA', title: 'Nebula（3D知識アーカイブ）', text: '3D銀河／ニューロン表示で知識を探索し、司書AIやDrop-to-Wikiを利用できます。', actionLabel: 'NEBULAを開く →' },
+      'nebula-inside': { badge: 'NEBULA 内部', title: 'タブ・トレイル・磁石', text: '上部タブで銀河・司書AI・リサーチ・Wiki生成を切替。ブラックホールモードやトレイル追跡も試せます。' },
+      astrolabe: { badge: 'ステップ 5 · ASTROLABE', title: 'Astrolabe（地図＆全天ドーム）', text: 'オフラインPMTiles地球地図とGPS連動の全天3D星座ドームを搭載。', actionLabel: 'ASTROLABEを開く →' },
+      'astrolabe-inside': { badge: 'ASTROLABE 内部', title: '地図ピン＆3D星座球体', text: '地図にピンを配置したり、3D球体モードで南北の星座を自由に回転・クリックできます。' },
+      vesper: { badge: 'ステップ 6 · VESPER', title: 'Vesper（聖書・EGW・JYM）', text: '66巻の聖書＆音声、122冊のEGW書庫、JYMパスファインダー教材と3D幕屋を収録。', actionLabel: 'VESPERを開く →' },
+      'vesper-inside': { badge: 'VESPER 内部', title: '音声朗読・声クローン・3D幕屋', text: '聖書朗読、暗唱エコー、3D幕屋ウォークスルー、JYMロープ結びアニメを体験できます。' },
+      spectra: { badge: 'ステップ 7 · SPECTRA', title: 'Spectra（聖書データ科学）', text: '聖書相互参照・預言年表・系図・タイムラインドキュメンタリーとSQL/Pythonノートブック。', actionLabel: 'SPECTRAを開く →' },
+      solstice: { badge: 'ステップ 8 · SOLSTICE', title: 'Solstice（学習＆習慣）', text: 'AIチューターとの音声会話、フラッシュカード、毎日の習慣グリッドでXPを獲得。', actionLabel: 'SOLSTICEを開く →' },
+      nova: { badge: 'ステップ 9 · NOVA', title: 'Nova（3D＆スプライトスタジオ）', text: '3Dジオラマ作成・.OBJ書き出しに加え、スプライト切り抜き＆アニメーションプレビューを搭載。', actionLabel: 'NOVAを開く →' },
+      lyra: { badge: 'ステップ 10 · LYRA', title: 'Lyra（オフライン音声スタジオ）', text: '5〜15秒の音声サンプルから声をクローンし、Pocket-TTSや音声メモを実行できます。', actionLabel: 'LYRAを開く →' },
+    },
+  },
+  es: {
+    introBadge: 'MAZZAROTH · TOUR GUIADO INTERACTIVO',
+    introTitle: '¿Quieres hacer un recorrido guiado por la interfaz?',
+    introDesc: 'Aparecerán pequeños carteles junto a cada botón y te seguirán dentro de cada app. Puedes reiniciarlo en cualquier momento con ? GUIDE.',
+    startBtn: 'INICIAR TOUR →',
+    skipBtn: 'OMITIR',
+    stops: {
+      theme: { badge: 'PASO 1 · TEMAS', title: 'Temas Universales', text: 'Elige Crema, Noche, Terracota o Amatista. Todas las apps se adaptan automáticamente.' },
+      lang: { badge: 'PASO 2 · IDIOMA', title: 'Selector de Idioma', text: 'Cambia el idioma aquí: menús, versiones bíblicas y voz se actualizan en toda la suite.' },
+      search: { badge: 'PASO 3 · ⌘K + VOZ', title: 'Búsqueda y Voz', text: 'Pulsa ⌘K o Search Suite y usa MIC para saltar directo a un versículo, estrella o manual.' },
+      nebula: { badge: 'PASO 4 · NEBULA', title: 'Nebula (Bóveda 3D)', text: 'Explora tu archivo offline en galaxia 3D, consulta al Bibliotecario IA o usa Drop-to-Wiki.', actionLabel: 'ABRIR NEBULA →' },
+      astrolabe: { badge: 'PASO 5 · ASTROLABE', title: 'Astrolabe (Mapas y Cielo)', text: 'Mapas PMTiles sin conexión y esfera celeste 3D sincronizada con tu GPS.', actionLabel: 'ABRIR ASTROLABE →' },
+      vesper: { badge: 'PASO 6 · VESPER', title: 'Vesper (Biblia, EGW y JYM)', text: 'Biblia de 66 libros, 122 libros EGW, currículo JYM y Tabernáculo 3D.', actionLabel: 'ABRIR VESPER →' },
+      spectra: { badge: 'PASO 7 · SPECTRA', title: 'Spectra (Ciencia de Datos)', text: 'Diagramas bíblicos, profecías, genealogía y cuaderno reactivo SQL/Python.', actionLabel: 'ABRIR SPECTRA →' },
+      solstice: { badge: 'PASO 8 · SOLSTICE', title: 'Solstice (Academia y Hábitos)', text: 'Tutor IA por voz, tarjetas de estudio y hábitos diarios con XP.', actionLabel: 'ABRIR SOLSTICE →' },
+      nova: { badge: 'PASO 9 · NOVA', title: 'Nova (Estudio 3D y Sprites)', text: 'Crea escenas 3D en .OBJ o recorta y anima hojas de sprites.', actionLabel: 'ABRIR NOVA →' },
+      lyra: { badge: 'PASO 10 · LYRA', title: 'Lyra (Estudio de Voz)', text: 'Clona voces offline con Pocket-TTS y dicta notas con Whisper/Handy.', actionLabel: 'ABRIR LYRA →' },
+    },
+  },
+  fr: {
+    introBadge: 'MAZZAROTH · VISITE GUIDÉE INTERACTIVE',
+    introTitle: 'Voulez-vous suivre la visite guidée ?',
+    introDesc: 'Des repères apparaîtront près de chaque bouton et vous suivront dans chaque application. Relancez via ? GUIDE à tout moment.',
+    startBtn: 'DÉMARRER LA VISITE →',
+    skipBtn: 'PASSER',
+    stops: {
+      theme: { badge: 'ÉTAPE 1 · THÈMES', title: 'Thèmes Universels', text: 'Choisissez Crème, Nuit, Terre Cuite ou Améthyste pour toute la suite.' },
+      lang: { badge: 'ÉTAPE 2 · LANGUE', title: 'Sélecteur de Langue', text: 'Les menus, traductions bibliques et voix s’adaptent instantanément.' },
+      search: { badge: 'ÉTAPE 3 · ⌘K + VOIX', title: 'Recherche & Voix', text: 'Appuyez sur ⌘K pour accéder à un verset, une étoile ou un manuel.' },
+      nebula: { badge: 'ÉTAPE 4 · NEBULA', title: 'Nebula (Coffre 3D)', text: 'Explorez votre base en galaxie 3D et collaborez avec les agents IA.', actionLabel: 'OUVRIR NEBULA →' },
+      astrolabe: { badge: 'ÉTAPE 5 · ASTROLABE', title: 'Astrolabe (Cartes & Ciel)', text: 'Cartes hors-ligne PMTiles et sphère céleste 3D complète.', actionLabel: 'OUVRIR ASTROLABE →' },
+      vesper: { badge: 'ÉTAPE 6 · VESPER', title: 'Vesper (Bible, EGW & JYM)', text: '66 livres bibliques, 122 livres EGW, cours JYM et Tabernacle 3D.', actionLabel: 'OUVRIR VESPER →' },
+      spectra: { badge: 'ÉTAPE 7 · SPECTRA', title: 'Spectra (Science des Données)', text: 'Schémas bibliques, chronologie audio et cahier SQL/Python.', actionLabel: 'OUVRIR SPECTRA →' },
+      solstice: { badge: 'ÉTAPE 8 · SOLSTICE', title: 'Solstice (Académie & Habitudes)', text: 'Tuteur vocal IA, fiches de révision et suivi d’habitudes.', actionLabel: 'OUVRIR SOLSTICE →' },
+      nova: { badge: 'ÉTAPE 9 · NOVA', title: 'Nova (Studio 3D & Sprites)', text: 'Modélisation 3D .OBJ et découpeur/animateur de sprites.', actionLabel: 'OUVRIR NOVA →' },
+      lyra: { badge: 'ÉTAPE 10 · LYRA', title: 'Lyra (Studio Vocal)', text: 'Clonage vocal hors-ligne et dictée vocale locale.', actionLabel: 'OUVRIR LYRA →' },
+    },
+  },
+  pt: {
+    introBadge: 'MAZZAROTH · TOUR GUIADO INTERATIVO',
+    introTitle: 'Deseja fazer um tour guiado pela interface?',
+    introDesc: 'Pequenos avisos aparecerão ao lado de cada botão e acompanharão você dentro dos aplicativos. Reinicie quando quiser em ? GUIDE.',
+    startBtn: 'INICIAR TOUR →',
+    skipBtn: 'PULAR AGORA',
+    stops: {
+      theme: { badge: 'PASSO 1 · TEMAS', title: 'Temas Universais', text: 'Escolha Creme, Noite, Terracota ou Ametista para toda a suíte.' },
+      lang: { badge: 'PASSO 2 · IDIOMA', title: 'Seletor de Idioma', text: 'Menus, versões bíblicas e narração são atualizados em todo o sistema.' },
+      search: { badge: 'PASSO 3 · ⌘K + VOZ', title: 'Busca e Voz', text: 'Pressione ⌘K para saltar direto para versículos, estrelas ou manuais.' },
+      nebula: { badge: 'PASSO 4 · NEBULA', title: 'Nebula (Cofre 3D)', text: 'Explore seus dados em galáxia 3D e consulte o Bibliotecário IA.', actionLabel: 'ABRIR NEBULA →' },
+      astrolabe: { badge: 'PASSO 5 · ASTROLABE', title: 'Astrolabe (Mapas e Céu)', text: 'Mapas PMTiles offline e esfera celeste 3D sincronizada ao GPS.', actionLabel: 'ABRIR ASTROLABE →' },
+      vesper: { badge: 'PASSO 6 · VESPER', title: 'Vesper (Bíblia, EGW e JYM)', text: '66 livros bíblicos, 122 livros EGW, currículo JYM e Tabernáculo 3D.', actionLabel: 'ABRIR VESPER →' },
+      spectra: { badge: 'PASSO 7 · SPECTRA', title: 'Spectra (Ciência de Dados)', text: 'Diagramas bíblicos, documentário em áudio e caderno SQL/Python.', actionLabel: 'ABRIR SPECTRA →' },
+      solstice: { badge: 'PASSO 8 · SOLSTICE', title: 'Solstice (Academia e Hábitos)', text: 'Tutor de voz IA, cartões de estudo e hábitos diários com XP.', actionLabel: 'ABRIR SOLSTICE →' },
+      nova: { badge: 'PASSO 9 · NOVA', title: 'Nova (Estúdio 3D e Sprites)', text: 'Modelos 3D .OBJ além de recorte e animação de sprites.', actionLabel: 'ABRIR NOVA →' },
+      lyra: { badge: 'PASSO 10 · LYRA', title: 'Lyra (Estúdio de Voz)', text: 'Clonagem de voz offline com Pocket-TTS e ditado local.', actionLabel: 'ABRIR LYRA →' },
+    },
+  },
+};
 
 const TOUR_STOPS: TourStop[] = [
   {
@@ -130,6 +232,8 @@ export const TutorialModal: React.FC<{
   onClose: () => void;
   onJumpModule: (moduleId: string | null) => void;
 }> = ({ open, isFirstPrompt, isCream, activeModuleId, onClose, onJumpModule }) => {
+  const { lang } = useSuite();
+  const tourLoc = TOUR_I18N[lang] || TOUR_I18N.en;
   const [started, setStarted] = useState(!isFirstPrompt);
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
@@ -138,7 +242,9 @@ export const TutorialModal: React.FC<{
     if (!isFirstPrompt) setStarted(true);
   }, [isFirstPrompt, open]);
 
-  const step = TOUR_STOPS[stepIdx] || TOUR_STOPS[0];
+  const rawStep = TOUR_STOPS[stepIdx] || TOUR_STOPS[0];
+  const locStop = tourLoc.stops[rawStep.id];
+  const step = locStop ? { ...rawStep, ...locStop } : rawStep;
 
   // Auto-advance or sync when user opens a module during the tour
   useEffect(() => {
@@ -183,11 +289,11 @@ export const TutorialModal: React.FC<{
           isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/55 text-[#F2ECE1]'
         }`}>
           <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-            MAZZAROTH · INTERACTIVE ROAD-SIGN TOUR
+            {tourLoc.introBadge}
           </div>
-          <h2 className="text-lg font-extrabold">Take a guided tour around the UI?</h2>
+          <h2 className="text-lg font-extrabold">{tourLoc.introTitle}</h2>
           <p className="text-xs opacity-80 leading-relaxed">
-            Small road-sign popups will appear right beside each button and follow you inside each app. You can restart anytime via <strong>? GUIDE</strong> in the top bar.
+            {tourLoc.introDesc}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
@@ -196,13 +302,13 @@ export const TutorialModal: React.FC<{
                 isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
               }`}
             >
-              START GUIDED TOUR →
+              {tourLoc.startBtn}
             </button>
             <button
               onClick={() => { playClick(); onClose(); }}
               className="px-4 py-2 border border-current/30 font-mono text-xs uppercase opacity-80 hover:opacity-100"
             >
-              SKIP FOR NOW
+              {tourLoc.skipBtn}
             </button>
           </div>
         </div>

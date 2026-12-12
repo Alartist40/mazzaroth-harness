@@ -83,6 +83,7 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
   const [eclipseAngle, setEclipseAngle] = useState<number>(0);
   const [depth3d, setDepth3d] = useState<boolean>(false);
   const [nightAudioTour, setNightAudioTour] = useState<boolean>(false);
+  const [showToolsMenu, setShowToolsMenu] = useState<boolean>(false);
   const [fieldLab, setFieldLab] = useState<'none' | 'sundial' | 'compass'>('none');
   const [sundialHour, setSundialHour] = useState<number>(10);
   const [compassDial, setCompassDial] = useState<number>(0);
@@ -1171,210 +1172,102 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               />
             </div>
             <button
-              onClick={() => {
-                playToggle();
-                setDiscoveryMode((d) => !d);
-              }}
-              className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                discoveryMode
-                  ? isCream
-                    ? 'border-[#2F6F4E] bg-[#2F6F4E] text-[#EFE1C6] font-bold'
-                    : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
-                  : isCream
-                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]'
-                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-            >
-              {discoveryMode ? `DISCOVERY (${spottedIds.length})` : 'DISCOVERY'}
-            </button>
-            <button
-              onClick={() => setNightVision((v) => !v)}
-              className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                nightVision
-                  ? 'border-[#ef4444] bg-[#ef4444] text-[#141218] font-bold'
-                  : isCream
-                    ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#9E2A2B] hover:border-[#9E2A2B]'
-                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#f87171] hover:border-[#ef4444]'
-              }`}
-            >
-              {tr('redNight')}
-            </button>
-            <button
               onClick={() => { playToggle(); setDome3d((v) => !v); }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+              className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
                 dome3d
                   ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
                   : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
               }`}
-              title="3D Celestial Dome Plate (drag yaw & pitch)"
+              title="3D Celestial Sphere (North + South)"
             >
               3D BOWL
             </button>
-            <button
-              onClick={() => {
-                playClick();
-                const off = document.createElement('canvas');
-                off.width = 1000;
-                off.height = 1000;
-                const pctx = off.getContext('2d');
-                if (!pctx) { window.print(); return; }
-                const c = 500;
-                const R = 415;
-                pctx.fillStyle = '#ffffff';
-                pctx.fillRect(0, 0, 1000, 1000);
-                pctx.strokeStyle = '#111827';
-                pctx.lineWidth = 2.4;
-                pctx.beginPath();
-                pctx.arc(c, c, R + 24, 0, Math.PI * 2);
-                pctx.stroke();
-                pctx.lineWidth = 1.4;
-                pctx.beginPath();
-                pctx.arc(c, c, R, 0, Math.PI * 2);
-                pctx.stroke();
-                pctx.strokeStyle = '#9ca3af';
-                pctx.lineWidth = 0.8;
-                for (let r = 1; r <= 4; r++) {
-                  pctx.beginPath();
-                  pctx.arc(c, c, (R / 5) * r, 0, Math.PI * 2);
-                  pctx.stroke();
-                }
-                for (let sp = 0; sp < 12; sp++) {
-                  const a = (sp / 12) * Math.PI * 2;
-                  pctx.beginPath();
-                  pctx.moveTo(c, c);
-                  pctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R);
-                  pctx.stroke();
-                }
-                const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-                pctx.fillStyle = '#111827';
-                pctx.font = 'bold 16px monospace';
-                pctx.textAlign = 'center';
-                pctx.textBaseline = 'middle';
-                months.forEach((m, i) => {
-                  const a = -Math.PI / 2 + (i + 0.5) * ((Math.PI * 2) / 12);
-                  pctx.fillText(m, c + Math.cos(a) * (R + 40), c + Math.sin(a) * (R + 40));
-                });
-                constellations.filter((cs) => cs.hemisphere === hemisphere || cs.hemisphere === 'both').forEach((cs) => {
-                  const pts = cs.stars.map((st) => ({
-                    x: c + Math.cos(st.a + 0.25) * (st.r * R),
-                    y: c + Math.sin(st.a + 0.25) * (st.r * R),
-                    primary: st.primary,
-                  }));
-                  pctx.strokeStyle = '#1e293b';
-                  pctx.lineWidth = 1.6;
-                  cs.lines.forEach(([i1, i2]) => {
-                    pctx.beginPath();
-                    pctx.moveTo(pts[i1].x, pts[i1].y);
-                    pctx.lineTo(pts[i2].x, pts[i2].y);
-                    pctx.stroke();
-                  });
-                  pts.forEach((pt) => {
-                    pctx.fillStyle = '#0f172a';
-                    pctx.beginPath();
-                    pctx.arc(pt.x, pt.y, pt.primary ? 4.2 : 2.6, 0, Math.PI * 2);
-                    pctx.fill();
-                  });
-                  const ax = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-                  const ay = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-                  pctx.font = 'bold 12px sans-serif';
-                  pctx.fillText(cs.name.toUpperCase(), ax, ay - 10);
-                });
-                pctx.font = 'bold 18px monospace';
-                pctx.fillText(`MAZZAROTH PLANISPHERE · ${hemisphere.toUpperCase()} HEMISPHERE`, c, 28);
-                const dataUrl = off.toDataURL('image/png');
-                const win = window.open('', '_blank', 'width=850,height=900');
-                if (win) {
-                  win.document.write(`<html><head><title>Mazzaroth Planisphere</title><style>@page{margin:10mm}body{margin:0;display:flex;justify-content:center;align-items:center;background:#fff}img{max-width:100%;max-height:95vh}</style></head><body><img src="${dataUrl}" onload="window.print();"/></body></html>`);
-                  win.document.close();
-                } else {
-                  window.print();
-                }
-              }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-              title="Print High-Contrast Planisphere Cutout"
-            >
-              PLANISPHERE
-            </button>
-            <button
-              onClick={() => { playToggle(); setDepth3d((v) => !v); }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                depth3d
-                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#80C6F2] bg-[#80C6F2] text-[#141218] font-bold'
-                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-            >
-              3D DEPTH
-            </button>
-            <button
-              onClick={() => { playToggle(); setNightAudioTour((v) => !v); }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                nightAudioTour
-                  ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
-                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-            >
-              {nightAudioTour ? '■ AUDIO TOUR' : '▶ AUDIO TOUR'}
-            </button>
-            <button
-              onClick={() => { playClick(); setFieldLab((f) => (f === 'sundial' ? 'none' : 'sundial')); }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                fieldLab === 'sundial'
-                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
-                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-            >
-              SUNDIAL
-            </button>
-            <button
-              onClick={() => { playClick(); setFieldLab((f) => (f === 'compass' ? 'none' : 'compass')); }}
-              className={`px-2 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
-                fieldLab === 'compass'
-                  ? isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold' : 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold'
-                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-            >
-              COMPASS
-            </button>
-            <ThemedSelect
-              value={starHopKey}
-              onChange={(v) => {
-                playClick();
-                setStarHopKey(v);
-              }}
-              options={[
-                { value: '', label: 'STAR-HOP: OFF' },
-                { value: 'polaris', label: 'HOP -> POLARIS' },
-                { value: 'pleiades', label: 'HOP -> PLEIADES' },
-                { value: 'sirius', label: 'HOP -> SIRIUS' },
-              ]}
-              btnClass={`h-7 px-2.5 border font-mono text-[0.6rem] uppercase ${
-                starHopKey
-                  ? isCream ? 'bg-[#D7C094] border-[#2B241C] text-[#221C16] font-bold' : 'bg-[#4ECDC4] border-[#4ECDC4] text-[#141218] font-bold'
-                  : isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
-              }`}
-              menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/60 text-[#221C16] font-mono text-[0.65rem]' : 'bg-[#18161E] border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-[0.65rem]'}
-              activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
-              align="right"
-            />
-            <ThemedSelect
-              value={season}
-              onChange={(v) => setSeason(v as typeof season)}
-              options={[
-                { value: 'all', label: tr('allSeasons') },
-                { value: 'spring', label: tr('spring') },
-                { value: 'summer', label: tr('summer') },
-                { value: 'autumn', label: tr('autumn') },
-                { value: 'winter', label: tr('winter') },
-              ]}
-              btnClass={`h-7 px-2.5 border font-mono text-[0.6rem] uppercase ${
-                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16]' : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1]'
-              }`}
-              menuClass={isCream ? 'bg-[#EFE1C6] border-[#2B241C]/60 text-[#221C16] font-mono text-[0.65rem]' : 'bg-[#18161E] border-[#EBE4D6]/30 text-[#F2ECE1] font-mono text-[0.65rem]'}
-              activeClass={isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'}
-              align="right"
-            />
+            <div className="relative">
+              <button
+                onClick={() => { playClick(); setShowToolsMenu((s) => !s); }}
+                className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase transition-colors ${
+                  showToolsMenu
+                    ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
+                    : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+                }`}
+              >
+                SKY TOOLS ▾
+              </button>
+              {showToolsMenu && (
+                <div className={`absolute right-0 top-8 w-64 z-50 border p-2.5 space-y-2 shadow-2xl font-mono text-[10px] ${
+                  isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/45 text-[#F2ECE1]'
+                }`}>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button onClick={() => { playToggle(); setDiscoveryMode((d) => !d); }} className={`px-2 py-1 border uppercase ${discoveryMode ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 font-bold' : 'border-current/25'}`}>
+                      {discoveryMode ? `DISCOVERY (${spottedIds.length})` : 'DISCOVERY'}
+                    </button>
+                    <button onClick={() => setNightVision((v) => !v)} className={`px-2 py-1 border uppercase ${nightVision ? 'border-[#ef4444] bg-[#ef4444]/20 text-[#ef4444] font-bold' : 'border-current/25'}`}>
+                      {tr('redNight')}
+                    </button>
+                    <button onClick={() => { playToggle(); setDepth3d((v) => !v); }} className={`px-2 py-1 border uppercase ${depth3d ? 'border-[#80C6F2] bg-[#80C6F2]/20 font-bold' : 'border-current/25'}`}>
+                      3D DEPTH
+                    </button>
+                    <button onClick={() => { playToggle(); setNightAudioTour((v) => !v); }} className={`px-2 py-1 border uppercase ${nightAudioTour ? 'border-[#F0CC66] bg-[#F0CC66]/20 font-bold' : 'border-current/25'}`}>
+                      {nightAudioTour ? '■ AUDIO TOUR' : '▶ AUDIO TOUR'}
+                    </button>
+                    <button onClick={() => { playClick(); setFieldLab((f) => (f === 'sundial' ? 'none' : 'sundial')); }} className={`px-2 py-1 border uppercase ${fieldLab === 'sundial' ? 'border-[#F0CC66] bg-[#F0CC66]/20 font-bold' : 'border-current/25'}`}>
+                      SUNDIAL
+                    </button>
+                    <button onClick={() => { playClick(); setFieldLab((f) => (f === 'compass' ? 'none' : 'compass')); }} className={`px-2 py-1 border uppercase ${fieldLab === 'compass' ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 font-bold' : 'border-current/25'}`}>
+                      COMPASS
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => {
+                      playClick();
+                      setShowToolsMenu(false);
+                      const off = document.createElement('canvas');
+                      off.width = 1000;
+                      off.height = 1000;
+                      const pctx = off.getContext('2d');
+                      if (!pctx) { window.print(); return; }
+                      const c = 500, R = 415;
+                      pctx.fillStyle = '#ffffff'; pctx.fillRect(0, 0, 1000, 1000);
+                      pctx.strokeStyle = '#111827'; pctx.lineWidth = 2.4; pctx.beginPath(); pctx.arc(c, c, R + 24, 0, Math.PI * 2); pctx.stroke();
+                      pctx.lineWidth = 1.4; pctx.beginPath(); pctx.arc(c, c, R, 0, Math.PI * 2); pctx.stroke();
+                      constellations.filter((cs) => cs.hemisphere === hemisphere || cs.hemisphere === 'both').forEach((cs) => {
+                        const pts = cs.stars.map((st) => ({ x: c + Math.cos(st.a + 0.25) * (st.r * R), y: c + Math.sin(st.a + 0.25) * (st.r * R), primary: st.primary }));
+                        pctx.strokeStyle = '#1e293b'; pctx.lineWidth = 1.6;
+                        cs.lines.forEach(([i1, i2]) => { pctx.beginPath(); pctx.moveTo(pts[i1].x, pts[i1].y); pctx.lineTo(pts[i2].x, pts[i2].y); pctx.stroke(); });
+                        pts.forEach((pt) => { pctx.fillStyle = '#0f172a'; pctx.beginPath(); pctx.arc(pt.x, pt.y, pt.primary ? 4.2 : 2.6, 0, Math.PI * 2); pctx.fill(); });
+                      });
+                      const dataUrl = off.toDataURL('image/png');
+                      const win = window.open('', '_blank', 'width=850,height=900');
+                      if (win) { win.document.write(`<html><body style="margin:0;display:flex;justify-content:center;background:#fff"><img src="${dataUrl}" onload="window.print();" style="max-width:100%"/></body></html>`); win.document.close(); }
+                    }}
+                    className="w-full py-1 border border-current/30 uppercase"
+                  >
+                    PRINT PLANISPHERE CUTOUT
+                  </button>
+                  <select
+                    value={starHopKey}
+                    onChange={(e) => { playClick(); setStarHopKey(e.target.value); }}
+                    className="w-full h-7 px-2 border border-current/25 bg-transparent uppercase"
+                  >
+                    <option value="" className="bg-[#18161E]">STAR-HOP: OFF</option>
+                    <option value="polaris" className="bg-[#18161E]">HOP -&gt; POLARIS</option>
+                    <option value="pleiades" className="bg-[#18161E]">HOP -&gt; PLEIADES</option>
+                    <option value="sirius" className="bg-[#18161E]">HOP -&gt; SIRIUS</option>
+                  </select>
+                  <select
+                    value={season}
+                    onChange={(e) => setSeason(e.target.value as typeof season)}
+                    className="w-full h-7 px-2 border border-current/25 bg-transparent uppercase"
+                  >
+                    <option value="all" className="bg-[#18161E]">{tr('allSeasons')}</option>
+                    <option value="spring" className="bg-[#18161E]">{tr('spring')}</option>
+                    <option value="summer" className="bg-[#18161E]">{tr('summer')}</option>
+                    <option value="autumn" className="bg-[#18161E]">{tr('autumn')}</option>
+                    <option value="winter" className="bg-[#18161E]">{tr('winter')}</option>
+                  </select>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -1566,28 +1459,24 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
               );
             })()}
 
-            <div className={`pointer-events-auto self-start flex flex-wrap gap-1 border p-2 ${
-              isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
-            }`}>
-              {visibleConstellations.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setSelectedConstId((cur) => (cur === c.id ? null : c.id))}
-                  onMouseEnter={() => setHoveredConstId(c.id)}
-                  onMouseLeave={() => setHoveredConstId(null)}
-                  className={`px-2 py-0.5 font-mono text-[0.6rem] uppercase border transition-colors ${
-                    (hoveredConstId || selectedConstId) === c.id
-                      ? isCream
-                        ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16] font-bold'
-                        : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold'
-                      : isCream
-                        ? 'border-[#2B241C]/35 bg-[#F3E5C8]/80 text-[#221C16] hover:border-[#2B241C]'
-                        : 'border-[#EBE4D6]/20 text-[#F2ECE1]/80 hover:border-[#F0CC66]'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
+            <div className="pointer-events-auto self-start">
+              <select
+                value={selectedConstId || ''}
+                onChange={(e) => {
+                  playClick();
+                  setSelectedConstId(e.target.value || null);
+                }}
+                className={`h-8 px-3 border font-mono text-[11px] uppercase focus:outline-none ${
+                  isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F0CC66]'
+                }`}
+              >
+                <option value="" className="bg-[#18161E] text-[#F2ECE1]">CONSTELLATION: PICK OR CLICK SKY ({visibleConstellations.length})</option>
+                {visibleConstellations.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-[#18161E] text-[#F2ECE1]">
+                    {c.name} ({c.season.toUpperCase()})
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           );

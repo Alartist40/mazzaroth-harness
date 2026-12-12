@@ -3,6 +3,7 @@ import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { SttMicButton } from '../components/VoiceControls';
+import { SpriteCropper } from '../components/SpriteCropper';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
@@ -34,6 +35,7 @@ const NovaWorkspace: React.FC = () => {
   const [activeChallengeIdx, setActiveChallengeIdx] = useState(0);
   const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
   const [buildStep, setBuildStep] = useState<number>(99);
+  const [novaTab, setNovaTab] = useState<'3d' | 'sprite'>('3d');
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState('Offline procedural 3D mesh engine ready');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -194,7 +196,30 @@ const NovaWorkspace: React.FC = () => {
   }, [scene, selectedId, wireframe, canvasActive, renderMode, snapGrid, buildStep]);
 
   return (
-    <div className={`flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
+    <div className={`flex-1 flex flex-col min-h-0 overflow-hidden ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
+      <div className={`flex items-center justify-between px-4 py-1.5 border-b font-mono text-[10px] shrink-0 ${
+        isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/85' : 'border-[#EBE4D6]/20 bg-[#18161E]/90'
+      }`}>
+        <span className="font-bold uppercase tracking-wider opacity-80">NOVA CREATION SUITE</span>
+        <div className="flex gap-1.5">
+          <button
+            onClick={() => { playToggle(); setNovaTab('3d'); }}
+            className={`px-2.5 py-0.5 border font-bold uppercase ${novaTab === '3d' ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/25 opacity-75'}`}
+          >
+            3D STUDIO
+          </button>
+          <button
+            onClick={() => { playToggle(); setNovaTab('sprite'); }}
+            className={`px-2.5 py-0.5 border font-bold uppercase ${novaTab === 'sprite' ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/25 opacity-75'}`}
+          >
+            SPRITE CROPPER
+          </button>
+        </div>
+      </div>
+      {novaTab === 'sprite' ? (
+        <SpriteCropper isCream={isCream} />
+      ) : (
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
       <aside className={`lg:col-span-3 border-r p-4 flex flex-col gap-3 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/40 bg-[#EAD9B7]/75' : 'border-[#EBE4D6]/20 bg-[#18161E]/85'}`}>
         <div className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{tr('novaTree')} ({scene.length})</div>
         <label className="block space-y-1 font-mono text-[10px] shrink-0">
@@ -446,6 +471,8 @@ const NovaWorkspace: React.FC = () => {
           );
         })()}
       </aside>
+    </div>
+      )}
     </div>
   );
 };

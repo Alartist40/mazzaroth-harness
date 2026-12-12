@@ -148,7 +148,8 @@ export type AmbientMode =
   | 'night_crickets'
   | 'library_hum'
   | 'temple_chime'
-  | 'binaural_focus';
+  | 'binaural_focus'
+  | 'space_serene';
 let ambientMode: AmbientMode = 'off';
 let ambientGainNode: GainNode | null = null;
 let ambientVolume = 0.045;
@@ -218,11 +219,13 @@ export function setAmbientMode(mode: AmbientMode): void {
       ? 280
       : mode === 'binaural_focus'
       ? 220
+      : mode === 'space_serene'
+      ? 310
       : 480;
   filter.Q.value = mode === 'wind' ? 2.4 : mode === 'stream' ? 1.4 : 0.9;
 
   const master = ctx.createGain();
-  master.gain.value = mode === 'temple_chime' || mode === 'binaural_focus' ? ambientVolume * 0.45 : ambientVolume;
+  master.gain.value = mode === 'temple_chime' || mode === 'binaural_focus' || mode === 'space_serene' ? ambientVolume * 0.45 : ambientVolume;
   ambientGainNode = master;
 
   src.connect(filter);
@@ -230,9 +233,10 @@ export function setAmbientMode(mode: AmbientMode): void {
   master.connect(ctx.destination);
   src.start();
 
-  // Optional binaural / pure 40Hz focus carrier
+  // Optional binaural / pure 40Hz focus carrier or Serene Space celestial pad
   let oscL: OscillatorNode | null = null;
   let oscR: OscillatorNode | null = null;
+  let oscPad: OscillatorNode | null = null;
   if (mode === 'binaural_focus') {
     oscL = ctx.createOscillator();
     oscR = ctx.createOscillator();
@@ -245,44 +249,100 @@ export function setAmbientMode(mode: AmbientMode): void {
     oscGain.connect(ctx.destination);
     oscL.start();
     oscR.start();
+  } else if (mode === 'space_serene') {
+    oscL = ctx.createOscillator();
+    oscR = ctx.createOscillator();
+    oscPad = ctx.createOscillator();
+    oscL.type = 'sine';
+    oscR.type = 'sine';
+    oscPad.type = 'triangle';
+    oscL.frequency.value = 110;   // A2 root
+    oscR.frequency.value = 164.8; // E3 fifth
+    oscPad.frequency.value = 220.4; // gently detuned A3 shimmer
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 420;
+    const oscGain = ctx.createGain();
+    oscGain.gain.value = 0.018;
+    oscL.connect(padFilter);
+    oscR.connect(padFilter);
+    oscPad.connect(padFilter);
+    padFilter.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    oscL.start();
+    oscR.start();
+    oscPad.start();
   }
 
   let lfoTimer: number | null = null;
+  const softBell = (freq: number, dur: number, vol: number) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  };
+  const noiseCrackle = () => {
+    const len = Math.floor(ctx.sampleRate * 0.014);
+    const b = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = b.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1800 + Math.random() * 1600;
+    const g = ctx.createGain();
+    g.gain.value = ambientVolume * (0.35 + Math.random() * 0.45);
+    s.connect(hp);
+    hp.connect(g);
+    g.connect(ctx.destination);
+    s.start();
+  };
+
   if (
     mode === 'campfire' ||
     mode === 'wind' ||
     mode === 'ocean' ||
     mode === 'forest' ||
+    mode === 'stream' ||
     mode === 'night_crickets' ||
     mode === 'temple_chime'
   ) {
     lfoTimer = window.setInterval(() => {
       if (mode === 'wind') {
-        filter.frequency.setTargetAtTime(280 + Math.random() * 380, ctx.currentTime, 0.9);
+        filter.frequency.setTargetAtTime(240 + Math.random() * 420, ctx.currentTime, 0.9);
       } else if (mode === 'ocean') {
-        filter.frequency.setTargetAtTime(140 + Math.random() * 260, ctx.currentTime, 1.8);
-      } else if (mode === 'forest' && Math.random() > 0.55) {
-        const base = 1800 + Math.random() * 900;
-        tone(base, 0.045, 'sine', 0.012);
-        tone(base * 1.18, 0.055, 'sine', 0.01, 0.07);
+        filter.frequency.setTargetAtTime(110 + Math.random() * 280, ctx.currentTime, 1.9);
+      } else if (mode === 'stream') {
+        filter.frequency.setTargetAtTime(680 + Math.random() * 520, ctx.currentTime, 0.4);
+      } else if (mode === 'forest') {
+        // Gentle wind-through-leaves rustle (zero metallic tone blips)
+        filter.frequency.setTargetAtTime(420 + Math.random() * 480, ctx.currentTime, 0.7);
       } else if (mode === 'campfire' && Math.random() > 0.35) {
-        tone(180 + Math.random() * 900, 0.025, 'triangle', 0.014);
-      } else if (mode === 'night_crickets' && Math.random() > 0.25) {
-        const f = 3850 + Math.random() * 250;
-        tone(f, 0.028, 'sine', 0.009);
-        tone(f, 0.028, 'sine', 0.009, 0.05);
-        tone(f, 0.028, 'sine', 0.009, 0.1);
-      } else if (mode === 'temple_chime' && Math.random() > 0.35) {
-        tone(432, 1.4, 'sine', 0.025);
-        tone(648, 1.1, 'sine', 0.012, 0.04);
+        // Real soft wood crackle noise bursts instead of sine/triangle dots
+        noiseCrackle();
+      } else if (mode === 'night_crickets' && Math.random() > 0.45) {
+        softBell(4100 + Math.random() * 160, 0.045, 0.005);
+      } else if (mode === 'temple_chime' && Math.random() > 0.4) {
+        softBell(288, 3.0, 0.016);
+        setTimeout(() => softBell(432, 2.4, 0.009), 90);
       }
-    }, mode === 'wind' ? 1400 : mode === 'ocean' ? 2400 : mode === 'forest' ? 1600 : mode === 'night_crickets' ? 950 : mode === 'temple_chime' ? 5200 : 280);
+    }, mode === 'wind' ? 1400 : mode === 'ocean' ? 2400 : mode === 'stream' ? 500 : mode === 'forest' ? 1100 : mode === 'night_crickets' ? 1200 : mode === 'temple_chime' ? 5600 : 220);
   }
 
   ambientStopper = () => {
     try { src.stop(); src.disconnect(); } catch {}
     try { oscL?.stop(); oscL?.disconnect(); } catch {}
     try { oscR?.stop(); oscR?.disconnect(); } catch {}
+    try { oscPad?.stop(); oscPad?.disconnect(); } catch {}
     if (lfoTimer !== null) clearInterval(lfoTimer);
   };
 }

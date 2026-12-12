@@ -237,4 +237,22 @@ select option {
   border-color: rgba(217, 119, 66, 0.38) !important;
 }
 
+/* ══ Particles ═════════════════════════════════════════════
+   lab/Particles.tsx. The dots are drawn on a canvas in the
+   element's own `color`, so the ink is set here and the theme
+   carries it. Mapped to Mazzaroth's --mz-accent / --mz-ink. */
+.ptc {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.ptc-canvas {
+  display: block;
+  color: var(--mz-accent, var(--mz-ink));
+  cursor: pointer;
+  touch-action: none;
+}
+
+
 

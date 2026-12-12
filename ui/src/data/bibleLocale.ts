@@ -5,7 +5,7 @@ export const SUITE_TO_BIBLE_LANG: Record<LangCode, string> = {
   ja: 'jpn',
   es: 'spa',
   fr: 'fra',
-  ar: 'ara',
+  pt: 'por',
 };
 
 export const BIBLE_UI_TR: Record<LangCode, Record<string, string>> = {
@@ -141,38 +141,38 @@ export const BIBLE_UI_TR: Record<LangCode, Record<string, string>> = {
     listen: 'Écouter',
     exportPng: 'Exporter PNG',
   },
-  ar: {
-    everything: 'الكل',
-    oldTestament: 'العهد القديم',
-    newTestament: 'العهد الجديد',
-    searchBook: 'ابحث عن سفر...',
-    readBook: 'اقرأ السفر',
-    chapters: 'أصحاحات',
-    books: 'الأسفار',
-    notesLexicon: 'ملاحظات ومعجم',
-    highlight: 'تظليل',
-    askAi: 'اسأل الذكاء',
-    thinking: 'جاري التفكير...',
-    makePoster: 'إنشاء ملصق',
-    prevChapter: 'الأصحاح السابق',
-    nextChapter: 'الأصحاح التالي',
-    chapter: 'أصحاح',
-    verse: 'آية',
-    verses: 'آيات',
-    meaning: 'المعنى',
-    notes: 'ملاحظات',
-    saveNote: 'حفظ الملاحظة',
-    writeNotes: 'اكتب ملاحظات الدراسة...',
-    library: 'المكتبة',
-    reader: 'القارئ',
-    devotion: 'تأملات',
-    poster: 'ملصق',
-    saved: 'محفوظات',
-    backToReader: 'العودة للقارئ',
-    startStudy: 'ابدأ الدراسة',
-    allDevotionals: 'كل التأملات',
-    listen: 'استماع',
-    exportPng: 'تصدير PNG',
+  pt: {
+    everything: 'Tudo',
+    oldTestament: 'Antigo Testamento',
+    newTestament: 'Novo Testamento',
+    searchBook: 'Buscar livro bíblico...',
+    readBook: 'Ler Livro',
+    chapters: 'Capítulos',
+    books: 'Livros',
+    notesLexicon: 'Notas e Léxico',
+    highlight: 'Destacar',
+    askAi: 'Perguntar à IA',
+    thinking: 'Pensando...',
+    makePoster: 'Criar Pôster',
+    prevChapter: 'Capítulo Anterior',
+    nextChapter: 'Próximo Capítulo',
+    chapter: 'Capítulo',
+    verse: 'Versículo',
+    verses: 'Versículos',
+    meaning: 'Significado',
+    notes: 'Notas',
+    saveNote: 'Salvar Nota',
+    writeNotes: 'Escrever notas de estudo...',
+    library: 'Biblioteca',
+    reader: 'Leitor',
+    devotion: 'Devoção',
+    poster: 'Pôster',
+    saved: 'Salvos',
+    backToReader: 'Voltar ao Leitor',
+    startStudy: 'Iniciar Estudo',
+    allDevotionals: 'Todos os Devocionais',
+    listen: 'Ouvir',
+    exportPng: 'Exportar PNG',
   },
 };
 
@@ -212,11 +212,12 @@ const BOOK_NAMES_FR: Record<string, string> = {
   Luke: 'Luc', John: 'Jean', Acts: 'Actes', Romans: 'Romains', Revelation: 'Apocalypse',
 };
 
-const BOOK_NAMES_AR: Record<string, string> = {
-  Genesis: 'التكوين', Exodus: 'الخروج', Leviticus: 'اللاويين', Numbers: 'العدد', Deuteronomy: 'التثنية',
-  Joshua: 'يشوع', Judges: 'القضاة', Ruth: 'راعوث', Psalms: 'المزامير', Proverbs: 'الأمثال',
-  Isaiah: 'إشعياء', Jeremiah: 'إرميا', Daniel: 'دانيال', Matthew: 'متى', Mark: 'مرقس',
-  Luke: 'لوقا', John: 'يوحنا', Acts: 'أعمال الرسل', Romans: 'رومية', Revelation: 'الرؤيا',
+const BOOK_NAMES_PT: Record<string, string> = {
+  Genesis: 'Gênesis', Exodus: 'Êxodo', Leviticus: 'Levítico', Numbers: 'Números', Deuteronomy: 'Deuteronômio',
+  Joshua: 'Josué', Judges: 'Juízes', Ruth: 'Rute', Psalms: 'Salmos', Proverbs: 'Provérbios',
+  Ecclesiastes: 'Eclesiastes', 'Song of Solomon': 'Cantares', Isaiah: 'Isaías', Jeremiah: 'Jeremias',
+  Ezekiel: 'Ezequiel', Daniel: 'Daniel', Hosea: 'Oseias', Jonah: 'Jonas', Matthew: 'Mateus',
+  Mark: 'Marcos', Luke: 'Lucas', John: 'João', Acts: 'Atos', Romans: 'Romanos', Revelation: 'Apocalipse',
 };
 
 export function normalizeBookKey(name: string): string {
@@ -235,6 +236,6 @@ export function localizeBookName(canonicalName: string, lang: LangCode): string 
   if (lang === 'ja') return BOOK_NAMES_JA[key] || canonicalName;
   if (lang === 'es') return BOOK_NAMES_ES[key] || canonicalName;
   if (lang === 'fr') return BOOK_NAMES_FR[key] || canonicalName;
-  if (lang === 'ar') return BOOK_NAMES_AR[key] || canonicalName;
+  if (lang === 'pt') return BOOK_NAMES_PT[key] || canonicalName;
   return canonicalName;
 }

@@ -1,4 +1,4 @@
-export type LangCode = 'en' | 'es' | 'fr' | 'ja' | 'ar';
+export type LangCode = 'en' | 'es' | 'fr' | 'ja' | 'pt';
 export type ModuleId =
   | 'nebula'
   | 'astrolabe'

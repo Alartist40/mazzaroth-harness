@@ -243,6 +243,7 @@ export const AmbientBar: React.FC<{ className?: string }> = ({ className = '' })
     { id: 'library_hum', label: 'AMBIENT: LIBRARY HUM' },
     { id: 'temple_chime', label: 'AMBIENT: TEMPLE CHIME' },
     { id: 'binaural_focus', label: 'AMBIENT: FOCUS 40HZ' },
+    { id: 'space_serene', label: 'AMBIENT: SERENE SPACE' },
   ];
 
   return (

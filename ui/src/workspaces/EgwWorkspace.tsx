@@ -15,6 +15,21 @@ const EGW_COVER_OVERRIDES: Record<string, string> = {
   'early writings': 'early_writing_cover.jpeg',
   'counsels for the church': 'counsels_of_church_cover.jpeg',
   'counsels on sabbath school work': 'counsels_on_sabbath_school_cover.jpeg',
+  'an appeal to the youth': 'an_appeal_to_the_youth_cover.jpeg',
+  'a new life': 'a_new_life_cover.jpeg',
+  'a word to the little flock': 'a_ord_to_the_little_lock_cover.jpeg',
+  'a sketch of the christian experience': 'a_sketch_of_the_christian_experience_cover.jpeg',
+  'a sketch of the christian experience and views of ellen g. white': 'a_sketch_of_the_christian_experience_cover.jpeg',
+  'a solemn appeal': 'a_solemn_appeal_cover.jpeg',
+  'call to medical evangelism and health education': 'call_to_medical_evangelism_and_medical_education_cover.jpeg',
+  'a call to medical evangelism and health education': 'call_to_medical_evangelism_and_medical_education_cover.jpeg',
+  'a call to stand apart': 'call_to_stand_apart_cover.jpeg',
+  'call to stand apart': 'call_to_stand_apart_cover.jpeg',
+  'christian education': 'christian_education_cover.jpeg',
+  'christian experience': 'christian_experience_cover.jpeg',
+  'christian experience and teachings of ellen g. white': 'christian_experience_cover.jpeg',
+  'christ in his sanctuary': 'christ_in_his_sanctuary_cover.jpeg',
+  "christ's object lessons": "christ's_object_lessons_cover.jpeg",
 };
 
 const getEgwCoverUrl = (title: string): string => {
@@ -22,6 +37,42 @@ const getEgwCoverUrl = (title: string): string => {
   if (EGW_COVER_OVERRIDES[lower]) return `/resources/${EGW_COVER_OVERRIDES[lower]}`;
   const slug = lower.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   return `/resources/${slug}_cover.jpeg`;
+};
+
+const EGW_TITLE_TR: Record<string, Partial<Record<'ja' | 'es' | 'fr' | 'pt', string>>> = {
+  'steps to christ': { ja: 'キリストへの道', es: 'El Camino a Cristo', fr: 'Vers Jésus', pt: 'Caminho a Cristo' },
+  'the desire of ages': { ja: '各時代の希望', es: 'El Deseado de Todas las Gentes', fr: 'Jésus-Christ', pt: 'O Desejado de Todas as Nações' },
+  'the great controversy': { ja: '大争闘', es: 'El Conflicto de los Siglos', fr: 'La Tragédie des Siècles', pt: 'O Grande Conflito' },
+  'patriarchs and prophets': { ja: '人類のあけぼの（族長と預言者）', es: 'Patriarcas y Profetas', fr: 'Patriarches et Prophètes', pt: 'Patriarcas e Profetas' },
+  'prophets and kings': { ja: '預言者と王', es: 'Profetas y Reyes', fr: 'Prophètes et Rois', pt: 'Profetas e Reis' },
+  'the acts of the apostles': { ja: '使徒の働き', es: 'Los Hechos de los Apóstoles', fr: 'Conquérants Pacifiques', pt: 'Atos dos Apóstolos' },
+  'the ministry of healing': { ja: '癒しの奉仕', es: 'El Ministerio de Curación', fr: 'Le Ministère de la Guérison', pt: 'A Ciência do Bom Viver' },
+  'education': { ja: '教育', es: 'La Educación', fr: 'Éducation', pt: 'Educação' },
+  'early writings': { ja: '初期文集', es: 'Primeros Escritos', fr: 'Premiers Écrits', pt: 'Primeiros Escritos' },
+  "christ's object lessons": { ja: 'キリストの実物教訓', es: 'Palabras de Vida del Gran Maestro', fr: 'Les Paraboles de Jésus', pt: 'Parábolas de Jesus' },
+  'the adventist home': { ja: 'アドベンチストの家庭', es: 'El Hogar Cristiano', fr: 'Le Foyer Chrétien', pt: 'O Lar Adventista' },
+  'child guidance': { ja: '子どもを導く', es: 'Conducción del Niño', fr: 'Éducation des Enfants', pt: 'Orientação da Criança' },
+  'christian service': { ja: 'キリスト者の奉仕', es: 'Servicio Cristiano', fr: 'Service Chrétien', pt: 'Serviço Cristão' },
+  'christian leadership': { ja: 'キリスト者の指導力', es: 'Liderazgo Cristiano', fr: 'Leadership Chrétien', pt: 'Liderança Cristã' },
+  'christian education': { ja: 'キリスト教教育', es: 'Educación Cristiana', fr: 'Éducation Chrétienne', pt: 'Educação Cristã' },
+  'christ in his sanctuary': { ja: '聖所におけるキリスト', es: 'Cristo en Su Santuario', fr: 'Christ dans Son Sanctuaire', pt: 'Cristo em Seu Santuário' },
+  'counsels on health': { ja: '健康に関する勧告', es: 'Consejos sobre la Salud', fr: 'Conseils sur la Santé', pt: 'Conselhos Sobre Saúde' },
+  'counsels for the church': { ja: '教会への勧告', es: 'Consejos para la Iglesia', fr: "Conseils à l'Église", pt: 'Conselhos para a Igreja' },
+  'counsels on sabbath school work': { ja: '安息日学校に関する勧告', es: 'Consejos sobre la Obra de la Escuela Sabática', fr: "Conseils sur l'École du Sabbat", pt: 'Conselhos Sobre a Escola Sabatina' },
+  'counsels to writers and editors': { ja: '著者と編集者への勧告', es: 'Consejos para Escritores y Editores', fr: 'Conseils aux Écrivains', pt: 'Conselhos aos Escritores' },
+  'daughters of god': { ja: '神の娘たち', es: 'Hijas de Dios', fr: 'Filles de Dieu', pt: 'Filhas de Deus' },
+  'an appeal to mothers': { ja: '母たちへの訴え', es: 'Un Llamado a las Madres', fr: 'Appel aux Mères', pt: 'Apelo às Mães' },
+  'an appeal to the youth': { ja: '青年たちへの訴え', es: 'Un Llamado a los Jóvenes', fr: 'Appel à la Jeunesse', pt: 'Apelo aos Jovens' },
+  'a new life': { ja: '新しいいのち', es: 'Una Nueva Vida', fr: 'Une Vie Nouvelle', pt: 'Uma Nova Vida' },
+  'a word to the little flock': { ja: '小さな群れへの言葉', es: 'Una Palabra a la Manada Pequeña', fr: 'Un Mot au Petit Troupeau', pt: 'Uma Palavra ao Pequeno Rebanho' },
+  'a solemn appeal': { ja: '厳粛な訴え', es: 'Un Llamado Solemne', fr: 'Un Appel Solennel', pt: 'Um Apelo Solene' },
+  'confrontation': { ja: '対決', es: 'Confrontación', fr: 'Confrontation', pt: 'Confronto' },
+};
+
+const localizeEgwTitle = (title: string, lang: string): string => {
+  if (lang === 'en') return title;
+  const hit = EGW_TITLE_TR[title.trim().toLowerCase()];
+  return (hit && hit[lang as 'ja' | 'es' | 'fr' | 'pt']) || title;
 };
 
 interface EgwChapter {
@@ -202,7 +253,7 @@ const EGW_LIBRARY: EgwBook[] = [
 ];
 
 const EgwWorkspace: React.FC = () => {
-  const { theme, tr } = useSuite();
+  const { theme, tr, lang } = useSuite();
   const isCream = theme === 'cream';
   const [egwView, setEgwView] = useState<'library' | 'reader'>('library');
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'conflict' | 'devotional' | 'education'>('all');
@@ -418,8 +469,8 @@ const EgwWorkspace: React.FC = () => {
                       {b.code}
                     </span>
                     <div className="relative z-10">
-                      <div className="text-sm font-serif font-extrabold leading-tight line-clamp-2">{b.title}</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">{b.chapters > 0 ? `${b.chapters} Chapters` : 'Full Archive'}</div>
+                      <div className="text-sm font-serif font-extrabold leading-tight line-clamp-2">{localizeEgwTitle(b.title, lang)}</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">{b.chapters > 0 ? `${b.chapters} ${lang === 'ja' ? '章' : lang === 'es' ? 'Capítulos' : lang === 'fr' ? 'Chapitres' : lang === 'pt' ? 'Capítulos' : 'Chapters'}` : (lang === 'ja' ? '全アーカイブ' : 'Full Archive')}</div>
                     </div>
                   </button>
 
