@@ -16,93 +16,220 @@ const SUBJECTS: { id: Subject; label: string }[] = [
   { id: 'astronomy', label: 'Astronomy' },
 ];
 
-const DIFFICULTY_WPM: Record<Difficulty, number> = {
-  easy: 140,
-  medium: 220,
-  hard: 320,
-  extreme: 420,
+const DIFFICULTY_WPM: Record<Difficulty, number> = { easy: 140, medium: 220, hard: 320, extreme: 420 };
+const DIFFICULTY_GRID: Record<Difficulty, { size: number; maxWords: number }> = {
+  easy: { size: 5, maxWords: 4 },
+  medium: { size: 7, maxWords: 6 },
+  hard: { size: 9, maxWords: 8 },
+  extreme: { size: 11, maxWords: 12 },
 };
 
-interface SpeedPassage {
-  id: string;
-  subject: Subject;
-  difficulty: Difficulty;
-  title: string;
-  text: string;
+interface WordClue { word: string; clue: string }
+
+const WORD_BANKS: Record<Subject, WordClue[]> = {
+  bible: [
+    { word: 'STARS', clue: 'Heavenly lights made on Day 4 (Gen 1:16)' },
+    { word: 'LIGHT', clue: 'Created first on Day 1 (Gen 1:3)' },
+    { word: 'ARK', clue: 'Noah’s vessel (Gen 6)' },
+    { word: 'DAVID', clue: 'Shepherd king who wrote Psalms' },
+    { word: 'DANIEL', clue: 'Prophet delivered from lions’ den' },
+    { word: 'MOSES', clue: 'Led Israel out of Egypt' },
+    { word: 'SINAI', clue: 'Mountain where Ten Commandments were given' },
+    { word: 'GRACE', clue: 'Unmerited favor of God' },
+    { word: 'PSALMS', clue: 'Book of 150 sacred songs' },
+    { word: 'FAITH', clue: 'Substance of things hoped for (Heb 11:1)' },
+    { word: 'TRUTH', clue: 'Thy word is ___ (John 17:17)' },
+    { word: 'JORDAN', clue: 'River crossed into Canaan' },
+    { word: 'GIDEON', clue: 'Judge with 300 men and trumpets' },
+    { word: 'SOLOMON', clue: 'Builder of the Jerusalem Temple' },
+    { word: 'OLIVE', clue: 'Leaf brought back by Noah’s dove' },
+  ],
+  egw: [
+    { word: 'GRACE', clue: 'God’s Amazing ___ (devotional title)' },
+    { word: 'PEACE', clue: 'Spoken to the Galilean storm' },
+    { word: 'PRAYER', clue: 'Opening the heart to God as to a friend' },
+    { word: 'HOPE', clue: 'Anchor of the soul' },
+    { word: 'CHRIST', clue: 'Desire of Ages central theme' },
+    { word: 'STEPS', clue: '___ to Christ' },
+    { word: 'LIGHT', clue: 'Reflected from the Sun of Righteousness' },
+    { word: 'HEART', clue: 'From the ___ (devotional)' },
+    { word: 'TRUST', clue: 'Confidence in our Father’s care' },
+    { word: 'CROWN', clue: 'Reward of the faithful' },
+    { word: 'ANGEL', clue: 'Ministering spirit sent forth' },
+    { word: 'SERVE', clue: 'True greatness in Christ’s kingdom' },
+    { word: 'VISION', clue: 'Prophetic gift in the remnant church' },
+  ],
+  jym: [
+    { word: 'KNOTS', clue: 'Bowline and Clove Hitch are ___' },
+    { word: 'NORTH', clue: 'Direction indicated by compass needle' },
+    { word: 'TRAIL', clue: 'Marked backcountry path' },
+    { word: 'CAMP', clue: 'Outdoor base with tent and fire' },
+    { word: 'MORSE', clue: 'Dot-and-dash signal code' },
+    { word: 'FIRST', clue: '___ Aid: emergency care in the field' },
+    { word: 'SHELTER', clue: 'Protects from wind, rain, and cold' },
+    { word: 'WATER', clue: 'Boil 1 minute before drinking' },
+    { word: 'SIGNAL', clue: 'Mirror flash or whistle blast' },
+    { word: 'SPLINT', clue: 'Immobilizes an injured limb' },
+    { word: 'TENT', clue: 'Canvas or nylon sleeping shelter' },
+    { word: 'HITCH', clue: 'Taut-line ___ secures guylines' },
+  ],
+  botany: [
+    { word: 'PINE', clue: 'Evergreen needles rich in Vitamin C' },
+    { word: 'PLANT', clue: 'Living photosynthetic organism' },
+    { word: 'YARROW', clue: 'Feathery-leaf hemostatic field herb' },
+    { word: 'CLOVER', clue: 'Three-leaf meadow nitrogen-fixer' },
+    { word: 'LEAF', clue: 'Primary site of photosynthesis' },
+    { word: 'ROOT', clue: 'Absorbs water and anchors soil' },
+    { word: 'SEED', clue: 'Embryonic plant in protective coat' },
+    { word: 'HERB', clue: 'Non-woody medicinal or culinary plant' },
+    { word: 'BARK', clue: 'Protective outer layer of a tree' },
+    { word: 'FLOWER', clue: 'Reproductive bloom of angiosperms' },
+    { word: 'FERN', clue: 'Spore-bearing woodland frond' },
+    { word: 'MOSS', clue: 'Soft non-vascular cushion plant' },
+  ],
+  astronomy: [
+    { word: 'ORION', clue: 'Winter constellation of Job 38:31' },
+    { word: 'ORBIT', clue: 'Elliptical path around a star' },
+    { word: 'VEGA', clue: 'Brightest star in Lyra' },
+    { word: 'STAR', clue: 'Luminous plasma sphere' },
+    { word: 'MOON', clue: 'Earth’s natural satellite' },
+    { word: 'COMET', clue: 'Icy body with glowing tail' },
+    { word: 'SOLAR', clue: 'Relating to the Sun' },
+    { word: 'ZENITH', clue: 'Point directly overhead (90° Alt)' },
+    { word: 'POLARIS', clue: 'The North Star in Ursa Minor' },
+    { word: 'LYRA', clue: 'Harp constellation beside Cygnus' },
+    { word: 'ECLIPSE', clue: 'Alignment casting shadow on Moon or Earth' },
+    { word: 'SATURN', clue: 'Ringed gas giant' },
+  ],
+};
+
+interface PlacedWord {
+  num: number;
+  dir: 'across' | 'down';
+  row: number;
+  col: number;
+  word: string;
+  clue: string;
 }
+
+function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: number) {
+  const grid: (string | null)[][] = Array.from({ length: size }, () => Array(size).fill(null));
+  const pool = [...bank]
+    .filter((w) => w.word.length <= size)
+    .sort((a, b) => {
+      const ha = ((a.word.charCodeAt(0) * 31 + seed * 17) % 97) - ((b.word.charCodeAt(0) * 31 + seed * 17) % 97);
+      return ha !== 0 ? ha : b.word.length - a.word.length;
+    });
+
+  const placed: Omit<PlacedWord, 'num'>[] = [];
+  if (!pool.length) return { size, solution: {} as Record<string, string>, numbers: {} as Record<string, number>, across: [] as PlacedWord[], down: [] as PlacedWord[] };
+
+  const canPlace = (w: string, r: number, c: number, dir: 'across' | 'down') => {
+    if (dir === 'across' && (c < 0 || c + w.length > size || r < 0 || r >= size)) return false;
+    if (dir === 'down' && (r < 0 || r + w.length > size || c < 0 || c >= size)) return false;
+    // Check before/after cells are empty
+    const br = dir === 'down' ? r - 1 : r;
+    const bc = dir === 'across' ? c - 1 : c;
+    if (br >= 0 && bc >= 0 && grid[br][bc]) return false;
+    const ar = dir === 'down' ? r + w.length : r;
+    const ac = dir === 'across' ? c + w.length : c;
+    if (ar < size && ac < size && grid[ar][ac]) return false;
+
+    let intersects = 0;
+    for (let i = 0; i < w.length; i++) {
+      const rr = dir === 'across' ? r : r + i;
+      const cc = dir === 'across' ? c + i : c;
+      const cur = grid[rr][cc];
+      if (cur) {
+        if (cur !== w[i]) return false;
+        intersects++;
+      } else {
+        // Check perpendicular neighbors when cell is currently empty
+        if (dir === 'across') {
+          if ((rr > 0 && grid[rr - 1][cc]) || (rr + 1 < size && grid[rr + 1][cc])) return false;
+        } else {
+          if ((cc > 0 && grid[rr][cc - 1]) || (cc + 1 < size && grid[rr][cc + 1])) return false;
+        }
+      }
+    }
+    return placed.length === 0 || intersects > 0;
+  };
+
+  const putWord = (item: WordClue, r: number, c: number, dir: 'across' | 'down') => {
+    for (let i = 0; i < item.word.length; i++) {
+      const rr = dir === 'across' ? r : r + i;
+      const cc = dir === 'across' ? c + i : c;
+      grid[rr][cc] = item.word[i];
+    }
+    placed.push({ dir, row: r, col: c, word: item.word, clue: item.clue });
+  };
+
+  const first = pool[0];
+  const midR = Math.floor(size / 2);
+  const startC = Math.max(0, Math.floor((size - first.word.length) / 2));
+  putWord(first, midR, startC, 'across');
+
+  for (let pass = 0; pass < 2 && placed.length < maxWords; pass++) {
+    for (const item of pool.slice(1)) {
+      if (placed.length >= maxWords) break;
+      if (placed.some((p) => p.word === item.word)) continue;
+      let done = false;
+      for (let r = 0; r < size && !done; r++) {
+        for (let c = 0; c < size && !done; c++) {
+          for (const dir of (placed.length % 2 === 1 ? ['down', 'across'] : ['across', 'down']) as ('across' | 'down')[]) {
+            if (canPlace(item.word, r, c, dir)) {
+              putWord(item, r, c, dir);
+              done = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Assign standard crossword clue numbers (top-to-bottom, left-to-right)
+  const starts = new Map<string, number>();
+  const sortedStarts = [...placed].sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col));
+  let nextNum = 1;
+  const numbered: PlacedWord[] = sortedStarts.map((p) => {
+    const k = `${p.row},${p.col}`;
+    if (!starts.has(k)) starts.set(k, nextNum++);
+    return { ...p, num: starts.get(k)! };
+  });
+
+  const solution: Record<string, string> = {};
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (grid[r][c]) solution[`${r},${c}`] = grid[r][c]!;
+    }
+  }
+  const numbers: Record<string, number> = {};
+  starts.forEach((n, k) => { numbers[k] = n; });
+
+  return {
+    size,
+    solution,
+    numbers,
+    across: numbered.filter((w) => w.dir === 'across'),
+    down: numbered.filter((w) => w.dir === 'down'),
+  };
+}
+
+interface SpeedPassage { id: string; subject: Subject; difficulty: Difficulty; title: string; text: string }
 
 const SPEED_PASSAGES: SpeedPassage[] = [
   { id: 'sp-bib-e', subject: 'bible', difficulty: 'easy', title: 'Psalm 23 · The Shepherd', text: 'The Lord is my shepherd I shall not want He makes me lie down in green pastures He leads me beside still waters He restores my soul' },
-  { id: 'sp-bib-m', subject: 'bible', difficulty: 'medium', title: 'Genesis 1 · Creation Light', text: 'In the beginning God created the heavens and the earth And God said Let there be light and there was light And God saw that the light was good and separated light from darkness' },
-  { id: 'sp-bib-h', subject: 'bible', difficulty: 'hard', title: 'Isaiah 40 · Wings Like Eagles', text: 'Do you not know Have you not heard The everlasting God the Lord the Creator of the ends of the earth neither faints nor is weary Those who wait on the Lord shall renew their strength' },
-  { id: 'sp-bib-x', subject: 'bible', difficulty: 'extreme', title: 'Revelation 21 · New Jerusalem', text: 'Now I saw a new heaven and a new earth for the first heaven and the first earth had passed away And God will wipe away every tear from their eyes there shall be no more death nor sorrow' },
-  { id: 'sp-egw-e', subject: 'egw', difficulty: 'easy', title: 'Steps to Christ · Nature Speaks', text: 'Nature and revelation alike testify of Gods love Our Father in heaven is the source of life of wisdom and of joy Look at the wonderful and beautiful things of nature' },
-  { id: 'sp-egw-m', subject: 'egw', difficulty: 'medium', title: 'Desire of Ages · Peace Be Still', text: 'The tempestuous sea heard the voice of its Creator The winds were hushed and the billows sank to rest Peace be still was spoken to the storm and to every troubled heart' },
-  { id: 'sp-jym-e', subject: 'jym', difficulty: 'easy', title: 'Pathfinder · Compass Craft', text: 'Hold the compass level away from metal Turn the bezel until the orienting arrow aligns with the red north needle Follow your bearing steadily across ridges' },
-  { id: 'sp-jym-h', subject: 'jym', difficulty: 'hard', title: 'Pathfinder · Hypothermia Care', text: 'Prevent further heat loss by moving the casualty out of wind and rain Replace wet garments with dry insulating wool layers and warm the core gradually without rubbing extremities' },
-  { id: 'sp-bot-m', subject: 'botany', difficulty: 'medium', title: 'Herbarium · Yarrow & Plantain', text: 'Broadleaf plantain grows along compacted trails and soothes insect stings while feathery yarrow leaves assist minor field cuts Always inspect stems before harvesting' },
-  { id: 'sp-ast-e', subject: 'astronomy', difficulty: 'easy', title: 'Astrolabe · Finding Polaris', text: 'Locate the Big Dipper in the northern sky Follow the two pointer stars at the front edge of the bowl five times their spacing to reach Polaris the North Star' },
-  { id: 'sp-ast-x', subject: 'astronomy', difficulty: 'extreme', title: 'Astrolabe · Sidereal Time', text: 'Local sidereal time measures the right ascension currently crossing your local meridian allowing offline navigators to compute exact star altitude and azimuth without satellites' },
-];
-
-interface CrosswordChallenge {
-  id: string;
-  subject: Subject;
-  difficulty: Difficulty;
-  title: string;
-  solution: Record<string, string>;
-  clues: string[];
-}
-
-const CROSSWORDS: CrosswordChallenge[] = [
-  {
-    id: 'cw-bib-e',
-    subject: 'bible',
-    difficulty: 'easy',
-    title: 'Creation & Noah',
-    solution: { '0,0': 'S', '0,1': 'T', '0,2': 'A', '0,3': 'R', '0,4': 'S', '1,2': 'R', '2,2': 'K', '3,0': 'L', '3,1': 'I', '3,2': 'G', '3,3': 'H', '3,4': 'T' },
-    clues: ['Across 1 (Row 1): Heavenly bodies made on Day 4 (5)', 'Across 2 (Row 4): "Let there be ___" — Gen 1:3 (5)', 'Down 1 (Col 3): Noah’s wooden vessel (3)'],
-  },
-  {
-    id: 'cw-bib-h',
-    subject: 'bible',
-    difficulty: 'hard',
-    title: 'Prophets & Kings',
-    solution: { '0,0': 'D', '0,1': 'A', '0,2': 'V', '0,3': 'I', '0,4': 'D', '1,0': 'A', '2,0': 'N', '3,0': 'I', '4,0': 'E', '4,1': 'L' },
-    clues: ['Across 1 (Row 1): Shepherd king of Israel (5)', 'Down 1 (Col 1, 5 rows + L): Prophet in Babylon’s lions’ den (6 — D A N I E L)'],
-  },
-  {
-    id: 'cw-egw-m',
-    subject: 'egw',
-    difficulty: 'medium',
-    title: 'Conflict & Grace',
-    solution: { '0,0': 'G', '0,1': 'R', '0,2': 'A', '0,3': 'C', '0,4': 'E', '1,2': 'G', '2,2': 'E', '3,2': 'S', '4,0': 'P', '4,1': 'E', '4,2': 'A', '4,3': 'C', '4,4': 'E' },
-    clues: ['Across 1 (Row 1): Unmerited favor of God (5)', 'Across 2 (Row 5): Calmness of heart (5)', 'Down 1 (Col 3): Desire of ___ (4)'],
-  },
-  {
-    id: 'cw-jym-e',
-    subject: 'jym',
-    difficulty: 'easy',
-    title: 'Camp & Trail',
-    solution: { '0,0': 'K', '0,1': 'N', '0,2': 'O', '0,3': 'T', '0,4': 'S', '1,1': 'O', '2,1': 'R', '3,1': 'T', '4,1': 'H' },
-    clues: ['Across 1 (Row 1): Bowline and Clove Hitch are ___ (5)', 'Down 1 (Col 2): Direction of Polaris (5)'],
-  },
-  {
-    id: 'cw-bot-m',
-    subject: 'botany',
-    difficulty: 'medium',
-    title: 'Wild Flora',
-    solution: { '0,0': 'P', '0,1': 'I', '0,2': 'N', '0,3': 'E', '1,0': 'L', '2,0': 'A', '3,0': 'N', '4,0': 'T' },
-    clues: ['Across 1 (Row 1): Evergreen tree rich in needle Vitamin C (4)', 'Down 1 (Col 1): Living botanical organism (5)'],
-  },
-  {
-    id: 'cw-ast-x',
-    subject: 'astronomy',
-    difficulty: 'extreme',
-    title: 'Celestial Sphere',
-    solution: { '0,0': 'O', '0,1': 'R', '0,2': 'I', '0,3': 'O', '0,4': 'N', '1,0': 'R', '2,0': 'B', '3,0': 'I', '4,0': 'T' },
-    clues: ['Across 1 (Row 1): Winter constellation of Job 38:31 (5)', 'Down 1 (Col 1): Elliptical path of a planet (5)'],
-  },
+  { id: 'sp-bib-m', subject: 'bible', difficulty: 'medium', title: 'Genesis 1 · Creation Light', text: 'In the beginning God created the heavens and the earth And God said Let there be light and there was light And God saw that the light was good' },
+  { id: 'sp-bib-h', subject: 'bible', difficulty: 'hard', title: 'Isaiah 40 · Wings Like Eagles', text: 'The everlasting God the Lord the Creator of the ends of the earth neither faints nor is weary Those who wait on the Lord shall renew their strength' },
+  { id: 'sp-bib-x', subject: 'bible', difficulty: 'extreme', title: 'Revelation 21 · New Jerusalem', text: 'Now I saw a new heaven and a new earth for the first heaven and the first earth had passed away And God will wipe away every tear from their eyes' },
+  { id: 'sp-egw-e', subject: 'egw', difficulty: 'easy', title: 'Steps to Christ · Nature Speaks', text: 'Nature and revelation alike testify of Gods love Our Father in heaven is the source of life of wisdom and of joy' },
+  { id: 'sp-egw-m', subject: 'egw', difficulty: 'medium', title: 'Desire of Ages · Peace Be Still', text: 'The tempestuous sea heard the voice of its Creator The winds were hushed and the billows sank to rest Peace be still was spoken to the storm' },
+  { id: 'sp-jym-e', subject: 'jym', difficulty: 'easy', title: 'Pathfinder · Compass Craft', text: 'Hold the compass level away from metal Turn the bezel until the orienting arrow aligns with the red north needle Follow your bearing steadily' },
+  { id: 'sp-jym-h', subject: 'jym', difficulty: 'hard', title: 'Pathfinder · Hypothermia Care', text: 'Prevent further heat loss by moving the casualty out of wind and rain Replace wet garments with dry insulating wool layers and warm the core gradually' },
+  { id: 'sp-bot-m', subject: 'botany', difficulty: 'medium', title: 'Herbarium · Yarrow & Plantain', text: 'Broadleaf plantain grows along compacted trails and soothes insect stings while feathery yarrow leaves assist minor field cuts' },
+  { id: 'sp-ast-e', subject: 'astronomy', difficulty: 'easy', title: 'Astrolabe · Finding Polaris', text: 'Locate the Big Dipper in the northern sky Follow the two pointer stars five times their spacing to reach Polaris the North Star' },
+  { id: 'sp-ast-x', subject: 'astronomy', difficulty: 'extreme', title: 'Astrolabe · Sidereal Time', text: 'Local sidereal time measures the right ascension crossing your local meridian allowing offline navigators to compute star altitude and azimuth' },
 ];
 
 const ARMORY_GEAR = [
@@ -118,8 +245,9 @@ export const GamesWorkspace: React.FC = () => {
   const { theme } = useSuite();
   const isCream = theme === 'cream';
   const [tab, setTab] = useState<GameTab>('crossword');
-  const [difficulty, setDifficulty] = useState<Difficulty | 'all'>('all');
-  const [subject, setSubject] = useState<Subject | 'all'>('all');
+  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [subject, setSubject] = useState<Subject>('bible');
+  const [cwSeed, setCwSeed] = useState(1);
 
   const [subjectScores, setSubjectScores] = usePersistedState<Record<Subject, number>>('mazzaroth_subject_scores', {
     bible: 0, egw: 0, jym: 0, botany: 0, astronomy: 0,
@@ -131,31 +259,30 @@ export const GamesWorkspace: React.FC = () => {
     setXpBalance((x) => x + pts);
   };
 
-  // Crossword filtered pool
-  const filteredCrosswords = useMemo(
-    () => CROSSWORDS.filter((c) => (difficulty === 'all' || c.difficulty === difficulty) && (subject === 'all' || c.subject === subject)),
-    [difficulty, subject]
-  );
-  const [cwIdx, setCwIdx] = useState(0);
-  const activeCw = filteredCrosswords[cwIdx % Math.max(1, filteredCrosswords.length)] || CROSSWORDS[0];
+  // Dynamic Procedural Crossword scaled by Difficulty (5x5 -> 11x11) & Subject
+  const activeCw = useMemo(() => {
+    const cfg = DIFFICULTY_GRID[difficulty];
+    return buildCrossword(cfg.size, cfg.maxWords, WORD_BANKS[subject], cwSeed);
+  }, [difficulty, subject, cwSeed]);
+
   const [cwGrid, setCwGrid] = useState<Record<string, string>>({});
   const [cwSolved, setCwSolved] = useState(false);
 
-  // Speed Reader filtered pool
+  // Speed Reader
   const filteredPassages = useMemo(
-    () => SPEED_PASSAGES.filter((p) => (difficulty === 'all' || p.difficulty === difficulty) && (subject === 'all' || p.subject === subject)),
+    () => SPEED_PASSAGES.filter((p) => p.subject === subject || p.difficulty === difficulty),
     [difficulty, subject]
   );
   const [passageIdx, setPassageIdx] = useState(0);
   const activePassage = filteredPassages[passageIdx % Math.max(1, filteredPassages.length)] || SPEED_PASSAGES[0];
-  const [wpm, setWpm] = useState(160);
+  const [wpm, setWpm] = useState(DIFFICULTY_WPM[difficulty]);
   const [autoRamp, setAutoRamp] = useState(true);
   const [rsvpRunning, setRsvpRunning] = useState(false);
   const [wordIdx, setWordIdx] = useState(0);
   const words = activePassage.text.split(/\s+/);
 
   useEffect(() => {
-    if (difficulty !== 'all') setWpm(DIFFICULTY_WPM[difficulty]);
+    setWpm(DIFFICULTY_WPM[difficulty]);
   }, [difficulty]);
 
   useEffect(() => {
@@ -165,7 +292,7 @@ export const GamesWorkspace: React.FC = () => {
       if (wordIdx + 1 >= words.length) {
         setRsvpRunning(false);
         playSuccess();
-        recordSubjectXp(activePassage.subject, 20, `Speed Reader (${activePassage.subject})`);
+        recordSubjectXp(subject, 20, `Speed Reader (${subject})`);
       } else {
         setWordIdx((w) => w + 1);
         if (autoRamp && wordIdx % 4 === 3) setWpm((cur) => Math.min(500, cur + 15));
@@ -221,8 +348,8 @@ export const GamesWorkspace: React.FC = () => {
     if (ok && !cwSolved) {
       setCwSolved(true);
       playSuccess();
-      const mult = activeCw.difficulty === 'extreme' ? 60 : activeCw.difficulty === 'hard' ? 45 : activeCw.difficulty === 'medium' ? 35 : 25;
-      recordSubjectXp(activeCw.subject, mult, `Crossword (${activeCw.title})`);
+      const mult = difficulty === 'extreme' ? 60 : difficulty === 'hard' ? 45 : difficulty === 'medium' ? 35 : 25;
+      recordSubjectXp(subject, mult, `Crossword (${subject} · ${difficulty})`);
     } else {
       playClick();
     }
@@ -232,6 +359,8 @@ export const GamesWorkspace: React.FC = () => {
   const equippedShield = ARMORY_GEAR.find((g) => g.id === equippedGear.Shield)?.color;
   const equippedHelm = ARMORY_GEAR.find((g) => g.id === equippedGear.Helm)?.color;
   const equippedLantern = ARMORY_GEAR.find((g) => g.id === equippedGear.Companion)?.color;
+
+  const cellPx = activeCw.size >= 11 ? 'w-7 h-7 text-xs' : activeCw.size >= 9 ? 'w-8 h-8 text-sm' : 'w-10 h-10 text-base';
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-3 overflow-hidden">
@@ -260,21 +389,19 @@ export const GamesWorkspace: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
           <select
             value={difficulty}
-            onChange={(e) => { setDifficulty(e.target.value as any); setCwIdx(0); setPassageIdx(0); setCwGrid({}); setCwSolved(false); }}
+            onChange={(e) => { setDifficulty(e.target.value as Difficulty); setCwGrid({}); setCwSolved(false); }}
             className="px-2 py-1 border border-current/25 bg-transparent uppercase"
           >
-            <option value="all">DIFFICULTY: ALL</option>
-            <option value="easy">EASY</option>
-            <option value="medium">MEDIUM</option>
-            <option value="hard">HARD</option>
-            <option value="extreme">EXTREME</option>
+            <option value="easy">EASY (5×5)</option>
+            <option value="medium">MEDIUM (7×7)</option>
+            <option value="hard">HARD (9×9)</option>
+            <option value="extreme">EXTREME (11×11)</option>
           </select>
           <select
             value={subject}
-            onChange={(e) => { setSubject(e.target.value as any); setCwIdx(0); setPassageIdx(0); setCwGrid({}); setCwSolved(false); }}
+            onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }}
             className="px-2 py-1 border border-current/25 bg-transparent uppercase"
           >
-            <option value="all">SUBJECT: ALL</option>
             {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label.toUpperCase()}</option>)}
           </select>
           <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">XP: {xpBalance}</span>
@@ -284,43 +411,59 @@ export const GamesWorkspace: React.FC = () => {
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'crossword' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className={`lg:col-span-6 border p-5 flex flex-col items-center gap-4 ${cardCls}`}>
+            <div className={`lg:col-span-6 border p-4 flex flex-col items-center gap-3 ${cardCls}`}>
               <div className="w-full flex items-center justify-between text-xs font-mono">
-                <span className="font-bold uppercase">{activeCw.title} ({activeCw.subject} · {activeCw.difficulty})</span>
+                <span className="font-bold uppercase">{subject} · {difficulty} ({activeCw.size}×{activeCw.size})</span>
                 <button
-                  onClick={() => { setCwIdx((i) => i + 1); setCwGrid({}); setCwSolved(false); }}
-                  className={`px-2 py-0.5 border text-[10px] ${btnCls}`}
+                  onClick={() => { setCwSeed((s) => s + 1); setCwGrid({}); setCwSolved(false); playClick(); }}
+                  className={`px-2.5 py-0.5 border text-[10px] font-bold ${btnCls}`}
                 >
-                  NEXT PUZZLE →
+                  NEW PUZZLE ↻
                 </button>
               </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {Array.from({ length: 25 }, (_, i) => {
-                  const r = Math.floor(i / 5);
-                  const c = i % 5;
+              <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${activeCw.size}, minmax(0, 1fr))` }}>
+                {Array.from({ length: activeCw.size * activeCw.size }, (_, i) => {
+                  const r = Math.floor(i / activeCw.size);
+                  const c = i % activeCw.size;
                   const key = `${r},${c}`;
                   const active = key in activeCw.solution;
+                  const num = activeCw.numbers[key];
                   return active ? (
-                    <input
-                      key={key}
-                      maxLength={1}
-                      value={cwGrid[key] || ''}
-                      onChange={(e) => setCwGrid((p) => ({ ...p, [key]: e.target.value.toUpperCase() }))}
-                      className="w-11 h-11 text-center font-mono text-lg font-bold uppercase border border-current/40 bg-transparent"
-                    />
+                    <div key={key} className={`relative ${cellPx} border border-current/40`}>
+                      {num && (
+                        <span className="absolute top-0.5 left-0.5 text-[8px] leading-none font-mono opacity-75 pointer-events-none">
+                          {num}
+                        </span>
+                      )}
+                      <input
+                        maxLength={1}
+                        value={cwGrid[key] || ''}
+                        onChange={(e) => setCwGrid((p) => ({ ...p, [key]: e.target.value.toUpperCase() }))}
+                        className="w-full h-full text-center font-mono font-bold uppercase bg-transparent focus:outline-none"
+                      />
+                    </div>
                   ) : (
-                    <div key={key} className="w-11 h-11 bg-current/15" />
+                    <div key={key} className={`${cellPx} bg-current/12`} />
                   );
                 })}
               </div>
-              <button onClick={checkCrossword} className={`px-4 py-2 border font-mono text-xs font-bold uppercase ${btnCls}`}>
+              <button onClick={checkCrossword} className={`px-4 py-1.5 border font-mono text-xs font-bold uppercase ${btnCls}`}>
                 {cwSolved ? '✓ SOLVED!' : 'CHECK ANSWERS'}
               </button>
             </div>
-            <div className={`lg:col-span-6 border p-5 space-y-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase">Clues</div>
-              <div className="text-xs space-y-2">
-                {activeCw.clues.map((c) => <div key={c}>{c}</div>)}
+            <div className={`lg:col-span-6 border p-4 space-y-3 overflow-y-auto ${cardCls}`}>
+              <div className="font-mono text-xs font-bold uppercase">Numbered Clues</div>
+              <div className="space-y-1.5 text-xs">
+                <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Across</div>
+                {activeCw.across.map((w) => (
+                  <div key={`a-${w.num}`}><strong>{w.num}.</strong> {w.clue} ({w.word.length})</div>
+                ))}
+              </div>
+              <div className="space-y-1.5 text-xs pt-2 border-t border-current/15">
+                <div className="font-mono text-[10px] uppercase text-[#4ECDC4] font-bold">Down</div>
+                {activeCw.down.map((w) => (
+                  <div key={`d-${w.num}`}><strong>{w.num}.</strong> {w.clue} ({w.word.length})</div>
+                ))}
               </div>
             </div>
           </div>
@@ -334,7 +477,7 @@ export const GamesWorkspace: React.FC = () => {
                 onChange={(e) => { setPassageIdx(Number(e.target.value)); setWordIdx(0); setRsvpRunning(false); }}
                 className="px-3 py-1.5 border border-current/25 bg-transparent font-mono text-xs"
               >
-                {(filteredPassages.length ? filteredPassages : SPEED_PASSAGES).map((p, i) => (
+                {filteredPassages.map((p, i) => (
                   <option key={p.id} value={i}>[{p.subject.toUpperCase()} · {p.difficulty.toUpperCase()}] {p.title}</option>
                 ))}
               </select>
@@ -390,7 +533,7 @@ export const GamesWorkspace: React.FC = () => {
                     playSuccess();
                     setBeatScore((s) => s + 1);
                     setBeatCue('★ ON BEAT! +5 XP');
-                    recordSubjectXp(subject === 'all' ? 'bible' : subject, 5, 'Speak to Beat');
+                    recordSubjectXp(subject, 5, 'Speak to Beat');
                   } else {
                     playClick();
                     setBeatCue('WAIT FOR BEAT 4 (GOLD)!');

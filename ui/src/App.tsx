@@ -655,6 +655,7 @@ export default function App() {
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
   const [userTier, setUserTier] = usePersistedState<UserTier>('mazzaroth_user_tier', 'pro');
   const [reportOpen, setReportOpen] = useState(false);
+  const [tierNoteOpen, setTierNoteOpen] = useState(false);
   const [reportNote, setReportNote] = useState('');
   const [reportCopied, setReportCopied] = useState(false);
   const [touchDensity, setTouchDensity] = usePersistedState<boolean>('mazzaroth_touch_density', false);
@@ -798,7 +799,7 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field']),
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field']),
     casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra']),
     pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis']),
   };
@@ -960,6 +961,15 @@ export default function App() {
               <option value="casual">TIER: CASUAL</option>
               <option value="pro">TIER: PRO</option>
             </select>
+            <button
+              onClick={() => { playClick(); setTierNoteOpen(true); }}
+              className={`ml-1 px-1.5 py-0.5 border font-mono text-[0.6rem] font-bold ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Parent & User Guide: Why AI and advanced tools are restricted in Kid Tier"
+            >
+              ℹ
+            </button>
             <button
               onClick={() => { playClick(); setReportOpen(true); }}
               className={`ml-1.5 px-2 py-1 border font-mono text-[0.6rem] font-bold uppercase hidden sm:inline-flex ${
@@ -1826,6 +1836,24 @@ export default function App() {
         }}
         onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
+
+      {tierNoteOpen && (
+        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setTierNoteOpen(false)}>
+          <div className={`w-full max-w-md border p-5 space-y-3 shadow-2xl font-mono text-xs ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/50 text-[#F2ECE1]'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between font-bold text-[#F0CC66] border-b border-current/15 pb-2">
+              <span>PARENT &amp; ACCESS TIER GUIDE</span>
+              <button onClick={() => setTierNoteOpen(false)}>✕</button>
+            </div>
+            <div className="space-y-2 text-[11px] leading-relaxed opacity-90 font-sans">
+              <p><strong>Why AI is disabled in Kid Tier:</strong> Heavy reliance on AI weakens developing critical thinking and frontal-lobe focus, and local models can hallucinate inaccurate facts that young learners cannot yet filter. <strong>Nebula</strong> (AI Librarian), <strong>Nova</strong> (AI 3D generation), <strong>Spectra</strong>, and <strong>Pyxis</strong> are hidden in Kid Tier to encourage active reading, puzzle-solving, and real-world skills.</p>
+              <p><strong>Casual Tier:</strong> Adds <strong>Spectra</strong> diagrams, <strong>Nova</strong>, and <strong>Lyra</strong> for everyday reading and family study without coding tools.</p>
+              <p><strong>Pro Tier:</strong> Full technical suite including <strong>Pyxis</strong> Python academy and <strong>Nebula</strong> vault tools.</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {reportOpen && (
         <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setReportOpen(false)}>
