@@ -1,11 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { awardStudyCard } from '../utils/cardRewards';
-import { playSuccess } from '../utils/sfx';
+import { playClick, playSuccess } from '../utils/sfx';
 
-type BotanyCat = 'All' | 'Medicinal' | 'Edible' | 'Look-Alike' | 'First-Aid';
+type BotanyCat = 'All' | 'Medicinal' | 'Edible' | 'Look-Alike' | 'First-Aid' | 'Vault';
+
+const FORAGING_SAFETY_RULES = [
+  '100% Positive ID Rule: Never consume any wild plant unless at least 3 distinct botanical markers (leaf, stem, flower/root) are confirmed.',
+  'Avoid Polluted Zones: Do not harvest within 30 m of roadsides, industrial runoff, or chemically treated lawns.',
+  'Look-Alike Vigilance: Always check Apiaceae (carrot family) stems for purple blotches/hairlessness (Poison Hemlock).',
+  'Universal Edibility Test: Only for extreme survival — test one plant part at a time, starting with skin contact before tasting.',
+  'Sustainable Harvest: Never take more than 10% of a wild stand; leave roots intact for perennial regeneration.',
+];
 
 interface PlantEntry {
   id: string;
@@ -46,6 +55,21 @@ export const BotanyWorkspace: React.FC = () => {
   const [flower, setFlower] = useState('All');
   const [season, setSeason] = useState('All');
   const [query, setQuery] = useState('');
+  const [vaultQuery, setVaultQuery] = useState('plant herb medical');
+  const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
+
+  useEffect(() => {
+    if (cat !== 'Vault') return;
+    api.searchVault(vaultQuery || 'plant herb', 12).then(setVaultHits).catch(() => {});
+  }, [cat, vaultQuery]);
+
+  const trBot = {
+    en: { all: 'ALL', med: 'MEDICINAL', ed: 'EDIBLE', look: 'LOOK-ALIKES', fa: 'FIRST-AID', vlt: 'VAULT & SAFETY', ph: 'Search species, Latin name…' },
+    ja: { all: 'すべて', med: '薬草', ed: '山菜', look: '毒草注意', fa: '応急処置', vlt: '百科・安全規約', ph: '植物名・学名で検索…' },
+    es: { all: 'TODO', med: 'MEDICINAL', ed: 'COMESTIBLE', look: 'TÓXICAS', fa: 'PRIMEROS AUX.', vlt: 'BÓVEDA Y SEGURIDAD', ph: 'Buscar especie…' },
+    fr: { all: 'TOUT', med: 'MÉDICINAL', ed: 'COMESTIBLE', look: 'TOXIQUES', fa: 'SECOURS', vlt: 'ARCHIVES & SÉCURITÉ', ph: 'Rechercher une espèce…' },
+    pt: { all: 'TUDO', med: 'MEDICINAL', ed: 'COMESTÍVEL', look: 'TÓXICAS', fa: 'PRIMEIROS SOC.', vlt: 'COFRE E SEGURANÇA', ph: 'Pesquisar espécie…' },
+  }[lang] || { all: 'ALL', med: 'MEDICINAL', ed: 'EDIBLE', look: 'LOOK-ALIKES', fa: 'FIRST-AID', vlt: 'VAULT & SAFETY', ph: 'Search species, Latin name…' };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,11 +90,12 @@ export const BotanyWorkspace: React.FC = () => {
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <WorkspaceHeader
         tabs={[
-          { id: 'All', label: lang === 'ja' ? 'すべて' : 'ALL' },
-          { id: 'Medicinal', label: lang === 'ja' ? '薬草' : 'MEDICINAL' },
-          { id: 'Edible', label: lang === 'ja' ? '山菜' : 'EDIBLE' },
-          { id: 'Look-Alike', label: lang === 'ja' ? '毒草注意' : 'LOOK-ALIKES' },
-          { id: 'First-Aid', label: lang === 'ja' ? '応急処置' : 'FIRST-AID' },
+          { id: 'All', label: trBot.all },
+          { id: 'Medicinal', label: trBot.med },
+          { id: 'Edible', label: trBot.ed },
+          { id: 'Look-Alike', label: trBot.look },
+          { id: 'First-Aid', label: trBot.fa },
+          { id: 'Vault', label: trBot.vlt },
         ] as const}
         activeTab={cat}
         onSelect={setCat}
@@ -79,12 +104,13 @@ export const BotanyWorkspace: React.FC = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={lang === 'ja' ? '植物名・学名で検索…' : 'Search species, Latin name…'}
+            placeholder={trBot.ph}
             className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-56"
           />
         }
       />
 
+      {cat !== 'Vault' && (
       <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] shrink-0">
         <span className="opacity-70 uppercase">ID MATRIX:</span>
         <select value={leaf} onChange={(e) => setLeaf(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
@@ -108,8 +134,44 @@ export const BotanyWorkspace: React.FC = () => {
           <option value="Autumn">Season: Autumn</option>
         </select>
       </div>
+      )}
 
       <div className="flex-1 overflow-y-auto min-h-0">
+        {cat === 'Vault' ? (
+          <div className="space-y-4 pb-4">
+            <div className={`p-4 space-y-2 ${cardCls}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+              <div className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Field Foraging Safety Protocol</div>
+              <ul className="space-y-1.5 text-xs leading-relaxed opacity-90 list-disc pl-4">
+                {FORAGING_SAFETY_RULES.map((rule, i) => <li key={i}>{rule}</li>)}
+              </ul>
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={vaultQuery}
+                onChange={(e) => setVaultQuery(e.target.value)}
+                placeholder="Search offline medical & survival vault…"
+                className="flex-1 px-3 py-1.5 border border-current/25 bg-transparent font-mono text-xs"
+              />
+              <button
+                onClick={() => { playClick(); api.searchVault(vaultQuery || 'plant herb', 12).then(setVaultHits).catch(() => {}); }}
+                className={`px-3 py-1.5 border font-mono text-xs font-bold ${btnCls}`}
+              >
+                SEARCH VAULT
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {vaultHits.map((h, i) => (
+                <div key={`${h.doc_id}-${i}`} className={`p-4 space-y-1.5 ${cardCls}`}>
+                  <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                  <div className="font-mono text-[10px] uppercase opacity-65">{h.doc_title}</div>
+                  <div className="text-xs font-bold">{h.title_path}</div>
+                  <p className="text-xs opacity-85 leading-relaxed">{h.snippet}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pb-4">
           {filtered.map((h) => (
             <div key={h.id} className={`p-4 space-y-2 ${cardCls}`}>
@@ -146,6 +208,7 @@ export const BotanyWorkspace: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

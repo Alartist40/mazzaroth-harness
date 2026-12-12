@@ -6,7 +6,18 @@ import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { awardStudyCard } from '../utils/cardRewards';
 import { playClick, playSuccess } from '../utils/sfx';
 
-type AstroTab = 'messier' | 'lunar' | 'meteors' | 'vault';
+type AstroTab = 'messier' | 'planets' | 'lunar' | 'meteors' | 'vault';
+
+const PLANETARY_DATA = [
+  { name: 'Mercury', type: 'Terrestrial', au: '0.39 AU', diam: '4,879 km', orbit: '88 d', moons: '0', tilt: '0.03°', color: '#9ca3af', note: 'Heavily cratered innermost world with extreme -180°C to +430°C thermal swings.' },
+  { name: 'Venus', type: 'Terrestrial', au: '0.72 AU', diam: '12,104 km', orbit: '225 d', moons: '0', tilt: '177.4°', color: '#f59e0b', note: 'Brightest evening/morning star; retrograde rotation under dense CO₂ clouds.' },
+  { name: 'Earth', type: 'Terrestrial', au: '1.00 AU', diam: '12,742 km', orbit: '365.25 d', moons: '1', tilt: '23.4°', color: '#38bdf8', note: 'Liquid water biosphere stabilized by a large Moon and protective magnetosphere.' },
+  { name: 'Mars', type: 'Terrestrial', au: '1.52 AU', diam: '6,779 km', orbit: '687 d', moons: '2', tilt: '25.2°', color: '#ef4444', note: 'Home to Olympus Mons (22 km shield volcano) and Valles Marineris canyon.' },
+  { name: 'Jupiter', type: 'Gas Giant', au: '5.20 AU', diam: '139,820 km', orbit: '11.86 yr', moons: '95', tilt: '3.1°', color: '#fb923c', note: 'Largest planet; 4 Galilean moons (Io, Europa, Ganymede, Callisto) visible in binoculars.' },
+  { name: 'Saturn', type: 'Gas Giant', au: '9.58 AU', diam: '116,460 km', orbit: '29.45 yr', moons: '146', tilt: '26.7°', color: '#eab308', note: 'Iconic icy ring system spanning 282,000 km; Titan hosts a dense nitrogen atmosphere.' },
+  { name: 'Uranus', type: 'Ice Giant', au: '19.20 AU', diam: '50,724 km', orbit: '84.0 yr', moons: '28', tilt: '97.8°', color: '#22d3ee', note: 'Rotates sideways along its orbital plane with faint vertical rings and methane cyan hue.' },
+  { name: 'Neptune', type: 'Ice Giant', au: '30.05 AU', diam: '49,244 km', orbit: '164.8 yr', moons: '16', tilt: '28.3°', color: '#6366f1', note: 'Predicted mathematically before telescopic discovery (1846); supersonic 2,100 km/h winds.' },
+];
 
 const MESSIER_CATALOG = [
   { id: 'M1', name: 'Crab Nebula', const: 'Taurus', mag: '8.4', dist: '6,500 ly', note: 'Supernova remnant recorded in 1054 AD; visible in binoculars as a faint patch.' },
@@ -46,19 +57,28 @@ export const AstronomyAlmanacWorkspace: React.FC = () => {
   const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[var(--mz-border)] hover:bg-white/10';
 
+  const trAstro = {
+    en: { t1: '01 · MESSIER', t2: '02 · PLANETS', t3: '03 · LUNAR ATLAS', t4: '04 · METEORS', t5: '05 · VAULT', sub: 'Astronomy Field Almanac' },
+    ja: { t1: '01 · メシエ天体', t2: '02 · 惑星図鑑', t3: '03 · 月面クレーター', t4: '04 · 流星群暦', t5: '05 · 天文百科', sub: '天文フィールド年鑑' },
+    es: { t1: '01 · MESSIER', t2: '02 · PLANETAS', t3: '03 · ATLAS LUNAR', t4: '04 · METEOROS', t5: '05 · BÓVEDA', sub: 'Almanaque Astronómico' },
+    fr: { t1: '01 · MESSIER', t2: '02 · PLANÈTES', t3: '03 · ATLAS LUNAIRE', t4: '04 · MÉTÉORES', t5: '05 · ARCHIVES', sub: 'Almanach Astronomique' },
+    pt: { t1: '01 · MESSIER', t2: '02 · PLANETAS', t3: '03 · ATLAS LUNAR', t4: '04 · METEOROS', t5: '05 · COFRE', sub: 'Almanaque Astronômico' },
+  }[lang] || { t1: '01 · MESSIER', t2: '02 · PLANETS', t3: '03 · LUNAR ATLAS', t4: '04 · METEORS', t5: '05 · VAULT', sub: 'Astronomy Field Almanac' };
+
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <WorkspaceHeader
         tabs={[
-          { id: 'messier', label: lang === 'ja' ? '01 · メシエ天体' : '01 · MESSIER CATALOG' },
-          { id: 'lunar', label: lang === 'ja' ? '02 · 月面クレーター' : '02 · LUNAR ATLAS' },
-          { id: 'meteors', label: lang === 'ja' ? '03 · 流星群暦' : '03 · METEOR SHOWERS' },
-          { id: 'vault', label: lang === 'ja' ? '04 · 天文百科検索' : '04 · VAULT ARTICLES' },
+          { id: 'messier', label: trAstro.t1 },
+          { id: 'planets', label: trAstro.t2 },
+          { id: 'lunar', label: trAstro.t3 },
+          { id: 'meteors', label: trAstro.t4 },
+          { id: 'vault', label: trAstro.t5 },
         ] as const}
         activeTab={tab}
         onSelect={setTab}
         isCream={isCream}
-        right={<span className="font-mono text-[10px] opacity-65 uppercase">Astronomy Field Almanac</span>}
+        right={<span className="font-mono text-[10px] opacity-65 uppercase">{trAstro.sub}</span>}
       />
 
       <div className="flex-1 overflow-y-auto min-h-0">
@@ -83,6 +103,34 @@ export const AstronomyAlmanacWorkspace: React.FC = () => {
                 >
                   → Solstice
                 </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'planets' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 pb-4">
+            {PLANETARY_DATA.map((p) => (
+              <div key={p.name} className={`p-4 space-y-2 ${cardCls}`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-[10px] uppercase opacity-65">{p.type} · {p.au}</div>
+                    <div className="text-base font-bold">{p.name}</div>
+                  </div>
+                  <svg viewBox="0 0 44 44" className="w-10 h-10 shrink-0">
+                    {p.name === 'Saturn' && <ellipse cx="22" cy="22" rx="20" ry="6" fill="none" stroke={p.color} strokeWidth="2" opacity="0.7" transform="rotate(-18 22 22)" />}
+                    <circle cx="22" cy="22" r="12" fill={p.color} opacity="0.9" />
+                    <circle cx="18" cy="18" r="5" fill="#ffffff" opacity="0.22" />
+                  </svg>
+                </div>
+                <div className="grid grid-cols-2 gap-1 font-mono text-[10px] border-y border-current/15 py-1.5">
+                  <span>Ø {p.diam}</span>
+                  <span>ORBIT: {p.orbit}</span>
+                  <span>MOONS: {p.moons}</span>
+                  <span>TILT: {p.tilt}</span>
+                </div>
+                <p className="text-xs leading-relaxed opacity-85">{p.note}</p>
               </div>
             ))}
           </div>

@@ -60,8 +60,9 @@ pub async fn handle_lora_status() -> Json<LoraStatusResponse> {
 
 pub async fn handle_lora_send(Json(req): Json<LoraSendRequest>) -> Json<LoraSendResponse> {
     let callsign: String = req.callsign.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(12).collect();
+    let freq: String = req.freq.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ' ' | '-' | '·')).take(24).collect();
     let payload: String = req.payload.chars().filter(|c| !c.is_control()).take(220).collect();
-    let frame = format!("MAZZ|{}|{}|{}\n", callsign, req.freq, payload);
+    let frame = format!("MAZZ|{}|{}|{}\n", callsign, freq, payload);
 
     if has_reticulum() {
         let script = r#"

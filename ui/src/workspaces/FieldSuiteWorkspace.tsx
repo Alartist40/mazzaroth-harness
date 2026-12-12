@@ -31,52 +31,17 @@ const decodeMorse = (raw: string): string =>
     )
     .join(' ');
 
-interface HerbariumEntry {
-  id: string;
-  cat: 'Medicinal' | 'Edible' | 'Look-Alike' | 'Knot-Craft' | 'First-Aid';
-  title: string;
-  latin?: string;
-  leaf?: 'Feathery' | 'Broad' | 'Rosette' | 'Needle';
-  flower?: 'White' | 'Yellow' | 'Purple' | 'Green';
-  season?: 'Spring' | 'Summer' | 'Autumn';
-  habitat: string;
-  use: string;
-  prep: string;
-  warn: string;
-}
-
-const HERBARIUM_CARDS: HerbariumEntry[] = [
-  { id: 'yarrow', cat: 'Medicinal', title: 'Yarrow', latin: 'Achillea millefolium', leaf: 'Feathery', flower: 'White', season: 'Summer', habitat: 'Meadows, roadsides, alpine slopes', use: 'Rapid field hemostatic for minor cuts; diaphoretic tea for mild fevers.', prep: 'Crush fresh feathery leaves onto wound, or steep 1 tsp dried flower heads 10 min.', warn: 'Avoid in pregnancy; do not confuse with Poison Hemlock (smooth purple-spotted stem).' },
-  { id: 'plantain', cat: 'Medicinal', title: 'Broadleaf Plantain', latin: 'Plantago major', leaf: 'Broad', flower: 'Green', season: 'Summer', habitat: 'Compacted trails, lawns, clearings', use: 'Draws out bee/wasp stings, nettle rash, and blisters; mild astringent.', prep: 'Bruise clean leaf into a green poultice and bind with cloth.', warn: 'Harvest away from sprayed roadsides or lawns.' },
-  { id: 'chamomile', cat: 'Medicinal', title: 'Wild Chamomile / Pineapple Weed', latin: 'Matricaria discoidea', leaf: 'Feathery', flower: 'Yellow', season: 'Summer', habitat: 'Disturbed soil, camp trails', use: 'Calming digestive infusion, mild anti-inflammatory wash.', prep: 'Steep yellow-green cone heads 5–8 min covered.', warn: 'Asteraceae allergy caution.' },
-  { id: 'selfheal', cat: 'Medicinal', title: 'Self-Heal (Heal-All)', latin: 'Prunella vulgaris', leaf: 'Broad', flower: 'Purple', season: 'Summer', habitat: 'Woodland edges, damp pastures', use: 'Sore throat gargle and minor skin abrasion rinse.', prep: 'Infuse purple-violet flower spikes in hot water 10 min.', warn: 'Confirm square mint-family stem and opposite leaves.' },
-  { id: 'mullein', cat: 'Medicinal', title: 'Great Mullein', latin: 'Verbascum thapsus', leaf: 'Rosette', flower: 'Yellow', season: 'Summer', habitat: 'Gravel banks, sunny clearings', use: 'Soothing respiratory tea (strain fine hairs); soft emergency bandage.', prep: 'Steep dried leaves and strain through fine cloth.', warn: 'Tiny leaf hairs irritate skin/throat if unstrained.' },
-  { id: 'elder', cat: 'Edible', title: 'Blue / Black Elderberry', latin: 'Sambucus nigra / cerulea', leaf: 'Feathery', flower: 'White', season: 'Autumn', habitat: 'Stream banks, hedgerows', use: 'Vitamin-rich cooked syrup for seasonal immune support.', prep: 'Simmer ripe berries 15–20 min and strain; discard stems/seeds.', warn: 'Raw berries, bark, and leaves contain cyanogenic glycosides — always cook.' },
-  { id: 'dandelion', cat: 'Edible', title: 'Dandelion', latin: 'Taraxacum officinale', leaf: 'Rosette', flower: 'Yellow', season: 'Spring', habitat: 'Open fields, temperate regions worldwide', use: 'Entire plant edible: young greens (vitamins A/C/K), roasted root coffee substitute.', prep: 'Blanch older leaves to reduce bitterness; roast scrubbed roots.', warn: 'Hollow single flower stem with milky sap distinguishes from cat’s ear.' },
-  { id: 'cattail', cat: 'Edible', title: 'Broadleaf Cattail', latin: 'Typha latifolia', leaf: 'Broad', flower: 'Green', season: 'Spring', habitat: 'Freshwater marshes, pond margins', use: 'Starchy rhizomes, tender spring shoots, edible pollen flour; fluff tinder.', prep: 'Peel lower shoot core raw/boiled; dry and sift golden pollen.', warn: 'Avoid polluted runoff ponds (bioaccumulates heavy metals).' },
-  { id: 'clover', cat: 'Edible', title: 'Red & White Clover', latin: 'Trifolium pratense / repens', leaf: 'Broad', flower: 'Purple', season: 'Spring', habitat: 'Pastures, meadows', use: 'Protein-rich blossoms and young leaves; mild expectorant tea.', prep: 'Steep fresh/dried flower heads 8 min or toss into field rations.', warn: 'Avoid moldy/fermenting clover.' },
-  { id: 'pine', cat: 'Edible', title: 'White Pine Needles', latin: 'Pinus strobus', leaf: 'Needle', flower: 'Green', season: 'Autumn', habitat: 'Northern temperate forests', use: 'High vitamin C winter infusion; pitch resin seals small wood/gear leaks.', prep: 'Steep chopped needles in hot (not boiling) water 10 min.', warn: 'Avoid Yew (Taxus) flat needles & Ponderosa pine (pregnancy caution).' },
-  { id: 'hemlock', cat: 'Look-Alike', title: 'Poison Hemlock vs Wild Carrot', latin: 'Conium maculatum', leaf: 'Feathery', flower: 'White', season: 'Summer', habitat: 'Ditches, damp waste ground', use: 'DEADLY TOXIC — reference only to prevent fatal misidentification.', prep: 'DO NOT INGEST OR HANDLE BARE-HANDED.', warn: 'Purple-spotted hollow hairless stem + musty odor (Wild Carrot has hairy stem).' },
-  { id: 'foxglove', cat: 'Look-Alike', title: 'Foxglove vs Comfrey', latin: 'Digitalis purpurea', leaf: 'Rosette', flower: 'Purple', season: 'Summer', habitat: 'Clearings, woodland edges', use: 'TOXIC CARDIAC GLYCOSIDES — reference only for field safety.', prep: 'DO NOT CONSUME.', warn: 'Contains digitoxin; never harvest unknown rosette leaves before flowering.' },
-  { id: 'bowline', cat: 'Knot-Craft', title: 'Bowline ("King of Knots")', habitat: 'Rescue, rigging, mooring', use: 'Non-slipping fixed loop that unties easily even after heavy load.', prep: 'Form overhand loop ("rabbit hole"), pass tail up, around standing part, back down.', warn: 'Add a stopper knot on slick synthetic cordage.' },
-  { id: 'tautline', cat: 'Knot-Craft', title: 'Taut-Line Hitch', habitat: 'Shelters, tarps, ridgelines', use: 'Adjustable friction loop that holds tension on tent guylines.', prep: 'Two wraps inside the loop around standing line, one wrap outside.', warn: 'Dress coils neatly before loading.' },
-  { id: 'clove', cat: 'Knot-Craft', title: 'Clove Hitch + Half Hitches', habitat: 'Pioneering, spar lashing', use: 'Quickly anchors a rope to a post or pole to begin square lashing.', prep: 'Two opposing wraps trapping the tail under the crossing turn.', warn: 'Back up with half-hitches if load shifts direction.' },
-  { id: 'ors', cat: 'First-Aid', title: 'Oral Rehydration Solution (1 L)', habitat: 'Dehydration & heat exhaustion', use: 'Restores electrolytes rapidly using basic camp rations.', prep: '1 L boiled/filtered water + 6 level tsp sugar + 1/2 level tsp salt.', warn: 'Never exceed salt ratio; sip slowly.' },
-  { id: 'hypo', cat: 'First-Aid', title: 'Field Hypothermia Protocol', habitat: 'Cold, wet, windy exposure', use: 'Prevents core temperature drop and afterdrop shock.', prep: 'Strip wet layers, insulate from ground, dry wool/foil wrap, warm core first.', warn: 'Do not rub frostbitten extremities or give alcohol.' },
-  { id: 'water', cat: 'First-Aid', title: 'Emergency Water Disinfection', habitat: 'Backcountry streams & catchments', use: 'Eliminates bacteria, viruses, and protozoa offline.', prep: 'Pre-filter through cloth -> rolling boil 1 min (3 min above 2,000 m).', warn: 'Let sediment settle before boiling or chemical treatment.' },
-];
-
-export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' | 'herbarium' }> = ({ initialTab = 'chronos' }) => {
-  const { theme, lang, sendToAcademy } = useSuite();
+export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }> = ({ initialTab = 'chronos' }) => {
+  const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
-  const [tab, setTab] = useState<'chronos' | 'hermes' | 'herbarium'>(initialTab);
+  const [tab, setTab] = useState<'chronos' | 'hermes'>(initialTab);
   const trField = {
-    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', t3: '03 · HERBARIUM (ENCYCLOPEDIA)', sub: 'Offline Field & Expedition Suite' },
-    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · HERMES（モールス/LoRa）', t3: '03 · HERBARIUM（植物図鑑）', sub: 'オフライン野外・通信スイート' },
-    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (ENCICLOPEDIA)', sub: 'Suite Offline de Campo' },
-    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (HERBIER)', sub: 'Suite Terrain Hors-Ligne' },
-    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · HERMES (MORSE / LORA)', t3: '03 · HERBARIUM (ENCICLOPÉDIA)', sub: 'Suíte Offline de Campo' },
-  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', t3: '03 · HERBARIUM (ENCYCLOPEDIA)', sub: 'Offline Field & Expedition Suite' };
+    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', sub: 'Offline Field & Expedition Suite' },
+    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · HERMES（モールス/LoRa）', sub: 'オフライン野外・通信スイート' },
+    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suite Offline de Campo' },
+    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suite Terrain Hors-Ligne' },
+    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suíte Offline de Campo' },
+  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', sub: 'Offline Field & Expedition Suite' };
 
   // Chronos state
   const [crew, setCrew] = useState(2);
@@ -103,13 +68,6 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
     if (tab !== 'hermes') return;
     fetch('/api/lora/status').then((r) => (r.ok ? r.json() : null)).then((d) => d && setLoraStatus(d)).catch(() => {});
   }, [tab]);
-
-  // Herbarium Visual Identification Matrix filters
-  const [herbFilter, setHerbFilter] = useState<'All' | HerbariumEntry['cat']>('All');
-  const [leafFilter, setLeafFilter] = useState<string>('All');
-  const [flowerFilter, setFlowerFilter] = useState<string>('All');
-  const [seasonFilter, setSeasonFilter] = useState<string>('All');
-  const [herbQuery, setHerbQuery] = useState('');
 
   const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream
@@ -197,25 +155,12 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
   const moonDay = Math.floor(((Date.now() / 86400000 - 18285) % 29.53 + 29.53) % 29.53);
   const moonPhase = moonDay < 2 ? 'New Moon' : moonDay < 8 ? 'Waxing Crescent' : moonDay < 14 ? 'First Quarter' : moonDay < 17 ? 'Full Moon' : moonDay < 23 ? 'Waning Gibbous' : 'Last Quarter';
 
-  const filteredHerb = useMemo(() => {
-    const q = herbQuery.trim().toLowerCase();
-    return HERBARIUM_CARDS.filter((h) => {
-      if (herbFilter !== 'All' && h.cat !== herbFilter) return false;
-      if (leafFilter !== 'All' && h.leaf !== leafFilter) return false;
-      if (flowerFilter !== 'All' && h.flower !== flowerFilter) return false;
-      if (seasonFilter !== 'All' && h.season !== seasonFilter) return false;
-      if (!q) return true;
-      return `${h.title} ${h.latin || ''} ${h.habitat} ${h.use} ${h.prep}`.toLowerCase().includes(q);
-    });
-  }, [herbFilter, leafFilter, flowerFilter, seasonFilter, herbQuery]);
-
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <WorkspaceHeader
         tabs={[
           { id: 'chronos', label: trField.t1 },
           { id: 'hermes', label: trField.t2 },
-          { id: 'herbarium', label: trField.t3 },
         ] as const}
         activeTab={tab}
         onSelect={setTab}
@@ -227,6 +172,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
         {tab === 'chronos' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className={`lg:col-span-5 border p-4 space-y-4 ${cardCls}`}>
+              <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
               <div className="font-mono text-xs font-bold uppercase tracking-wider">Expedition Ration & Almanac</div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
@@ -409,92 +355,6 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
                 />
                 <button type="submit" className={`px-3 py-1.5 border font-mono text-xs font-bold ${btnCls}`}>POST</button>
               </form>
-            </div>
-          </div>
-        )}
-
-        {tab === 'herbarium' && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(['All', 'Medicinal', 'Edible', 'Look-Alike', 'Knot-Craft', 'First-Aid'] as const).map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => { playClick(); setHerbFilter(c); }}
-                    className={`px-3 py-1 border font-mono text-[10px] font-bold uppercase ${
-                      herbFilter === c
-                        ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#4ECDC4] text-[#141218] border-[#4ECDC4]'
-                        : btnCls
-                    }`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-              <input
-                value={herbQuery}
-                onChange={(e) => setHerbQuery(e.target.value)}
-                placeholder="Search species, Latin name, or use…"
-                className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-64"
-              />
-            </div>
-            {/* Visual Identification Matrix */}
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-              <span className="opacity-70 uppercase">ID MATRIX:</span>
-              <select value={leafFilter} onChange={(e) => setLeafFilter(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
-                <option value="All">Leaf: All</option>
-                <option value="Feathery">Leaf: Feathery</option>
-                <option value="Broad">Leaf: Broad</option>
-                <option value="Rosette">Leaf: Rosette</option>
-                <option value="Needle">Leaf: Needle</option>
-              </select>
-              <select value={flowerFilter} onChange={(e) => setFlowerFilter(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
-                <option value="All">Flower: All</option>
-                <option value="White">Flower: White</option>
-                <option value="Yellow">Flower: Yellow</option>
-                <option value="Purple">Flower: Purple</option>
-                <option value="Green">Flower: Green</option>
-              </select>
-              <select value={seasonFilter} onChange={(e) => setSeasonFilter(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
-                <option value="All">Season: All</option>
-                <option value="Spring">Season: Spring</option>
-                <option value="Summer">Season: Summer</option>
-                <option value="Autumn">Season: Autumn</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredHerb.map((h) => (
-                <div key={h.id} className={`border p-4 space-y-2 ${cardCls}`}>
-                  <img
-                    src={`/resources/herbarium/${h.id}.jpg`}
-                    alt={h.title}
-                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                    className="w-full h-28 object-cover border border-current/15 mb-1"
-                  />
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase opacity-70">
-                    <span>{h.cat}{h.leaf ? ` · ${h.leaf}` : ''}</span>
-                    {h.latin && <span className="italic normal-case">{h.latin}</span>}
-                  </div>
-                  <div className="text-sm font-bold">{h.title}</div>
-                  <div className="text-[11px] opacity-70">Habitat: {h.habitat}</div>
-                  <p className="text-xs leading-relaxed opacity-90">{h.use}</p>
-                  <div className="text-[11px] opacity-80"><strong>Prep:</strong> {h.prep}</div>
-                  <div className="pt-1.5 border-t border-current/15 flex items-center justify-between gap-2">
-                    <span className={`text-[11px] font-mono ${h.cat === 'Look-Alike' ? 'text-rose-400 font-bold' : 'opacity-75'}`}>
-                      ⚠ {h.warn}
-                    </span>
-                    <button
-                      onClick={() => {
-                        playSuccess();
-                        sendToAcademy({ title: `${h.title} (${h.cat})`, content: `${h.use} Prep: ${h.prep} Caution: ${h.warn}`, source: 'Herbarium' });
-                      }}
-                      className={`px-2 py-0.5 border font-mono text-[10px] font-bold shrink-0 ${btnCls}`}
-                    >
-                      → Solstice
-                    </button>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         )}

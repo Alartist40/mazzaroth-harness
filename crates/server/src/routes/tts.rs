@@ -396,9 +396,12 @@ pub async fn handle_tts_clone(Json(req): Json<CloneVoiceRequest>) -> Response {
         return (StatusCode::BAD_REQUEST, "Invalid voice name").into_response();
     }
     let raw = req.audio_b64.split(',').last().unwrap_or(&req.audio_b64);
+    if raw.len() > 15 * 1024 * 1024 {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "Audio sample exceeds 15 MB limit").into_response();
+    }
     let wav_bytes = decode_b64(raw);
-    if wav_bytes.len() < 44 {
-        return (StatusCode::BAD_REQUEST, "Audio sample too short").into_response();
+    if wav_bytes.len() < 44 || &wav_bytes[0..4] != b"RIFF" {
+        return (StatusCode::BAD_REQUEST, "Invalid or too-short WAV audio sample").into_response();
     }
     if tokio::fs::create_dir_all("data/voices").await.is_err() {
         return (StatusCode::INTERNAL_SERVER_ERROR, "Failed to create voices dir").into_response();

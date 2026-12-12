@@ -1374,6 +1374,10 @@ impl LibrarianDb {
         if safe_alias.is_empty() || safe_alias == "main" || safe_alias == "temp" {
             anyhow::bail!("invalid pack alias");
         }
+        let lower_path = path.to_ascii_lowercase();
+        if path.contains("..") || !(lower_path.ends_with(".db") || lower_path.ends_with(".sqlite") || lower_path.ends_with(".sqlite3")) {
+            anyhow::bail!("Pack path must be a .db or .sqlite file without path traversal");
+        }
         let conn = self.conn.lock().unwrap();
         let sql = format!("ATTACH DATABASE ?1 AS \"{}\"", safe_alias);
         conn.execute(&sql, [path])?;
@@ -1408,11 +1412,11 @@ impl LibrarianDb {
         let upper = trimmed.to_uppercase();
         let allowed_start = upper.starts_with("SELECT ")
             || upper.starts_with("WITH ")
-            || upper.starts_with("PRAGMA ")
+            || (upper.starts_with("PRAGMA ") && !upper.contains('='))
             || upper.starts_with("EXPLAIN ");
         let forbidden = [
             "INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER ", "CREATE ",
-            "REPLACE ", "ATTACH ", "DETACH ", "VACUUM", "REINDEX",
+            "REPLACE ", "ATTACH ", "DETACH ", "VACUUM", "REINDEX", "LOAD_EXTENSION",
         ];
         if !allowed_start || forbidden.iter().any(|kw| upper.contains(kw)) {
             anyhow::bail!("Only read-only SELECT / WITH / PRAGMA / EXPLAIN queries are permitted");

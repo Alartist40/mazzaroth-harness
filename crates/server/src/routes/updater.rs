@@ -132,8 +132,16 @@ pub async fn handle_apply_update(
     {
         return Err((StatusCode::BAD_REQUEST, "Invalid target_id".into()));
     }
-    if !req.url.starts_with("https://") {
-        return Err((StatusCode::BAD_REQUEST, "Only https:// artifact URLs allowed".into()));
+    let allowed_origin = req.url.starts_with("https://github.com/Alartist40/")
+        || req.url.starts_with("https://objects.githubusercontent.com/")
+        || req.url.starts_with("https://raw.githubusercontent.com/Alartist40/");
+    if !allowed_origin {
+        return Err((StatusCode::BAD_REQUEST, "Only verified GitHub release URLs from Alartist40 are allowed".into()));
+    }
+    let safe_target: String = req.target_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(48).collect();
+    let safe_ver: String = req.version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-' || *c == '_').take(32).collect();
+    if safe_target.is_empty() || safe_ver.is_empty() || safe_ver.contains("..") {
+        return Err((StatusCode::BAD_REQUEST, "Invalid target_id or version".into()));
     }
     let expected = req.sha256.trim().to_ascii_lowercase();
     if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -169,15 +177,15 @@ pub async fn handle_apply_update(
     let updates_dir = PathBuf::from("data/updates");
     std::fs::create_dir_all(&updates_dir)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-    let tmp_path = updates_dir.join(format!("{}.tmp", req.target_id));
-    let final_path = updates_dir.join(format!("{}-{}.pkg", req.target_id, req.version));
+    let tmp_path = updates_dir.join(format!("{}.tmp", safe_target));
+    let final_path = updates_dir.join(format!("{}-{}.pkg", safe_target, safe_ver));
     std::fs::write(&tmp_path, &bytes)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     std::fs::rename(&tmp_path, &final_path)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
     let mut installed = load_installed_modules();
-    installed.insert(req.target_id.clone(), req.version.clone());
+    installed.insert(safe_target.clone(), safe_ver.clone());
     if let Ok(json) = serde_json::to_string_pretty(&installed) {
         let _ = std::fs::write("data/installed-manifest.json", json);
     }

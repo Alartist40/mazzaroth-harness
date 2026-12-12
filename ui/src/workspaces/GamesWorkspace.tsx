@@ -246,6 +246,16 @@ const SPEED_PASSAGES: SpeedPassage[] = [
   { id: 'sp-ast-x', subject: 'astronomy', difficulty: 'extreme', title: 'Astrolabe · Sidereal Time', text: 'Local sidereal time measures the right ascension crossing your local meridian allowing offline navigators to compute star altitude and azimuth' },
 ];
 
+const VERSE_SCRAMBLES: { ref: string; words: string[]; subject: Subject }[] = [
+  { ref: 'Psalm 23:1', words: ['The', 'Lord', 'is', 'my', 'shepherd'], subject: 'bible' },
+  { ref: 'Genesis 1:3', words: ['Let', 'there', 'be', 'light'], subject: 'bible' },
+  { ref: 'John 17:17', words: ['Thy', 'word', 'is', 'truth'], subject: 'bible' },
+  { ref: 'Steps to Christ', words: ['God', 'is', 'love', 'in', 'nature'], subject: 'egw' },
+  { ref: 'Astrolabe Note', words: ['Polaris', 'marks', 'true', 'celestial', 'north'], subject: 'astronomy' },
+];
+
+const MEMORY_SYMBOLS = ['ORION', 'LYRA', 'DRACO', 'CYGNUS', 'VEGA', 'POLARIS'];
+
 const ARMORY_GEAR = [
   { id: 'tunic_sage', slot: 'Tunic', name: 'Pathfinder Sage Tunic', cost: 40, color: '#34d399', bonusAtk: 4 },
   { id: 'tunic_royal', slot: 'Tunic', name: 'Royal Sapphire Cloak', cost: 90, color: '#60a5fa', bonusAtk: 8 },
@@ -460,6 +470,54 @@ export const GamesWorkspace: React.FC = () => {
   const equippedLantern = ARMORY_GEAR.find((g) => g.id === equippedGear.Companion)?.color;
 
   const cellPx = activeCw.size >= 11 ? 'w-7 h-7 text-xs' : activeCw.size >= 9 ? 'w-8 h-8 text-sm' : 'w-10 h-10 text-base';
+
+  // Arcade mini-games: Verse Scramble & Star-Hopper Memory
+  const [scrambleIdx, setScrambleIdx] = useState(0);
+  const [scramblePick, setScramblePick] = useState<string[]>([]);
+  const [scrambleSolved, setScrambleSolved] = useState(false);
+  const activeScramble = VERSE_SCRAMBLES[scrambleIdx % VERSE_SCRAMBLES.length];
+  const shuffledScramble = useMemo(() => {
+    const arr = [...activeScramble.words];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = (i * 7 + scrambleIdx * 3 + 1) % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }, [activeScramble, scrambleIdx]);
+
+  const [memDeck] = useState<string[]>(() => {
+    const pairs = [...MEMORY_SYMBOLS, ...MEMORY_SYMBOLS];
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = (i * 5 + 3) % (i + 1);
+      [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+    }
+    return pairs;
+  });
+  const [memFlipped, setMemFlipped] = useState<number[]>([]);
+  const [memMatched, setMemMatched] = useState<number[]>([]);
+
+  const handleMemFlip = (idx: number) => {
+    if (memFlipped.includes(idx) || memMatched.includes(idx) || memFlipped.length >= 2) return;
+    playClick();
+    const next = [...memFlipped, idx];
+    setMemFlipped(next);
+    if (next.length === 2) {
+      const [a, b] = next;
+      if (memDeck[a] === memDeck[b]) {
+        playSuccess();
+        const updated = [...memMatched, a, b];
+        setMemMatched(updated);
+        setMemFlipped([]);
+        recordSubjectXp('astronomy', 10, 'Star-Hopper Match');
+        if (updated.length === memDeck.length) {
+          recordSubjectXp('astronomy', 25, 'Star-Hopper Clear');
+          unlockRandomCard('astronomy');
+        }
+      } else {
+        setTimeout(() => setMemFlipped([]), 650);
+      }
+    }
+  };
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-3 overflow-hidden">
@@ -712,27 +770,124 @@ export const GamesWorkspace: React.FC = () => {
         )}
 
         {tab === 'more' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className={`border p-5 space-y-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Offline Subject Mastery Telemetry</div>
-              <p className="text-xs opacity-75">Tracks which databases kids earn the most points in to tailor future challenges.</p>
-              <div className="space-y-2.5 pt-2">
-                {SUBJECTS.map((s) => {
-                  const pts = subjectScores[s.id] || 0;
-                  const maxPts = Math.max(50, ...Object.values(subjectScores));
-                  return (
-                    <div key={s.id} className="space-y-1 font-mono text-xs">
-                      <div className="flex justify-between"><span>{s.label}</span><span className="font-bold">{pts} XP</span></div>
-                      <div className="h-2 border border-current/20 bg-black/20"><div className="h-full bg-[#4ECDC4]" style={{ width: `${Math.min(100, (pts / maxPts) * 100)}%` }} /></div>
-                    </div>
-                  );
-                })}
+          <div className="space-y-4 pb-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Mini-Game 4: Verse Scramble */}
+              <div className={`border p-5 space-y-3 ${cardCls}`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Verse Scramble · {activeScramble.ref}</span>
+                  <button
+                    onClick={() => { setScrambleIdx((i) => i + 1); setScramblePick([]); setScrambleSolved(false); playClick(); }}
+                    className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${btnCls}`}
+                  >
+                    NEXT ↻
+                  </button>
+                </div>
+                <div className="min-h-[42px] p-2.5 border border-current/20 font-mono text-sm flex flex-wrap gap-1.5 items-center">
+                  {scramblePick.length ? scramblePick.map((w, i) => (
+                    <button
+                      key={`${w}-${i}`}
+                      onClick={() => { if (!scrambleSolved) setScramblePick((p) => p.filter((_, idx) => idx !== i)); }}
+                      className="px-2 py-0.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-xs font-bold"
+                    >
+                      {w}
+                    </button>
+                  )) : <span className="text-xs opacity-50">Tap words below in the correct order…</span>}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {shuffledScramble.map((w, i) => {
+                    const usedCount = scramblePick.filter((x) => x === w).length;
+                    const totalCount = shuffledScramble.slice(0, i + 1).filter((x) => x === w).length;
+                    const isUsed = usedCount >= totalCount;
+                    return (
+                      <button
+                        key={`${w}-${i}`}
+                        disabled={isUsed || scrambleSolved}
+                        onClick={() => {
+                          playClick();
+                          const next = [...scramblePick, w];
+                          setScramblePick(next);
+                          if (next.length === activeScramble.words.length && next.join(' ') === activeScramble.words.join(' ')) {
+                            playSuccess();
+                            setScrambleSolved(true);
+                            recordSubjectXp(activeScramble.subject, 20, 'Verse Scramble');
+                            unlockRandomCard(activeScramble.subject);
+                          }
+                        }}
+                        className={`px-2.5 py-1 border font-mono text-xs font-bold disabled:opacity-30 ${btnCls}`}
+                      >
+                        {w}
+                      </button>
+                    );
+                  })}
+                </div>
+                {scrambleSolved && <div className="font-mono text-xs font-bold text-[#4ECDC4]">★ SOLVED! +20 XP & Study Card Unlocked!</div>}
+              </div>
+
+              {/* Mini-Game 5: Star-Hopper Memory */}
+              <div className={`border p-5 space-y-3 ${cardCls}`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Star-Hopper Memory ({memMatched.length / 2}/{MEMORY_SYMBOLS.length})</span>
+                  <button
+                    onClick={() => { setMemFlipped([]); setMemMatched([]); playClick(); }}
+                    className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${btnCls}`}
+                  >
+                    RESET
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {memDeck.map((sym, idx) => {
+                    const open = memFlipped.includes(idx) || memMatched.includes(idx);
+                    const matched = memMatched.includes(idx);
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleMemFlip(idx)}
+                        className={`h-14 border font-mono text-[10px] font-bold transition-all ${
+                          matched
+                            ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 text-[#4ECDC4]'
+                            : open
+                              ? 'border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66]'
+                              : `${btnCls} opacity-80`
+                        }`}
+                      >
+                        {open ? sym : '✦'}
+                      </button>
+                    );
+                  })}
+                </div>
+                {memMatched.length === memDeck.length && (
+                  <div className="font-mono text-xs font-bold text-[#F0CC66]">★ CONSTELLATION BOARD CLEARED! +25 XP!</div>
+                )}
               </div>
             </div>
-            <div className={`border p-5 space-y-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Card Binder Progress</div>
-              <div className="text-sm font-bold">{cardAlbum.length} / {STUDY_CARDS.length} Collectible Cards Unlocked</div>
-              <p className="text-xs opacity-80">Defeat enemies in Battle Crossword across Bible, EGW, JYM, Botany, and Astronomy to complete your binder!</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className={`border p-5 space-y-3 ${cardCls}`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                <div className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Offline Subject Mastery Telemetry</div>
+                <p className="text-xs opacity-75">Tracks which databases kids earn the most points in to tailor future challenges.</p>
+                <div className="space-y-2.5 pt-2">
+                  {SUBJECTS.map((s) => {
+                    const pts = subjectScores[s.id] || 0;
+                    const maxPts = Math.max(50, ...Object.values(subjectScores));
+                    return (
+                      <div key={s.id} className="space-y-1 font-mono text-xs">
+                        <div className="flex justify-between"><span>{s.label}</span><span className="font-bold">{pts} XP</span></div>
+                        <div className="h-2 border border-current/20 bg-black/20"><div className="h-full bg-[#4ECDC4]" style={{ width: `${Math.min(100, (pts / maxPts) * 100)}%` }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className={`border p-5 space-y-3 ${cardCls}`}>
+                <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Card Binder Progress</div>
+                <div className="text-sm font-bold">{cardAlbum.length} / {STUDY_CARDS.length} Collectible Cards Unlocked</div>
+                <p className="text-xs opacity-80">Defeat enemies in Battle Crossword or clear Verse Scramble & Star-Hopper Memory to complete your binder!</p>
+              </div>
             </div>
           </div>
         )}
