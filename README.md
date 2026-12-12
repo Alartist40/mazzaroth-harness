@@ -52,26 +52,32 @@ Mazzaroth supports **local `llama.cpp` (`llama-server`)** directly with zero ext
 # 1. Build frontend (outputs to web/dist/)
 cd ui && npm install && npm run build
 
-# 2. Run Rust backend (auto-opens http://127.0.0.1:8080)
+# 2. Run Rust backend (auto-opens http://127.0.0.1:8080; add --low-ram on 2 GB SBCs)
 cd .. && cargo run --release --bin mazzaroth -- serve
 
-# 3. Ingest JSON books/articles into data/mazzaroth.db
+# 3. Run zero-telemetry redacted diagnostic report (for user support)
+cargo run --release --bin mazzaroth -- doctor --report
+
+# 4. Ingest JSON books/articles into data/mazzaroth.db
 cargo run --release --bin mazzaroth -- ingest content/egw
 ```
 
 ---
 
-## 5. Modular 6-Pillar App Ecosystem
+## 5. Modular 18-App Sovereign Ecosystem (3 Family Access Tiers)
 
-Core harness: `Alartist40/mazzaroth-harness`. Standalone pillar repositories (synced via `./tools/sync-app-repos.sh`):
-- **`nebula`** — 3D Galaxy/Neuron Vault (Story Mode trails, topic clustering magnets, node pulse rings), Librarian AI, Research & Drop-to-Wiki (particle ingestion burst)
-- **`astrolabe`** — Offline PMTiles Earth Globe (field pin stickers syncing GPS coordinates) & Celestial Alt/Az Sky Dome (Discovery Mode, Star-Hopping laser guide, Constellation lore & sky logbook, Eclipse & Moon Phase lab)
-- **`vesper`** — 66-Book Bible + Strong's Lexicon (Memory Echo word-blank trainer, 3D Sanctuary walkthrough, procedural campfire/rain/wind soundscapes, chapter seals), 122 EGW Books & JYM Curriculum (Pathfinder grades, Field Decision Trees, Knot-Tying Step Animator)
-- **`spectra`** — Bible Chord, Prophecy Time-Wheel scrubber, Kinship Spotlight & Chronicle Timeline + Live Read-Only SQLite SQL & Python Reactive Notebook (`ELI10` chart narrator)
-- **`solstice`** — Academy Flashcards/Quizzes & Daily GitHub-Style Habit Grids (Cross-App Mastery Seal Stamp Book & dynamic Streak Lantern)
-- **`nova`** — Procedural 3D Creation Studio (kid-friendly presets, Snap Grid, Clay/Blueprint/Turntable shutter, Diorama Challenges, `.OBJ` & `.PNG` export)
+Core harness: `Alartist40/mazzaroth-harness`. Standalone 6-pillar repositories synced via `./tools/sync-app-repos.sh`:
+- **`nebula`** — 3D Galaxy/Neuron Vault (11,600+ nodes, Story Mode trails, Black Hole mode), Claude-Office 5-Room Librarian AI, Bento Discover News & Drop-to-Wiki
+- **`astrolabe`** — Dedicated Sovereign Cartography & Biblical Atlas (PMTiles Globe, 12 Biblical Landmarks, 12-stop Historical Journey Trails with offline TTS narration, Naismith’s Rule hiking bearing/time, 4D Barometer)
+- **`almanac` (Astro Almanac)** — Unified Astronomy Hub: 2D/3D Full-Sphere Celestial Dome, Keplerian Planetary Orrery & Detailed 8-Planet Vector Atlas, Solar/Lunar Eclipse Time-Scrubber, Messier/Lunar/Meteor catalogs & Red Night-Vision Mode
+- **`vesper`** — 66-Book Bible + Strong's Lexicon + 21 EGW Daily Devotionals (7,699 readings) + 8 EGW Bible Commentaries (574 sections) + Printable Study Sheets, High-Detail 3D Tabernacle & Sacred Objects Studio, and 122 EGW Books
+- **`jym`** — Standalone Junior Youth Ministry & Pathfinder Honors (Grades, Field Decision Trees, 6-Step Knot-Tying Animator, Morse & Survival Kit Builder)
+- **`spectra`** — Bible Chord, Prophecy Time-Wheel, Expanded Kinship Genealogy + Chronicle Timeline Sync, 14-Era Chronicle Documentary & Reactive SQLite/Python Notebook
+- **`solstice`** — Academy Flashcards/Quizzes & Daily GitHub-Style Habit Grids (Mastery Seal Stamp Book & Streak Lantern)
+- **`nova`** — Procedural 3D Creation Studio (Pathfinder/Sanctuary Blueprint Templates, Snap Grid, Clay/Blueprint/Turntable, `.OBJ`/`.PNG` export) & Live Sprite-Sheet Animator
+- **Companion Sovereign Apps** — **`orion`** (Kids Turn-Based Battle Crossword, Speed Reader, Speak to Beat, Verse Scramble, Star-Hopper Memory, Morse Dash, Botany Triage, Timeline Sorter, 4P Family Trivia, Daily Quests, Hero Armory & 12-Card Binder), **`library` (Athenaeum)** (Wooden Bookshelf, Local PDF Reader, Spine Progress Ribbons & Nebula Indexer), **`botany` (Botany Atlas)** (Visual Leaf/Flower/Season ID Matrix + Foraging Safety), **`field` (Chronos & Hermes)** (AES-256-GCM Encrypted Journal, 2-Way Morse Keyer & Reticulum/LoRa Bridge), **`lyra`** (Offline Pocket-TTS Voice Cloning & Handy STT Studio), **`pyxis`** (30-Day Python Interactive Code Tracer), **`helios`** (24h Off-Grid Solar, Tilt, MPPT & AWG Wire Workstation), **`cadence`** (Animated Staff Hymnal, Polyphonic Organ/Piano Keyboard, Pendulum Metronome & Ear Training), **`ledger`** (Household Calorie/Water Autonomy, 12-Month Seed Calendar & 72h Go-Bag), and **`loom`** (Bulk Flashcard/Quiz/`.mzpack` Authoring Studio).
 
-All 6 pillars inherit the **universal theme system** (`Cream`, `Night`, `Terracotta`, `Amethyst`), **calibrated drafting rulers**, **EN / 日本語** localization, **⌘K global search**, and **procedural WebAudio SFX**.
+All 18 apps inherit **3 Family Access Tiers** (`Kid`, `Casual`, `Pro` with Parent PIN + `mazzaroth reset-pin`), **4 universal themes** (`Cream`, `Night`, `Terracotta`, `Amethyst`), **calibrated drafting rulers**, **5 languages** (`EN`, `JA`, `ES`, `FR`, `PT`), **⌘K global search**, **Hardware Frame-Rate Governor** (`60 / 30 / 15 FPS`), and **procedural WebAudio SFX**.
 
 Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** (up to 2 GB per release asset) and indexed in `manifest.json` rather than committed into git history.
 

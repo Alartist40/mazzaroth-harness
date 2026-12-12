@@ -1691,10 +1691,17 @@ export default function App(): React.ReactElement {
     window.addEventListener('resize', onResize);
 
     let animId = 0;
+    let lastRenderMs = 0;
+    let lastHotspotSig = '';
     const clock = new THREE.Clock();
 
-    const animate = () => {
+    const animate = (nowMs = 0) => {
       animId = requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const perf = document.documentElement.dataset.perfMode || 'balanced';
+      const minInterval = perf === 'eco' ? 66 : perf === 'ultra' ? 16 : 33;
+      if (nowMs && !isDragging && !isTransitioningRef.current && nowMs - lastRenderMs < minInterval) return;
+      lastRenderMs = nowMs;
       const elapsed = clock.getElapsedTime();
 
       if (isTransitioningRef.current) {
@@ -1759,7 +1766,11 @@ export default function App(): React.ReactElement {
             visible: inFront && x > 24 && x < w - 24 && y > 24 && y < h - 24,
           };
         });
-        setHotspotPositions(projected);
+        const sig = projected.map((p) => `${p.visible ? 1 : 0}:${Math.round(p.x / 2)}:${Math.round(p.y / 2)}`).join('|');
+        if (sig !== lastHotspotSig) {
+          lastHotspotSig = sig;
+          setHotspotPositions(projected);
+        }
       }
 
       renderer.render(scene, camera);
@@ -1775,6 +1786,11 @@ export default function App(): React.ReactElement {
       domElem.removeEventListener('wheel', onWheel);
       domElem.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('resize', onResize);
+      scene.traverse((obj: any) => {
+        obj.geometry?.dispose?.();
+        if (Array.isArray(obj.material)) obj.material.forEach((m: any) => m?.dispose?.());
+        else obj.material?.dispose?.();
+      });
       disposables.forEach((item) => item.dispose());
       renderer.dispose();
       if (container.contains(domElem)) {
@@ -2584,10 +2600,35 @@ export default function App(): React.ReactElement {
       altarBox.castShadow = true;
       modelGroup.add(altarBox);
 
-      // Midway Projecting Ledge & Bronze Grating
+      // Midway Projecting Ledge & Exodus 27:4 Woven Bronze Latticework Grating
       const ledge = new THREE.Mesh(track(new THREE.BoxGeometry(3.25, 0.18, 3.25)), darkBronzeMat);
       ledge.position.y = 1.45;
       modelGroup.add(ledge);
+
+      const grateBarX = track(new THREE.CylinderGeometry(0.022, 0.022, 2.36, 8));
+      for (let g = -4; g <= 4; g++) {
+        const bx = new THREE.Mesh(grateBarX, darkBronzeMat);
+        bx.rotation.z = Math.PI / 2;
+        bx.position.set(0, 2.39, g * 0.27);
+        modelGroup.add(bx);
+        const bz = new THREE.Mesh(grateBarX, darkBronzeMat);
+        bz.rotation.x = Math.PI / 2;
+        bz.position.set(g * 0.27, 2.41, 0);
+        modelGroup.add(bz);
+      }
+
+      // Charred Acacia Firewood Logs & Bronze Ash-Pan Utensil (Exod 27:3)
+      const logGeo = track(new THREE.CylinderGeometry(0.075, 0.085, 1.35, 10));
+      for (let l = 0; l < 4; l++) {
+        const log = new THREE.Mesh(logGeo, acaciaMat);
+        log.rotation.z = Math.PI / 2;
+        log.rotation.y = (l * Math.PI) / 4 + 0.3;
+        log.position.set(0, 2.46 + (l % 2) * 0.07, 0);
+        modelGroup.add(log);
+      }
+      const ashPan = new THREE.Mesh(track(new THREE.CylinderGeometry(0.24, 0.18, 0.16, 14)), bronzeMat);
+      ashPan.position.set(1.88, 0.19, 1.25);
+      modelGroup.add(ashPan);
 
       // Four Bronze Horns
       const hornGeo = track(new THREE.ConeGeometry(0.18, 0.58, 10));
@@ -2682,6 +2723,36 @@ export default function App(): React.ReactElement {
       waterSurface.rotation.x = -Math.PI / 2;
       waterSurface.position.y = 2.42;
       modelGroup.add(waterSurface);
+
+      // Exodus 38:8 Polished Mirror-Bronze Medallions, Concentric Water Ripples & Twin Handles
+      const mirrorBronzeMat = track(
+        new THREE.MeshStandardMaterial({ color: '#f3c178', metalness: 0.96, roughness: 0.06, envMapIntensity: 1.9 })
+      );
+      const mirrorDiskGeo = track(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20));
+      for (let m = 0; m < 8; m++) {
+        const ang = (m / 8) * Math.PI * 2;
+        const disk = new THREE.Mesh(mirrorDiskGeo, mirrorBronzeMat);
+        disk.position.set(Math.cos(ang) * 1.48, 2.18, Math.sin(ang) * 1.48);
+        disk.lookAt(Math.cos(ang) * 3, 2.28, Math.sin(ang) * 3);
+        disk.rotateX(Math.PI / 2);
+        modelGroup.add(disk);
+      }
+      const handleGeo = track(new THREE.TorusGeometry(0.22, 0.04, 10, 22));
+      for (const hx of [-1.74, 1.74]) {
+        const hdl = new THREE.Mesh(handleGeo, darkBronzeMat);
+        hdl.position.set(hx, 2.32, 0);
+        hdl.rotation.y = Math.PI / 2;
+        modelGroup.add(hdl);
+      }
+      const rippleMat = track(
+        new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.35 })
+      );
+      for (const rr of [0.42, 0.86, 1.28]) {
+        const ring = new THREE.Mesh(track(new THREE.RingGeometry(rr - 0.025, rr, 36)), rippleMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 2.428;
+        modelGroup.add(ring);
+      }
     }
 
     // ========================================================================
@@ -2732,10 +2803,17 @@ export default function App(): React.ReactElement {
     window.addEventListener('resize', onResize);
 
     let animId = 0;
+    let lastStudioMs = 0;
+    let lastPinSig = '';
     const clock = new THREE.Clock();
 
-    const animateStudio = () => {
+    const animateStudio = (nowMs = 0) => {
       animId = requestAnimationFrame(animateStudio);
+      if (document.hidden) return;
+      const perf = document.documentElement.dataset.perfMode || 'balanced';
+      const minInterval = perf === 'eco' ? 66 : perf === 'ultra' ? 16 : 33;
+      if (nowMs && !isDragging && nowMs - lastStudioMs < minInterval) return;
+      lastStudioMs = nowMs;
       const elapsed = clock.getElapsedTime();
 
       if (studioAutoRotate && !isDragging) {
@@ -2771,7 +2849,11 @@ export default function App(): React.ReactElement {
             visible: inFront && x > 24 && x < w - 24 && y > 24 && y < h - 24,
           };
         });
-        setStudioCalloutPins(projected);
+        const sig = projected.map((p) => `${p.visible ? 1 : 0}:${Math.round(p.x / 2)}:${Math.round(p.y / 2)}`).join('|');
+        if (sig !== lastPinSig) {
+          lastPinSig = sig;
+          setStudioCalloutPins(projected);
+        }
       }
 
       renderer.render(scene, camera);
@@ -2786,6 +2868,11 @@ export default function App(): React.ReactElement {
       window.removeEventListener('pointerup', onPointerUp);
       domElem.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
+      scene.traverse((obj: any) => {
+        obj.geometry?.dispose?.();
+        if (Array.isArray(obj.material)) obj.material.forEach((m: any) => m?.dispose?.());
+        else obj.material?.dispose?.();
+      });
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (container.contains(domElem)) {

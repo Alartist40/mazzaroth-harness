@@ -30,6 +30,39 @@ interface PlantEntry {
   warn: string;
 }
 
+const LeafMorphSvg: React.FC<{ leaf?: PlantEntry['leaf']; flower?: PlantEntry['flower'] }> = ({ leaf, flower }) => {
+  const flColor = flower === 'Yellow' ? '#facc15' : flower === 'Purple' ? '#c084fc' : flower === 'White' ? '#f8fafc' : '#4ade80';
+  return (
+    <svg viewBox="0 0 56 56" className="w-11 h-11 shrink-0 border border-current/15 bg-black/15 p-1">
+      {leaf === 'Feathery' && (
+        <g stroke="#34d399" strokeWidth="1.5" fill="none">
+          <path d="M28 48 V12" />
+          {[18, 25, 32, 39].map((y) => <path key={y} d={`M28 ${y} L16 ${y - 5} M28 ${y} L40 ${y - 5}`} />)}
+        </g>
+      )}
+      {leaf === 'Broad' && (
+        <path d="M28 10 C42 18, 44 36, 28 46 C12 36, 14 18, 28 10 Z" fill="#16a34a" fillOpacity="0.45" stroke="#4ade80" strokeWidth="1.5" />
+      )}
+      {leaf === 'Rosette' && (
+        <g fill="#15803d" fillOpacity="0.5" stroke="#4ade80" strokeWidth="1.2">
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <ellipse key={deg} cx="28" cy="18" rx="4.5" ry="11" transform={`rotate(${deg} 28 28)`} />
+          ))}
+        </g>
+      )}
+      {leaf === 'Needle' && (
+        <g stroke="#22c55e" strokeWidth="1.4">
+          <line x1="28" y1="46" x2="14" y2="14" /><line x1="28" y1="46" x2="21" y2="11" />
+          <line x1="28" y1="46" x2="28" y2="10" /><line x1="28" y1="46" x2="35" y2="11" />
+          <line x1="28" y1="46" x2="42" y2="14" />
+        </g>
+      )}
+      {!leaf && <circle cx="28" cy="28" r="10" fill="none" stroke="#38bdf8" strokeWidth="1.5" />}
+      {flower && <circle cx="45" cy="11" r="4.5" fill={flColor} stroke="#141218" strokeWidth="1" />}
+    </svg>
+  );
+};
+
 const BOTANY_CATALOG: PlantEntry[] = [
   { id: 'yarrow', cat: 'Medicinal', title: 'Yarrow', latin: 'Achillea millefolium', leaf: 'Feathery', flower: 'White', season: 'Summer', habitat: 'Meadows, roadsides, alpine slopes', use: 'Rapid field hemostatic for minor cuts; diaphoretic tea for mild fevers.', prep: 'Crush fresh feathery leaves onto wound, or steep 1 tsp dried flower heads 10 min.', warn: 'Avoid in pregnancy; do not confuse with Poison Hemlock.' },
   { id: 'plantain', cat: 'Medicinal', title: 'Broadleaf Plantain', latin: 'Plantago major', leaf: 'Broad', flower: 'Green', season: 'Summer', habitat: 'Compacted trails, lawns, clearings', use: 'Draws out bee/wasp stings, nettle rash, and blisters; mild astringent.', prep: 'Bruise clean leaf into a green poultice and bind with cloth.', warn: 'Harvest away from sprayed roadsides.' },
@@ -182,12 +215,17 @@ export const BotanyWorkspace: React.FC = () => {
                 onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                 className="w-full h-28 object-cover border border-current/15 mb-1"
               />
-              <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase opacity-70">
-                <span>{h.cat}{h.leaf ? ` · ${h.leaf}` : ''}</span>
-                {h.latin && <span className="italic normal-case">{h.latin}</span>}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 font-mono text-[10px] uppercase opacity-70">
+                    <span>{h.cat}{h.leaf ? ` · ${h.leaf}` : ''}</span>
+                    {h.latin && <span className="italic normal-case truncate">{h.latin}</span>}
+                  </div>
+                  <div className="text-sm font-bold mt-0.5">{h.title}</div>
+                  <div className="text-[11px] opacity-70">Habitat: {h.habitat}</div>
+                </div>
+                <LeafMorphSvg leaf={h.leaf} flower={h.flower} />
               </div>
-              <div className="text-sm font-bold">{h.title}</div>
-              <div className="text-[11px] opacity-70">Habitat: {h.habitat}</div>
               <p className="text-xs leading-relaxed opacity-90">{h.use}</p>
               <div className="text-[11px] opacity-80"><strong>Prep:</strong> {h.prep}</div>
               <div className="pt-1.5 border-t border-current/15 flex items-center justify-between gap-2">

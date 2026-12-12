@@ -14,6 +14,7 @@ pub struct WikiIngestRequest {
     pub category: String,
     #[serde(default = "default_lang")]
     pub language: String,
+    #[serde(alias = "content")]
     pub text: String,
 }
 
@@ -46,6 +47,9 @@ pub async fn handle_wiki_ingest(
     let title = req.title.trim();
     if title.is_empty() || req.text.trim().is_empty() {
         return Err((StatusCode::BAD_REQUEST, "title and text are required".into()));
+    }
+    if title.len() > 512 || req.text.len() > 2 * 1024 * 1024 {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, "wiki document exceeds 2 MB limit".into()));
     }
     let slug: String = title
         .to_lowercase()

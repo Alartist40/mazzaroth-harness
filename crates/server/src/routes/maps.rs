@@ -51,14 +51,26 @@ pub async fn handle_serve_pmtiles(
     Path(filename): Path<String>,
     headers: HeaderMap,
 ) -> Result<Response<Body>, StatusCode> {
-    // Sanitize filename to prevent directory traversal
-    if filename.contains('/') || filename.contains('\\') || filename.contains("..") {
+    // Sanitize filename to prevent directory traversal & restrict strictly to .pmtiles
+    if filename.contains('/')
+        || filename.contains('\\')
+        || filename.contains("..")
+        || !filename.ends_with(".pmtiles")
+    {
         return Err(StatusCode::BAD_REQUEST);
     }
 
     let file_path = state.config.maps_dir.join(&filename);
     if !file_path.exists() {
         return Err(StatusCode::NOT_FOUND);
+    }
+    if let (Ok(maps_root), Ok(canon_file)) = (
+        std::fs::canonicalize(&state.config.maps_dir),
+        std::fs::canonicalize(&file_path),
+    ) {
+        if !canon_file.starts_with(&maps_root) {
+            return Err(StatusCode::FORBIDDEN);
+        }
     }
 
     let mut file = File::open(&file_path)
@@ -223,6 +235,18 @@ pub async fn handle_fetch_start(
     let maxzoom = req.maxzoom.unwrap_or(13);
     if maxzoom > 15 {
         return Err((StatusCode::BAD_REQUEST, "maxzoom must be 15 or lower".into()));
+    }
+    if let Some(ref src) = req.source {
+        let allowed_src = (src.starts_with("https://build.protomaps.com/")
+            || src.starts_with("https://dl.protomaps.com/"))
+            && src.ends_with(".pmtiles")
+            && !src.chars().any(|c| c.is_whitespace());
+        if !allowed_src {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "custom source URL must be an official https://build.protomaps.com/*.pmtiles archive".into(),
+            ));
+        }
     }
     let region = fetch::sanitize_region_name(
         req.name.unwrap_or_else(|| fetch::derive_region_name(&bbox)),

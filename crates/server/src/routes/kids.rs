@@ -341,12 +341,17 @@ pub async fn handle_mount_pack(
     }
     let p = std::path::Path::new(&raw_path);
     let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
-    if !matches!(ext.as_str(), "db" | "sqlite" | "sqlite3") || !p.exists() {
+    if !matches!(ext.as_str(), "db" | "sqlite" | "sqlite3" | "mzpack") || !p.exists() {
         return Ok(Json(json!({
             "ok": true,
             "attached": state.db.list_attached_databases().unwrap_or_default(),
             "mode": "registered"
         })));
+    }
+    let data_root = std::fs::canonicalize("data").map_err(|_| StatusCode::FORBIDDEN)?;
+    let canon = std::fs::canonicalize(p).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if !canon.starts_with(&data_root) {
+        return Err(StatusCode::FORBIDDEN);
     }
     let attached = state
         .db

@@ -42,9 +42,12 @@ pub async fn handle_create_note(
     State(state): State<ServerState>,
     Json(req): Json<CreateNoteRequest>,
 ) -> Result<Json<Note>, StatusCode> {
+    if req.title.trim().is_empty() || req.title.len() > 512 || req.content.len() > 512 * 1024 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
     state
         .db
-        .create_note(&req.title, &req.content)
+        .create_note(req.title.trim(), &req.content)
         .map(Json)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
@@ -54,7 +57,10 @@ pub async fn handle_update_note(
     Path(id): Path<String>,
     Json(req): Json<UpdateNoteRequest>,
 ) -> Result<Json<Note>, StatusCode> {
-    match state.db.update_note(&id, &req.title, &req.content) {
+    if req.title.trim().is_empty() || req.title.len() > 512 || req.content.len() > 512 * 1024 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    match state.db.update_note(&id, req.title.trim(), &req.content) {
         Ok(Some(note)) => Ok(Json(note)),
         Ok(None) => Err(StatusCode::NOT_FOUND),
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),

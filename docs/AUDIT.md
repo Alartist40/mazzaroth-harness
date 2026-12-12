@@ -771,3 +771,20 @@ A4-P0-3 which was reproduced by exact-algorithm replay.
 6. **A4-P2-1..P2-3** — fetch endpoint hardening (SSRF allowlist, bbox cap, job timeout) before any
    `0.0.0.0` deployment (A4-P2-6).
 
+---
+
+## Addendum — 2026-12-13 Security & Performance Red-Team Closure
+
+All historical P0/P1 findings above were resolved during the TypeScript/React + Rust consolidation (`L27–L31`), and a fresh red-team pass on 2026-12-13 identified and patched 10 additional vectors:
+1. **Arbitrary Host SQLite Attach (`POST /api/packs/mount` + `db.rs::attach_database_pack`)**: Restricted via `std::fs::canonicalize` strictly to files inside `data/` with `.db/.sqlite/.sqlite3/.mzpack` extensions.
+2. **Readonly SQL Bypass (`db.rs::query_readonly_sql`)**: Blocked writable `PRAGMA key = val` mutations and `LOAD_EXTENSION`.
+3. **Updater SSRF & Path Traversal (`routes/updater.rs`)**: Restricted `req.url` to `https://github.com/Alartist40/`, `https://objects.githubusercontent.com/`, and `https://raw.githubusercontent.com/Alartist40/`, and sanitized target/version filenames.
+4. **PMTiles Arbitrary File Read & Custom Source SSRF (`routes/maps.rs`)**: Enforced `.pmtiles` suffix + canonical `maps_dir` containment on `GET /maps/{filename}` and restricted `POST /api/maps/fetch` custom `source` URLs to `https://build.protomaps.com/*.pmtiles`.
+5. **Unbounded WAV Upload (`routes/tts.rs`)**: Enforced 15 MB limit (`413 Payload Too Large`) and `RIFF` WAV header check on `POST /api/tts/clone`.
+6. **Wiki & Notes Payload Caps (`routes/wiki.rs`, `routes/notes.rs`, `lib.rs`)**: Added 2 MB cap on `/api/wiki/ingest` (`#[serde(alias = "content")]`), 512 KB cap on `/api/notes`, global 20 MB `DefaultBodyLimit`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: SAMEORIGIN`.
+7. **LoRa Frame Injection (`routes/lora.rs`)**: Sanitized `req.freq` and `callsign` characters.
+8. **Printable Study Sheet DOM XSS (`BibleWorkspace.tsx`, `LoomWorkspace.tsx`)**: Escaped HTML entities (`&`, `<`, `>`, `"`) and added `noopener` on print windows.
+9. **Status Poll Heap Thrashing (`routes/status.rs`)**: Replaced `list_notes()`/`list_nodes()`/`list_links()` full-table deserialization with `SELECT COUNT(*)` queries.
+10. **WebGL 60 Hz React Re-Render Thrashing (`Tabernacle3DExplorer.tsx`)**: Added projected-pin signature diffing, `document.hidden` pause, `perfMode` FPS governor (`60/30/15 FPS`), and recursive scene geometry/material disposal on unmount.
+
+

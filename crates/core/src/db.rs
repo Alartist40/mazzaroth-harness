@@ -961,6 +961,18 @@ impl LibrarianDb {
         Ok(count as usize)
     }
 
+    pub fn count_notes(&self) -> Result<usize> {
+        let conn = self.conn.lock().unwrap();
+        let count: i64 = conn.query_row("SELECT count(*) FROM notes", [], |r| r.get(0)).unwrap_or(0);
+        Ok(count as usize)
+    }
+
+    pub fn count_links(&self) -> Result<usize> {
+        let conn = self.conn.lock().unwrap();
+        let count: i64 = conn.query_row("SELECT count(*) FROM node_links", [], |r| r.get(0)).unwrap_or(0);
+        Ok(count as usize)
+    }
+
     pub fn rebuild_index(&self) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute("INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')", [])?;
@@ -1375,12 +1387,24 @@ impl LibrarianDb {
             anyhow::bail!("invalid pack alias");
         }
         let lower_path = path.to_ascii_lowercase();
-        if path.contains("..") || !(lower_path.ends_with(".db") || lower_path.ends_with(".sqlite") || lower_path.ends_with(".sqlite3")) {
-            anyhow::bail!("Pack path must be a .db or .sqlite file without path traversal");
+        if path.contains("..")
+            || !(lower_path.ends_with(".db")
+                || lower_path.ends_with(".sqlite")
+                || lower_path.ends_with(".sqlite3")
+                || lower_path.ends_with(".mzpack"))
+        {
+            anyhow::bail!("Pack path must be a .db, .sqlite, or .mzpack file without path traversal");
+        }
+        let data_root = std::fs::canonicalize("data")
+            .map_err(|_| anyhow::anyhow!("data/ directory not accessible"))?;
+        let canon_target = std::fs::canonicalize(path)
+            .map_err(|_| anyhow::anyhow!("Pack file does not exist"))?;
+        if !canon_target.starts_with(&data_root) {
+            anyhow::bail!("Security policy: attached database packs must reside inside data/");
         }
         let conn = self.conn.lock().unwrap();
         let sql = format!("ATTACH DATABASE ?1 AS \"{}\"", safe_alias);
-        conn.execute(&sql, [path])?;
+        conn.execute(&sql, [canon_target.to_string_lossy().as_ref()])?;
         let mut stmt = conn.prepare("PRAGMA database_list")?;
         let names = stmt
             .query_map([], |r| r.get::<_, String>(1))?

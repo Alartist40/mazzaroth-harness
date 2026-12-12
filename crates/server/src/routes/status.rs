@@ -47,10 +47,10 @@ pub async fn handle_status(State(state): State<ServerState>) -> Json<SystemStatu
 
     let total_documents = state.db.count_documents().unwrap_or(0);
     let total_chunks = state.db.count_chunks().unwrap_or(0);
-    let notes = state.db.list_notes().unwrap_or_default().len();
+    let notes = state.db.count_notes().unwrap_or(0);
     let constellations = librarian_core::get_all_constellations().len();
 
-    let maps_count = if let Ok(entries) = std::fs::read_dir("maps") {
+    let maps_count = if let Ok(entries) = std::fs::read_dir(&state.config.maps_dir) {
         entries
             .filter_map(|e| e.ok())
             .filter(|e| e.path().extension().is_some_and(|ext| ext == "pmtiles"))
@@ -70,8 +70,8 @@ pub async fn handle_status(State(state): State<ServerState>) -> Json<SystemStatu
         }
     }
 
-    let total_nodes = state.db.list_nodes().unwrap_or_default().len() + total_documents + 1;
-    let total_links = state.db.list_links().unwrap_or_default().len() + total_documents;
+    let total_nodes = state.db.count_nodes().unwrap_or(0) + total_documents + 1;
+    let total_links = state.db.count_links().unwrap_or(0) + total_documents;
 
     let cpu_cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let recommended_power_mode = if cfg!(target_arch = "aarch64") || total_ram_mb <= 6144 || cpu_cores <= 4 {

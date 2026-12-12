@@ -10,6 +10,7 @@ import {
 } from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { SttMicButton, encodeWav16k } from '../components/VoiceControls';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
@@ -68,21 +69,35 @@ const LyraWorkspace: React.FC = () => {
     }
   };
 
-  const panelCls = isCream ? 'bg-[#EAD9B7]/80 border-[#2B241C]/45 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/20 text-[#F2ECE1]';
-  const inputCls = isCream
-    ? 'bg-[#F3E5C8] border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/45'
-    : 'bg-[#141218] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#F2ECE1]/40';
+  const trLyra = {
+    en: { tab: '01 · VOICE BANK, CLONING & STT STUDIO', bank: 'VOICE BANK', clone: 'OFFLINE VOICE CLONING (ZERO-CLOUD)', stt: 'OFFLINE STT DICTATION PAD', saveNote: '+ SAVE TO VAULT NOTES' },
+    ja: { tab: '01 · 音声バンク・声クローン・音声入力', bank: '音声バンク', clone: 'オフライン音声クローン（クラウド不要）', stt: 'オフライン音声入力メモ', saveNote: '+ ノートに保存' },
+    es: { tab: '01 · BANCO DE VOCES, CLONACIÓN Y DICTADO', bank: 'BANCO DE VOCES', clone: 'CLONACIÓN DE VOZ OFFLINE', stt: 'DICTADO POR VOZ STT', saveNote: '+ GUARDAR NOTA' },
+    fr: { tab: '01 · BANQUE VOCALE, CLONAGE & DICTÉE', bank: 'BANQUE VOCALE', clone: 'CLONAGE VOCAL HORS-LIGNE', stt: 'BLOC DE DICTÉE VOCALE', saveNote: '+ ENREGISTRER NOTE' },
+    pt: { tab: '01 · BANCO DE VOZES, CLONAGEM E DITADO', bank: 'BANCO DE VOZES', clone: 'CLONAGEM DE VOZ OFFLINE', stt: 'BLOCO DE DITADO STT', saveNote: '+ SALVAR NOTA' },
+  }[lang] || { tab: '01 · VOICE BANK, CLONING & STT STUDIO', bank: 'VOICE BANK', clone: 'OFFLINE VOICE CLONING (ZERO-CLOUD)', stt: 'OFFLINE STT DICTATION PAD', saveNote: '+ SAVE TO VAULT NOTES' };
+
+  const panelCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
+  const inputCls = 'bg-transparent border-[var(--mz-border)] text-[var(--mz-ink)] placeholder:opacity-45';
   const accentBtn = isCream ? 'border-[#2B241C] bg-[#D7C094] text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]';
 
   return (
-    <div className={`flex-1 overflow-y-auto p-5 sm:p-7 ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
+      <WorkspaceHeader
+        tabs={[{ id: 'studio', label: trLyra.tab }] as const}
+        activeTab="studio"
+        onSelect={() => {}}
+        isCream={isCream}
+        right={<span className="font-mono text-[10px] uppercase opacity-70">ACTIVE: {activeVoice}</span>}
+      />
+      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 pb-4">
         {/* Left: Voice Library */}
         <section className={`lg:col-span-5 relative border p-4 space-y-3 ${panelCls}`}>
           <ArchitecturalCrosshairs isDark={!isCream} arm={5} />
           <div className="flex items-center justify-between border-b border-current/15 pb-2">
             <span className={`font-mono text-xs font-bold uppercase ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              LYRA // VOICE BANK ({voices.length})
+              LYRA // {trLyra.bank} ({voices.length})
             </span>
             <span className="font-mono text-[10px] opacity-65">POCKET-TTS</span>
           </div>
@@ -206,9 +221,35 @@ const LyraWorkspace: React.FC = () => {
           {/* Offline STT Dictation Scratchpad */}
           <div className={`relative border p-4 space-y-2.5 ${panelCls}`}>
             <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold uppercase">OFFLINE STT DICTATION PAD (HANDY / WHISPER)</span>
-              <SttMicButton lang={lang} onTranscript={(t) => setDictationMemo((cur) => (cur ? `${cur} ${t}` : t))} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs font-bold uppercase">{trLyra.stt}</span>
+              <div className="flex items-center gap-1.5">
+                <SttMicButton lang={lang} onTranscript={(t) => setDictationMemo((cur) => (cur ? `${cur} ${t}` : t))} />
+                <button
+                  type="button"
+                  disabled={!dictationMemo.trim()}
+                  onClick={async () => {
+                    try {
+                      const r = await fetch('/api/notes', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          title: `Lyra Voice Memo (${new Date().toISOString().slice(0, 10)})`,
+                          content: dictationMemo.trim(),
+                        }),
+                      });
+                      if (!r.ok) throw new Error('save failed');
+                      playSuccess();
+                      setStatus('✓ Saved voice memo to Nebula Vault Notes!');
+                    } catch {
+                      setStatus('Could not save note.');
+                    }
+                  }}
+                  className="px-2.5 py-1 border border-[#4ECDC4] text-[#4ECDC4] font-mono text-[10px] font-bold disabled:opacity-40"
+                >
+                  {trLyra.saveNote}
+                </button>
+              </div>
             </div>
             <textarea
               rows={3}
@@ -250,6 +291,7 @@ const LyraWorkspace: React.FC = () => {
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
   );

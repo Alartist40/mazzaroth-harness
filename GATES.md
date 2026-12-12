@@ -288,6 +288,12 @@ copy-exact definitions below.
   EXPECT: 0 exit code across TypeScript, Vite (`65 modules transformed`), and all Rust workspace targets
   EVIDENCE: 2026-12-11 — `tsc --noEmit && vite build` (`65 modules transformed`, `1.61s`), `cargo check --workspace` (`0.23s`), `cargo test --workspace --no-run` (all 10 test binaries compiled, 0 errors), committed `b140dd1` and synced all 6 pillar repos via `./tools/sync-app-repos.sh --push`.
 
+- [x] L31_SECURITY_HARDENING_3D_OPTIMIZATION_AND_18_APP_EXPANSION: Patched 10 concrete security & DoS vectors (Updater SSRF/traversal, SQLite `ATTACH` canonical `data/` containment, readonly `PRAGMA =` & `LOAD_EXTENSION` guard, `/maps/{file}` `.pmtiles` canonical containment & Protomaps fetch allowlist, TTS clone 15 MB + `RIFF` guard, Wiki/Notes payload caps, LoRa sanitization, `nosniff`/`SAMEORIGIN`/20 MB `DefaultBodyLimit`, Print Sheet XSS escaping); optimized `/api/status` (`SELECT COUNT(*)` replacing full-table deserialization), split `vendor-three` (`Tabernacle3DExplorer` `640 kB → 64.8 kB`), eliminated 60 Hz React `setState` thrashing in `Tabernacle3DExplorer` + added Exod 27:4 bronze grate & Exod 38:8 mirror-bronze laver details; consolidated Celestial Dome + Keplerian Planetary Orrery + High-Detail Vector Planets + Night-Vision Red Mode into `Astro Almanac`; upgraded `Helios`, `Cadence`, `Ledger`, and `Loom` into full 4-mode flagship workstations with 5-language parity (`EN/JA/ES/FR/PT`)
+  CHECK: (cd ui && npm run typecheck && npm run build) && cargo test --workspace && cargo build --release --bin mazzaroth
+  EXPECT: 0 exit code across `tsc --noEmit`, `vite build`, all 23 Rust workspace tests, and release binary build
+  EVIDENCE: 2026-12-13 — `tsc --noEmit` 0 errors, `vite build` clean (`vendor-three` split, all 18 workspaces bundled), `cargo test --workspace` 23/23 passed (0 failed), `cargo build --release --bin mazzaroth` succeeded, `data/mazzaroth.db` verified (737 docs across 16 categories, `PRAGMA integrity_check = ok`).
+
+
 
 
 
