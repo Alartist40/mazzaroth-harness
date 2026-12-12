@@ -3,6 +3,7 @@ pub mod constellation;
 pub mod galaxy;
 pub mod kids;
 pub mod llm;
+pub mod lora;
 pub mod maps;
 pub mod models;
 pub mod news;

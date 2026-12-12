@@ -78,6 +78,8 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/tts/clone", post(routes::tts::handle_tts_clone))
         .route("/stt/status", get(routes::tts::handle_stt_status))
         .route("/stt", post(routes::tts::handle_stt_transcribe))
+        .route("/lora/status", get(routes::lora::handle_lora_status))
+        .route("/lora/send", post(routes::lora::handle_lora_send))
         .route("/maps", get(routes::maps::handle_list_maps))
         .route(
             "/maps/fetch",

@@ -333,6 +333,8 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem | null>(null);
   const [devSubTab, setDevSubTab] = useState<'Prayer' | 'Wisdom' | 'Quiz' | 'Reflection'>('Wisdom');
   const [completedDevs, setCompletedDevs] = usePersistedState<Record<string, boolean>>('mazzaroth_bible_devotionals', {});
+  const [pinnedDevs, setPinnedDevs] = usePersistedState<Record<string, { title: string; book: string; snippet: string }>>('mazzaroth_saved_devotionals', {});
+  const [devFilter, setDevFilter] = useState<'All' | 'Peace' | 'Courage' | 'Prayer' | 'Prophecy' | 'Youth' | 'Healing'>('All');
   const [egwDevBooks, setEgwDevBooks] = useState<EgwCorpusBookMeta[]>([]);
   const [selectedEgwDevMeta, setSelectedEgwDevMeta] = useState<EgwCorpusBookMeta | null>(null);
   const [selectedEgwDevDoc, setSelectedEgwDevDoc] = useState<EgwContentDoc | null>(null);
@@ -1632,6 +1634,22 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                             </button>
                             <button
                               onClick={() => {
+                                playToggle();
+                                setPinnedDevs((p) => {
+                                  if (p[readKey]) {
+                                    const copy = { ...p };
+                                    delete copy[readKey];
+                                    return copy;
+                                  }
+                                  return { ...p, [readKey]: { title: reading.section.title, book: selectedEgwDevMeta.title, snippet: reading.section.text.slice(0, 180) } };
+                                });
+                              }}
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${pinnedDevs[readKey] ? 'bg-[#F0CC66] text-[#141218]' : pillSelectBtn}`}
+                            >
+                              {pinnedDevs[readKey] ? '★ Saved' : '☆ Save'}
+                            </button>
+                            <button
+                              onClick={() => {
                                 if (!completedDevs[readKey]) {
                                   setCompletedDevs((p) => ({ ...p, [readKey]: true }));
                                   awardHabitsXp(25, 10, `EGW Devotional: ${reading.section.title}`);
@@ -1662,9 +1680,55 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
             })()
           ) : !selectedDevotional ? (
             <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['All', 'Peace', 'Courage', 'Prayer', 'Prophecy', 'Youth', 'Healing'] as const).map((chip) => (
+                    <button
+                      key={chip}
+                      onClick={() => { playClick(); setDevFilter(chip); }}
+                      className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                        devFilter === chip ? accentBtnClass : pillSelectBtn
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs font-mono opacity-65">
+                  Streak: {Object.keys(completedDevs).length} completed · {Object.keys(pinnedDevs).length} saved
+                </span>
+              </div>
               <div className="flex-1 overflow-y-auto pr-1 min-h-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pb-4">
-                  {egwDevBooks.map((b, idx) => {
+                  {egwDevBooks
+                    .map((b, idx) => {
+                      const moods: Record<string, ('Peace' | 'Courage' | 'Prayer' | 'Prophecy' | 'Youth' | 'Healing')[]> = {
+                        'To Be Like Jesus': ['Peace', 'Prayer'],
+                        'Christ Triumphant': ['Courage', 'Prophecy'],
+                        'Conflict and Courage': ['Courage', 'Prophecy'],
+                        'The Faith I Live By': ['Peace', 'Courage'],
+                        'From the Heart': ['Prayer', 'Healing'],
+                        "God's Amazing Grace": ['Peace', 'Healing'],
+                        'Homeward Bound': ['Prophecy', 'Peace'],
+                        'In Heavenly Places': ['Prayer', 'Peace'],
+                        'Lift Him Up': ['Prayer', 'Courage'],
+                        'Maranatha': ['Prophecy', 'Courage'],
+                        'My Life Today': ['Youth', 'Peace'],
+                        'Our Father Cares': ['Peace', 'Healing'],
+                        'Our High Calling': ['Courage', 'Youth'],
+                        'Radiant Religion': ['Healing', 'Youth'],
+                        'Reflecting Christ': ['Peace', 'Prayer'],
+                        'Sons and Daughters of God': ['Youth', 'Courage'],
+                        'That I May Know Him': ['Prayer', 'Peace'],
+                        'This Day With God': ['Prayer', 'Courage'],
+                        'The Upward Look': ['Courage', 'Peace'],
+                        'Ye Shall Receive Power': ['Prophecy', 'Prayer'],
+                        'Jesus, Name Above All Names': ['Peace', 'Healing'],
+                      };
+                      return { b, idx, tags: moods[b.title] || ['Peace'] };
+                    })
+                    .filter((item) => devFilter === 'All' || item.tags.includes(devFilter))
+                    .map(({ b, idx }) => {
                     const pastelGradients = [
                       'linear-gradient(135deg, #e5e0ee 0%, #dcd4e8 100%)',
                       'linear-gradient(135deg, #dfeae9 0%, #d1e1e0 100%)',
@@ -1681,6 +1745,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       'Knowing God', 'Daily Strength', 'Upward Look', 'Holy Spirit', 'Name of Jesus',
                     ];
                     const illus: DevotionalItem['illustration'][] = ['faith', 'gifts', 'sin', 'promises'];
+                    const coverSlug = b.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
                     return (
                       <button
                         key={b.id}
@@ -1695,8 +1760,19 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                           <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight">{b.title}</h3>
                           <div className="text-xs font-medium opacity-70">Ellen G. White · Devotional</div>
                         </div>
-                        <div className="scale-110 sm:scale-125 shrink-0 pr-2 z-10">
-                          <DevotionalIllustration kind={illus[idx % illus.length]} />
+                        <div className="shrink-0 pr-1 z-10 flex items-center justify-center">
+                          {!failedCovers[`dev-${b.id}`] ? (
+                            <img
+                              src={`/resources/${coverSlug}_cover.jpeg`}
+                              alt={b.title}
+                              onError={() => setFailedCovers((p) => ({ ...p, [`dev-${b.id}`]: true }))}
+                              className="w-20 h-28 object-cover rounded-xl shadow-md border border-black/10"
+                            />
+                          ) : (
+                            <div className="scale-110 sm:scale-125">
+                              <DevotionalIllustration kind={illus[idx % illus.length]} />
+                            </div>
+                          )}
                         </div>
                       </button>
                     );
@@ -2205,6 +2281,16 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     <div className="text-sm font-medium mt-1.5 leading-relaxed">{notes[k] || 'Highlighted passage saved to vault.'}</div>
                   </div>
                   <span className="w-5 h-5 rounded-full shrink-0 border border-black/15" style={{ backgroundColor: color }} />
+                </div>
+              ))}
+              {Object.entries(pinnedDevs).map(([k, item]) => (
+                <div key={k} className={`p-5 rounded-3xl border flex items-start justify-between gap-3 ${cardClasses}`}>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold uppercase opacity-65">{item.book}</div>
+                    <div className="text-sm font-bold mt-0.5">{item.title}</div>
+                    <div className="text-xs opacity-80 mt-1 leading-relaxed">{item.snippet}…</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#F0CC66] text-[#141218] text-[10px] font-bold shrink-0">DEV</span>
                 </div>
               ))}
             </div>

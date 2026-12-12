@@ -338,29 +338,7 @@ const DatascienceWorkspace: React.FC<{
           <div className="lg:col-span-8 flex items-center justify-center p-3 min-h-0 overflow-hidden relative">
             <svg viewBox="0 0 680 680" className="w-full h-full max-h-[82vh] select-none">
               <defs>
-                {/* Dense Verse-Level Cross-Reference Fiber Web (representing 63,779+ TSK arcs across 66 books) */}
-              {!focusAbbr && (
-                <g opacity="0.22" pointerEvents="none">
-                  {chordGeo.links.flatMap((lk, idx) =>
-                    [0.2, 0.4, 0.6, 0.8].map((t1, j) => {
-                      const a1 = lk.from.start + (lk.from.end - lk.from.start) * t1;
-                      const a2 = lk.to.start + (lk.to.end - lk.to.start) * (((t1 + j * 0.17 + idx * 0.03) % 0.85) + 0.08);
-                      const p1 = polar(246, a1);
-                      const p2 = polar(246, a2);
-                      return (
-                        <path
-                          key={`f-${idx}-${j}`}
-                          d={`M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q 340 340 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`}
-                          fill="none"
-                          stroke={lk.from.color}
-                          strokeWidth="0.35"
-                        />
-                      );
-                    })
-                  )}
-                </g>
-              )}
-              {chordGeo.links.map((lk, idx) => {
+                {chordGeo.links.map((lk, idx) => {
                   const p1 = polar(248, lk.from.mid);
                   const p2 = polar(248, lk.to.mid);
                   return (
@@ -372,28 +350,6 @@ const DatascienceWorkspace: React.FC<{
                 })}
               </defs>
 
-              {/* Dense Verse-Level Cross-Reference Fiber Web (representing 63,779+ TSK arcs across 66 books) */}
-              {!focusAbbr && (
-                <g opacity="0.22" pointerEvents="none">
-                  {chordGeo.links.flatMap((lk, idx) =>
-                    [0.2, 0.4, 0.6, 0.8].map((t1, j) => {
-                      const a1 = lk.from.start + (lk.from.end - lk.from.start) * t1;
-                      const a2 = lk.to.start + (lk.to.end - lk.to.start) * (((t1 + j * 0.17 + idx * 0.03) % 0.85) + 0.08);
-                      const p1 = polar(246, a1);
-                      const p2 = polar(246, a2);
-                      return (
-                        <path
-                          key={`f-${idx}-${j}`}
-                          d={`M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q 340 340 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`}
-                          fill="none"
-                          stroke={lk.from.color}
-                          strokeWidth="0.35"
-                        />
-                      );
-                    })
-                  )}
-                </g>
-              )}
               {chordGeo.links.map((lk, idx) => {
                 const p1 = polar(246, lk.from.mid);
                 const p2 = polar(246, lk.to.mid);
