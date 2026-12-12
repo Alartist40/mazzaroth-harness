@@ -50,7 +50,7 @@ const CONSTELLATION_LORE: Record<string, { ref: string; story: string }> = {
 let cachedAstronomy: { constellations: ConstellationDef[]; starSystems: StarSystemDef[] } | null = null;
 
 const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ initialConstellation }) => {
-  const { pinnedCoords, powerMode, theme, tr } = useSuite();
+  const { pinnedCoords, setPinnedCoords, powerMode, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [constellations, setConstellations] = useState<ConstellationDef[]>(() => cachedAstronomy?.constellations || []);
   const [starSystems, setStarSystems] = useState<StarSystemDef[]>(() => cachedAstronomy?.starSystems || []);
@@ -1373,6 +1373,22 @@ const ConstellationsWorkspace: React.FC<{ initialConstellation?: string }> = ({ 
                       }`}
                     >
                       {seenTonight.includes(activeConst.id) ? '★ SEEN TONIGHT (LOGGED)' : '★ MARK SEEN TONIGHT (+15 XP)'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        const raParts = String(activeConst.ra || '12h').match(/(\d+)/);
+                        const raHrs = raParts ? parseFloat(raParts[1]) : 12;
+                        const subLon = ((((raHrs - (skyMonth * 2 + skyHourOffset)) * 15) + 540) % 360) - 180;
+                        const subLat = hemisphere === 'north' ? 28 : -28;
+                        playSuccess();
+                        setPinnedCoords({ lat: Number(subLat.toFixed(2)), lon: Number(subLon.toFixed(2)), label: `${activeConst.name} Sub-Point` });
+                      }}
+                      className={`w-full mt-1 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                        isCream ? 'border-[#2B241C]/40 hover:bg-[#2B241C]/10 text-[#221C16]' : 'border-[#80C6F2]/50 hover:bg-[#80C6F2]/15 text-[#80C6F2]'
+                      }`}
+                      title="Project this constellation's sub-stellar ground track onto the Earth Globe"
+                    >
+                      ⌖ WHERE OVER EARTH?
                     </button>
                   </>
                 ) : (

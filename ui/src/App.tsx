@@ -21,6 +21,7 @@ const DatascienceWorkspace = lazy(() => import('./workspaces/DatascienceWorkspac
 const SolsticeWorkspace = lazy(() => import('./workspaces/SolsticeWorkspace'));
 const NovaWorkspace = lazy(() => import('./workspaces/NovaWorkspace'));
 const LyraWorkspace = lazy(() => import('./workspaces/LyraWorkspace'));
+const FieldSuiteWorkspace = lazy(() => import('./workspaces/FieldSuiteWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -144,6 +145,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     solstice: { name: 'Solstice (ソルスティス)', tagline: 'アカデミー単語帳・クイズ＆習慣トラッカー', description: '蔵書から単語帳＆クイズを自動生成し、日々の習慣とXPに連動。' },
     nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
     lyra: { name: 'Lyra (ライラ)', tagline: '音声クローン・TTS＆STTディクテーション', description: 'オフライン音声クローン作成、Pocket-TTS試聴、Handy音声入力メモ。' },
+    field: { name: 'Chronos · Hermes', tagline: '野営ログ・モールス通信・救急植物図鑑', description: '遠征配給計算、オフライン日誌、音声モールス、救急・ロープワーク図鑑。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -153,6 +155,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     solstice: { name: 'Solstice', tagline: 'Academia (tarjetas y quiz) y Hábitos diarios', description: 'Convierte pasajes en estudio activo ligado a rachas y XP.' },
     nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Estudio de Clonación de Voz, TTS y Dictado Offline', description: 'Clona voces localmente con Pocket-TTS y dicta notas sin conexión.' },
+    field: { name: 'Chronos · Hermes', tagline: 'Bitácora de Campo, Morse y Guía Herbarium', description: 'Raciones de expedición, clave Morse con audio y guía botánica/primeros auxilios.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -162,6 +165,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     solstice: { name: 'Solstice', tagline: 'Académie (fiches/quiz) & Suivi des habitudes', description: 'Étude active reliée aux séries quotidiennes et points XP.' },
     nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
+    field: { name: 'Chronos · Hermes', tagline: 'Journal de Terrain, Morse & Herbier', description: 'Rations, journal hors-ligne, émetteur Morse audio et guide botanique/secours.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -171,6 +175,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     solstice: { name: 'Solstice', tagline: 'Academia, Cartões de Estudo e Hábitos Diários', description: 'Transforme passagens em questionários ligados ao seu XP diário.' },
     nova: { name: 'Nova', tagline: 'Estúdio 3D Procedural, Sprites e Exportação .OBJ', description: 'Crie malhas 3D e recorte folhas de sprites localmente sem internet.' },
     lyra: { name: 'Lyra', tagline: 'Estúdio de Voz Offline (Clonagem TTS e Ditado STT)', description: 'Clone vozes offline com Pocket-TTS e dite notas localmente.' },
+    field: { name: 'Chronos · Hermes', tagline: 'Diário de Campo, Morse e Guia Herbarium', description: 'Cálculo de rações, transmissor Morse com áudio e guia de primeiros socorros.' },
   },
 };
 
@@ -342,6 +347,30 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Global Voice Bank', desc: 'Pick from 12 built-in + custom cloned voices used across the whole suite.' },
       { num: '03', title: 'Handy / Whisper STT Pad', desc: 'Dictate notes and memos completely offline.' }
     ]
+  },
+  {
+    id: 'field',
+    name: 'Chronos · Hermes',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 12, 2026',
+    accent: '#34d399',
+    hoverBg: '#0b1814',
+    tagline: 'Chronos Logbook, Hermes Morse/Mesh & Herbarium Field Guide',
+    description: 'Expedition ration calculator, offline journal, 650Hz Morse keyer, LAN mesh board & botanical/first-aid cards.',
+    overview: 'Unified offline expedition, communications, and field survival reference module.',
+    bundleSize: '1.4 MB',
+    releaseNote: 'Includes Chronos ration/lunar planner, Hermes Morse audio keyer, and Herbarium reference cards.',
+    updating: false,
+    downloadedMb: 1.4,
+    totalMb: 1.4,
+    slides: ['Chronos Expedition Logbook', 'Hermes Audio Morse & Mesh', 'Herbarium Botanical & First-Aid'],
+    features: [
+      { num: '01', title: 'Chronos Expedition Planner', desc: 'Water/calorie rationing, lunar phase & exportable .MD field journal.' },
+      { num: '02', title: 'Hermes Signal & Mesh', desc: '650Hz audio Morse keyer and local LAN bulletin board.' },
+      { num: '03', title: 'Herbarium Field Guide', desc: 'Offline botanical, knot-craft, and first-aid reference cards.' }
+    ]
   }
 ];
 
@@ -424,6 +453,13 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <circle cx="18" cy="18" r="11" />
           <path d="M12 13v10M18 10v16M24 13v10" />
+        </svg>
+      );
+    case 'field':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <polygon points="18,6 29,28 7,28" />
+          <line x1="18" y1="13" x2="18" y2="28" />
         </svg>
       );
   }
@@ -543,6 +579,24 @@ export default function App() {
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
+  const [touchDensity, setTouchDensity] = usePersistedState<boolean>('mazzaroth_touch_density', false);
+  const applySnapshot = (preset: string) => {
+    if (!preset) return;
+    playSuccess();
+    if (preset === 'sabbath') {
+      setLauncherTheme('cream');
+      setAmbientMode('rain');
+      setActiveModuleId('vesper');
+    } else if (preset === 'campout') {
+      setPowerMode('field');
+      setAmbientMode('campfire');
+      setActiveModuleId('field');
+    } else if (preset === 'skywatch') {
+      setLauncherTheme('royal');
+      setAmbientMode('wind');
+      setActiveModuleId('astrolabe');
+    }
+  };
   const cycleSfxProfile = () => {
     const order: SoundProfile[] = ['crystal', 'mechanical', 'wood', 'muted'];
     const next = order[(order.indexOf(sfxProfile) + 1) % order.length];
@@ -713,7 +767,7 @@ export default function App() {
     >
     <div
       dir={t.dir}
-      className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${
+      className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${touchDensity ? 'touch-density ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
       } ${suiteThemeClass} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
@@ -792,6 +846,30 @@ export default function App() {
             >
               LAN SYNC
             </button>
+            <button
+              onClick={() => { playToggle(); setTouchDensity((d) => !d); }}
+              className={`ml-1.5 px-2 py-1 border font-mono text-[0.62rem] font-bold uppercase hidden md:inline-flex ${
+                touchDensity
+                  ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Adaptive Density Mode (Compact vs Touch/Field)"
+            >
+              {touchDensity ? 'TOUCH' : 'COMPACT'}
+            </button>
+            <select
+              defaultValue=""
+              onChange={(e) => { applySnapshot(e.target.value); e.target.value = ''; }}
+              className={`ml-1.5 h-6 px-1.5 border font-mono text-[0.6rem] uppercase hidden xl:inline-block ${
+                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Session Snapshot Profiles"
+            >
+              <option value="">PROFILES…</option>
+              <option value="sabbath">Sabbath Study</option>
+              <option value="campout">Pathfinder Campout</option>
+              <option value="skywatch">Night Sky Watch</option>
+            </select>
             {!activeModuleId && lastModuleId && (
               <button
                 onClick={() => { playOpen(); setActiveModuleId(lastModuleId); }}
@@ -966,6 +1044,7 @@ export default function App() {
             {activeModule.id === 'solstice' && <SolsticeWorkspace />}
             {activeModule.id === 'nova' && <NovaWorkspace />}
             {activeModule.id === 'lyra' && <LyraWorkspace />}
+            {activeModule.id === 'field' && <FieldSuiteWorkspace />}
           </Suspense>
         </div>
       ) : (

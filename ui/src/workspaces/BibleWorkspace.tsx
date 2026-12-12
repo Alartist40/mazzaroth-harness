@@ -12,6 +12,15 @@ import { FormattedAiText } from '../components/FormattedAiText';
 import { BIBLICAL_LANDMARKS } from '../data/biblicalLandmarks';
 import { SttMicButton, TtsReadButton, VoicePicker, AmbientBar } from '../components/VoiceControls';
 import { BIBLE_UI_TR, SUITE_TO_BIBLE_LANG, localizeBookName, normalizeBookKey } from '../data/bibleLocale';
+import {
+  loadEgwDevotionalIndex,
+  loadEgwDevotionalBook,
+  resolveDailyReading,
+  findEgwCommentaryForChapter,
+  MONTHS,
+  type EgwCorpusBookMeta,
+  type EgwContentDoc,
+} from '../utils/egwCorpus';
 import type { BibleVerseEntry, DevotionalItem } from '../types';
 
 const OT_BOOKS = new Set([
@@ -321,6 +330,47 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [selectedDevotional, setSelectedDevotional] = useState<DevotionalItem | null>(null);
   const [devSubTab, setDevSubTab] = useState<'Prayer' | 'Wisdom' | 'Quiz' | 'Reflection'>('Wisdom');
   const [completedDevs, setCompletedDevs] = usePersistedState<Record<string, boolean>>('mazzaroth_bible_devotionals', {});
+  const [egwDevBooks, setEgwDevBooks] = useState<EgwCorpusBookMeta[]>([]);
+  const [selectedEgwDevMeta, setSelectedEgwDevMeta] = useState<EgwCorpusBookMeta | null>(null);
+  const [selectedEgwDevDoc, setSelectedEgwDevDoc] = useState<EgwContentDoc | null>(null);
+  const [egwDevLoading, setEgwDevLoading] = useState(false);
+  const [devMonth, setDevMonth] = useState<string>(() => MONTHS[new Date().getMonth()] || 'January');
+  const [devDay, setDevDay] = useState<number>(() => new Date().getDate());
+  const [showCommentaryDrawer, setShowCommentaryDrawer] = useState(false);
+  const [chapterCommentary, setChapterCommentary] = useState<{ volumeTitle: string; section: { title: string; text: string }; source?: string } | null>(null);
+  const [commentaryLoading, setCommentaryLoading] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'devotionals' || egwDevBooks.length > 0) return;
+    loadEgwDevotionalIndex().then(setEgwDevBooks);
+  }, [tab, egwDevBooks.length]);
+
+  useEffect(() => {
+    if (!showCommentaryDrawer) return;
+    let alive = true;
+    setCommentaryLoading(true);
+    findEgwCommentaryForChapter(book, chapter)
+      .then((res) => { if (alive) setChapterCommentary(res); })
+      .finally(() => { if (alive) setCommentaryLoading(false); });
+    return () => { alive = false; };
+  }, [showCommentaryDrawer, book, chapter]);
+
+  const openEgwDevotional = async (meta: EgwCorpusBookMeta) => {
+    playOpen();
+    setSelectedDevotional(null);
+    setSelectedEgwDevMeta(meta);
+    setEgwDevLoading(true);
+    const doc = await loadEgwDevotionalBook(meta);
+    setSelectedEgwDevDoc(doc);
+    setEgwDevLoading(false);
+  };
+
+  const shiftDevDay = (delta: number) => {
+    const mIdx = MONTHS.indexOf(devMonth as any);
+    const d = new Date(2026, mIdx >= 0 ? mIdx : 0, devDay + delta);
+    setDevMonth(MONTHS[d.getMonth()]);
+    setDevDay(d.getDate());
+  };
   // Rich Poster Studio State (Figma-style icon inspector + drag positioning + presets)
   const [posterBg, setPosterBg] = useState('linear-gradient(135deg, #2d3a36 0%, #526860 100%)');
   const [posterImg, setPosterImg] = useState<string | null>(null);
@@ -908,8 +958,73 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 >
                   {bt.notesLexicon}
                 </button>
+                <button
+                  onClick={() => { playClick(); setShowCommentaryDrawer((s) => !s); }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                    showCommentaryDrawer ? accentBtnClass : pillSelectBtn
+                  }`}
+                  title="EGW SDA Bible Commentary for this chapter"
+                >
+                  EGW Commentary
+                </button>
+                <button
+                  onClick={() => {
+                    const txt = liveVersesA[verseNum - 1] || currentVerse.versions[langA] || '';
+                    playSuccess();
+                    suite.sendToAcademy({ title: `${book} ${chapter}:${verseNum}`, content: txt, source: 'Vesper Bible' });
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${pillSelectBtn}`}
+                  title="Study Loop: Send current verse to Solstice Academy flashcards"
+                >
+                  → Solstice
+                </button>
               </div>
             </div>
+            {showCommentaryDrawer && (
+              <div
+                style={{ backgroundColor: 'var(--mz-surface)', borderColor: 'var(--mz-border)', color: 'var(--mz-ink)' }}
+                className="border rounded-xl p-4 mb-2 max-h-60 overflow-y-auto space-y-2 shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-80">
+                    {chapterCommentary ? `${chapterCommentary.volumeTitle} · ${bName(book)} ${chapter}` : `EGW Commentary · ${bName(book)} ${chapter}`}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {chapterCommentary && (
+                      <>
+                        <button
+                          onClick={() => api.speakOffline(`${book} Chapter ${chapter}. ${chapterCommentary.section.text.slice(0, 1200)}`)}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillSelectBtn}`}
+                        >
+                          Listen
+                        </button>
+                        <button
+                          onClick={() => {
+                            playSuccess();
+                            suite.sendToAcademy({ title: `${book} ${chapter} (EGW Commentary)`, content: chapterCommentary.section.text.slice(0, 320), source: 'EGW Commentary' });
+                          }}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillSelectBtn}`}
+                        >
+                          → Solstice
+                        </button>
+                      </>
+                    )}
+                    <button onClick={() => setShowCommentaryDrawer(false)} className="text-xs font-bold opacity-60 hover:opacity-100">✕</button>
+                  </div>
+                </div>
+                {commentaryLoading ? (
+                  <div className="text-xs opacity-65">Loading commentary…</div>
+                ) : chapterCommentary ? (
+                  <div className="text-xs leading-relaxed whitespace-pre-line opacity-90">
+                    {chapterCommentary.section.text}
+                  </div>
+                ) : (
+                  <div className="text-xs opacity-65">
+                    No selective EGW Bible Commentary section recorded for {bName(book)} Chapter {chapter}.
+                  </div>
+                )}
+              </div>
+            )}
 
               {/* Full-Chapter Continuous Interleaved Parallel Reader */}
               {(() => {
@@ -1370,12 +1485,156 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
         </div>
       )}
 
-      {/* TAB 2: DEVOTIONAL CARDS (Wide Multi-Column 16:9 Grid -> Balanced 2-Column 1:1 Expanded View) */}
+      {/* TAB 2: DEVOTIONAL CARDS (21 EGW Daily Devotionals + Curated 16:9 Grid -> 1:1 Expanded View) */}
       {tab === 'devotionals' && (
         <div className="flex-1 flex flex-col p-5 sm:p-7 min-h-0 overflow-hidden">
-          {!selectedDevotional ? (
+          {selectedEgwDevMeta ? (
+            (() => {
+              const reading = selectedEgwDevDoc ? resolveDailyReading(selectedEgwDevDoc, devMonth, devDay) : null;
+              const readKey = `${selectedEgwDevMeta.id}-${devMonth}-${devDay}`;
+              return (
+                <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col gap-4 min-h-0 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => { setSelectedEgwDevMeta(null); setSelectedEgwDevDoc(null); }}
+                        className={`px-4 py-1.5 rounded-full border text-xs font-semibold ${cardClasses}`}
+                      >
+                        ← All Devotionals
+                      </button>
+                      <span className="text-sm font-bold">{selectedEgwDevMeta.title}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button onClick={() => shiftDevDay(-1)} className={`px-2.5 py-1 rounded-full text-xs font-bold ${pillSelectBtn}`}>‹ Prev</button>
+                      <ThemedSelect
+                        value={devMonth}
+                        options={MONTHS.map((m) => ({ value: m, label: m }))}
+                        onChange={setDevMonth}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                      />
+                      <ThemedSelect
+                        value={devDay}
+                        options={Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))}
+                        onChange={(v) => setDevDay(Number(v))}
+                        btnClass={pillSelectBtn}
+                        menuClass={pillSelectMenu}
+                        activeClass={accentBtnClass}
+                      />
+                      <button onClick={() => shiftDevDay(1)} className={`px-2.5 py-1 rounded-full text-xs font-bold ${pillSelectBtn}`}>Next ›</button>
+                      <button
+                        onClick={() => {
+                          const now = new Date();
+                          setDevMonth(MONTHS[now.getMonth()]);
+                          setDevDay(now.getDate());
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${accentBtnClass}`}
+                      >
+                        Today
+                      </button>
+                    </div>
+                  </div>
+                  <div className={`flex-1 rounded-[24px] border p-6 sm:p-8 overflow-y-auto space-y-4 min-h-0 ${cardClasses}`}>
+                    {egwDevLoading ? (
+                      <div className="text-sm opacity-70">Loading {selectedEgwDevMeta.title}…</div>
+                    ) : reading ? (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-mono uppercase tracking-wider opacity-65">
+                            {reading.chapterTitle} · {selectedEgwDevMeta.sections} Daily Readings
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => api.speakOffline(`${reading.section.title}. ${reading.section.text.slice(0, 1400)}`)}
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${accentBtnClass}`}
+                            >
+                              {bt.listen}
+                            </button>
+                            <button
+                              onClick={() => {
+                                playSuccess();
+                                suite.sendToAcademy({ title: reading.section.title, content: reading.section.text.slice(0, 320), source: 'EGW Devotional' });
+                              }}
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${pillSelectBtn}`}
+                            >
+                              → Solstice
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (!completedDevs[readKey]) {
+                                  setCompletedDevs((p) => ({ ...p, [readKey]: true }));
+                                  awardHabitsXp(25, 10, `EGW Devotional: ${reading.section.title}`);
+                                }
+                              }}
+                              className={`px-3 py-1 rounded-full text-xs font-bold ${completedDevs[readKey] ? 'bg-[#10b981] text-white' : pillSelectBtn}`}
+                            >
+                              {completedDevs[readKey] ? '✓ Completed' : 'Complete (+25 XP)'}
+                            </button>
+                          </div>
+                        </div>
+                        <h3 className="text-xl sm:text-2xl font-bold leading-snug">{reading.section.title}</h3>
+                        <div className="text-sm sm:text-base leading-relaxed whitespace-pre-line opacity-90">
+                          {reading.section.text}
+                        </div>
+                        {selectedEgwDevDoc?.provenance?.source && (
+                          <div className="pt-3 border-t border-current/10 text-[11px] opacity-60">
+                            Source: {selectedEgwDevDoc.provenance.source} · {selectedEgwDevDoc.provenance.license || 'personal-use-only'}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-sm opacity-70">Reading not found for {devMonth} {devDay}.</div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()
+          ) : !selectedDevotional ? (
             <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
-              <div className="flex-1 overflow-y-auto pr-1 min-h-0">
+              <div className="flex-1 overflow-y-auto pr-1 min-h-0 space-y-6">
+                {egwDevBooks.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold uppercase tracking-wider opacity-80">
+                          EGW Daily Devotionals ({egwDevBooks.length} Books · {egwDevBooks.reduce((a, b) => a + b.sections, 0).toLocaleString()} Readings)
+                        </h3>
+                        <p className="text-xs opacity-65">Pick any volume for {devMonth} {devDay} reading</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <ThemedSelect
+                          value={devMonth}
+                          options={MONTHS.map((m) => ({ value: m, label: m }))}
+                          onChange={setDevMonth}
+                          btnClass={pillSelectBtn}
+                          menuClass={pillSelectMenu}
+                          activeClass={accentBtnClass}
+                        />
+                        <ThemedSelect
+                          value={devDay}
+                          options={Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))}
+                          onChange={(v) => setDevDay(Number(v))}
+                          btnClass={pillSelectBtn}
+                          menuClass={pillSelectMenu}
+                          activeClass={accentBtnClass}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                      {egwDevBooks.map((b) => (
+                        <button
+                          key={b.id}
+                          onClick={() => openEgwDevotional(b)}
+                          className={`p-3.5 rounded-2xl border text-left hover:scale-[1.015] transition-transform flex flex-col justify-between gap-2 ${cardClasses}`}
+                        >
+                          <div className="text-xs font-bold leading-snug line-clamp-2">{b.title}</div>
+                          <div className="text-[10px] font-mono opacity-60">{b.sections} days</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pb-4">
                   {devotionals.map((dev) => (
                     <button

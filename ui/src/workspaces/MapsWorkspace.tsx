@@ -44,6 +44,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
   const [activeJourneyId, setActiveJourneyId] = useState<string>('');
   const [journeyStopIdx, setJourneyStopIdx] = useState(0);
   const [playingJourney, setPlayingJourney] = useState(false);
+  const [eraYear, setEraYear] = useState<number>(30); // -2000 (2000 BC) .. 100 (100 AD)
   const [directorMode, setDirectorMode] = useState(false);
   const [directorPts, setDirectorPts] = useState<[number, number][]>([]);
   const directorModeRef = useRef(directorMode);
@@ -532,7 +533,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
     }
 
     const inJapan = selectedPlace.lat >= 24 && selectedPlace.lat <= 46 && selectedPlace.lon >= 122 && selectedPlace.lon <= 148;
-    const forceWorld = selectedPlace.id.startsWith('fly-') && !inJapan;
+    const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId) || selectedPlace.id.startsWith('lm-') || selectedPlace.id.startsWith('fly-');
+    const forceWorld = isBiblicalView && !inJapan;
     const file = forceWorld
       ? 'world.pmtiles'
       : mapMode === 'streets'
@@ -552,7 +554,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           layers: [
             { id: 'bg', type: 'background', paint: { 'background-color': '#060812' } },
             { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': '#131a2d', 'fill-opacity': 0.95 } },
-            { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': roadColor, 'line-opacity': 0.38, 'line-width': 0.8 } },
+            { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.16 : 0.38, 'line-width': isBiblicalView ? 0.5 : 0.8 } },
             { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': '#e2e8f0', 'text-halo-color': '#060812', 'text-halo-width': 1.5 } }
           ]
         }
@@ -566,7 +568,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
             { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', paint: { 'fill-color': '#081224' } },
             { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', paint: { 'fill-color': '#13241f', 'fill-opacity': 0.45 } },
             { id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': '#1e293b', 'fill-opacity': 0.72 } },
-            { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', paint: { 'line-color': roadColor, 'line-opacity': 0.65, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 14, 2.2] } },
+            { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.15 : 0.65, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 14, 1.8] } },
             { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#070913', 'text-halo-width': 2 } }
           ]
         };
@@ -578,12 +580,18 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
 
     setMapError(false);
     let map: any = null;
+    const initCenter: [number, number] = activeJourney?.stops?.[0]
+      ? [activeJourney.stops[0].lon, activeJourney.stops[0].lat]
+      : isWorld || isBiblicalView
+      ? [selectedPlace.lon, selectedPlace.lat]
+      : [139.69, 35.68];
+    const initZoom = activeJourney ? 5.6 : isBiblicalView ? 5.2 : isWorld ? 2.1 : 10.5;
     try {
       map = new ml.Map({
         container,
         style,
-        center: isWorld || selectedPlace.id.startsWith('fly-') ? [selectedPlace.lon, selectedPlace.lat] : [139.69, 35.68],
-        zoom: selectedPlace.id.startsWith('fly-') ? 5.2 : isWorld ? 2.1 : 10.5,
+        center: initCenter,
+        zoom: initZoom,
         attributionControl: false
       });
       map.on('load', () => {
@@ -1000,10 +1008,17 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
             value={activeJourneyId}
             onChange={(e) => {
               playClick();
-              setActiveJourneyId(e.target.value);
+              const jid = e.target.value;
+              setActiveJourneyId(jid);
               setJourneyStopIdx(0);
               setPlayingJourney(false);
-              if (e.target.value) setMapMode('streets');
+              const j = BIBLICAL_JOURNEYS.find((x) => x.id === jid);
+              if (j && j.stops[0]) {
+                const s0 = j.stops[0];
+                setSelectedPlace({ id: `fly-journey-${j.id}`, name: s0.name, country: j.name, lat: s0.lat, lon: s0.lon, kind: 'city' });
+                setMapMode('streets');
+                mapInstanceRef.current?.flyTo?.({ center: [s0.lon, s0.lat], zoom: 5.8, duration: 900 });
+              }
             }}
             className="h-5 px-1 border border-current/30 bg-transparent text-[0.52rem] uppercase"
             title="Follow Historical Biblical Journey Routes"
@@ -1099,6 +1114,33 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           <div className="p-3 space-y-1.5">
             <div className="font-mono text-[10px] text-[#F0CC66] font-bold">{activeLandmark.scriptures} · {activeLandmark.era}</div>
             <p className="text-xs leading-relaxed opacity-85">{activeLandmark.description}</p>
+            {/* Biblical Time-Travel Scrubber (2000 BC -> 100 AD) */}
+            <div className="pt-1 border-t border-current/15 space-y-0.5">
+              <div className="flex items-center justify-between font-mono text-[8.5px] uppercase opacity-75">
+                <span>TIMELINE: {eraYear < 0 ? `${Math.abs(eraYear)} BC` : `${eraYear} AD`}</span>
+                <span>
+                  {eraYear < -1450 ? 'Patriarchal' : eraYear < -1000 ? 'Exodus & Judges' : eraYear < -586 ? 'Kingdom Era' : eraYear < 0 ? 'Exile & Second Temple' : 'Ministry & Apostolic'}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={-2000}
+                max={100}
+                step={50}
+                value={eraYear}
+                onChange={(e) => {
+                  const yr = Number(e.target.value);
+                  setEraYear(yr);
+                  const targetId = yr < -1450 ? 'ur' : yr < -1000 ? 'sinai' : yr < -586 ? 'jerusalem' : yr < 0 ? 'babylon' : 'capernaum';
+                  const lm = BIBLICAL_LANDMARKS.find((x) => x.id === targetId);
+                  if (lm) {
+                    setActiveLandmark(lm);
+                    mapInstanceRef.current?.flyTo?.({ center: [lm.lon, lm.lat], zoom: 5.8, duration: 700 });
+                  }
+                }}
+                className="w-full accent-[#F0CC66] h-1"
+              />
+            </div>
             {/* Nearby Landmarks (within 150 km) */}
             <div className="flex flex-wrap items-center gap-1 pt-1">
               <span className="font-mono text-[8.5px] uppercase opacity-60 mr-1">NEARBY (&lt;150KM):</span>

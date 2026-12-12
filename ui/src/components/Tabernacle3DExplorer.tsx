@@ -663,6 +663,8 @@ export default function App(): React.ReactElement {
     pt: { full: 'Tabernáculo 3D', objects: 'Objetos Sagrados', night: 'Noite', day: 'Dia', hideRoof: 'Ocultar Teto', showRoof: 'Ver Teto', pins: 'Pinos', orbit: 'Órbita' },
   }[lang] || { full: 'Full Tabernacle', objects: 'Sacred Objects (Detailed)', night: 'Night Study', day: 'Daylight', hideRoof: 'Hide Roof', showRoof: 'Show Roof', pins: 'Pins', orbit: 'Orbit' };
   const [selectedStudioItem, setSelectedStudioItem] = useState<StudioArtifactKey>('ark');
+  const [spotQuizId, setSpotQuizId] = useState<StudioArtifactKey | null>(null);
+  const [spotScore, setSpotScore] = useState(0);
   const [activeCallout, setActiveCallout] = useState<StudioCallout | null>(null);
   const [studioAutoRotate, setStudioAutoRotate] = useState<boolean>(true);
   const [showStudioLabels, setShowStudioLabels] = useState<boolean>(true);
@@ -3481,8 +3483,16 @@ export default function App(): React.ReactElement {
             </div>
           )}
 
-          {/* Bottom Studio Artifact Selector Bar */}
-          <footer className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-center pointer-events-none">
+          {/* Bottom Studio Artifact Selector Bar + Spot the Artifact Quiz */}
+          <footer className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-center gap-2 pointer-events-none">
+            {spotQuizId && (
+              <div className="pointer-events-auto px-4 py-1.5 rounded-full bg-amber-500 text-stone-950 text-xs font-bold shadow-lg flex items-center gap-3">
+                <span>
+                  Spot the Artifact: Find "{STUDIO_ARTIFACTS.find((x) => x.id === spotQuizId)?.name.replace(' (Cutaway)', '')}" · Score: {spotScore}
+                </span>
+                <button onClick={() => setSpotQuizId(null)} className="underline opacity-80 hover:opacity-100">Exit</button>
+              </div>
+            )}
             <div
               className={`pointer-events-auto flex items-center gap-1.5 sm:gap-2 backdrop-blur-md border p-2 rounded-2xl shadow-2xl max-w-full overflow-x-auto transition-colors ${
                 themeMode === 'night'
@@ -3490,6 +3500,15 @@ export default function App(): React.ReactElement {
                   : 'bg-amber-50/92 border-amber-800/25'
               }`}
             >
+              <button
+                onClick={() => {
+                  const pick = STUDIO_ARTIFACTS[Math.floor(Math.random() * STUDIO_ARTIFACTS.length)].id;
+                  setSpotQuizId(pick);
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-emerald-600 text-white hover:bg-emerald-500"
+              >
+                Spot Quiz
+              </button>
               {STUDIO_ARTIFACTS.map((item) => {
                 const active = selectedStudioItem === item.id;
                 return (
@@ -3498,6 +3517,11 @@ export default function App(): React.ReactElement {
                     onClick={() => {
                       setSelectedStudioItem(item.id);
                       setActiveCallout(null);
+                      if (spotQuizId === item.id) {
+                        setSpotScore((s) => s + 1);
+                        const nextPick = STUDIO_ARTIFACTS[Math.floor(Math.random() * STUDIO_ARTIFACTS.length)].id;
+                        setSpotQuizId(nextPick);
+                      }
                     }}
                     className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                       active

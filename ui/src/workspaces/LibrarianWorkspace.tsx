@@ -46,9 +46,15 @@ const LibrarianWorkspace: React.FC = () => {
   const hoveredDoorRef = useRef<string | null>(hoveredDoorLabel);
   hoveredDoorRef.current = hoveredDoorLabel;
   const assignRequestRef = useRef<{ id: string; room: 'corridor' | 'main-office' | 'meeting-room' | 'server-room' | 'lunch-room' } | null>(null);
-  const draggedAgentRef = useRef<{ id: 'archivist' | 'vector' | 'field' | 'synth'; pctX: number; pctY: number } | null>(null);
+  const draggedAgentRef = useRef<{
+    id: 'archivist' | 'vector' | 'field' | 'synth';
+    pctX: number;
+    pctY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
   const stageMetricsRef = useRef<{ ox: number; oy: number; sw: number; sh: number }>({ ox: 0, oy: 0, sw: 800, sh: 600 });
-  const agentHitRef = useRef<{ id: 'archivist' | 'vector' | 'field' | 'synth'; x: number; y: number; r: number }[]>([]);
+  const agentHitRef = useRef<{ id: 'archivist' | 'vector' | 'field' | 'synth'; x: number; y: number; r: number; footX: number; footY: number }[]>([]);
   const doorHitRef = useRef<{ toRoom: 'corridor' | 'main-office' | 'meeting-room' | 'server-room' | 'lunch-room'; label: string; x: number; y: number; w: number; h: number }[]>([]);
   const collabStateRef = useRef<{ active: boolean; primaryId: string; partnerId: string; bubbleA: string; bubbleB: string; until: number }>({
     active: false,
@@ -383,7 +389,14 @@ const LibrarianWorkspace: React.FC = () => {
         ctx.fillStyle = isSelected ? '#F0CC66' : ag.color;
         ctx.fillText(ag.name, px, py + 15);
 
-        agentHitRef.current.push({ id: ag.id, x: px, y: py - charH * 0.45, r: Math.max(34, charW * 1.15) });
+        agentHitRef.current.push({
+          id: ag.id,
+          x: px,
+          y: py - charH * 0.45,
+          r: Math.max(42, charW * 1.45),
+          footX: px,
+          footY: py,
+        });
 
         if (isCollab && (ag.id === collabStateRef.current.primaryId || ag.id === collabStateRef.current.partnerId)) {
           const msg = ag.id === collabStateRef.current.primaryId ? collabStateRef.current.bubbleA : collabStateRef.current.bubbleB;
@@ -582,13 +595,24 @@ const LibrarianWorkspace: React.FC = () => {
             const rect = e.currentTarget.getBoundingClientRect();
             const mx = e.clientX - rect.left;
             const my = e.clientY - rect.top;
-            const hit = agentHitRef.current.find((a) => Math.hypot(a.x - mx, a.y - my) <= a.r);
-            if (hit) {
-              setSelectedAgentId(hit.id);
+            // Pick closest agent within generous hitbox
+            let best: (typeof agentHitRef.current)[number] | null = null;
+            let bestDist = Infinity;
+            for (const a of agentHitRef.current) {
+              const d = Math.hypot(a.x - mx, a.y - my);
+              if (d <= a.r && d < bestDist) {
+                best = a;
+                bestDist = d;
+              }
+            }
+            if (best) {
+              setSelectedAgentId(best.id);
               const { ox, oy, sw, sh } = stageMetricsRef.current;
-              const pctX = Math.max(10, Math.min(90, ((mx - ox) / Math.max(1, sw)) * 100));
-              const pctY = Math.max(25, Math.min(88, ((my - oy) / Math.max(1, sh)) * 100));
-              draggedAgentRef.current = { id: hit.id, pctX, pctY };
+              const offsetX = mx - best.footX;
+              const offsetY = my - best.footY;
+              const pctX = Math.max(10, Math.min(90, ((mx - offsetX - ox) / Math.max(1, sw)) * 100));
+              const pctY = Math.max(25, Math.min(88, ((my - offsetY - oy) / Math.max(1, sh)) * 100));
+              draggedAgentRef.current = { id: best.id, pctX, pctY, offsetX, offsetY };
               e.currentTarget.setPointerCapture(e.pointerId);
             }
           }}
@@ -598,8 +622,9 @@ const LibrarianWorkspace: React.FC = () => {
             const my = e.clientY - rect.top;
             if (draggedAgentRef.current) {
               const { ox, oy, sw, sh } = stageMetricsRef.current;
-              draggedAgentRef.current.pctX = Math.max(10, Math.min(90, ((mx - ox) / Math.max(1, sw)) * 100));
-              draggedAgentRef.current.pctY = Math.max(25, Math.min(88, ((my - oy) / Math.max(1, sh)) * 100));
+              const { offsetX, offsetY } = draggedAgentRef.current;
+              draggedAgentRef.current.pctX = Math.max(10, Math.min(90, ((mx - offsetX - ox) / Math.max(1, sw)) * 100));
+              draggedAgentRef.current.pctY = Math.max(25, Math.min(88, ((my - offsetY - oy) / Math.max(1, sh)) * 100));
               return;
             }
             const door = doorHitRef.current.find((d) => mx >= d.x && mx <= d.x + d.w && my >= d.y && my <= d.y + d.h);

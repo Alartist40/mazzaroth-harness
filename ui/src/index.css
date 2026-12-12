@@ -46,6 +46,19 @@ select option {
   filter: none !important;
 }
 
+/* Crisper Focus Rings for keyboard-first navigation */
+:focus-visible {
+  outline: 2px solid var(--mz-accent, #F0CC66) !important;
+  outline-offset: 2px;
+}
+
+/* Adaptive Density Mode (Touch / Field): scales interactive controls for field tablets */
+.touch-density button,
+.touch-density select,
+.touch-density input {
+  min-height: 38px;
+}
+
 /* Universal Architectural Theme Tokens (Cream, Night, Catacomb Terracotta, Royal Amethyst) */
 :root,
 .suite-night {

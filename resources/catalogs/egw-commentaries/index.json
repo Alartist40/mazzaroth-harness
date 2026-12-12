@@ -1,0 +1,108 @@
+{
+  "corpus": "egw-commentaries",
+  "category": "commentary",
+  "language": "en",
+  "source": "https://whiteestate.org/books/egw-books/books/",
+  "license": "personal-use-only",
+  "license_url": "https://whiteestate.org/legal-notice/",
+  "retrieved": "2026-12-12",
+  "count": 8,
+  "books": [
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-1-egw",
+      "title": "SDA Bible Commentary, vol. 1 (EGW)",
+      "book_id": 90,
+      "reader_url": "https://m.egwwritings.org/en/book/90/info",
+      "epub_file": "epub/sda-bible-commentary-vol-1-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-1-egw.json",
+      "chapters": 5,
+      "sections": 84,
+      "chars": 161952,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-2-egw",
+      "title": "SDA Bible Commentary, vol. 2 (EGW)",
+      "book_id": 91,
+      "reader_url": "https://m.egwwritings.org/en/book/91/info",
+      "epub_file": "epub/sda-bible-commentary-vol-2-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-2-egw.json",
+      "chapters": 6,
+      "sections": 79,
+      "chars": 196109,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-3-egw",
+      "title": "SDA Bible Commentary, vol. 3 (EGW)",
+      "book_id": 92,
+      "reader_url": "https://m.egwwritings.org/en/book/92/info",
+      "epub_file": "epub/sda-bible-commentary-vol-3-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-3-egw.json",
+      "chapters": 9,
+      "sections": 91,
+      "chars": 156875,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-4-egw",
+      "title": "SDA Bible Commentary, vol. 4 (EGW)",
+      "book_id": 93,
+      "reader_url": "https://m.egwwritings.org/en/book/93/info",
+      "epub_file": "epub/sda-bible-commentary-vol-4-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-4-egw.json",
+      "chapters": 9,
+      "sections": 79,
+      "chars": 194577,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-5-egw",
+      "title": "SDA Bible Commentary, vol. 5 (EGW)",
+      "book_id": 94,
+      "reader_url": "https://m.egwwritings.org/en/book/94/info",
+      "epub_file": "epub/sda-bible-commentary-vol-5-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-5-egw.json",
+      "chapters": 4,
+      "sections": 82,
+      "chars": 314092,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-6-egw",
+      "title": "SDA Bible Commentary, vol. 6 (EGW)",
+      "book_id": 95,
+      "reader_url": "https://m.egwwritings.org/en/book/95/info",
+      "epub_file": "epub/sda-bible-commentary-vol-6-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-6-egw.json",
+      "chapters": 6,
+      "sections": 76,
+      "chars": 293835,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-7-egw",
+      "title": "SDA Bible Commentary, vol. 7 (EGW)",
+      "book_id": 96,
+      "reader_url": "https://m.egwwritings.org/en/book/96/info",
+      "epub_file": "epub/sda-bible-commentary-vol-7-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-7-egw.json",
+      "chapters": 14,
+      "sections": 79,
+      "chars": 364586,
+      "status": "ok"
+    },
+    {
+      "id": "egw-commentary-sda-bible-commentary-vol-7a-egw",
+      "title": "SDA Bible Commentary, vol. 7A (EGW)",
+      "book_id": 97,
+      "reader_url": "https://m.egwwritings.org/en/book/97/info",
+      "epub_file": "epub/sda-bible-commentary-vol-7a-egw.epub",
+      "json_file": "json/egw-commentary-sda-bible-commentary-vol-7a-egw.json",
+      "chapters": 3,
+      "sections": 4,
+      "chars": 121201,
+      "status": "ok"
+    }
+  ]
+}

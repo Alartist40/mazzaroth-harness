@@ -14,7 +14,7 @@ const DB_FOLDERS = [
 
 function catToFolder(raw: any, idx: number) {
   const c = `${raw.category || ''} ${raw.domain || ''} ${raw.tier || ''} ${raw.label || ''}`.toLowerCase();
-  if (c.includes('egw') || c.includes('ellen')) return DB_FOLDERS[1];
+  if (c.includes('egw') || c.includes('ellen') || c.includes('devotional') || c.includes('commentary')) return DB_FOLDERS[1];
   if (c.includes('gutenberg') || c.includes('pg-')) return DB_FOLDERS[6];
   if (c.includes('bible') || c.includes('scripture') || c.includes('theology')) return DB_FOLDERS[0];
   if (c.includes('astro') || c.includes('constell') || c.includes('star') || c.includes('science')) return DB_FOLDERS[2];

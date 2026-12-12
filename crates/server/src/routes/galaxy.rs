@@ -180,6 +180,8 @@ pub async fn handle_galaxy(
             "medical" | "health" | "wikipedia-health" => "#f87171",
             "scripture" | "bible" | "wikipedia-theology" => "#facc15",
             "egw" => "#f59e0b",
+            "devotional" => "#f472b6",
+            "commentary" => "#a78bfa",
             "astronomy" | "wikipedia-astronomy" | "wikipedia-science" => "#38bdf8",
             "literature" | "gutenberg" => "#fb923c",
             "youth" => "#fb7185",
@@ -244,6 +246,8 @@ pub async fn handle_galaxy(
                             "medical" | "health" => "clinical",
                             "astronomy" => "celestial",
                             "survival" => "protocol",
+                            "devotional" => "devotion",
+                            "commentary" => "exegesis",
                             _ => "section",
                         };
 
