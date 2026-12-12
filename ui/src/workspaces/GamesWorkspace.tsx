@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { OrionArcadePack } from '../components/OrionArcadePack';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
@@ -889,6 +890,13 @@ export const GamesWorkspace: React.FC = () => {
                 <p className="text-xs opacity-80">Defeat enemies in Battle Crossword or clear Verse Scramble & Star-Hopper Memory to complete your binder!</p>
               </div>
             </div>
+            <OrionArcadePack
+              isCream={isCream}
+              onReward={(sub, xp, label, unlock) => {
+                recordSubjectXp(sub, xp, label);
+                if (unlock) unlockRandomCard(sub);
+              }}
+            />
           </div>
         )}
       </div>

@@ -339,7 +339,14 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
   const isCream = theme === 'cream';
   const [dayNum, setDayNum] = useState(1);
   const [completedDays, setCompletedDays] = usePersistedState<number[]>('mazzaroth_pyxis_days', []);
+  const [traceLine, setTraceLine] = useState<number>(0);
   const lesson = PYTHON_30_DAYS[dayNum - 1] || PYTHON_30_DAYS[0];
+  const codeLines = lesson.code.split('\n');
+  const tracedVars = codeLines.slice(0, traceLine + 1).reduce<Record<string, string>>((acc, ln) => {
+    const m = ln.trim().match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
+    if (m) acc[m[1]] = m[2];
+    return acc;
+  }, {});
   const trPy = {
     en: { title: 'Pyxis · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' },
     ja: { title: 'Pyxis · 30日間Python講座', test: 'Spectraノートで実行 →', done: '完了' },
@@ -424,9 +431,38 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
               <strong>Watch Out:</strong> {lesson.pitfall}
             </div>
           </div>
-          <div className="space-y-1">
-            <div className="font-mono text-[10px] uppercase opacity-65">Example Code</div>
-            <pre className="p-3 border border-current/20 bg-black/25 font-mono text-xs overflow-x-auto">{lesson.code}</pre>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="font-mono text-[10px] uppercase opacity-65">Interactive Code Tracer (Line {Math.min(traceLine + 1, codeLines.length)} / {codeLines.length})</div>
+              <div className="flex gap-1.5 font-mono text-[10px]">
+                <button onClick={() => { playClick(); setTraceLine(0); }} className={`px-2 py-0.5 border ${btnCls}`}>RESET</button>
+                <button onClick={() => { playClick(); setTraceLine((t) => (t + 1) % codeLines.length); }} className="px-2.5 py-0.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-bold">STEP →</button>
+              </div>
+            </div>
+            <div className="p-2.5 border border-current/20 bg-black/25 font-mono text-xs overflow-x-auto space-y-0.5">
+              {codeLines.map((ln, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setTraceLine(idx)}
+                  className={`px-2 py-0.5 cursor-pointer flex gap-3 ${
+                    idx === traceLine ? 'bg-[#F0CC66]/20 border-l-2 border-[#F0CC66] font-bold' : 'opacity-80'
+                  }`}
+                >
+                  <span className="opacity-45 select-none w-4 text-right">{idx + 1}</span>
+                  <span>{ln}</span>
+                </div>
+              ))}
+            </div>
+            {Object.keys(tracedVars).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                <span className="opacity-65 self-center">LIVE VARIABLES:</span>
+                {Object.entries(tracedVars).map(([k, v]) => (
+                  <span key={k} className="px-2 py-0.5 border border-[#4ECDC4]/45 bg-[#4ECDC4]/10 text-[#4ECDC4]">
+                    {k} = <strong>{v}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div className="p-3.5 border border-current/20 space-y-1">
             <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Practice Challenge</div>

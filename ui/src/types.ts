@@ -14,7 +14,11 @@ export type ModuleId =
   | 'library'
   | 'jym'
   | 'botany'
-  | 'almanac';
+  | 'almanac'
+  | 'helios'
+  | 'cadence'
+  | 'ledger'
+  | 'loom';
 
 export interface ModuleFeature {
   num: string;

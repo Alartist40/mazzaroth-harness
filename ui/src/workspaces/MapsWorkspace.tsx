@@ -160,8 +160,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
     }).slice(0, 40);
   }, [query, offlineOnly, installedPackKeys]);
 
-  const distanceKm = useMemo(() => {
-    if (pins.length < 2) return 0;
+  const { distanceKm, bearingDeg, hikeHours } = useMemo(() => {
+    if (pins.length < 2) return { distanceKm: 0, bearingDeg: 0, hikeHours: 0 };
     const toRad = (d: number) => (d * Math.PI) / 180;
     let total = 0;
     for (let i = 0; i < pins.length - 1; i++) {
@@ -174,7 +174,14 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
         Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
       total += 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
     }
-    return Math.round(total);
+    const p1 = pins[0];
+    const p2 = pins[pins.length - 1];
+    const y = Math.sin(toRad(p2.lon - p1.lon)) * Math.cos(toRad(p2.lat));
+    const x = Math.cos(toRad(p1.lat)) * Math.sin(toRad(p2.lat)) - Math.sin(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.cos(toRad(p2.lon - p1.lon));
+    const brg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
+    // Naismith's Rule: 5 km/h flat + ~1 hr per 600 m climb (estimated 120 m climb per 10 km terrain)
+    const hrs = Number((total / 5 + (total * 12) / 600).toFixed(1));
+    return { distanceKm: Math.round(total), bearingDeg: brg, hikeHours: hrs };
   }, [pins]);
 
   const focusPlace = (p: WorldPlace, appendPin = false) => {
@@ -923,7 +930,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           ))}
         </div>
         <span className={`border-l pl-3 font-bold ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          {distanceKm.toLocaleString()} KM ({pins.length} PINS)
+          {distanceKm.toLocaleString()} KM · BRG {bearingDeg}° · ~{hikeHours}H HIKE ({pins.length} PINS)
         </span>
         <div className={`flex items-center gap-1 border-l pl-2.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           <input

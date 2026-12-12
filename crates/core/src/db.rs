@@ -1448,6 +1448,20 @@ impl LibrarianDb {
         Ok((cols, rows_out))
     }
 
+    /// Cap SQLite cache to 4 MB and disable mmap for 2 GB RAM SBCs / older PCs.
+    pub fn apply_low_ram_pragmas(&self) -> anyhow::Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute_batch("PRAGMA cache_size = -4000; PRAGMA mmap_size = 0; PRAGMA temp_store = FILE;")?;
+        Ok(())
+    }
+
+    /// Run lightweight SQLite query-planner optimization.
+    pub fn optimize_quiet(&self) -> anyhow::Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute_batch("PRAGMA optimize;")?;
+        Ok(())
+    }
+
     /// Run SQLite query-planner optimization and WAL checkpoint on graceful shutdown.
     pub fn run_pragma_optimize(&self) -> Result<()> {
         let conn = self.conn.lock().map_err(|_| anyhow::anyhow!("DB mutex poisoned"))?;

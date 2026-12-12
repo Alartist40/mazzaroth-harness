@@ -3,6 +3,7 @@ import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
+import { encryptLocalText, decryptLocalText } from '../utils/vaultCrypto';
 import { playClick, playSuccess } from '../utils/sfx';
 
 const MORSE_MAP: Record<string, string> = {
@@ -200,18 +201,37 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
               </div>
             </div>
             <div className={`lg:col-span-7 border p-4 flex flex-col gap-3 ${cardCls}`}>
-              <div className="flex items-center justify-between">
+              <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-bold uppercase tracking-wider">Field Expedition Journal</span>
-                <button
-                  onClick={() => {
-                    const blob = new Blob([journal], { type: 'text/markdown' });
-                    const u = URL.createObjectURL(blob);
-                    const a = document.createElement('a'); a.href = u; a.download = 'chronos-field-log.md'; a.click(); URL.revokeObjectURL(u);
-                  }}
-                  className={`px-2.5 py-1 border font-mono text-[10px] font-bold ${btnCls}`}
-                >
-                  EXPORT .MD
-                </button>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={async () => {
+                      const locked = journal.startsWith('MZENC1:');
+                      const pw = window.prompt(locked ? 'Enter passphrase to decrypt journal:' : 'Enter passphrase to AES-256-GCM encrypt journal:');
+                      if (!pw) return;
+                      try {
+                        setJournal(locked ? await decryptLocalText(journal, pw) : await encryptLocalText(journal, pw));
+                        playSuccess();
+                      } catch {
+                        window.alert('Incorrect passphrase or corrupted ciphertext.');
+                      }
+                    }}
+                    className={`px-2.5 py-1 border font-mono text-[10px] font-bold ${journal.startsWith('MZENC1:') ? 'border-[#F0CC66] text-[#F0CC66]' : btnCls}`}
+                  >
+                    {journal.startsWith('MZENC1:') ? 'UNLOCK AES' : 'ENCRYPT AES'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const blob = new Blob([journal], { type: 'text/markdown' });
+                      const u = URL.createObjectURL(blob);
+                      const a = document.createElement('a'); a.href = u; a.download = 'chronos-field-log.md'; a.click(); URL.revokeObjectURL(u);
+                    }}
+                    className={`px-2.5 py-1 border font-mono text-[10px] font-bold ${btnCls}`}
+                  >
+                    EXPORT .MD
+                  </button>
+                </div>
               </div>
               <textarea
                 value={journal}

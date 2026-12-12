@@ -24,6 +24,52 @@ const INITIAL_SCENE: MeshNode[] = [
   { id: 'm3', name: 'Central Orb', shape: 'sphere', x: 0, y: 0.2, z: 0, scale: 0.55, color: '#c084fc' },
 ];
 
+const NOVA_BLUEPRINTS: { id: string; label: string; nodes: MeshNode[] }[] = [
+  {
+    id: 'shelter',
+    label: 'A-Frame Camp Shelter',
+    nodes: [
+      { id: 's1', name: 'Ground Mat', shape: 'cube', x: 0, y: -1.1, z: 0, scale: 1.8, color: '#5c4328' },
+      { id: 's2', name: 'Ridge Pole', shape: 'cylinder', x: 0, y: 0.2, z: 0, scale: 0.5, color: '#b45309' },
+      { id: 's3', name: 'Tarp Canopy', shape: 'cone', x: 0, y: 0.5, z: 0, scale: 1.7, color: '#2f6f4e' },
+      { id: 's4', name: 'Campfire Core', shape: 'sphere', x: 1.4, y: -0.8, z: 0.8, scale: 0.45, color: '#f97316' },
+    ],
+  },
+  {
+    id: 'ark',
+    label: 'Ark of the Covenant',
+    nodes: [
+      { id: 'a1', name: 'Acacia Chest', shape: 'cube', x: 0, y: -0.4, z: 0, scale: 1.4, color: '#d97706' },
+      { id: 'a2', name: 'Mercy Seat', shape: 'cube', x: 0, y: 0.35, z: 0, scale: 1.45, color: '#facc15' },
+      { id: 'a3', name: 'Left Cherub', shape: 'cone', x: -0.55, y: 0.9, z: 0, scale: 0.55, color: '#fde047' },
+      { id: 'a4', name: 'Right Cherub', shape: 'cone', x: 0.55, y: 0.9, z: 0, scale: 0.55, color: '#fde047' },
+      { id: 'a5', name: 'Carrying Pole L', shape: 'cylinder', x: 0, y: -0.55, z: 0.8, scale: 0.3, color: '#eab308' },
+    ],
+  },
+  {
+    id: 'bridge',
+    label: 'Pathfinder Suspension Bridge',
+    nodes: [
+      { id: 'b1', name: 'Left Pylon', shape: 'cylinder', x: -1.4, y: 0, z: 0, scale: 0.65, color: '#78716c' },
+      { id: 'b2', name: 'Right Pylon', shape: 'cylinder', x: 1.4, y: 0, z: 0, scale: 0.65, color: '#78716c' },
+      { id: 'b3', name: 'Deck Plank W', shape: 'cube', x: -0.6, y: -0.4, z: 0, scale: 0.75, color: '#a16207' },
+      { id: 'b4', name: 'Deck Plank C', shape: 'cube', x: 0, y: -0.45, z: 0, scale: 0.75, color: '#ca8a04' },
+      { id: 'b5', name: 'Deck Plank E', shape: 'cube', x: 0.6, y: -0.4, z: 0, scale: 0.75, color: '#a16207' },
+      { id: 'b6', name: 'Anchor Ring', shape: 'torus', x: 0, y: 0.5, z: 0, scale: 0.9, color: '#38bdf8' },
+    ],
+  },
+  {
+    id: 'lantern',
+    label: 'Field Signal Lantern',
+    nodes: [
+      { id: 'l1', name: 'Fuel Base', shape: 'cylinder', x: 0, y: -0.9, z: 0, scale: 1.0, color: '#475569' },
+      { id: 'l2', name: 'Glass Globe', shape: 'sphere', x: 0, y: 0, z: 0, scale: 0.85, color: '#fef08a' },
+      { id: 'l3', name: 'Vent Cap', shape: 'cone', x: 0, y: 0.85, z: 0, scale: 0.85, color: '#334155' },
+      { id: 'l4', name: 'Bail Handle', shape: 'torus', x: 0, y: 1.25, z: 0, scale: 0.65, color: '#94a3b8' },
+    ],
+  },
+];
+
 const NovaWorkspace: React.FC = () => {
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
@@ -425,6 +471,32 @@ const NovaWorkspace: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Pathfinder & Sanctuary Blueprint Templates */}
+        <div className={`pt-3 mt-2 border-t space-y-1.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+          <div className={`font-mono text-[10px] font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+            BLUEPRINT TEMPLATES
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {NOVA_BLUEPRINTS.map((bp) => (
+              <button
+                key={bp.id}
+                onClick={() => {
+                  playSuccess();
+                  setScene(bp.nodes);
+                  setSelectedId(bp.nodes[0].id);
+                  setBuildStep(99);
+                  setStatus(`Loaded Blueprint: ${bp.label} (${bp.nodes.length} parts)`);
+                }}
+                className={`px-2 py-1.5 border font-mono text-[9.5px] font-bold text-left truncate ${
+                  isCream ? 'border-[#2B241C]/40 hover:bg-[#2B241C]/10' : 'border-[#EBE4D6]/25 hover:bg-white/10'
+                }`}
+              >
+                + {bp.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Biblical & Survival Diorama Challenges */}
         {(() => {

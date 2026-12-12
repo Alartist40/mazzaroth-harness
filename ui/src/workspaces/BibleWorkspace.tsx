@@ -980,6 +980,34 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 >
                   → Solstice
                 </button>
+                <button
+                  onClick={() => {
+                    playClick();
+                    const versesHtml = (liveVersesA.length ? liveVersesA : [currentVerse.versions[langA] || ''])
+                      .map((v, i) => `<p><strong>${i + 1}</strong> ${v}</p>`)
+                      .join('');
+                    const commHtml = chapterCommentary
+                      ? `<hr/><h3>EGW Commentary (${chapterCommentary.volumeTitle})</h3><p>${chapterCommentary.section.text.slice(0, 2200).replace(/\n/g, '<br/>')}</p>`
+                      : '';
+                    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${book} ${chapter} — Mazzaroth Study Sheet</title><style>body{font-family:Georgia,serif;max-width:740px;margin:32px auto;line-height:1.6;color:#111}h1{border-bottom:2px solid #222;padding-bottom:6px}</style></head><body><h1>${book} Chapter ${chapter} (${langA})</h1>${versesHtml}${commHtml}</body></html>`;
+                    const w = window.open('', '_blank');
+                    if (w) { w.document.write(html); w.document.close(); w.print(); }
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${pillSelectBtn}`}
+                  title="Export Printable Study Sheet (Chapter + EGW Commentary)"
+                >
+                  Print Sheet
+                </button>
+                <button
+                  onClick={() => {
+                    playSuccess();
+                    awardHabitsXp(15, 5, `Reading Plan: ${book} ${chapter}`);
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${pillSelectBtn}`}
+                  title="Check off this chapter in your Reading Plan & log Solstice Habit XP"
+                >
+                  ✓ Log Plan (+15 XP)
+                </button>
               </div>
             </div>
             {showCommentaryDrawer && (

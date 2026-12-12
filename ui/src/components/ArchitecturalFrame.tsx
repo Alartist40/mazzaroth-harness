@@ -168,6 +168,50 @@ export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
     versionLight: '#4338CA',
     versionDark: '#A5B4FC',
   },
+  helios: {
+    hex: '#F59E0B',
+    iconBgLight: 'rgba(245, 158, 11, 0.34)',
+    iconBgDark: 'rgba(245, 158, 11, 0.22)',
+    hoverTintLight: 'rgba(245, 158, 11, 0.24)',
+    hoverTintDark: 'rgba(245, 158, 11, 0.14)',
+    borderHoverLight: 'rgba(180, 83, 9, 0.85)',
+    borderHoverDark: 'rgba(252, 211, 77, 0.78)',
+    versionLight: '#B45309',
+    versionDark: '#FCD34D',
+  },
+  cadence: {
+    hex: '#EC4899',
+    iconBgLight: 'rgba(236, 72, 153, 0.30)',
+    iconBgDark: 'rgba(236, 72, 153, 0.22)',
+    hoverTintLight: 'rgba(236, 72, 153, 0.22)',
+    hoverTintDark: 'rgba(236, 72, 153, 0.14)',
+    borderHoverLight: 'rgba(190, 24, 93, 0.85)',
+    borderHoverDark: 'rgba(249, 168, 212, 0.78)',
+    versionLight: '#BE185D',
+    versionDark: '#F9A8D4',
+  },
+  ledger: {
+    hex: '#14B8A6',
+    iconBgLight: 'rgba(20, 184, 166, 0.30)',
+    iconBgDark: 'rgba(20, 184, 166, 0.22)',
+    hoverTintLight: 'rgba(20, 184, 166, 0.22)',
+    hoverTintDark: 'rgba(20, 184, 166, 0.14)',
+    borderHoverLight: 'rgba(15, 118, 110, 0.85)',
+    borderHoverDark: 'rgba(94, 234, 212, 0.78)',
+    versionLight: '#0F766E',
+    versionDark: '#5EEAD4',
+  },
+  loom: {
+    hex: '#A855F7',
+    iconBgLight: 'rgba(168, 85, 247, 0.30)',
+    iconBgDark: 'rgba(168, 85, 247, 0.22)',
+    hoverTintLight: 'rgba(168, 85, 247, 0.22)',
+    hoverTintDark: 'rgba(168, 85, 247, 0.14)',
+    borderHoverLight: 'rgba(126, 34, 206, 0.85)',
+    borderHoverDark: 'rgba(216, 180, 254, 0.78)',
+    versionLight: '#7E22CE',
+    versionDark: '#D8B4FE',
+  },
 };
 
 export const ArchitecturalCrosshairs: React.FC<{ isDark: boolean; arm?: number; colorOverride?: string }> = ({
@@ -354,6 +398,31 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
           <>
             <circle cx="18" cy="18" r="10" />
             <path d="M18 8v20M8 18h20" stroke={accent} />
+          </>
+        )}
+        {id === 'helios' && (
+          <>
+            <circle cx="18" cy="18" r="6" stroke={accent} />
+            <path d="M18 6v4M18 26v4M6 18h4M26 18h4M10 10l3 3M23 23l3 3M26 10l-3 3M13 23l-3 3" />
+          </>
+        )}
+        {id === 'cadence' && (
+          <>
+            <path d="M14 25V11l12-3v14" stroke={accent} />
+            <circle cx="11.5" cy="25" r="2.5" />
+            <circle cx="23.5" cy="22" r="2.5" />
+          </>
+        )}
+        {id === 'ledger' && (
+          <>
+            <rect x="8" y="8" width="20" height="20" rx="2" />
+            <path d="M12 14h12M12 19h12M12 24h7" stroke={accent} />
+          </>
+        )}
+        {id === 'loom' && (
+          <>
+            <path d="M9 10v16M15 10v16M21 10v16M27 10v16" />
+            <path d="M7 14h22M7 22h22" stroke={accent} />
           </>
         )}
         {id === 'solstice' && (

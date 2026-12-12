@@ -13,6 +13,7 @@ pub mod scripture;
 pub mod search;
 pub mod sky;
 pub mod status;
+pub mod system;
 pub mod tts;
 pub mod updater;
 pub mod wiki;

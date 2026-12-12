@@ -4,6 +4,7 @@ import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
 import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
+import { SystemHygieneBar } from './components/SystemHygieneBar';
 import { pruneMazzarothStorage } from './utils/storageLru';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, getAmbientMode, setAmbientMode, type SoundProfile, type AmbientMode } from './utils/sfx';
@@ -28,6 +29,10 @@ const LibraryWorkspace = lazy(() => import('./workspaces/LibraryWorkspace'));
 const JymWorkspace = lazy(() => import('./workspaces/JymWorkspace'));
 const BotanyWorkspace = lazy(() => import('./workspaces/BotanyWorkspace'));
 const AstronomyAlmanacWorkspace = lazy(() => import('./workspaces/AstronomyAlmanacWorkspace'));
+const HeliosWorkspace = lazy(() => import('./workspaces/HeliosWorkspace'));
+const CadenceWorkspace = lazy(() => import('./workspaces/CadenceWorkspace'));
+const LedgerWorkspace = lazy(() => import('./workspaces/LedgerWorkspace'));
+const LoomWorkspace = lazy(() => import('./workspaces/LoomWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -157,7 +162,11 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
     jym: { name: 'JYM (パスファインダー)', tagline: '進級クラス・ロープ結び・救急＆野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
     botany: { name: 'Botany Atlas (植物図鑑)', tagline: '薬草・山菜・毒草識別マトリックス＆応急', description: '葉・花・季節で検索できるオフライン植物＆野草図鑑。' },
-    almanac: { name: 'Astro Almanac (天文年鑑)', tagline: 'メシエ天体・月面クレーター・流星群＆天文百科', description: 'Astrolabeと連動する読み物・観測用オフライン天文辞典。' },
+    almanac: { name: 'Astro Almanac (天文年鑑)', tagline: '天球ドーム・惑星図鑑・日食月食・メシエ天体', description: '2D/3D天球ドーム、8惑星、日食月食シミュレーター、赤色ナイトビジョン搭載の統合天文ハブ。' },
+    helios: { name: 'Helios (太陽光計算)', tagline: 'オフグリッド太陽光・LiFePO4蓄電池・配線計算', description: '1日の消費電力・緯度別日照時間・蓄電池容量・銅線電圧降下をオフライン計算。' },
+    cadence: { name: 'Cadence (音楽スタジオ)', tagline: '賛美歌集・メトロノーム・音叉・音感訓練', description: 'WebAudio賛美歌再生、メトロノーム、A440基準音、音程トレーニングを収録。' },
+    ledger: { name: 'Ledger (備蓄・種子台帳)', tagline: '備蓄食料・固定種バンク・防災キット管理', description: '食料ローテーション期限、種子の発芽寿命、防災装備をオフライン管理。' },
+    loom: { name: 'Loom (教材スタジオ)', tagline: 'カスタム学習カード・.mzpack作成スタジオ', description: '独自の学習カードや教材を作成し、Solsticeへ送信または.mzpack書き出し。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -173,7 +182,11 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
     jym: { name: 'JYM', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
     botany: { name: 'Botany Atlas', tagline: 'Enciclopedia Botánica y Matriz Visual', description: 'Identificación de plantas medicinales, comestibles y tóxicas offline.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Catálogo Messier, Cráteres Lunares y Lluvias', description: 'Enciclopedia astronómica offline conectada con Astrolabe.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Domo Celeste 3D, Planetas, Eclipses y Messier', description: 'Centro astronómico unificado con Domo 3D, 8 planetas, eclipses y modo visión nocturna roja.' },
+    helios: { name: 'Helios', tagline: 'Calculadora Solar Off-Grid, LiFePO4 y Cableado', description: 'Calcula consumo diario Wh, paneles por latitud, baterías y caída de tensión AWG.' },
+    cadence: { name: 'Cadence', tagline: 'Himnario Offline, Metrónomo, Afinador y Oído', description: 'Melodías de himnos WebAudio, metrónomo, diapasón A440 y ejercicios de intervalos.' },
+    ledger: { name: 'Ledger', tagline: 'Despensa Familiar, Banco de Semillas y Kit', description: 'Controla rotación de alimentos, germinación de semillas y equipo de emergencia.' },
+    loom: { name: 'Loom', tagline: 'Estudio de Tarjetas y Lecciones .mzpack', description: 'Crea mazos personalizados para clases, envíalos a Solstice o expórtalos.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -189,7 +202,11 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
     jym: { name: 'JYM', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
     botany: { name: 'Botany Atlas', tagline: 'Encyclopédie Botanique & Matrice Visuelle', description: 'Plantes médicinales, comestibles et sosies toxiques hors-ligne.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Catalogue Messier, Cratères Lunaires & Météores', description: 'Almanach astronomique hors-ligne associé à Astrolabe.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Dôme Céleste 3D, Planètes, Éclipses & Messier', description: 'Hub astronomique unifié avec Dôme 3D, 8 planètes, éclipses et vision nocturne rouge.' },
+    helios: { name: 'Helios', tagline: 'Calculateur Solaire Hors-Réseau & LiFePO4', description: 'Dimensionnez panneaux solaires, batteries LiFePO4 et section de câbles AWG hors-ligne.' },
+    cadence: { name: 'Cadence', tagline: 'Hymnaire, Métronome, Accordeur & Oreille', description: 'Mélodies d’hymnes WebAudio, métronome précis, diapason A440 et exercices d’intervalles.' },
+    ledger: { name: 'Ledger', tagline: 'Garde-Manger, Banque de Graines & Kit Urgence', description: 'Suivez les dates de rotation, la germination des semences et vos kits d’urgence.' },
+    loom: { name: 'Loom', tagline: 'Studio de Fiches & Cours .mzpack', description: 'Créez vos propres jeux de fiches pour Solstice ou exportez des paquets .mzpack.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -205,7 +222,11 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
     jym: { name: 'JYM', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
     botany: { name: 'Botany Atlas', tagline: 'Enciclopédia Botânica e Matriz Visual', description: 'Identificação offline de plantas medicinais, comestíveis e tóxicas.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Catálogo Messier, Crateras Lunares e Meteoros', description: 'Almanaque astronômico offline pareado com o Astrolabe.' },
+    almanac: { name: 'Astro Almanac', tagline: 'Domo Celeste 3D, Planetas, Eclipses e Messier', description: 'Centro astronômico unificado com Domo 3D, 8 planetas, eclipses e visão noturna vermelha.' },
+    helios: { name: 'Helios', tagline: 'Calculadora Solar Off-Grid, LiFePO4 e Fiação', description: 'Calcule consumo diário Wh, painéis solares, baterias LiFePO4 e queda de tensão AWG.' },
+    cadence: { name: 'Cadence', tagline: 'Hinário Offline, Metrônomo, Afinador e Ouvido', description: 'Melodias de hinos via WebAudio, metrônomo, diapasão A440 e treino de intervalos.' },
+    ledger: { name: 'Ledger', tagline: 'Despensa Familiar, Banco de Sementes e Kit', description: 'Controle rotação de alimentos, validade de sementes e kits de emergência offline.' },
+    loom: { name: 'Loom', tagline: 'Estúdio de Cartões e Lições .mzpack', description: 'Crie baralhos de estudo personalizados para o Solstice ou exporte pacotes .mzpack.' },
   },
 };
 
@@ -526,24 +547,120 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
     id: 'almanac',
     name: 'Astro Almanac',
     author: 'ALARTIST40',
-    version: '1.0.0',
+    version: '1.1.0',
     nextVersion: null,
     updated: 'Dec 13, 2026',
     accent: '#818cf8',
     hoverBg: '#101226',
-    tagline: 'Deep-Sky Messier Catalog, Lunar Atlas & Astronomy Vault',
-    description: 'Browse Messier deep-sky objects, Moon craters, meteor showers & offline astronomy vault articles.',
-    overview: 'Standalone readable astronomy field almanac paired with Astrolabe Sky Dome.',
-    bundleSize: '1.8 MB',
-    releaseNote: 'Standalone Astronomy Field Almanac with Messier, Lunar & Meteor catalogs.',
+    tagline: 'Unified Celestial Dome, Planetary Atlas, Eclipse Lab & Sky Vault',
+    description: 'Interactive 2D/3D Celestial Dome, 8-Planet Atlas, Solar/Lunar Eclipse Time-Scrubber, Messier Catalog & Red Night-Vision Mode.',
+    overview: 'Unified offline astronomy hub consolidating Celestial Dome, Planets, Eclipse Lab, Messier, Lunar & Meteor almanacs.',
+    bundleSize: '2.4 MB',
+    releaseNote: 'Consolidated Celestial Dome + Planetary Atlas + Eclipse Scrubber + Red Night-Vision.',
     updating: false,
-    downloadedMb: 1.8,
-    totalMb: 1.8,
-    slides: ['Messier Deep-Sky Catalog', 'Lunar Crater Atlas', 'Meteor Showers & Vault Search'],
+    downloadedMb: 2.4,
+    totalMb: 2.4,
+    slides: ['2D/3D Celestial Dome', '8-Planet Atlas & Eclipse Lab', 'Night-Vision Red Mode'],
     features: [
-      { num: '01', title: 'Messier & Lunar Atlas', desc: 'Magnitudes, distances, and binocular/scope notes.' },
-      { num: '02', title: 'Meteor Shower Calendar', desc: 'Peak dates, ZHR rates, and radiant constellations.' },
-      { num: '03', title: 'Astronomy Vault Search', desc: 'Query your ingested offline astronomy corpus.' }
+      { num: '01', title: '2D/3D Celestial Dome', desc: 'Full-sphere star dome with North/South hemispheres and live Alt/Az.' },
+      { num: '02', title: 'Planets & Eclipse Lab', desc: '8-planet orbital specs plus animated Solar/Lunar umbra time-scrubber.' },
+      { num: '03', title: 'Red Night-Vision Mode', desc: 'Shift the entire astronomy UI to deep red light for outdoor stargazing.' }
+    ]
+  },
+  {
+    id: 'helios',
+    name: 'Helios',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#f59e0b',
+    hoverBg: '#1d1408',
+    tagline: 'Off-Grid Solar Array, LiFePO4 Battery & Wire Gauge Calculator',
+    description: 'Plan daily watt-hour budgets, solar panel wattage by latitude/season, LiFePO4 banks & DC copper voltage drop.',
+    overview: 'Offline solar and off-grid electrical engineering calculator for cabins, vans, and SBC field rigs.',
+    bundleSize: '0.9 MB',
+    releaseNote: 'Initial release with Watt-Hour load table, LiFePO4 sizing, and AWG voltage drop.',
+    updating: false,
+    downloadedMb: 0.9,
+    totalMb: 0.9,
+    slides: ['Daily Wh Load Budget', 'Latitude & Season Solar Sizing', 'AWG Copper Voltage Drop'],
+    features: [
+      { num: '01', title: 'Load Budget', desc: 'Add appliances with watts and daily hours for automatic Wh totals.' },
+      { num: '02', title: 'Battery Sizing', desc: '12V/24V/48V LiFePO4 Ah calculation with autonomy days.' },
+      { num: '03', title: 'Wire Gauge Drop', desc: 'Verify safe ≤3% DC voltage drop across 6–16 AWG runs.' }
+    ]
+  },
+  {
+    id: 'cadence',
+    name: 'Cadence',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#ec4899',
+    hoverBg: '#1e0b16',
+    tagline: 'Offline Hymnal, Precision Metronome, Pitch Tuner & Ear Training',
+    description: 'Play public-domain hymn melodies via WebAudio, practice with a 40–200 BPM metronome, A440 pitch fork & interval drills.',
+    overview: 'Sovereign offline worship music, tuning, and kids ear-training studio.',
+    bundleSize: '0.8 MB',
+    releaseNote: 'Initial release with WebAudio Hymnal, Metronome, Pitch Fork, and Ear Training.',
+    updating: false,
+    downloadedMb: 0.8,
+    totalMb: 0.8,
+    slides: ['Public-Domain Hymnal', 'Metronome & A440 Pitch Fork', 'Interval Ear Training'],
+    features: [
+      { num: '01', title: 'WebAudio Hymnal', desc: 'Zero-dependency synthesized melody playback with lyrics.' },
+      { num: '02', title: 'Metronome & Tuner', desc: 'Visual 4-beat pulse plus C4–C5 reference tones.' },
+      { num: '03', title: 'Ear Training', desc: 'Identify musical intervals to earn Solstice XP.' }
+    ]
+  },
+  {
+    id: 'ledger',
+    name: 'Ledger',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#14b8a6',
+    hoverBg: '#091b1a',
+    tagline: 'Offline Family Pantry, Heirloom Seed Bank & Emergency Kit Tracker',
+    description: 'Track food rotation dates, heirloom seed germination viability, and emergency field supplies completely offline.',
+    overview: 'Household resilience inventory paired with Chronos expedition ration planning.',
+    bundleSize: '0.8 MB',
+    releaseNote: 'Initial release with Pantry, Seed Bank, and Emergency Kit rotation tracking.',
+    updating: false,
+    downloadedMb: 0.8,
+    totalMb: 0.8,
+    slides: ['Pantry Rotation', 'Seed Germination Viability', 'Emergency Kit Checklist'],
+    features: [
+      { num: '01', title: 'Pantry Rotation', desc: 'Track bulk dry goods, quantities, and rotate-by dates.' },
+      { num: '02', title: 'Seed Bank', desc: 'Log heirloom seed packets and germination lifespans.' },
+      { num: '03', title: 'Emergency Kits', desc: 'Maintain water filters, trauma kits, and field gear.' }
+    ]
+  },
+  {
+    id: 'loom',
+    name: 'Loom',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#a855f7',
+    hoverBg: '#170c24',
+    tagline: 'Offline Flashcard, Quiz & .mzpack Lesson Authoring Studio',
+    description: 'Create custom Pathfinder, Sabbath School, or family study decks, send to Solstice, or export shareable .mzpack.json files.',
+    overview: 'Visual curriculum builder for parents, teachers, and club directors.',
+    bundleSize: '0.8 MB',
+    releaseNote: 'Initial release with custom deck creation, Solstice sync, and .mzpack.json export.',
+    updating: false,
+    downloadedMb: 0.8,
+    totalMb: 0.8,
+    slides: ['Custom Deck Authoring', 'One-Click Solstice Sync', 'Export .mzpack.json'],
+    features: [
+      { num: '01', title: 'Deck Builder', desc: 'Author custom Q&A study cards in seconds.' },
+      { num: '02', title: 'Solstice Sync', desc: 'Push any authored card directly into Solstice flashcards.' },
+      { num: '03', title: '.mzpack Export', desc: 'Export portable JSON packs to share offline over USB or LAN.' }
     ]
   }
 ];
@@ -678,6 +795,34 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
           <circle cx="18" cy="18" r="10" />
           <path d="M18 8v20M8 18h20" />
+        </svg>
+      );
+    case 'helios':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <circle cx="18" cy="18" r="6" />
+          <path d="M18 6v4M18 26v4M6 18h4M26 18h4" />
+        </svg>
+      );
+    case 'cadence':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <path d="M14 25V11l12-3v14" />
+          <circle cx="11.5" cy="25" r="2.5" />
+          <circle cx="23.5" cy="22" r="2.5" />
+        </svg>
+      );
+    case 'ledger':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <rect x="8" y="8" width="20" height="20" rx="2" />
+          <path d="M12 14h12M12 19h12M12 24h7" />
+        </svg>
+      );
+    case 'loom':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <path d="M9 10v16M15 10v16M21 10v16M27 10v16M7 14h22M7 22h22" />
         </svg>
       );
   }
@@ -963,17 +1108,17 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym', 'botany', 'almanac']),
-    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym', 'botany', 'almanac']),
-    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym', 'botany', 'almanac']),
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym', 'botany', 'almanac', 'cadence']),
+    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym', 'botany', 'almanac', 'helios', 'cadence', 'ledger', 'loom']),
+    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym', 'botany', 'almanac', 'helios', 'cadence', 'ledger', 'loom']),
   };
 
   const CATEGORY_MAP: Record<'reading' | 'sky' | 'kids' | 'field' | 'pro', Set<ModuleId>> = {
     reading: new Set(['vesper', 'library']),
     sky: new Set(['astrolabe', 'almanac']),
-    kids: new Set(['solstice', 'orion', 'jym']),
-    field: new Set(['field', 'botany']),
-    pro: new Set(['nova', 'lyra', 'spectra', 'pyxis', 'nebula']),
+    kids: new Set(['solstice', 'orion', 'jym', 'cadence']),
+    field: new Set(['field', 'botany', 'helios', 'ledger']),
+    pro: new Set(['nova', 'lyra', 'spectra', 'pyxis', 'nebula', 'loom']),
   };
 
   const isModInstalled = (id: ModuleId) => installedModules[id] !== false;
@@ -1349,10 +1494,7 @@ export default function App() {
           >
             {activeModule.id === 'nebula' && <NebulaWorkspace initialQuery={navTarget?.query} />}
             {activeModule.id === 'astrolabe' && (
-              <AstrolabeWorkspace
-                initialPlaceId={navTarget?.mapPlaceId}
-                initialConstellation={navTarget?.constellation}
-              />
+              <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} />
             )}
             {activeModule.id === 'vesper' && <VesperWorkspace initialRef={navTarget?.bibleRef} />}
             {activeModule.id === 'spectra' && (
@@ -1378,7 +1520,11 @@ export default function App() {
             {activeModule.id === 'library' && <LibraryWorkspace />}
             {activeModule.id === 'jym' && <JymWorkspace />}
             {activeModule.id === 'botany' && <BotanyWorkspace />}
-            {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace />}
+            {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace initialConstellation={navTarget?.constellation} />}
+            {activeModule.id === 'helios' && <HeliosWorkspace />}
+            {activeModule.id === 'cadence' && <CadenceWorkspace />}
+            {activeModule.id === 'ledger' && <LedgerWorkspace />}
+            {activeModule.id === 'loom' && <LoomWorkspace />}
           </Suspense>
         </div>
       ) : (
@@ -1755,6 +1901,8 @@ export default function App() {
                   </button>
                 </div>
               </div>
+
+              <SystemHygieneBar isCream={isCream} />
 
               {/* 5-Column Uniform Architectural Data Pack Cards */}
               <main className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">

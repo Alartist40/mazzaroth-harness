@@ -1076,6 +1076,12 @@ const DatascienceWorkspace: React.FC<{
                     Open {inspBook} {inspCh}:{inspVerse} ↗
                   </button>
                 )}
+                <button
+                  onClick={() => setBibleChart('chronicle')}
+                  className="w-full py-1.5 rounded-lg border border-[#2dd4bf]/50 text-[#2dd4bf] font-mono text-[11px] font-bold uppercase hover:bg-[#2dd4bf]/15"
+                >
+                  SYNC TO CHRONICLE TIMELINE →
+                </button>
               </div>
 
               <div className="p-3 rounded-xl border border-[#241b38] bg-[#110d1b] space-y-1.5 font-mono text-[10px] text-[#988eb0]">
@@ -1093,13 +1099,20 @@ const DatascienceWorkspace: React.FC<{
       {/* 4. CHRONICLE: INTERACTIVE BIBLE & HISTORY TIMELINE */}
       {section === 'bible' && bibleChart === 'chronicle' && (() => {
         const ERAS = [
-          { era: 'CREATION & FLOOD', span: 'Genesis 1–11', book: 'Genesis', ch: 1, verse: 1, color: '#F3C64F', summary: 'Creation of the cosmos, Eden, the Fall, and Noah’s Covenant.' },
-          { era: 'PATRIARCHS', span: 'Abraham · Isaac · Jacob', book: 'Genesis', ch: 12, verse: 1, color: '#4ECDC4', summary: 'Call of Abraham, covenant promise, and twelve tribes of Israel.' },
-          { era: 'EXODUS & SINAI', span: 'Moses · Law · Tabernacle', book: 'Exodus', ch: 20, verse: 1, color: '#80C6F2', summary: 'Deliverance from Egypt, Ten Commandments, and sanctuary pattern.' },
-          { era: 'UNITED KINGDOM', span: 'Saul · David · Solomon', book: 'Psalms', ch: 23, verse: 1, color: '#B093E8', summary: 'Shepherd king David, Psalms, Jerusalem, and Solomon’s Temple.' },
-          { era: 'EXILE & PROPHETS', span: 'Isaiah · Daniel · Restoration', book: 'Daniel', ch: 7, verse: 1, color: '#EEB082', summary: 'Messianic prophecies, Babylonian exile, and 2300-day timeline.' },
-          { era: 'GOSPELS & CROSS', span: 'Life & Ministry of Christ', book: 'John', ch: 1, verse: 1, color: '#E87A90', summary: 'Incarnation, Sermon on the Mount, crucifixion, and resurrection.' },
-          { era: 'EARLY CHURCH & REVELATION', span: 'Acts · Epistles · New Earth', book: 'Revelation', ch: 21, verse: 1, color: '#6BC9A4', summary: 'Pentecost, missionary journeys, and New Jerusalem promise.' },
+          { era: 'CREATION & EDEN', span: '~4004 BC · Genesis 1–3', book: 'Genesis', ch: 1, verse: 1, color: '#F3C64F', summary: 'Six-day creation, Sabbath institution, Garden of Eden, Fall, and Protoevangelium (Gen 3:15).' },
+          { era: 'ANTEDILUVIAN & FLOOD', span: '~2348 BC · Genesis 4–9', book: 'Genesis', ch: 6, verse: 14, color: '#f59e0b', summary: 'Line of Seth, Enoch walks with God, Noah builds the Ark, Global Flood, and Rainbow Covenant.' },
+          { era: 'BABEL & NATIONS', span: '~2242 BC · Genesis 10–11', book: 'Genesis', ch: 11, verse: 1, color: '#fb923c', summary: 'Table of Nations from Shem, Ham, and Japheth; Tower of Babel and dispersion of languages.' },
+          { era: 'PATRIARCHS', span: '~2091–1805 BC · Gen 12–50', book: 'Genesis', ch: 12, verse: 1, color: '#4ECDC4', summary: 'Call of Abraham from Ur, Isaac on Moriah, Jacob’s twelve sons, and Joseph’s preservation of Israel in Egypt.' },
+          { era: 'EXODUS & SINAI', span: '~1446 BC · Exod – Deut', book: 'Exodus', ch: 20, verse: 1, color: '#80C6F2', summary: 'Passover deliverance, Red Sea crossing, Ten Commandments at Sinai, and Sanctuary Tabernacle blueprint.' },
+          { era: 'CONQUEST & JUDGES', span: '~1406–1050 BC · Josh – Ruth', book: 'Joshua', ch: 6, verse: 20, color: '#38bdf8', summary: 'Crossing the Jordan, Jericho’s fall, Gideon, Deborah, Samson, and Ruth & Boaz in Bethlehem.' },
+          { era: 'UNITED KINGDOM', span: '~1050–931 BC · 1 Sam – 1 Kgs', book: 'Psalms', ch: 23, verse: 1, color: '#B093E8', summary: 'King Saul, Shepherd-King David, Psalms, Jerusalem as capital, and Solomon’s First Temple.' },
+          { era: 'DIVIDED KINGDOM & ELIJAH', span: '931–722 BC · 1–2 Kings', book: '1 Kings', ch: 18, verse: 36, color: '#c084fc', summary: 'Israel (North) & Judah (South), Elijah on Mount Carmel, Elisha, Isaiah, and Fall of Samaria (722 BC).' },
+          { era: 'BABYLONIAN EXILE', span: '605–539 BC · Daniel & Ezekiel', book: 'Daniel', ch: 2, verse: 31, color: '#EEB082', summary: 'Nebuchadnezzar’s image (Dan 2), Fiery Furnace, Four Beasts (Dan 7), and 70-year captivity.' },
+          { era: 'RESTORATION & 457 BC DECREE', span: '538–430 BC · Ezra – Malachi', book: 'Daniel', ch: 9, verse: 24, color: '#f97316', summary: 'Cyrus’ decree, Second Temple rebuilt, Artaxerxes’ 457 BC decree starting the 70-Week & 2300-Day prophecies.' },
+          { era: 'GOSPELS & MINISTRY OF CHRIST', span: '~4 BC – 31 AD · Matt – John', book: 'John', ch: 1, verse: 1, color: '#E87A90', summary: 'Bethlehem Nativity, Baptism in 27 AD, Sermon on the Mount, Calvary Cross (31 AD), and Resurrection.' },
+          { era: 'APOSTOLIC CHURCH & PAUL', span: '31–95 AD · Acts & Epistles', book: 'Acts', ch: 2, verse: 1, color: '#f43f5e', summary: 'Pentecost, Stephen’s martyrdom (34 AD), Paul’s three missionary journeys, and Epistles to the churches.' },
+          { era: 'PATMOS & PROPHETIC CHURCH', span: '95–1798 AD · Rev 1–13', book: 'Revelation', ch: 1, verse: 9, color: '#a78bfa', summary: 'John’s Revelation on Patmos, Seven Churches, Reformation, and 1260-year prophetic era (538–1798 AD).' },
+          { era: 'JUDGMENT HOUR & NEW EARTH', span: '1844 AD – Eternity · Rev 14–22', book: 'Revelation', ch: 21, verse: 1, color: '#6BC9A4', summary: 'Three Angels’ Messages, Heavenly Sanctuary ministry, Second Coming, and New Jerusalem restored.' },
         ];
         return (
           <div className="flex-1 flex flex-col p-5 gap-4 overflow-hidden">

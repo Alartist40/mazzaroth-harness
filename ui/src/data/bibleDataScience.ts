@@ -174,7 +174,12 @@ export const KINSHIP_FAMILIES: Record<string, KinshipFamily> = {
       {
         motherId: 'keturah',
         members: [
-          { id: 'midian', name: 'Zimran, Jokshan, Medan, Midian & 2 Sons', sex: 'G', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Six sons born to Abraham and Keturah.' },
+          { id: 'zimran', name: 'Zimran', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'First son of Abraham and Keturah.' },
+          { id: 'jokshan', name: 'Jokshan', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Father of Sheba and Dedan.' },
+          { id: 'medan', name: 'Medan', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Third son of Abraham and Keturah.' },
+          { id: 'midian', name: 'Midian', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Ancestor of the Midianites (Jethro, Zipporah).' },
+          { id: 'ishbak', name: 'Ishbak', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Fifth son of Abraham and Keturah.' },
+          { id: 'shuah', name: 'Shuah', sex: 'M', ref: 'Gen 25:2', book: 'Genesis', chapter: 25, verse: 2, note: 'Sixth son of Abraham and Keturah (ancestor of Bildad the Shuhite).' },
         ],
       },
     ],
@@ -220,13 +225,15 @@ export const KINSHIP_FAMILIES: Record<string, KinshipFamily> = {
       {
         motherId: 'zilpah',
         members: [
-          { id: 'gad-asher', name: 'Gad & Asher', sex: 'G', ref: 'Gen 30:11', book: 'Genesis', chapter: 30, verse: 11, note: 'Sons of Zilpah.' },
+          { id: 'gad', name: 'Gad', sex: 'M', ref: 'Gen 30:11', book: 'Genesis', chapter: 30, verse: 11, note: 'Seventh son of Jacob; tribe east of Jordan.' },
+          { id: 'asher', name: 'Asher', sex: 'M', ref: 'Gen 30:13', book: 'Genesis', chapter: 30, verse: 13, note: 'Eighth son of Jacob; olive-rich northern coastal tribe.' },
         ],
       },
       {
         motherId: 'bilhah',
         members: [
-          { id: 'dan-naph', name: 'Dan & Naphtali', sex: 'G', ref: 'Gen 30:6', book: 'Genesis', chapter: 30, verse: 6, note: 'Sons of Bilhah.' },
+          { id: 'dan', name: 'Dan', sex: 'M', ref: 'Gen 30:6', book: 'Genesis', chapter: 30, verse: 6, note: 'Fifth son of Jacob; tribe of Samson.' },
+          { id: 'naphtali', name: 'Naphtali', sex: 'M', ref: 'Gen 30:8', book: 'Genesis', chapter: 30, verse: 8, note: 'Sixth son of Jacob; Galilean tribe.' },
         ],
       },
       {
@@ -294,7 +301,39 @@ export const KINSHIP_FAMILIES: Record<string, KinshipFamily> = {
       {
         motherId: 'concubines',
         members: [
-          { id: 'nine-sons', name: 'And 9+ Other Sons', sex: 'G', ref: '1 Chr 3:6-9', book: '1 Chronicles', chapter: 3, verse: 6, note: 'Ibhar, Elishama, Eliphelet, Nogah, Nepheg, Japhia, Elishama, Eliada, Eliphelet.' },
+          { id: 'tamar-d', name: 'Tamar', sex: 'F', role: 'daughter', ref: '1 Chr 3:9', book: '1 Chronicles', chapter: 3, verse: 9, note: 'Named sister of Absalom and daughter of David.' },
+          { id: 'ibhar', name: 'Ibhar', sex: 'M', ref: '1 Chr 3:6', book: '1 Chronicles', chapter: 3, verse: 6, note: 'Son of David born in Jerusalem.' },
+          { id: 'elishama1', name: 'Elishama', sex: 'M', ref: '1 Chr 3:6', book: '1 Chronicles', chapter: 3, verse: 6, note: 'Son of David born in Jerusalem.' },
+          { id: 'eliphelet1', name: 'Eliphelet', sex: 'M', ref: '1 Chr 3:6', book: '1 Chronicles', chapter: 3, verse: 6, note: 'Son of David born in Jerusalem.' },
+          { id: 'nogah', name: 'Nogah', sex: 'M', ref: '1 Chr 3:7', book: '1 Chronicles', chapter: 3, verse: 7, note: 'Son of David born in Jerusalem.' },
+          { id: 'nepheg', name: 'Nepheg', sex: 'M', ref: '1 Chr 3:7', book: '1 Chronicles', chapter: 3, verse: 7, note: 'Son of David born in Jerusalem.' },
+          { id: 'japhia', name: 'Japhia', sex: 'M', ref: '1 Chr 3:7', book: '1 Chronicles', chapter: 3, verse: 7, note: 'Son of David born in Jerusalem.' },
+          { id: 'eliada', name: 'Eliada', sex: 'M', ref: '1 Chr 3:8', book: '1 Chronicles', chapter: 3, verse: 8, note: 'Son of David born in Jerusalem.' },
+        ],
+      },
+    ],
+  },
+  judah: {
+    anchorId: 'judah',
+    title: 'House of Judah (Genesis 38; 1 Chr 2:3–4)',
+    spouses: [
+      { id: 'shua-d', name: 'Daughter of Shua', sex: 'F', role: 'wife', ref: 'Gen 38:2', book: 'Genesis', chapter: 38, verse: 2, note: 'Mother of Er, Onan, and Shelah.' },
+      { id: 'tamar-j', name: 'Tamar', sex: 'F', role: 'mother of twins', ref: 'Gen 38:27', book: 'Genesis', chapter: 38, verse: 27, messianic: true, note: 'Mother of twin sons Perez and Zerah; named in Matthew 1:3.' },
+    ],
+    children: [
+      {
+        motherId: 'shua-d',
+        members: [
+          { id: 'er', name: 'Er', sex: 'M', ref: 'Gen 38:3', book: 'Genesis', chapter: 38, verse: 3, note: 'Firstborn of Judah.' },
+          { id: 'onan', name: 'Onan', sex: 'M', ref: 'Gen 38:4', book: 'Genesis', chapter: 38, verse: 4, note: 'Second son of Judah.' },
+          { id: 'shelah', name: 'Shelah', sex: 'M', ref: 'Gen 38:5', book: 'Genesis', chapter: 38, verse: 5, note: 'Third son of Judah; ancestor of the Shelanite clan.' },
+        ],
+      },
+      {
+        motherId: 'tamar-j',
+        members: [
+          { id: 'perez-k', name: 'Perez', sex: 'M', role: 'messianic twin', ref: 'Gen 38:29', book: 'Genesis', chapter: 38, verse: 29, messianic: true, note: 'Ancestor of Boaz, David, and Jesus.' },
+          { id: 'zerah', name: 'Zerah', sex: 'M', role: 'twin', ref: 'Gen 38:30', book: 'Genesis', chapter: 38, verse: 30, note: 'Twin brother marked with the scarlet thread.' },
         ],
       },
     ],

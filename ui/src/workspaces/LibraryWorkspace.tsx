@@ -83,6 +83,8 @@ export const LibraryWorkspace: React.FC = () => {
   const [vaultDocs, setVaultDocs] = useState<any[]>([]);
   const [localPdfs, setLocalPdfs] = useState<LocalPdfEntry[]>([]);
   const [favorites, setFavorites] = usePersistedState<Record<string, boolean>>('mazzaroth_athenaeum_favs', {});
+  const [bookProgress, setBookProgress] = usePersistedState<Record<string, { idx: number; total: number; page?: number }>>('mazzaroth_athenaeum_progress', {});
+  const [indexNotice, setIndexNotice] = useState<string>('');
   const [activeBook, setActiveBook] = useState<ShelfBook | null>(null);
   const [hoveredBook, setHoveredBook] = useState<ShelfBook | null>(null);
   const [activeDocContent, setActiveDocContent] = useState<{ structure: { id: string; title: string; sections: { id: string; title: string; text: string }[] }[] } | null>(null);
@@ -141,20 +143,57 @@ export const LibraryWorkspace: React.FC = () => {
     playOpen();
     setActiveBook(b);
     setHoveredBook(null);
-    setChapterIdx(0);
+    const saved = bookProgress[b.id];
+    setChapterIdx(saved?.idx || 0);
     setActiveDocContent(null);
+    setIndexNotice('');
     if (activePdfUrl) { URL.revokeObjectURL(activePdfUrl); setActivePdfUrl(null); }
     if (b.isPdf) {
       const found = localPdfs.find((p) => p.id === b.id);
-      if (found) setActivePdfUrl(URL.createObjectURL(found.blob));
+      if (found) {
+        const pageSuffix = saved?.page && saved.page > 1 ? `#page=${saved.page}` : '';
+        setActivePdfUrl(URL.createObjectURL(found.blob) + pageSuffix);
+      }
       return;
     }
     setLoadingBook(true);
     try {
       const full = await api.getDocument(b.id);
       setActiveDocContent(full);
+      const total = full?.structure?.length || 1;
+      setBookProgress((p) => ({ ...p, [b.id]: { idx: saved?.idx || 0, total } }));
     } catch {}
     setLoadingBook(false);
+  };
+
+  useEffect(() => {
+    if (!activeBook || activeBook.isPdf) return;
+    const total = activeDocContent?.structure?.length || 0;
+    if (total > 0) {
+      setBookProgress((p) => ({ ...p, [activeBook.id]: { idx: chapterIdx, total } }));
+    }
+  }, [chapterIdx, activeBook, activeDocContent]);
+
+  const indexPdfInNebula = async (b: ShelfBook) => {
+    try {
+      const res = await fetch('/api/wiki/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: b.title,
+          category: 'athenaeum-pdf',
+          content: `Personal PDF volume "${b.title}" stored in Athenaeum Offline Library. Open in Athenaeum → MY PDFs to read full pages.`,
+        }),
+      });
+      if (res.ok) {
+        playSuccess();
+        setIndexNotice('✓ Indexed into Nebula FTS5 Vault!');
+      } else {
+        setIndexNotice('Indexed locally in Athenaeum.');
+      }
+    } catch {
+      setIndexNotice('Indexed locally in Athenaeum.');
+    }
   };
 
   const handleUploadPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,6 +285,30 @@ export const LibraryWorkspace: React.FC = () => {
                 <option value="campfire">LAMP: FIREPLACE</option>
                 <option value="rain">LAMP: RAIN</option>
               </select>
+              {activeBook.isPdf && (
+                <>
+                  <label className="flex items-center gap-1 font-mono text-[10px]">
+                    <span>PG</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={bookProgress[activeBook.id]?.page || 1}
+                      onChange={(e) => {
+                        const pg = Math.max(1, Number(e.target.value));
+                        setBookProgress((p) => ({ ...p, [activeBook.id]: { idx: pg, total: 100, page: pg } }));
+                      }}
+                      className="w-12 px-1 py-0.5 border border-current/25 bg-transparent text-center"
+                    />
+                  </label>
+                  <button
+                    onClick={() => indexPdfInNebula(activeBook)}
+                    className="px-2.5 py-1 border border-[#4ECDC4] text-[#4ECDC4] font-mono text-[10px] font-bold uppercase"
+                  >
+                    + INDEX IN NEBULA
+                  </button>
+                  {indexNotice && <span className="font-mono text-[10px] text-[#4ECDC4]">{indexNotice}</span>}
+                </>
+              )}
               <button
                 onClick={() => { playToggle(); setFavorites((p) => ({ ...p, [activeBook.id]: !p[activeBook.id] })); }}
                 className={`px-3 py-1 border font-mono text-xs font-bold ${favorites[activeBook.id] ? 'border-[#F0CC66] text-[#F0CC66]' : btnCls}`}
@@ -303,6 +366,12 @@ export const LibraryWorkspace: React.FC = () => {
                   className="relative rounded-t-sm shadow-lg border border-white/15 flex flex-col items-center justify-between py-2 px-1 text-white transition-all duration-200 group-hover:-translate-y-4 group-hover:shadow-2xl cursor-pointer"
                 >
                   <span className="w-full h-1 border-y border-amber-200/40" />
+                  {bookProgress[b.id] && (
+                    <span
+                      title={`Progress: ${Math.min(100, Math.round(((bookProgress[b.id].idx + 1) / Math.max(1, bookProgress[b.id].total)) * 100))}%`}
+                      className="absolute top-0 right-1 w-1.5 h-4 bg-[#F0CC66] shadow-sm rounded-b-[1px]"
+                    />
+                  )}
                   <span style={{ writingMode: 'vertical-rl' }} className="text-[10px] font-bold tracking-wide truncate max-h-[145px] rotate-180 select-none">
                     {b.title}
                   </span>

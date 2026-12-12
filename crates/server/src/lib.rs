@@ -94,6 +94,10 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/wiki/ingest", post(routes::wiki::handle_wiki_ingest))
         .route("/datascience/sql", post(routes::wiki::handle_datascience_sql))
         .route("/news", get(routes::news::handle_news))
+        .route("/storage", get(routes::system::handle_storage_stats))
+        .route("/storage/clean", post(routes::system::handle_storage_clean))
+        .route("/mzpacks", get(routes::system::handle_list_packs))
+        .route("/doctor/report", get(routes::system::handle_doctor_report))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-store, must-revalidate"),

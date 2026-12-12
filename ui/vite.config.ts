@@ -10,6 +10,13 @@ export default defineConfig({
     assetsDir: 'bundle',
     emptyOutDir: true,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'vendor-three';
+        },
+      },
+    },
   },
   server: {
     port: 5173,

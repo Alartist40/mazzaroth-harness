@@ -46,6 +46,10 @@ struct Cli {
     /// Do not automatically open Mazzaroth in the default browser on launch
     #[arg(long, global = true, default_value_t = false)]
     no_open: bool,
+
+    /// Cap SQLite cache to 4 MB and disable mmap for low-RAM SBCs / older PCs
+    #[arg(long, global = true, default_value_t = false)]
+    low_ram: bool,
 }
 
 #[derive(Subcommand, Debug)]
@@ -58,7 +62,11 @@ enum Commands {
         dir: PathBuf,
     },
     /// Run diagnostic checks on RAM, disk, SQLite FTS5 integrity, and LLM reachability
-    Doctor,
+    Doctor {
+        /// Output a redacted zero-telemetry JSON diagnostic report for support
+        #[arg(long, default_value_t = false)]
+        report: bool,
+    },
     /// Optimize SQLite database and rebuild FTS5 index
     Reindex,
     /// Generate semantic vector embeddings for unembedded chunks via Ollama
@@ -142,8 +150,25 @@ async fn main() -> anyhow::Result<()> {
             let count = database.ingest_directory(&dir)?;
             info!(ingested_docs = count, total_docs = database.count_documents()?, "Ingestion complete");
         }
-        Some(Commands::Doctor) => {
-            run_doctor(&cli.db, &cli.llm_endpoint, &cli.bind).await?;
+        Some(Commands::Doctor { report }) => {
+            if report {
+                let db = LibrarianDb::open(&cli.db)?;
+                let bundle = serde_json::json!({
+                    "schema": "mazzaroth-diagnostic-v1",
+                    "privacy": "redacted-zero-telemetry",
+                    "os": std::env::consts::OS,
+                    "arch": std::env::consts::ARCH,
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "db_integrity": db.check_integrity().unwrap_or(false),
+                    "documents": db.count_documents().unwrap_or(0),
+                    "chunks": db.count_chunks().unwrap_or(0),
+                    "nodes": db.count_nodes().unwrap_or(0),
+                    "pmtiles_maps": std::fs::read_dir(&cli.maps_dir).map(|rd| rd.flatten().count()).unwrap_or(0),
+                });
+                println!("{}", serde_json::to_string_pretty(&bundle)?);
+            } else {
+                run_doctor(&cli.db, &cli.llm_endpoint, &cli.bind).await?;
+            }
         }
         Some(Commands::Reindex) => {
             info!(db = ?cli.db, "Optimizing database and FTS5 search index");
@@ -239,6 +264,7 @@ async fn main() -> anyhow::Result<()> {
                 cli.llm_endpoint,
                 cli.llm_model,
                 cli.no_open,
+                cli.low_ram,
             )
             .await?;
         }
@@ -369,8 +395,13 @@ async fn run_server(
     llm_endpoint: String,
     llm_model: String,
     no_open: bool,
+    low_ram: bool,
 ) -> anyhow::Result<()> {
     let database = LibrarianDb::open(&db)?;
+    if low_ram {
+        database.apply_low_ram_pragmas()?;
+        info!("Low-RAM SBC mode enabled (SQLite cache capped to 4 MB, mmap disabled)");
+    }
 
     // Auto-ingest sample content if documents empty and content dir exists
     if database.count_documents()? == 0 && content_dir.exists() {
