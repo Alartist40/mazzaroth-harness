@@ -24,6 +24,7 @@ const LyraWorkspace = lazy(() => import('./workspaces/LyraWorkspace'));
 const FieldSuiteWorkspace = lazy(() => import('./workspaces/FieldSuiteWorkspace'));
 const GamesWorkspace = lazy(() => import('./workspaces/GamesWorkspace'));
 const PythonWorkspace = lazy(() => import('./workspaces/PythonWorkspace'));
+const LibraryWorkspace = lazy(() => import('./workspaces/LibraryWorkspace'));
 
 const I18N: Record<
   LangCode,
@@ -150,6 +151,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     field: { name: 'Chronos · Hermes', tagline: '野営ログ・モールス通信・救急植物図鑑', description: '遠征配給計算、オフライン日誌、音声モールス、救急・ロープワーク図鑑。' },
     orion: { name: 'Orion (オリオン)', tagline: '子ども向けミニゲーム・速読・XP武器庫', description: 'クロスワード、速読、ビート発声、習慣XPで解放するRPG装備スタジオ。' },
     pyxis: { name: 'Pyxis (ピクシス)', tagline: '30 Days of Python コーディング入門', description: 'Asabeneh/30-Days-Of-Python に基づく30日Python講座。Spectraと連動。' },
+    library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
@@ -162,6 +164,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     field: { name: 'Chronos · Hermes', tagline: 'Bitácora de Campo, Morse y Guía Herbarium', description: 'Raciones de expedición, clave Morse con audio y guía botánica/primeros auxilios.' },
     orion: { name: 'Orion', tagline: 'Minijuegos, Lectura Rápida y Armería XP', description: 'Crucigrama, lectura rápida, ritmo y armadura RPG desbloqueable con XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 lecciones basadas en Asabeneh/30-Days-Of-Python conectadas con Spectra.' },
+    library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
@@ -174,6 +177,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     field: { name: 'Chronos · Hermes', tagline: 'Journal de Terrain, Morse & Herbier', description: 'Rations, journal hors-ligne, émetteur Morse audio et guide botanique/secours.' },
     orion: { name: 'Orion', tagline: 'Mini-Jeux, Lecture Rapide & Armurerie XP', description: 'Mots croisés, lecture rapide, jeu de rythme et équipement RPG via XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Académie 30 Days of Python', description: '30 leçons basées sur Asabeneh/30-Days-Of-Python liées à Spectra.' },
+    library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
@@ -186,6 +190,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     field: { name: 'Chronos · Hermes', tagline: 'Diário de Campo, Morse e Guia Herbarium', description: 'Cálculo de rações, transmissor Morse com áudio e guia de primeiros socorros.' },
     orion: { name: 'Orion', tagline: 'Minijogos, Leitura Rápida e Arsenal XP', description: 'Palavras cruzadas, leitura rápida, ritmo e equipamentos RPG via XP.' },
     pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 aulas baseadas em Asabeneh/30-Days-Of-Python ligadas ao Spectra.' },
+    library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
   },
 };
 
@@ -429,6 +434,30 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
       { num: '02', title: 'Hands-On Exercises', desc: 'Daily code samples and offline challenges with +25 XP rewards.' },
       { num: '03', title: 'Spectra Integration', desc: 'Send any lesson snippet straight into Spectra Notebook.' }
     ]
+  },
+  {
+    id: 'library',
+    name: 'Athenaeum',
+    author: 'ALARTIST40',
+    version: '1.0.0',
+    nextVersion: null,
+    updated: 'Dec 13, 2026',
+    accent: '#60a5fa',
+    hoverBg: '#101828',
+    tagline: 'Visual Book-Spine Library Shelf & Local PDF Reader',
+    description: 'Browse general books on vertical shelves by theme, star favorites, and upload local PDFs to read directly.',
+    overview: 'Dedicated non-Bible offline library with interactive book spines, custom shelves, and embedded PDF reader.',
+    bundleSize: '1.0 MB',
+    releaseNote: 'Initial v1.0.0 interactive book-spine shelves, Favorites shelf & IndexedDB PDF reader.',
+    updating: false,
+    downloadedMb: 1.0,
+    totalMb: 1.0,
+    slides: ['Interactive Book-Spine Shelves', 'Favorites & Theme Shelves', 'Embedded Local PDF Reader'],
+    features: [
+      { num: '01', title: 'Vertical Spine Shelves', desc: 'Hover & pick books across Classics, Survival, Science & Favorites.' },
+      { num: '02', title: 'Add Local PDFs', desc: 'Import any PDF offline and read it directly inside Athenaeum.' },
+      { num: '03', title: 'Favorites Shelf', desc: 'Star favorite volumes for instant access.' }
+    ]
   }
 ];
 
@@ -534,6 +563,14 @@ const ModuleEmblem: React.FC<{ id: ModuleId }> = ({ id }) => {
           <polyline points="14,12 8,18 14,24" />
           <polyline points="22,12 28,18 22,24" />
           <line x1="20" y1="10" x2="16" y2="26" />
+        </svg>
+      );
+    case 'library':
+      return (
+        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" stroke="#0b0812" strokeWidth="2.2">
+          <rect x="8" y="9" width="5" height="19" />
+          <rect x="15" y="12" width="5" height="16" />
+          <rect x="22" y="8" width="6" height="20" />
         </svg>
       );
   }
@@ -654,7 +691,26 @@ export default function App() {
   const [rewardToast, setRewardToast] = useState<RewardEvent | null>(null);
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
   const [userTier, setUserTier] = usePersistedState<UserTier>('mazzaroth_user_tier', 'pro');
+  const [parentPin, setParentPin] = usePersistedState<{ pin: string; hint: string; recoveryKey: string } | null>('mazzaroth_parent_pin', null);
+  const [pinModalMode, setPinModalMode] = useState<'setup' | 'unlock' | null>(null);
+  const [pendingTier, setPendingTier] = useState<UserTier | null>(null);
+  const [pinDraft, setPinDraft] = useState('');
+  const [hintDraft, setHintDraft] = useState('');
+  const [unlockInput, setUnlockInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [appCategory, setAppCategory] = useState<'all' | 'reading' | 'sky' | 'kids' | 'field' | 'pro'>('all');
   const [reportOpen, setReportOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('reset-pin') === '1') {
+        setParentPin(null);
+        localStorage.removeItem('mazzaroth_parent_pin');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch {}
+  }, []);
   const [tierNoteOpen, setTierNoteOpen] = useState(false);
   const [reportNote, setReportNote] = useState('');
   const [reportCopied, setReportCopied] = useState(false);
@@ -799,17 +855,27 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field']),
-    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra']),
-    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis']),
+    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library']),
+    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library']),
+    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library']),
+  };
+
+  const CATEGORY_MAP: Record<Exclude<typeof appCategory, 'all'>, Set<ModuleId>> = {
+    reading: new Set(['vesper', 'library']),
+    sky: new Set(['astrolabe']),
+    kids: new Set(['solstice', 'orion']),
+    field: new Set(['field']),
+    pro: new Set(['nova', 'lyra', 'spectra', 'pyxis', 'nebula']),
   };
 
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const allowed = TIER_ALLOWED[userTier];
+    const catSet = appCategory === 'all' ? null : CATEGORY_MAP[appCategory];
     const list = localizedModules.filter(
       (m) =>
         allowed.has(m.id) &&
+        (!catSet || catSet.has(m.id)) &&
         (!q ||
           m.name.toLowerCase().includes(q) ||
           m.tagline.toLowerCase().includes(q) ||
@@ -948,6 +1014,13 @@ export default function App() {
               value={userTier}
               onChange={(e) => {
                 const next = e.target.value as UserTier;
+                if (userTier === 'kid' && next !== 'kid' && parentPin) {
+                  setPendingTier(next);
+                  setUnlockInput('');
+                  setPinError('');
+                  setPinModalMode('unlock');
+                  return;
+                }
                 playToggle();
                 setUserTier(next);
                 if (activeModuleId && !TIER_ALLOWED[next].has(activeModuleId)) setActiveModuleId(null);
@@ -961,6 +1034,21 @@ export default function App() {
               <option value="casual">TIER: CASUAL</option>
               <option value="pro">TIER: PRO</option>
             </select>
+            <button
+              onClick={() => {
+                playClick();
+                setPinDraft(parentPin?.pin || '');
+                setHintDraft(parentPin?.hint || '');
+                setPinError('');
+                setPinModalMode('setup');
+              }}
+              className={`ml-1 px-1.5 py-0.5 border font-mono text-[0.6rem] font-bold ${
+                parentPin ? 'border-[#4ECDC4] text-[#4ECDC4]' : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
+              }`}
+              title="Configure Parent PIN Lock, Hint & 4-Word Recovery Key"
+            >
+              {parentPin ? '🔒 PIN' : '🔓 PIN'}
+            </button>
             <button
               onClick={() => { playClick(); setTierNoteOpen(true); }}
               className={`ml-1 px-1.5 py-0.5 border font-mono text-[0.6rem] font-bold ${
@@ -1175,6 +1263,7 @@ export default function App() {
                 }}
               />
             )}
+            {activeModule.id === 'library' && <LibraryWorkspace />}
           </Suspense>
         </div>
       ) : (
@@ -1208,6 +1297,30 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {activeTab === 'apps' && (
+                <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                  {([
+                    ['all', 'ALL'],
+                    ['reading', 'READING'],
+                    ['sky', 'SKY & EARTH'],
+                    ['kids', 'KIDS & COURSES'],
+                    ['field', 'FIELD'],
+                    ['pro', 'CREATE & PRO'],
+                  ] as const).map(([cid, label]) => (
+                    <button
+                      key={cid}
+                      onClick={() => { playClick(); setAppCategory(cid); }}
+                      className={`px-2 py-1 border uppercase transition-colors ${
+                        appCategory === cid
+                          ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C] font-bold' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66] font-bold'
+                          : isCream ? 'border-[#2B241C]/35 text-[#221C16] hover:bg-[#2B241C]/10' : 'border-[#EBE4D6]/20 text-[#F2ECE1] hover:border-[#F0CC66]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 onClick={async () => {
                   if (checkingUpdates) return;
@@ -1836,6 +1949,94 @@ export default function App() {
         }}
         onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
+
+      {pinModalMode && (
+        <div className="fixed inset-0 z-[106] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPinModalMode(null)}>
+          <div className={`w-full max-w-sm border p-5 space-y-3 shadow-2xl font-mono text-xs ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/50 text-[#F2ECE1]'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between font-bold text-[#F0CC66] border-b border-current/15 pb-2">
+              <span>{pinModalMode === 'setup' ? 'PARENT PIN & RECOVERY SETUP' : 'PARENT PIN REQUIRED'}</span>
+              <button onClick={() => setPinModalMode(null)}>✕</button>
+            </div>
+            {pinModalMode === 'setup' ? (
+              <div className="space-y-2.5">
+                <p className="text-[11px] opacity-80 font-sans">Set a 4-digit PIN and a personal hint to lock switching out of Kid Tier. Write down your 4-word Recovery Key for offline recovery.</p>
+                <input
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="4-digit PIN (e.g. 1234)"
+                  className="w-full px-3 py-2 border border-current/25 bg-transparent text-xs"
+                />
+                <input
+                  value={hintDraft}
+                  onChange={(e) => setHintDraft(e.target.value)}
+                  placeholder="Password hint (e.g. First campout year)"
+                  className="w-full px-3 py-2 border border-current/25 bg-transparent text-xs"
+                />
+                {parentPin?.recoveryKey && (
+                  <div className="p-2 border border-[#4ECDC4]/50 bg-[#4ECDC4]/10 text-[10px]">
+                    RECOVERY KEY: <strong className="text-[#4ECDC4]">{parentPin.recoveryKey}</strong>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      if (pinDraft.length !== 4) { setPinError('Enter 4 digits.'); return; }
+                      const words = ['CEDAR', 'ORION', 'RIVER', 'LAMP', 'STAR', 'ANCHOR', 'OLIVE', 'CROWN'];
+                      const d = pinDraft.split('').map(Number);
+                      const rk = d.map((n, idx) => words[(n + idx * 2) % words.length]).join('-');
+                      setParentPin({ pin: pinDraft, hint: hintDraft.trim() || 'No hint set', recoveryKey: rk });
+                      playSuccess();
+                      setPinError(`Saved! Recovery Key: ${rk}`);
+                    }}
+                    className="flex-1 py-2 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-bold"
+                  >
+                    SAVE PIN
+                  </button>
+                  {parentPin && (
+                    <button
+                      onClick={() => { setParentPin(null); setPinModalMode(null); playToggle(); }}
+                      className="px-3 py-2 border border-rose-400/50 text-rose-400 font-bold"
+                    >
+                      REMOVE
+                    </button>
+                  )}
+                </div>
+                {pinError && <div className="text-[10px] text-[#F0CC66]">{pinError}</div>}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="text-[11px] opacity-80">Hint: <strong>{parentPin?.hint}</strong></div>
+                <input
+                  type="password"
+                  value={unlockInput}
+                  onChange={(e) => setUnlockInput(e.target.value)}
+                  placeholder="Enter 4-digit PIN or 4-word Recovery Key"
+                  className="w-full px-3 py-2 border border-current/25 bg-transparent text-xs"
+                />
+                <button
+                  onClick={() => {
+                    const val = unlockInput.trim().toUpperCase();
+                    if (parentPin && (val === parentPin.pin || val === parentPin.recoveryKey)) {
+                      playSuccess();
+                      if (pendingTier) setUserTier(pendingTier);
+                      setPendingTier(null);
+                      setPinModalMode(null);
+                    } else {
+                      setPinError('Incorrect PIN or Recovery Key. Terminal fallback: mazzaroth reset-pin');
+                    }
+                  }}
+                  className="w-full py-2 border border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-bold"
+                >
+                  UNLOCK TIER
+                </button>
+                {pinError && <div className="text-[10px] text-rose-400">{pinError}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {tierNoteOpen && (
         <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setTierNoteOpen(false)}>

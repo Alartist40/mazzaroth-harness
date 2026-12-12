@@ -1,0 +1,313 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as api from '../api';
+import { useSuite } from '../context/SuiteContext';
+import { usePersistedState } from '../hooks/usePersistedState';
+import { playClick, playOpen, playSuccess, playToggle } from '../utils/sfx';
+
+type ShelfId = 'all' | 'favorites' | 'literature' | 'survival' | 'science' | 'pdfs';
+
+interface ShelfBook {
+  id: string;
+  title: string;
+  category: string;
+  shelf: Exclude<ShelfId, 'all' | 'favorites'>;
+  color: string;
+  heightPx: number;
+  widthPx: number;
+  isPdf?: boolean;
+}
+
+interface LocalPdfEntry {
+  id: string;
+  title: string;
+  blob: Blob;
+}
+
+const SPINE_COLORS = [
+  '#1b2338', '#e09153', '#c8a947', '#2f5d62', '#8f3f2c', '#18636d',
+  '#b85c38', '#22384f', '#5b427a', '#2d6a4f', '#c96f32', '#1d3557',
+];
+
+const EXCLUDED_CATS = new Set(['bible', 'scripture', 'egw', 'devotional', 'commentary']);
+
+function mapCategoryToShelf(cat: string): Exclude<ShelfId, 'all' | 'favorites' | 'pdfs'> {
+  const c = cat.toLowerCase();
+  if (c.includes('surviv') || c.includes('med') || c.includes('health') || c.includes('repair')) return 'survival';
+  if (c.includes('astro') || c.includes('science')) return 'science';
+  return 'literature';
+}
+
+function openPdfDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('mazzaroth_pdf_library', 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('pdfs')) {
+        req.result.createObjectStore('pdfs', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function listLocalPdfs(): Promise<LocalPdfEntry[]> {
+  try {
+    const db = await openPdfDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction('pdfs', 'readonly');
+      const req = tx.objectStore('pdfs').getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function saveLocalPdf(entry: LocalPdfEntry): Promise<void> {
+  const db = await openPdfDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('pdfs', 'readwrite');
+    tx.objectStore('pdfs').put(entry);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export const LibraryWorkspace: React.FC = () => {
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
+  const [shelf, setShelf] = useState<ShelfId>('all');
+  const [search, setSearch] = useState('');
+  const [vaultDocs, setVaultDocs] = useState<any[]>([]);
+  const [localPdfs, setLocalPdfs] = useState<LocalPdfEntry[]>([]);
+  const [favorites, setFavorites] = usePersistedState<Record<string, boolean>>('mazzaroth_athenaeum_favs', {});
+  const [activeBook, setActiveBook] = useState<ShelfBook | null>(null);
+  const [activeDocContent, setActiveDocContent] = useState<{ structure: { id: string; title: string; sections: { id: string; title: string; text: string }[] }[] } | null>(null);
+  const [activePdfUrl, setActivePdfUrl] = useState<string | null>(null);
+  const [loadingBook, setLoadingBook] = useState(false);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    api.getDocuments().then((docs) => {
+      if (Array.isArray(docs)) setVaultDocs(docs);
+    }).catch(() => {});
+    listLocalPdfs().then(setLocalPdfs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+    };
+  }, [activePdfUrl]);
+
+  const books = useMemo<ShelfBook[]>(() => {
+    const vaultBooks: ShelfBook[] = vaultDocs
+      .filter((d) => !EXCLUDED_CATS.has((d.category || '').toLowerCase()))
+      .slice(0, 60)
+      .map((d, idx) => ({
+        id: d.id,
+        title: d.title,
+        category: d.category,
+        shelf: mapCategoryToShelf(d.category),
+        color: SPINE_COLORS[idx % SPINE_COLORS.length],
+        heightPx: 205 + ((idx * 19) % 48),
+        widthPx: 34 + ((idx * 7) % 10),
+      }));
+
+    const pdfBooks: ShelfBook[] = localPdfs.map((p, idx) => ({
+      id: p.id,
+      title: p.title,
+      category: 'Local PDF',
+      shelf: 'pdfs',
+      color: SPINE_COLORS[(idx + 4) % SPINE_COLORS.length],
+      heightPx: 228 + ((idx * 13) % 24),
+      widthPx: 38,
+      isPdf: true,
+    }));
+
+    return [...pdfBooks, ...vaultBooks];
+  }, [vaultDocs, localPdfs]);
+
+  const visibleBooks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return books.filter((b) => {
+      if (shelf === 'favorites' && !favorites[b.id]) return false;
+      if (shelf !== 'all' && shelf !== 'favorites' && b.shelf !== shelf) return false;
+      if (q && !b.title.toLowerCase().includes(q) && !b.category.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [books, shelf, favorites, search]);
+
+  const openBook = async (b: ShelfBook) => {
+    playOpen();
+    setActiveBook(b);
+    setActiveDocContent(null);
+    if (activePdfUrl) {
+      URL.revokeObjectURL(activePdfUrl);
+      setActivePdfUrl(null);
+    }
+    if (b.isPdf) {
+      const found = localPdfs.find((p) => p.id === b.id);
+      if (found) setActivePdfUrl(URL.createObjectURL(found.blob));
+      return;
+    }
+    setLoadingBook(true);
+    try {
+      const full = await api.getDocument(b.id);
+      setActiveDocContent(full);
+    } catch {}
+    setLoadingBook(false);
+  };
+
+  const handleUploadPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const entry: LocalPdfEntry = {
+      id: `pdf-${Date.now()}`,
+      title: file.name.replace(/\.pdf$/i, ''),
+      blob: file,
+    };
+    await saveLocalPdf(entry);
+    setLocalPdfs((p) => [entry, ...p]);
+    setShelf('pdfs');
+    playSuccess();
+    e.target.value = '';
+  };
+
+  const cardCls = isCream
+    ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
+    : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
+  const btnCls = isCream
+    ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
+    : 'border-[#EBE4D6]/25 hover:bg-white/10';
+
+  return (
+    <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {([
+            ['all', 'ALL SHELVES'],
+            ['favorites', '★ FAVORITES'],
+            ['literature', 'CLASSICS'],
+            ['survival', 'SURVIVAL & MED'],
+            ['science', 'SCIENCE & SKY'],
+            ['pdfs', 'MY PDFs'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => { playClick(); setShelf(id); setActiveBook(null); }}
+              className={`px-3 py-1.5 border font-mono text-[10px] font-bold uppercase ${
+                shelf === id
+                  ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]'
+                  : btnCls
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter books..."
+            className="px-2.5 py-1 border border-current/25 bg-transparent font-mono text-xs w-44"
+          />
+          <input ref={pdfInputRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={handleUploadPdf} />
+          <button
+            onClick={() => pdfInputRef.current?.click()}
+            className="px-3 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-[10px] font-bold uppercase"
+          >
+            + ADD PDF BOOK
+          </button>
+        </div>
+      </div>
+
+      {activeBook ? (
+        <div className={`flex-1 border flex flex-col min-h-0 overflow-hidden ${cardCls}`}>
+          <div className="px-4 py-2.5 border-b border-current/15 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <button onClick={() => setActiveBook(null)} className={`px-3 py-1 border font-mono text-xs font-bold ${btnCls}`}>
+                ← SHELF
+              </button>
+              <span className="text-sm font-bold truncate">{activeBook.title}</span>
+              <span className="font-mono text-[10px] opacity-65">[{activeBook.category}]</span>
+            </div>
+            <button
+              onClick={() => {
+                playToggle();
+                setFavorites((p) => ({ ...p, [activeBook.id]: !p[activeBook.id] }));
+              }}
+              className={`px-3 py-1 border font-mono text-xs font-bold ${favorites[activeBook.id] ? 'border-[#F0CC66] text-[#F0CC66]' : btnCls}`}
+            >
+              {favorites[activeBook.id] ? '★ FAVORITED' : '☆ FAVORITE'}
+            </button>
+          </div>
+          {activeBook.isPdf && activePdfUrl ? (
+            <iframe title={activeBook.title} src={activePdfUrl} className="w-full flex-1 border-0 bg-white" />
+          ) : loadingBook ? (
+            <div className="flex-1 flex items-center justify-center font-mono text-xs opacity-70">Opening book…</div>
+          ) : activeDocContent ? (
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 max-w-4xl mx-auto w-full">
+              {activeDocContent.structure.map((ch) => (
+                <div key={ch.id} className="space-y-3">
+                  <h3 className="text-lg font-bold border-b border-current/15 pb-1">{ch.title}</h3>
+                  {ch.sections.map((sec) => (
+                    <div key={sec.id} className="space-y-1.5">
+                      <div className="text-sm font-semibold opacity-85">{sec.title}</div>
+                      <p className="text-sm leading-relaxed whitespace-pre-line opacity-90">{sec.text}</p>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex-1 flex items-center justify-center font-mono text-xs opacity-65">Select a book from the shelf.</div>
+          )}
+        </div>
+      ) : (
+        <div className={`flex-1 border p-6 flex flex-col justify-end overflow-x-auto overflow-y-hidden relative ${cardCls}`}>
+          <div className="text-center mb-auto pt-4 space-y-1">
+            <div className="font-mono text-[10px] tracking-[0.25em] uppercase opacity-60">ATHENAEUM · OFFLINE LIBRARY SHELF</div>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">
+              {shelf === 'all' ? 'All Volumes' : shelf === 'favorites' ? 'Favorite Books' : shelf === 'pdfs' ? 'Personal PDF Shelf' : shelf.toUpperCase()}
+            </h2>
+            <div className="font-mono text-[11px] opacity-65">{visibleBooks.length} books on shelf · Hover &amp; click any spine to read</div>
+          </div>
+
+          {/* Vertical Book Spines Row */}
+          <div className="flex items-end gap-1.5 pb-1 pt-8 px-4 min-w-max mx-auto">
+            {visibleBooks.map((b) => (
+              <div key={b.id} className="group relative flex flex-col items-center">
+                <button
+                  onClick={() => openBook(b)}
+                  style={{
+                    backgroundColor: b.color,
+                    height: `${b.heightPx}px`,
+                    width: `${b.widthPx}px`,
+                  }}
+                  className="relative rounded-t-sm shadow-lg border border-white/15 flex flex-col items-center justify-between py-2.5 px-1 text-white transition-all duration-200 group-hover:-translate-y-4 group-hover:shadow-2xl cursor-pointer"
+                  title={`${b.title} (${b.category})`}
+                >
+                  <span className="text-[7px] tracking-widest opacity-60">••••</span>
+                  <span
+                    style={{ writingMode: 'vertical-rl' }}
+                    className="text-[10px] font-bold tracking-wide truncate max-h-[155px] rotate-180 select-none"
+                  >
+                    {b.title}
+                  </span>
+                  <span className="text-[9px] opacity-80">{favorites[b.id] ? '★' : b.isPdf ? 'PDF' : ''}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+          {/* Wooden / Architectural Shelf Base */}
+          <div className={`h-3 w-full rounded-sm shadow-md ${isCream ? 'bg-[#5c4328]' : 'bg-[#0f0d14] border-t border-white/20'}`} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default LibraryWorkspace;

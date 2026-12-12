@@ -124,6 +124,17 @@ export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
     versionLight: '#6D28D9',
     versionDark: '#C4B5FD',
   },
+  library: {
+    hex: '#60A5FA',
+    iconBgLight: 'rgba(96, 165, 250, 0.34)',
+    iconBgDark: 'rgba(96, 165, 250, 0.22)',
+    hoverTintLight: 'rgba(96, 165, 250, 0.24)',
+    hoverTintDark: 'rgba(96, 165, 250, 0.14)',
+    borderHoverLight: 'rgba(29, 78, 216, 0.85)',
+    borderHoverDark: 'rgba(147, 197, 253, 0.78)',
+    versionLight: '#1D4ED8',
+    versionDark: '#93C5FD',
+  },
 };
 
 export const ArchitecturalCrosshairs: React.FC<{ isDark: boolean; arm?: number; colorOverride?: string }> = ({
@@ -286,6 +297,13 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
             <polyline points="14,12 8,18 14,24" />
             <polyline points="22,12 28,18 22,24" stroke={accent} />
             <line x1="20" y1="10" x2="16" y2="26" />
+          </>
+        )}
+        {id === 'library' && (
+          <>
+            <rect x="8" y="9" width="5" height="19" />
+            <rect x="15" y="12" width="5" height="16" stroke={accent} />
+            <rect x="22" y="8" width="6" height="20" />
           </>
         )}
         {id === 'solstice' && (

@@ -1,4 +1,4 @@
-import{u as iu,r as Mt,j as q}from"./index-CWiq6Uj4.js";/**
+import{u as iu,r as Mt,j as q}from"./index-BVQXX8HZ.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT

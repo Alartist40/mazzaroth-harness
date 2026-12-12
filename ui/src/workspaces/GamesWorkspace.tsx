@@ -4,7 +4,7 @@ import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
-type GameTab = 'crossword' | 'speedread' | 'beat' | 'armory' | 'more';
+type GameTab = 'crossword' | 'speedread' | 'beat' | 'armory' | 'binder' | 'more';
 type Difficulty = 'easy' | 'medium' | 'hard' | 'extreme';
 type Subject = 'bible' | 'egw' | 'jym' | 'botany' | 'astronomy';
 
@@ -23,6 +23,38 @@ const DIFFICULTY_GRID: Record<Difficulty, { size: number; maxWords: number }> = 
   hard: { size: 9, maxWords: 8 },
   extreme: { size: 11, maxWords: 12 },
 };
+
+const BOSS_BY_DIFFICULTY: Record<Difficulty, { name: string; maxHp: number; atk: number; color: string }> = {
+  easy: { name: 'Shadow Moth', maxHp: 60, atk: 8, color: '#94a3b8' },
+  medium: { name: 'Stone Golem', maxHp: 100, atk: 12, color: '#f59e0b' },
+  hard: { name: 'Iron Sentinel', maxHp: 150, atk: 16, color: '#38bdf8' },
+  extreme: { name: 'Leviathan Wyrm', maxHp: 220, atk: 22, color: '#f43f5e' },
+};
+
+interface StudyCard {
+  id: string;
+  num: string;
+  title: string;
+  subject: Subject;
+  rarity: 'Common' | 'Rare' | 'Gold' | 'Celestial';
+  ref: string;
+  fact: string;
+}
+
+const STUDY_CARDS: StudyCard[] = [
+  { id: 'c01', num: '#001', title: 'Shepherd’s Harp', subject: 'bible', rarity: 'Common', ref: 'Psalms 23:1', fact: 'The Lord is my shepherd; I shall not want.' },
+  { id: 'c02', num: '#002', title: 'Fiery Furnace', subject: 'bible', rarity: 'Rare', ref: 'Daniel 3:25', fact: 'Four men loosed, walking in the midst of the fire.' },
+  { id: 'c03', num: '#003', title: 'New Jerusalem', subject: 'bible', rarity: 'Celestial', ref: 'Revelation 21:1', fact: 'Twelve gates of pearl and foundations of precious stone.' },
+  { id: 'c04', num: '#004', title: 'Olive Branch', subject: 'egw', rarity: 'Common', ref: 'Steps to Christ', fact: 'Nature and revelation alike testify of God’s love.' },
+  { id: 'c05', num: '#005', title: 'Galilean Calm', subject: 'egw', rarity: 'Gold', ref: 'Desire of Ages', fact: 'Peace, be still — the tempestuous sea obeyed.' },
+  { id: 'c06', num: '#006', title: 'Bowline Loop', subject: 'jym', rarity: 'Common', ref: 'Pioneering', fact: 'Non-slipping rescue loop that unties cleanly under load.' },
+  { id: 'c07', num: '#007', title: 'Compass Bearing', subject: 'jym', rarity: 'Rare', ref: 'Navigation', fact: 'Align orienting arrow with north needle away from metal.' },
+  { id: 'c08', num: '#008', title: 'Yarrow Poultice', subject: 'botany', rarity: 'Common', ref: 'Achillea millefolium', fact: 'Feathery-leaved field hemostatic for minor cuts.' },
+  { id: 'c09', num: '#009', title: 'Hemlock Warning', subject: 'botany', rarity: 'Gold', ref: 'Conium maculatum', fact: 'Purple-spotted hollow hairless stem — toxic look-alike.' },
+  { id: 'c10', num: '#010', title: 'Orion’s Belt', subject: 'astronomy', rarity: 'Rare', ref: 'Job 38:31', fact: 'Alnitak, Alnilam, and Mintaka span the celestial equator.' },
+  { id: 'c11', num: '#011', title: 'Polaris Beacon', subject: 'astronomy', rarity: 'Gold', ref: 'Ursa Minor', fact: 'Aligns within 1° of Earth’s north rotational pole.' },
+  { id: 'c12', num: '#012', title: 'Vega Zenith', subject: 'astronomy', rarity: 'Celestial', ref: 'Lyra · α Lyr', fact: 'Zero-magnitude summer triangle anchor star 25 ly away.' },
+];
 
 interface WordClue { word: string; clue: string }
 
@@ -103,14 +135,7 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
   ],
 };
 
-interface PlacedWord {
-  num: number;
-  dir: 'across' | 'down';
-  row: number;
-  col: number;
-  word: string;
-  clue: string;
-}
+interface PlacedWord { num: number; dir: 'across' | 'down'; row: number; col: number; word: string; clue: string }
 
 function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: number) {
   const grid: (string | null)[][] = Array.from({ length: size }, () => Array(size).fill(null));
@@ -127,7 +152,6 @@ function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: 
   const canPlace = (w: string, r: number, c: number, dir: 'across' | 'down') => {
     if (dir === 'across' && (c < 0 || c + w.length > size || r < 0 || r >= size)) return false;
     if (dir === 'down' && (r < 0 || r + w.length > size || c < 0 || c >= size)) return false;
-    // Check before/after cells are empty
     const br = dir === 'down' ? r - 1 : r;
     const bc = dir === 'across' ? c - 1 : c;
     if (br >= 0 && bc >= 0 && grid[br][bc]) return false;
@@ -143,13 +167,10 @@ function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: 
       if (cur) {
         if (cur !== w[i]) return false;
         intersects++;
-      } else {
-        // Check perpendicular neighbors when cell is currently empty
-        if (dir === 'across') {
-          if ((rr > 0 && grid[rr - 1][cc]) || (rr + 1 < size && grid[rr + 1][cc])) return false;
-        } else {
-          if ((cc > 0 && grid[rr][cc - 1]) || (cc + 1 < size && grid[rr][cc + 1])) return false;
-        }
+      } else if (dir === 'across') {
+        if ((rr > 0 && grid[rr - 1][cc]) || (rr + 1 < size && grid[rr + 1][cc])) return false;
+      } else if ((cc > 0 && grid[rr][cc - 1]) || (cc + 1 < size && grid[rr][cc + 1])) {
+        return false;
       }
     }
     return placed.length === 0 || intersects > 0;
@@ -165,9 +186,7 @@ function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: 
   };
 
   const first = pool[0];
-  const midR = Math.floor(size / 2);
-  const startC = Math.max(0, Math.floor((size - first.word.length) / 2));
-  putWord(first, midR, startC, 'across');
+  putWord(first, Math.floor(size / 2), Math.max(0, Math.floor((size - first.word.length) / 2)), 'across');
 
   for (let pass = 0; pass < 2 && placed.length < maxWords; pass++) {
     for (const item of pool.slice(1)) {
@@ -188,7 +207,6 @@ function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: 
     }
   }
 
-  // Assign standard crossword clue numbers (top-to-bottom, left-to-right)
   const starts = new Map<string, number>();
   const sortedStarts = [...placed].sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col));
   let nextNum = 1;
@@ -207,13 +225,7 @@ function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: 
   const numbers: Record<string, number> = {};
   starts.forEach((n, k) => { numbers[k] = n; });
 
-  return {
-    size,
-    solution,
-    numbers,
-    across: numbered.filter((w) => w.dir === 'across'),
-    down: numbered.filter((w) => w.dir === 'down'),
-  };
+  return { size, solution, numbers, across: numbered.filter((w) => w.dir === 'across'), down: numbered.filter((w) => w.dir === 'down') };
 }
 
 interface SpeedPassage { id: string; subject: Subject; difficulty: Difficulty; title: string; text: string }
@@ -233,12 +245,12 @@ const SPEED_PASSAGES: SpeedPassage[] = [
 ];
 
 const ARMORY_GEAR = [
-  { id: 'tunic_sage', slot: 'Tunic', name: 'Pathfinder Sage Tunic', cost: 40, color: '#34d399' },
-  { id: 'tunic_royal', slot: 'Tunic', name: 'Royal Sapphire Cloak', cost: 90, color: '#60a5fa' },
-  { id: 'shield_faith', slot: 'Shield', name: 'Shield of Faith (Brass)', cost: 75, color: '#facc15' },
-  { id: 'shield_star', slot: 'Shield', name: 'Astrolabe Star Buckler', cost: 130, color: '#4ecdc4' },
-  { id: 'helm_bronze', slot: 'Helm', name: 'Helmet of Salvation', cost: 110, color: '#f59e0b' },
-  { id: 'lantern_gold', slot: 'Companion', name: 'Shepherd Brass Lantern', cost: 60, color: '#fde047' },
+  { id: 'tunic_sage', slot: 'Tunic', name: 'Pathfinder Sage Tunic', cost: 40, color: '#34d399', bonusAtk: 4 },
+  { id: 'tunic_royal', slot: 'Tunic', name: 'Royal Sapphire Cloak', cost: 90, color: '#60a5fa', bonusAtk: 8 },
+  { id: 'shield_faith', slot: 'Shield', name: 'Shield of Faith (Brass)', cost: 75, color: '#facc15', bonusAtk: 7 },
+  { id: 'shield_star', slot: 'Shield', name: 'Astrolabe Star Buckler', cost: 130, color: '#4ecdc4', bonusAtk: 12 },
+  { id: 'helm_bronze', slot: 'Helm', name: 'Helmet of Salvation', cost: 110, color: '#f59e0b', bonusAtk: 10 },
+  { id: 'lantern_gold', slot: 'Companion', name: 'Shepherd Brass Lantern', cost: 60, color: '#fde047', bonusAtk: 6 },
 ];
 
 export const GamesWorkspace: React.FC = () => {
@@ -252,6 +264,18 @@ export const GamesWorkspace: React.FC = () => {
   const [subjectScores, setSubjectScores] = usePersistedState<Record<Subject, number>>('mazzaroth_subject_scores', {
     bible: 0, egw: 0, jym: 0, botany: 0, astronomy: 0,
   });
+  const [cardAlbum, setCardAlbum] = usePersistedState<string[]>('mazzaroth_card_album', ['c01']);
+
+  const unlockRandomCard = (sub: Subject) => {
+    const pool = STUDY_CARDS.filter((c) => c.subject === sub && !cardAlbum.includes(c.id));
+    const fallback = STUDY_CARDS.filter((c) => !cardAlbum.includes(c.id));
+    const pick = pool[0] || fallback[0];
+    if (pick) {
+      setCardAlbum((prev) => [...prev, pick.id]);
+      return pick;
+    }
+    return null;
+  };
 
   const recordSubjectXp = (sub: Subject, pts: number, reason: string) => {
     awardHabitsXp(pts, Math.ceil(pts / 2), reason);
@@ -259,7 +283,21 @@ export const GamesWorkspace: React.FC = () => {
     setXpBalance((x) => x + pts);
   };
 
-  // Dynamic Procedural Crossword scaled by Difficulty (5x5 -> 11x11) & Subject
+  // Turn-based Battle State
+  const boss = BOSS_BY_DIFFICULTY[difficulty];
+  const [heroHp, setHeroHp] = useState(100);
+  const [enemyHp, setEnemyHp] = useState(boss.maxHp);
+  const [battleLog, setBattleLog] = useState<string>(`Encountered ${boss.name}! Solve words to strike!`);
+  const [scoredWords, setScoredWords] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setHeroHp(100);
+    setEnemyHp(BOSS_BY_DIFFICULTY[difficulty].maxHp);
+    setBattleLog(`Encountered ${BOSS_BY_DIFFICULTY[difficulty].name}!`);
+    setScoredWords({});
+  }, [difficulty, cwSeed]);
+
+  // Crossword
   const activeCw = useMemo(() => {
     const cfg = DIFFICULTY_GRID[difficulty];
     return buildCrossword(cfg.size, cfg.maxWords, WORD_BANKS[subject], cwSeed);
@@ -281,9 +319,7 @@ export const GamesWorkspace: React.FC = () => {
   const [wordIdx, setWordIdx] = useState(0);
   const words = activePassage.text.split(/\s+/);
 
-  useEffect(() => {
-    setWpm(DIFFICULTY_WPM[difficulty]);
-  }, [difficulty]);
+  useEffect(() => { setWpm(DIFFICULTY_WPM[difficulty]); }, [difficulty]);
 
   useEffect(() => {
     if (!rsvpRunning) return;
@@ -321,6 +357,12 @@ export const GamesWorkspace: React.FC = () => {
     try { return Number(localStorage.getItem('mazzaroth_xp') || '120'); } catch { return 120; }
   });
 
+  const gearAtk = Object.values(equippedGear).reduce((sum, gid) => {
+    const g = ARMORY_GEAR.find((x) => x.id === gid);
+    return sum + (g?.bonusAtk || 0);
+  }, 0);
+  const heroAtk = 18 + gearAtk;
+
   const buyOrEquip = (item: typeof ARMORY_GEAR[number]) => {
     if (ownedGear.includes(item.id)) {
       playToggle();
@@ -336,22 +378,51 @@ export const GamesWorkspace: React.FC = () => {
     setEquippedGear((p) => ({ ...p, [item.slot]: item.id }));
   };
 
-  const cardCls = isCream
-    ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
-    : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
-  const btnCls = isCream
-    ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
-    : 'border-[#EBE4D6]/25 hover:bg-white/10';
+  const cardCls = isCream ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]' : 'bg-[#18161E]/85 border-[#EBE4D6]/20 text-[#F2ECE1]';
+  const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[#EBE4D6]/25 hover:bg-white/10';
 
-  const checkCrossword = () => {
-    const ok = Object.entries(activeCw.solution).every(([k, v]) => (cwGrid[k] || '').toUpperCase() === v);
-    if (ok && !cwSolved) {
-      setCwSolved(true);
+  const strikeWithAnswers = () => {
+    const allPlaced = [...activeCw.across, ...activeCw.down];
+    let newlySolved = 0;
+    const nextScored = { ...scoredWords };
+    allPlaced.forEach((pw) => {
+      const wk = `${pw.dir}-${pw.num}`;
+      if (nextScored[wk]) return;
+      let match = true;
+      for (let i = 0; i < pw.word.length; i++) {
+        const rr = pw.dir === 'across' ? pw.row : pw.row + i;
+        const cc = pw.dir === 'across' ? pw.col + i : pw.col;
+        if ((cwGrid[`${rr},${cc}`] || '').toUpperCase() !== pw.word[i]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        nextScored[wk] = true;
+        newlySolved++;
+      }
+    });
+
+    if (newlySolved > 0) {
+      setScoredWords(nextScored);
+      const dmg = newlySolved * heroAtk;
+      const nextEnemy = Math.max(0, enemyHp - dmg);
+      setEnemyHp(nextEnemy);
       playSuccess();
-      const mult = difficulty === 'extreme' ? 60 : difficulty === 'hard' ? 45 : difficulty === 'medium' ? 35 : 25;
-      recordSubjectXp(subject, mult, `Crossword (${subject} · ${difficulty})`);
+      if (nextEnemy === 0) {
+        setCwSolved(true);
+        const mult = difficulty === 'extreme' ? 60 : difficulty === 'hard' ? 45 : difficulty === 'medium' ? 35 : 25;
+        recordSubjectXp(subject, mult, `Defeated ${boss.name}`);
+        const card = unlockRandomCard(subject);
+        setBattleLog(`★ VICTORY! Dealt ${dmg} DMG & defeated ${boss.name}!${card ? ` Unlocked Card ${card.num}: ${card.title}!` : ''}`);
+      } else {
+        setBattleLog(`⚔ HIT! ${newlySolved} word(s) correct -> ${dmg} DMG to ${boss.name}!`);
+      }
     } else {
       playClick();
+      const nextHero = Math.max(0, heroHp - boss.atk);
+      setHeroHp(nextHero);
+      setBattleLog(nextHero === 0 ? `Defeated by ${boss.name}! Click NEW PUZZLE ↻ to retry!` : `✖ Miss! ${boss.name} counterattacks for ${boss.atk} DMG!`);
     }
   };
 
@@ -367,16 +438,17 @@ export const GamesWorkspace: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           {([
-            ['crossword', '01 · CROSSWORD'],
+            ['crossword', '01 · BATTLE CROSSWORD'],
             ['speedread', '02 · SPEED READER'],
             ['beat', '03 · SPEAK TO BEAT'],
             ['armory', '04 · HERO ARMORY'],
-            ['more', '05 · SUBJECT SCORES'],
+            ['binder', `05 · CARD BINDER (${cardAlbum.length}/${STUDY_CARDS.length})`],
+            ['more', '06 · SUBJECT SCORES'],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               onClick={() => { playClick(); setTab(id); }}
-              className={`px-3 py-1.5 border font-mono text-[11px] font-bold uppercase ${
+              className={`px-2.5 py-1.5 border font-mono text-[10.5px] font-bold uppercase ${
                 tab === id
                   ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#F0CC66] text-[#141218] border-[#F0CC66]'
                   : btnCls
@@ -387,21 +459,13 @@ export const GamesWorkspace: React.FC = () => {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-          <select
-            value={difficulty}
-            onChange={(e) => { setDifficulty(e.target.value as Difficulty); setCwGrid({}); setCwSolved(false); }}
-            className="px-2 py-1 border border-current/25 bg-transparent uppercase"
-          >
+          <select value={difficulty} onChange={(e) => { setDifficulty(e.target.value as Difficulty); setCwGrid({}); setCwSolved(false); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
             <option value="easy">EASY (5×5)</option>
             <option value="medium">MEDIUM (7×7)</option>
             <option value="hard">HARD (9×9)</option>
             <option value="extreme">EXTREME (11×11)</option>
           </select>
-          <select
-            value={subject}
-            onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }}
-            className="px-2 py-1 border border-current/25 bg-transparent uppercase"
-          >
+          <select value={subject} onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
             {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label.toUpperCase()}</option>)}
           </select>
           <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">XP: {xpBalance}</span>
@@ -411,13 +475,11 @@ export const GamesWorkspace: React.FC = () => {
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'crossword' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* LEFT: Crossword Grid */}
             <div className={`lg:col-span-6 border p-4 flex flex-col items-center gap-3 ${cardCls}`}>
               <div className="w-full flex items-center justify-between text-xs font-mono">
                 <span className="font-bold uppercase">{subject} · {difficulty} ({activeCw.size}×{activeCw.size})</span>
-                <button
-                  onClick={() => { setCwSeed((s) => s + 1); setCwGrid({}); setCwSolved(false); playClick(); }}
-                  className={`px-2.5 py-0.5 border text-[10px] font-bold ${btnCls}`}
-                >
+                <button onClick={() => { setCwSeed((s) => s + 1); setCwGrid({}); setCwSolved(false); playClick(); }} className={`px-2.5 py-0.5 border text-[10px] font-bold ${btnCls}`}>
                   NEW PUZZLE ↻
                 </button>
               </div>
@@ -430,11 +492,7 @@ export const GamesWorkspace: React.FC = () => {
                   const num = activeCw.numbers[key];
                   return active ? (
                     <div key={key} className={`relative ${cellPx} border border-current/40`}>
-                      {num && (
-                        <span className="absolute top-0.5 left-0.5 text-[8px] leading-none font-mono opacity-75 pointer-events-none">
-                          {num}
-                        </span>
-                      )}
+                      {num && <span className="absolute top-0.5 left-0.5 text-[8px] leading-none font-mono opacity-75 pointer-events-none">{num}</span>}
                       <input
                         maxLength={1}
                         value={cwGrid[key] || ''}
@@ -447,23 +505,67 @@ export const GamesWorkspace: React.FC = () => {
                   );
                 })}
               </div>
-              <button onClick={checkCrossword} className={`px-4 py-1.5 border font-mono text-xs font-bold uppercase ${btnCls}`}>
-                {cwSolved ? '✓ SOLVED!' : 'CHECK ANSWERS'}
+              <button onClick={strikeWithAnswers} disabled={heroHp === 0 || enemyHp === 0} className="px-5 py-2 border border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-mono text-xs font-extrabold uppercase disabled:opacity-40">
+                {cwSolved ? '★ OPPONENT DEFEATED!' : `⚔ STRIKE WITH ANSWERS (ATK ${heroAtk})`}
               </button>
             </div>
-            <div className={`lg:col-span-6 border p-4 space-y-3 overflow-y-auto ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase">Numbered Clues</div>
-              <div className="space-y-1.5 text-xs">
-                <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Across</div>
-                {activeCw.across.map((w) => (
-                  <div key={`a-${w.num}`}><strong>{w.num}.</strong> {w.clue} ({w.word.length})</div>
-                ))}
+
+            {/* RIGHT: Top Turn-Based Battle Arena + Bottom Clues/Materials */}
+            <div className="lg:col-span-6 flex flex-col gap-3">
+              {/* Top-Right: Turn-Based RPG Battle */}
+              <div className={`border p-4 space-y-3 ${cardCls}`}>
+                <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase">
+                  <span>⚔ TURN-BASED ARENA</span>
+                  <span className="opacity-70">HERO ATK: {heroAtk}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-4 items-center">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <svg viewBox="0 0 120 110" className="w-20 h-20">
+                      <circle cx="60" cy="28" r="14" fill="#f3d2b3" />
+                      {equippedHelm && <path d="M44 26 C44 10 76 10 76 26 Z" fill={equippedHelm} />}
+                      <rect x="44" y="44" width="32" height="38" rx="7" fill={equippedTunic} />
+                      {equippedShield && <circle cx="32" cy="64" r="12" fill={equippedShield} stroke="#141218" strokeWidth="2" />}
+                      {equippedLantern && <circle cx="90" cy="62" r="8" fill={equippedLantern} />}
+                    </svg>
+                    <div className="w-full font-mono text-[10px]">
+                      <div className="flex justify-between"><span>HERO</span><span>{heroHp}/100</span></div>
+                      <div className="h-2 border border-current/25 bg-black/25"><div className="h-full bg-emerald-400 transition-all" style={{ width: `${heroHp}%` }} /></div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <svg viewBox="0 0 100 100" className="w-20 h-20">
+                      <polygon points="50,12 85,48 72,86 28,86 15,48" fill={boss.color} opacity="0.85" />
+                      <circle cx="38" cy="46" r="5" fill="#141218" />
+                      <circle cx="62" cy="46" r="5" fill="#141218" />
+                    </svg>
+                    <div className="w-full font-mono text-[10px]">
+                      <div className="flex justify-between"><span>{boss.name}</span><span>{enemyHp}/{boss.maxHp}</span></div>
+                      <div className="h-2 border border-current/25 bg-black/25"><div className="h-full bg-rose-500 transition-all" style={{ width: `${(enemyHp / boss.maxHp) * 100}%` }} /></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-2 border border-current/15 font-mono text-[11px] text-[#4ECDC4]">{battleLog}</div>
               </div>
-              <div className="space-y-1.5 text-xs pt-2 border-t border-current/15">
-                <div className="font-mono text-[10px] uppercase text-[#4ECDC4] font-bold">Down</div>
-                {activeCw.down.map((w) => (
-                  <div key={`d-${w.num}`}><strong>{w.num}.</strong> {w.clue} ({w.word.length})</div>
-                ))}
+
+              {/* Bottom-Right: Clues & Materials */}
+              <div className={`flex-1 border p-4 space-y-2.5 overflow-y-auto ${cardCls}`}>
+                <div className="font-mono text-xs font-bold uppercase">Numbered Clues &amp; Materials</div>
+                <div className="space-y-1 text-xs">
+                  <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Across</div>
+                  {activeCw.across.map((w) => (
+                    <div key={`a-${w.num}`} className={scoredWords[`across-${w.num}`] ? 'line-through opacity-50' : ''}>
+                      <strong>{w.num}.</strong> {w.clue} ({w.word.length})
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-1 text-xs pt-2 border-t border-current/15">
+                  <div className="font-mono text-[10px] uppercase text-[#4ECDC4] font-bold">Down</div>
+                  {activeCw.down.map((w) => (
+                    <div key={`d-${w.num}`} className={scoredWords[`down-${w.num}`] ? 'line-through opacity-50' : ''}>
+                      <strong>{w.num}.</strong> {w.clue} ({w.word.length})
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -472,22 +574,15 @@ export const GamesWorkspace: React.FC = () => {
         {tab === 'speedread' && (
           <div className={`border p-6 max-w-3xl mx-auto space-y-5 ${cardCls}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <select
-                value={passageIdx % Math.max(1, filteredPassages.length)}
-                onChange={(e) => { setPassageIdx(Number(e.target.value)); setWordIdx(0); setRsvpRunning(false); }}
-                className="px-3 py-1.5 border border-current/25 bg-transparent font-mono text-xs"
-              >
-                {filteredPassages.map((p, i) => (
-                  <option key={p.id} value={i}>[{p.subject.toUpperCase()} · {p.difficulty.toUpperCase()}] {p.title}</option>
-                ))}
+              <select value={passageIdx % Math.max(1, filteredPassages.length)} onChange={(e) => { setPassageIdx(Number(e.target.value)); setWordIdx(0); setRsvpRunning(false); }} className="px-3 py-1.5 border border-current/25 bg-transparent font-mono text-xs">
+                {filteredPassages.map((p, i) => <option key={p.id} value={i}>[{p.subject.toUpperCase()} · {p.difficulty.toUpperCase()}] {p.title}</option>)}
               </select>
               <label className="flex items-center gap-2 font-mono text-xs">
                 <span>{wpm} WPM</span>
                 <input type="range" min={100} max={500} step={20} value={wpm} onChange={(e) => setWpm(Number(e.target.value))} />
               </label>
               <label className="flex items-center gap-1.5 font-mono text-[11px]">
-                <input type="checkbox" checked={autoRamp} onChange={(e) => setAutoRamp(e.target.checked)} />
-                Auto-Accelerate
+                <input type="checkbox" checked={autoRamp} onChange={(e) => setAutoRamp(e.target.checked)} /> Auto-Accelerate
               </label>
             </div>
             <div className="h-44 border border-current/20 flex items-center justify-center">
@@ -497,9 +592,7 @@ export const GamesWorkspace: React.FC = () => {
               <span className="font-mono text-xs opacity-65">Word {Math.min(wordIdx + 1, words.length)} / {words.length}</span>
               <div className="flex gap-2">
                 <button onClick={() => { setWordIdx(0); setRsvpRunning(false); }} className={`px-3 py-1.5 border font-mono text-xs ${btnCls}`}>RESET</button>
-                <button onClick={() => setRsvpRunning((r) => !r)} className={`px-4 py-1.5 border font-mono text-xs font-bold ${btnCls}`}>
-                  {rsvpRunning ? 'PAUSE' : '▶ START'}
-                </button>
+                <button onClick={() => setRsvpRunning((r) => !r)} className={`px-4 py-1.5 border font-mono text-xs font-bold ${btnCls}`}>{rsvpRunning ? 'PAUSE' : '▶ START'}</button>
               </div>
             </div>
           </div>
@@ -510,39 +603,15 @@ export const GamesWorkspace: React.FC = () => {
             <div className="font-mono text-xs uppercase opacity-75">{beatCue}</div>
             <div className="flex justify-center gap-4">
               {[0, 1, 2, 3].map((b) => (
-                <div
-                  key={b}
-                  className={`w-14 h-14 rounded-full border-2 flex items-center justify-center font-mono font-bold transition-transform ${
-                    beatActive && beatStep === b
-                      ? b === 3 ? 'scale-125 bg-[#F0CC66] text-[#141218] border-[#F0CC66]' : 'scale-110 bg-[#4ECDC4]/30 border-[#4ECDC4]'
-                      : 'border-current/25 opacity-50'
-                  }`}
-                >
+                <div key={b} className={`w-14 h-14 rounded-full border-2 flex items-center justify-center font-mono font-bold transition-transform ${beatActive && beatStep === b ? (b === 3 ? 'scale-125 bg-[#F0CC66] text-[#141218] border-[#F0CC66]' : 'scale-110 bg-[#4ECDC4]/30 border-[#4ECDC4]') : 'border-current/25 opacity-50'}`}>
                   {b === 3 ? 'SPEAK' : b + 1}
                 </div>
               ))}
             </div>
             <div className="text-3xl font-extrabold tracking-wider">"{BEAT_WORDS[beatScore % BEAT_WORDS.length]}"</div>
             <div className="flex justify-center gap-3">
-              <button onClick={() => setBeatActive((a) => !a)} className={`px-4 py-2 border font-mono text-xs font-bold ${btnCls}`}>
-                {beatActive ? '■ STOP METRONOME' : '▶ START BEAT'}
-              </button>
-              <button
-                onClick={() => {
-                  if (beatActive && beatStep >= 2) {
-                    playSuccess();
-                    setBeatScore((s) => s + 1);
-                    setBeatCue('★ ON BEAT! +5 XP');
-                    recordSubjectXp(subject, 5, 'Speak to Beat');
-                  } else {
-                    playClick();
-                    setBeatCue('WAIT FOR BEAT 4 (GOLD)!');
-                  }
-                }}
-                className={`px-5 py-2 border font-mono text-xs font-bold ${btnCls}`}
-              >
-                TAP / SPEAK HIT ({beatScore})
-              </button>
+              <button onClick={() => setBeatActive((a) => !a)} className={`px-4 py-2 border font-mono text-xs font-bold ${btnCls}`}>{beatActive ? '■ STOP METRONOME' : '▶ START BEAT'}</button>
+              <button onClick={() => { if (beatActive && beatStep >= 2) { playSuccess(); setBeatScore((s) => s + 1); setBeatCue('★ ON BEAT! +5 XP'); recordSubjectXp(subject, 5, 'Speak to Beat'); } else { playClick(); setBeatCue('WAIT FOR BEAT 4 (GOLD)!'); } }} className={`px-5 py-2 border font-mono text-xs font-bold ${btnCls}`}>TAP / SPEAK HIT ({beatScore})</button>
             </div>
           </div>
         )}
@@ -550,7 +619,7 @@ export const GamesWorkspace: React.FC = () => {
         {tab === 'armory' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className={`lg:col-span-4 border p-5 flex flex-col items-center justify-center gap-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase">Mazzaroth Hero Avatar</div>
+              <div className="font-mono text-xs font-bold uppercase">Mazzaroth Hero (ATK {heroAtk})</div>
               <svg viewBox="0 0 120 140" className="w-36 h-44">
                 <circle cx="60" cy="36" r="16" fill="#f3d2b3" />
                 {equippedHelm && <path d="M42 34 C42 16 78 16 78 34 Z" fill={equippedHelm} />}
@@ -560,7 +629,7 @@ export const GamesWorkspace: React.FC = () => {
                 {equippedShield && <circle cx="30" cy="76" r="14" fill={equippedShield} stroke="#141218" strokeWidth="2" />}
                 {equippedLantern && <circle cx="94" cy="74" r="9" fill={equippedLantern} />}
               </svg>
-              <div className="text-xs font-mono opacity-75">Earn XP across subjects to unlock gear!</div>
+              <div className="text-xs font-mono opacity-75">Equipped gear boosts Turn-Based Battle Attack!</div>
             </div>
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {ARMORY_GEAR.map((g) => {
@@ -569,21 +638,43 @@ export const GamesWorkspace: React.FC = () => {
                 return (
                   <div key={g.id} className={`border p-4 flex items-center justify-between gap-3 ${cardCls}`}>
                     <div>
-                      <div className="font-mono text-[10px] uppercase opacity-65">{g.slot}</div>
+                      <div className="font-mono text-[10px] uppercase opacity-65">{g.slot} · +{g.bonusAtk} ATK</div>
                       <div className="text-sm font-bold">{g.name}</div>
                       <div className="font-mono text-xs text-[#F0CC66]">{owned ? 'UNLOCKED' : `${g.cost} XP`}</div>
                     </div>
-                    <button
-                      onClick={() => buyOrEquip(g)}
-                      disabled={!owned && xpBalance < g.cost}
-                      className={`px-3 py-1.5 border font-mono text-[11px] font-bold uppercase disabled:opacity-40 ${btnCls}`}
-                    >
+                    <button onClick={() => buyOrEquip(g)} disabled={!owned && xpBalance < g.cost} className={`px-3 py-1.5 border font-mono text-[11px] font-bold uppercase disabled:opacity-40 ${btnCls}`}>
                       {equipped ? 'EQUIPPED' : owned ? 'EQUIP' : 'UNLOCK'}
                     </button>
                   </div>
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {tab === 'binder' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {STUDY_CARDS.map((c) => {
+              const unlocked = cardAlbum.includes(c.id);
+              const rarityCls =
+                c.rarity === 'Celestial' ? 'border-[#a78bfa] shadow-[0_0_16px_rgba(167,139,250,0.35)]'
+                : c.rarity === 'Gold' ? 'border-[#F0CC66]'
+                : c.rarity === 'Rare' ? 'border-[#38bdf8]'
+                : 'border-[#34d399]/60';
+              return (
+                <div key={c.id} className={`border-2 rounded-2xl p-4 space-y-2 ${cardCls} ${unlocked ? rarityCls : 'opacity-45 grayscale'}`}>
+                  <div className="flex items-center justify-between font-mono text-[10px] uppercase">
+                    <span>{c.num} · {c.subject}</span>
+                    <span className="font-bold">{c.rarity}</span>
+                  </div>
+                  <div className="h-20 border border-current/15 rounded-xl flex items-center justify-center font-mono text-xs font-bold">
+                    {unlocked ? c.title : '??? LOCKED ???'}
+                  </div>
+                  <div className="text-[11px] font-mono opacity-70">{unlocked ? c.ref : 'Win battles to unlock'}</div>
+                  <p className="text-xs leading-snug">{unlocked ? c.fact : 'Defeat opponents in Battle Crossword to collect this card.'}</p>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -598,25 +689,17 @@ export const GamesWorkspace: React.FC = () => {
                   const maxPts = Math.max(50, ...Object.values(subjectScores));
                   return (
                     <div key={s.id} className="space-y-1 font-mono text-xs">
-                      <div className="flex justify-between">
-                        <span>{s.label}</span>
-                        <span className="font-bold">{pts} XP</span>
-                      </div>
-                      <div className="h-2 border border-current/20 bg-black/20">
-                        <div className="h-full bg-[#4ECDC4]" style={{ width: `${Math.min(100, (pts / maxPts) * 100)}%` }} />
-                      </div>
+                      <div className="flex justify-between"><span>{s.label}</span><span className="font-bold">{pts} XP</span></div>
+                      <div className="h-2 border border-current/20 bg-black/20"><div className="h-full bg-[#4ECDC4]" style={{ width: `${Math.min(100, (pts / maxPts) * 100)}%` }} /></div>
                     </div>
                   );
                 })}
               </div>
             </div>
             <div className={`border p-5 space-y-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Upcoming Mini-Game Slots</div>
-              <div className="text-xs space-y-2 opacity-85">
-                <div><strong>Verse Scramble:</strong> Order shuffled verses filtered by Bible / EGW.</div>
-                <div><strong>Star-Hopper Memory:</strong> Match constellations by hemisphere.</div>
-                <div><strong>Knot Speed-Tie:</strong> Identify JYM pioneering knots under timer.</div>
-              </div>
+              <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Card Binder Progress</div>
+              <div className="text-sm font-bold">{cardAlbum.length} / {STUDY_CARDS.length} Collectible Cards Unlocked</div>
+              <p className="text-xs opacity-80">Defeat enemies in Battle Crossword across Bible, EGW, JYM, Botany, and Astronomy to complete your binder!</p>
             </div>
           </div>
         )}

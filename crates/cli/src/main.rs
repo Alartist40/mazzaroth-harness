@@ -87,6 +87,8 @@ enum Commands {
     Import {
         input: PathBuf,
     },
+    /// Clear or print offline recovery instructions for the Parent Access Tier PIN
+    ResetPin,
 }
 
 #[derive(Subcommand, Debug)]
@@ -219,6 +221,10 @@ async fn main() -> anyhow::Result<()> {
         }
         Some(Commands::Import { input }) => {
             run_snapshot_import(&cli.db, &input)?;
+        }
+        Some(Commands::ResetPin) => {
+            println!("Parent PIN Reset Ready.");
+            println!("Open http://127.0.0.1:8080/?reset-pin=1 in your browser to clear the local Parent PIN immediately.");
         }
         Some(Commands::Serve) | None => {
             run_server(

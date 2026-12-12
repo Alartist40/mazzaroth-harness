@@ -248,8 +248,8 @@ const TOUR_STOPS: TourStop[] = [
     selector: '[data-tour="app-orion"]',
     moduleId: null,
     badge: 'STEP 12 · ORION',
-    title: 'Orion (Kids Mini-Games & Armory)',
-    text: 'Solve Crosswords, train with the accelerating Speed Reader, play Speak-to-Beat, and spend study XP in the Habitica-inspired Hero Armory!',
+    title: 'Orion (Turn-Based Battle & Card Binder)',
+    text: 'Solve scaled Crosswords (5×5 to 11×11) to strike bosses in the Turn-Based Arena using Armory gear, and collect Study Cards in your Binder!',
     actionLabel: 'OPEN ORION →',
   },
   {
@@ -260,6 +260,15 @@ const TOUR_STOPS: TourStop[] = [
     title: 'Pyxis (30 Days of Python)',
     text: 'Learn Python from basics to pro (crediting Asabeneh/30-Days-Of-Python) and test any lesson directly inside Spectra Notebook!',
     actionLabel: 'OPEN PYXIS →',
+  },
+  {
+    id: 'library',
+    selector: '[data-tour="app-library"]',
+    moduleId: null,
+    badge: 'STEP 14 · ATHENAEUM',
+    title: 'Athenaeum (Visual Library & PDF Reader)',
+    text: 'Browse vertical book spines by theme or Favorites, and upload your own local PDFs to read directly offline!',
+    actionLabel: 'OPEN ATHENAEUM →',
   },
 ];
 

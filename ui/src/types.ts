@@ -10,7 +10,8 @@ export type ModuleId =
   | 'lyra'
   | 'field'
   | 'orion'
-  | 'pyxis';
+  | 'pyxis'
+  | 'library';
 
 export interface ModuleFeature {
   num: string;
