@@ -1664,25 +1664,6 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
             <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between min-h-0 overflow-hidden">
               <div className="flex-1 overflow-y-auto pr-1 min-h-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pb-4">
-                  {devotionals.map((dev) => (
-                    <button
-                      key={dev.id}
-                      onClick={() => setSelectedDevotional(dev)}
-                      style={{ background: dev.gradient }}
-                      className="w-full aspect-[16/9] rounded-[28px] p-6 flex items-center justify-between text-left text-[#1e293b] shadow-md hover:scale-[1.015] transition-transform relative overflow-hidden"
-                    >
-                      <div className="space-y-2 pr-3 max-w-[62%] z-10">
-                        <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold text-[#475569] shadow-xs">
-                          {dev.tag} {completedDevs[dev.id] ? '✓' : ''}
-                        </span>
-                        <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight">{dev.title}</h3>
-                        <div className="text-xs font-medium opacity-70">{dev.verseRef}</div>
-                      </div>
-                      <div className="scale-110 sm:scale-125 shrink-0 pr-2 z-10">
-                        <DevotionalIllustration kind={dev.illustration} />
-                      </div>
-                    </button>
-                  ))}
                   {egwDevBooks.map((b, idx) => {
                     const pastelGradients = [
                       'linear-gradient(135deg, #e5e0ee 0%, #dcd4e8 100%)',
@@ -1691,6 +1672,13 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       'linear-gradient(135deg, #dce6de 0%, #cddcd1 100%)',
                       'linear-gradient(135deg, #f3e4d7 0%, #ead3be 100%)',
                       'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)',
+                    ];
+                    const themeTags = [
+                      'Life of Christ', 'Great Controversy', 'Biblical History', 'Faith & Trust',
+                      'Heart & Worship', 'Grace & Mercy', 'Heavenward', 'Heavenly Places',
+                      'Exalt Christ', 'End-Time Hope', 'Daily Walk', 'Father’s Care',
+                      'High Calling', 'Joyful Living', 'Christ’s Character', 'Family & Youth',
+                      'Knowing God', 'Daily Strength', 'Upward Look', 'Holy Spirit', 'Name of Jesus',
                     ];
                     const illus: DevotionalItem['illustration'][] = ['faith', 'gifts', 'sin', 'promises'];
                     return (
@@ -1702,10 +1690,10 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                       >
                         <div className="space-y-2 pr-3 max-w-[64%] z-10">
                           <span className="inline-block px-3.5 py-1 rounded-full bg-white/85 text-xs font-semibold text-[#475569] shadow-xs">
-                            EGW · {b.sections} Readings
+                            {themeTags[idx % themeTags.length]}
                           </span>
                           <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight">{b.title}</h3>
-                          <div className="text-xs font-medium opacity-70">Open any reading · Standalone study</div>
+                          <div className="text-xs font-medium opacity-70">Ellen G. White · Devotional</div>
                         </div>
                         <div className="scale-110 sm:scale-125 shrink-0 pr-2 z-10">
                           <DevotionalIllustration kind={illus[idx % illus.length]} />
@@ -1718,7 +1706,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
 
               <div className="pt-4 flex items-center justify-between gap-4 border-t border-current/10 shrink-0">
                 <span className="text-xs font-semibold opacity-65">
-                  {Object.keys(completedDevs).length} / {devotionals.length} Devotionals Completed
+                  {Object.keys(completedDevs).length} Readings Completed · {egwDevBooks.length} EGW Devotionals
                 </span>
                 <div className="flex items-center gap-3">
                   <button
@@ -1728,7 +1716,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     {bt.backToReader}
                   </button>
                   <button
-                    onClick={() => devotionals[0] && setSelectedDevotional(devotionals[0])}
+                    onClick={() => egwDevBooks[0] && openEgwDevotional(egwDevBooks[0], true)}
                     className={`px-6 py-2.5 rounded-full text-sm font-semibold ${accentBtnClass}`}
                   >
                     {bt.startStudy}
