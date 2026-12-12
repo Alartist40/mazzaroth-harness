@@ -52,6 +52,8 @@ const TOUR_I18N: Record<
       solstice: { badge: 'ステップ 8 · SOLSTICE', title: 'Solstice（学習＆習慣）', text: 'AIチューターとの音声会話、フラッシュカード、毎日の習慣グリッドでXPを獲得。', actionLabel: 'SOLSTICEを開く →' },
       nova: { badge: 'ステップ 9 · NOVA', title: 'Nova（3D＆スプライトスタジオ）', text: '3Dジオラマ作成・.OBJ書き出しに加え、スプライト切り抜き＆アニメーションプレビューを搭載。', actionLabel: 'NOVAを開く →' },
       lyra: { badge: 'ステップ 10 · LYRA', title: 'Lyra（オフライン音声スタジオ）', text: '5〜15秒の音声サンプルから声をクローンし、Pocket-TTSや音声メモを実行できます。', actionLabel: 'LYRAを開く →' },
+      field: { badge: 'ステップ 11 · CHRONOS / HERMES', title: 'Chronos · Hermes · Herbarium', text: '遠征配給・月齢日誌、双方向モールス／LoRaフレーム、野草・救急図鑑をオフライン収録。', actionLabel: 'CHRONOSを開く →' },
+      'field-inside': { badge: 'FIELD SUITE 内部', title: '日誌・モールス・植物図鑑', text: '01 Chronosで配給計算、02 Hermesでテキスト↔モールス変換＆LoRa送信、03 Herbariumで野草や毒草を見分けます。' },
     },
   },
   es: {
@@ -71,6 +73,7 @@ const TOUR_I18N: Record<
       solstice: { badge: 'PASO 8 · SOLSTICE', title: 'Solstice (Academia y Hábitos)', text: 'Tutor IA por voz, tarjetas de estudio y hábitos diarios con XP.', actionLabel: 'ABRIR SOLSTICE →' },
       nova: { badge: 'PASO 9 · NOVA', title: 'Nova (Estudio 3D y Sprites)', text: 'Crea escenas 3D en .OBJ o recorta y anima hojas de sprites.', actionLabel: 'ABRIR NOVA →' },
       lyra: { badge: 'PASO 10 · LYRA', title: 'Lyra (Estudio de Voz)', text: 'Clona voces offline con Pocket-TTS y dicta notas con Whisper/Handy.', actionLabel: 'ABRIR LYRA →' },
+      field: { badge: 'PASO 11 · CHRONOS / HERMES', title: 'Chronos · Hermes · Herbarium', text: 'Bitácora de expedición, Morse bidireccional / LoRa y enciclopedia botánica offline.', actionLabel: 'ABRIR FIELD →' },
     },
   },
   fr: {
@@ -90,6 +93,7 @@ const TOUR_I18N: Record<
       solstice: { badge: 'ÉTAPE 8 · SOLSTICE', title: 'Solstice (Académie & Habitudes)', text: 'Tuteur vocal IA, fiches de révision et suivi d’habitudes.', actionLabel: 'OUVRIR SOLSTICE →' },
       nova: { badge: 'ÉTAPE 9 · NOVA', title: 'Nova (Studio 3D & Sprites)', text: 'Modélisation 3D .OBJ et découpeur/animateur de sprites.', actionLabel: 'OUVRIR NOVA →' },
       lyra: { badge: 'ÉTAPE 10 · LYRA', title: 'Lyra (Studio Vocal)', text: 'Clonage vocal hors-ligne et dictée vocale locale.', actionLabel: 'OUVRIR LYRA →' },
+      field: { badge: 'ÉTAPE 11 · CHRONOS / HERMES', title: 'Chronos · Hermes · Herbarium', text: 'Journal d’expédition, Morse bidirectionnel / LoRa et encyclopédie botanique.', actionLabel: 'OUVRIR FIELD →' },
     },
   },
   pt: {
@@ -109,6 +113,7 @@ const TOUR_I18N: Record<
       solstice: { badge: 'PASSO 8 · SOLSTICE', title: 'Solstice (Academia e Hábitos)', text: 'Tutor de voz IA, cartões de estudo e hábitos diários com XP.', actionLabel: 'ABRIR SOLSTICE →' },
       nova: { badge: 'PASSO 9 · NOVA', title: 'Nova (Estúdio 3D e Sprites)', text: 'Modelos 3D .OBJ além de recorte e animação de sprites.', actionLabel: 'ABRIR NOVA →' },
       lyra: { badge: 'PASSO 10 · LYRA', title: 'Lyra (Estúdio de Voz)', text: 'Clonagem de voz offline com Pocket-TTS e ditado local.', actionLabel: 'ABRIR LYRA →' },
+      field: { badge: 'PASSO 11 · CHRONOS / HERMES', title: 'Chronos · Hermes · Herbarium', text: 'Diário de campo, Morse bidirecional / LoRa e enciclopédia botânica.', actionLabel: 'ABRIR FIELD →' },
     },
   },
 };
@@ -151,8 +156,8 @@ const TOUR_STOPS: TourStop[] = [
     id: 'nebula-inside',
     moduleId: 'nebula',
     badge: 'INSIDE NEBULA',
-    title: 'Tabs, Story Trail & Magnets',
-    text: 'Use the top sub-tabs (01 Galaxy, 02 Librarian AI, 03 Research, 04 Drop-to-Wiki). Inside Galaxy, click ▶ FOLLOW TRAIL or topic MAGNETS!',
+    title: 'Galaxy Black Hole, Librarian Drag & Discover',
+    text: 'Toggle BLACK HOLE mode in Galaxy, drag & SEND -> agents between rooms in Librarian AI, or browse Perplexica-style Discover News in Research!',
   },
   {
     id: 'astrolabe',
@@ -167,8 +172,8 @@ const TOUR_STOPS: TourStop[] = [
     id: 'astrolabe-inside',
     moduleId: 'astrolabe',
     badge: 'INSIDE ASTROLABE',
-    title: 'Maps Pins & Sky Dome Tools',
-    text: 'In Earth Maps, drop +CAMP/+WATER/+STAR pins. In Celestial Dome, drag 360° to rotate, try DISCOVERY (click constellations), STAR-HOP, SUNDIAL, or COMPASS!',
+    title: 'Biblical Journeys, Time-Travel & Horizon Lock',
+    text: 'Play Biblical Journeys, sketch routes in DIRECTOR mode, scrub 2000 BC–100 AD in Biblical Atlas, or click ⌖ WHERE OVER EARTH? in the 3D Sky Sphere!',
   },
   {
     id: 'vesper',
@@ -183,8 +188,8 @@ const TOUR_STOPS: TourStop[] = [
     id: 'vesper-inside',
     moduleId: 'vesper',
     badge: 'INSIDE VESPER',
-    title: 'Audio, Voice Cloning (+CLONE) & Sanctuary 3D',
-    text: 'Click ▶ BIBLE AUDIO or +CLONE to record/clone your own voice. Try MEMORY ECHO (oral recitation), Sanctuary 3D, and JYM Knot Animator / First-Aid Voice Coach!',
+    title: '21 EGW Devotionals, [EGW] Commentary & Spot Quiz',
+    text: 'Open any of the 21 EGW Devotionals freely, tap [EGW] Commentary (+ Vol. 7A) in the Bible Reader, click → Solstice, or play Spot Quiz in 3D Sanctuary!',
   },
   {
     id: 'spectra',
@@ -221,6 +226,22 @@ const TOUR_STOPS: TourStop[] = [
     title: 'Lyra (Offline Voice Studio)',
     text: 'Clone voices offline from 5–15s .WAV samples, switch the global Pocket-TTS narrator, and dictate memos with Handy/Whisper STT.',
     actionLabel: 'OPEN LYRA →',
+  },
+  {
+    id: 'field',
+    selector: '[data-tour="app-field"]',
+    moduleId: null,
+    badge: 'STEP 11 · CHRONOS · HERMES',
+    title: 'Chronos · Hermes · Herbarium',
+    text: 'Expedition ration/lunar planner + .MD logbook, two-way Text ↔ Morse & LoRa frame builder, and Botany & First-Aid Encyclopedia.',
+    actionLabel: 'OPEN FIELD SUITE →',
+  },
+  {
+    id: 'field-inside',
+    moduleId: 'field',
+    badge: 'INSIDE FIELD SUITE',
+    title: 'Logbook, LoRa/Morse & Botany Encyclopedia',
+    text: 'Switch between 01 Chronos (rations & journal), 02 Hermes (Text ↔ Morse + LoRa presets + 650Hz audio), and 03 Herbarium (searchable plants & toxic look-alikes). Also try PROFILES…, TOUCH, and LAN SYNC in the top bar!',
   },
 ];
 

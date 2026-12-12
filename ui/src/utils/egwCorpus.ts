@@ -84,6 +84,54 @@ export function resolveDailyReading(
   return all[doy] || all[0];
 }
 
+export function flattenEgwSections(doc: EgwContentDoc): { chapterTitle: string; section: EgwSection }[] {
+  return doc.structure.flatMap((c) => c.sections.map((s) => ({ chapterTitle: c.title, section: s })));
+}
+
+export async function loadVol7aAppendices(): Promise<EgwContentDoc | null> {
+  const key = 'com:vol7a';
+  if (docCache.has(key)) return docCache.get(key)!;
+  try {
+    const res = await fetch('/resources/catalogs/egw-commentaries/json/egw-commentary-sda-bible-commentary-vol-7a-egw.json');
+    if (!res.ok) return null;
+    const doc = (await res.json()) as EgwContentDoc;
+    docCache.set(key, doc);
+    return doc;
+  } catch {
+    return null;
+  }
+}
+
+const KNOWN_BOOKS = [
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth',
+  '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', '1 Chronicles', '2 Chronicles', 'Ezra', 'Nehemiah',
+  'Esther', 'Job', 'Psalms', 'Psalm', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah',
+  'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah',
+  'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew', 'Mark',
+  'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians',
+  'Philippians', 'Colossians', '1 Thessalonians', '2 Thessalonians', '1 Timothy', '2 Timothy',
+  'Titus', 'Philemon', 'Hebrews', 'James', '1 Peter', '2 Peter', '1 John', '2 John', '3 John',
+  'Jude', 'Revelation',
+];
+
+export function extractScriptureRefs(text: string): { label: string; book: string; chapter: number; verse: number }[] {
+  const re = new RegExp(`\\b(${KNOWN_BOOKS.join('|')})\\s+(\\d{1,3})(?::(\\d{1,3}))?`, 'g');
+  const seen = new Set<string>();
+  const out: { label: string; book: string; chapter: number; verse: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null && out.length < 10) {
+    const rawBook = m[1] === 'Psalm' ? 'Psalms' : m[1];
+    const ch = parseInt(m[2], 10);
+    const v = m[3] ? parseInt(m[3], 10) : 1;
+    const label = m[3] ? `${rawBook} ${ch}:${v}` : `${rawBook} ${ch}`;
+    if (!seen.has(label)) {
+      seen.add(label);
+      out.push({ label, book: rawBook, chapter: ch, verse: v });
+    }
+  }
+  return out;
+}
+
 export async function loadEgwCommentaryIndex(): Promise<EgwCorpusBookMeta[]> {
   if (comIndexCache) return comIndexCache;
   try {

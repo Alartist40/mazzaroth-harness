@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playSuccess } from '../utils/sfx';
@@ -9,15 +9,56 @@ const MORSE_MAP: Record<string, string> = {
   Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-',
   Y: '-.--', Z: '--..', '0': '-----', '1': '.----', '2': '..---', '3': '...--',
   '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+  '.': '.-.-.-', ',': '--..--', '?': '..--..', '/': '-..-.',
 };
 
-const HERBARIUM_CARDS = [
-  { id: 'yarrow', cat: 'Botanical', title: 'Yarrow (Achillea millefolium)', use: 'Field hemostatic poultice for minor cuts; bitter tea for mild fevers.', warn: 'Avoid in pregnancy; confirm feathery leaves.' },
-  { id: 'plantain', cat: 'Botanical', title: 'Broadleaf Plantain (Plantago major)', use: 'Crushed leaf poultice soothes insect stings, nettle rash, and blisters.', warn: 'Harvest away from sprayed roadsides.' },
-  { id: 'bowline', cat: 'Knot-Craft', title: 'Bowline ("King of Knots")', use: 'Creates a secure, non-slipping loop at rope end that unties easily after heavy load.', warn: 'Add a stopper knot on slick synthetic cord.' },
-  { id: 'tautline', cat: 'Knot-Craft', title: 'Taut-Line Hitch', use: 'Adjustable tension loop for tent guylines, tarps, and ridge poles.', warn: 'Keep 2 coils inside, 1 outside for grip.' },
-  { id: 'ors', cat: 'First-Aid', title: 'Oral Rehydration Solution (1 L)', use: '1 L boiled/filtered water + 6 level tsp sugar + 1/2 level tsp salt.', warn: 'Never exceed salt ratio; sip small amounts.' },
-  { id: 'hypo', cat: 'First-Aid', title: 'Field Hypothermia Protocol', use: 'Strip wet layers, insulate from ground, share body heat, warm core first.', warn: 'Do not rub frostbitten extremities.' },
+const REVERSE_MORSE: Record<string, string> = Object.fromEntries(
+  Object.entries(MORSE_MAP).map(([k, v]) => [v, k])
+);
+
+const decodeMorse = (raw: string): string =>
+  raw
+    .trim()
+    .split(/\s*\/\s*|\s{3,}/)
+    .map((word) =>
+      word
+        .trim()
+        .split(/\s+/)
+        .map((code) => REVERSE_MORSE[code] || (code ? '?' : ''))
+        .join('')
+    )
+    .join(' ');
+
+interface HerbariumEntry {
+  id: string;
+  cat: 'Medicinal' | 'Edible' | 'Look-Alike' | 'Knot-Craft' | 'First-Aid';
+  title: string;
+  latin?: string;
+  habitat: string;
+  use: string;
+  prep: string;
+  warn: string;
+}
+
+const HERBARIUM_CARDS: HerbariumEntry[] = [
+  { id: 'yarrow', cat: 'Medicinal', title: 'Yarrow', latin: 'Achillea millefolium', habitat: 'Meadows, roadsides, alpine slopes', use: 'Rapid field hemostatic for minor cuts; diaphoretic tea for mild fevers.', prep: 'Crush fresh feathery leaves onto wound, or steep 1 tsp dried flower heads 10 min.', warn: 'Avoid in pregnancy; do not confuse with Poison Hemlock (smooth purple-spotted stem).' },
+  { id: 'plantain', cat: 'Medicinal', title: 'Broadleaf Plantain', latin: 'Plantago major', habitat: 'Compacted trails, lawns, clearings', use: 'Draws out bee/wasp stings, nettle rash, and blisters; mild astringent.', prep: 'Bruise clean leaf into a green poultice and bind with cloth.', warn: 'Harvest away from sprayed roadsides or lawns.' },
+  { id: 'chamomile', cat: 'Medicinal', title: 'Wild Chamomile / Pineapple Weed', latin: 'Matricaria discoidea', habitat: 'Disturbed soil, camp trails', use: 'Calming digestive infusion, mild anti-inflammatory wash.', prep: 'Steep yellow-green cone heads 5–8 min covered.', warn: 'Asteraceae allergy caution.' },
+  { id: 'selfheal', cat: 'Medicinal', title: 'Self-Heal (Heal-All)', latin: 'Prunella vulgaris', habitat: 'Woodland edges, damp pastures', use: 'Sore throat gargle and minor skin abrasion rinse.', prep: 'Infuse purple-violet flower spikes in hot water 10 min.', warn: 'Confirm square mint-family stem and opposite leaves.' },
+  { id: 'mullein', cat: 'Medicinal', title: 'Great Mullein', latin: 'Verbascum thapsus', habitat: 'Gravel banks, sunny clearings', use: 'Soothing respiratory tea (strain fine hairs); soft emergency bandage.', prep: 'Steep dried leaves and strain through fine cloth.', warn: 'Tiny leaf hairs irritate skin/throat if unstrained.' },
+  { id: 'elder', cat: 'Edible', title: 'Blue / Black Elderberry', latin: 'Sambucus nigra / cerulea', habitat: 'Stream banks, hedgerows', use: 'Vitamin-rich cooked syrup for seasonal immune support.', prep: 'Simmer ripe berries 15–20 min and strain; discard stems/seeds.', warn: 'Raw berries, bark, and leaves contain cyanogenic glycosides — always cook.' },
+  { id: 'dandelion', cat: 'Edible', title: 'Dandelion', latin: 'Taraxacum officinale', habitat: 'Open fields, temperate regions worldwide', use: 'Entire plant edible: young greens (vitamins A/C/K), roasted root coffee substitute.', prep: 'Blanch older leaves to reduce bitterness; roast scrubbed roots.', warn: 'Hollow single flower stem with milky sap distinguishes from cat’s ear.' },
+  { id: 'cattail', cat: 'Edible', title: 'Broadleaf Cattail', latin: 'Typha latifolia', habitat: 'Freshwater marshes, pond margins', use: 'Starchy rhizomes, tender spring shoots, edible pollen flour; fluff tinder.', prep: 'Peel lower shoot core raw/boiled; dry and sift golden pollen.', warn: 'Avoid polluted runoff ponds (bioaccumulates heavy metals).' },
+  { id: 'clover', cat: 'Edible', title: 'Red & White Clover', latin: 'Trifolium pratense / repens', habitat: 'Pastures, meadows', use: 'Protein-rich blossoms and young leaves; mild expectorant tea.', prep: 'Steep fresh/dried flower heads 8 min or toss into field rations.', warn: 'Avoid moldy/fermenting clover.' },
+  { id: 'pine', cat: 'Edible', title: 'White Pine Needles', latin: 'Pinus strobus', habitat: 'Northern temperate forests', use: 'High vitamin C winter infusion; pitch resin seals small wood/gear leaks.', prep: 'Steep chopped needles in hot (not boiling) water 10 min.', warn: 'Avoid Yew (Taxus) flat needles & Ponderosa pine (pregnancy caution).' },
+  { id: 'hemlock', cat: 'Look-Alike', title: 'Poison Hemlock vs Wild Carrot', latin: 'Conium maculatum', habitat: 'Ditches, damp waste ground', use: 'DEADLY TOXIC — reference only to prevent fatal misidentification.', prep: 'DO NOT INGEST OR HANDLE BARE-HANDED.', warn: 'Purple-spotted hollow hairless stem + musty odor (Wild Carrot has hairy stem).' },
+  { id: 'foxglove', cat: 'Look-Alike', title: 'Foxglove vs Comfrey', latin: 'Digitalis purpurea', habitat: 'Clearings, woodland edges', use: 'TOXIC CARDIAC GLYCOSIDES — reference only for field safety.', prep: 'DO NOT CONSUME.', warn: 'Contains digitoxin; never harvest unknown rosette leaves before flowering.' },
+  { id: 'bowline', cat: 'Knot-Craft', title: 'Bowline ("King of Knots")', habitat: 'Rescue, rigging, mooring', use: 'Non-slipping fixed loop that unties easily even after heavy load.', prep: 'Form overhand loop ("rabbit hole"), pass tail up, around standing part, back down.', warn: 'Add a stopper knot on slick synthetic cordage.' },
+  { id: 'tautline', cat: 'Knot-Craft', title: 'Taut-Line Hitch', habitat: 'Shelters, tarps, ridgelines', use: 'Adjustable friction loop that holds tension on tent guylines.', prep: 'Two wraps inside the loop around standing line, one wrap outside.', warn: 'Dress coils neatly before loading.' },
+  { id: 'clove', cat: 'Knot-Craft', title: 'Clove Hitch + Half Hitches', habitat: 'Pioneering, spar lashing', use: 'Quickly anchors a rope to a post or pole to begin square lashing.', prep: 'Two opposing wraps trapping the tail under the crossing turn.', warn: 'Back up with half-hitches if load shifts direction.' },
+  { id: 'ors', cat: 'First-Aid', title: 'Oral Rehydration Solution (1 L)', habitat: 'Dehydration & heat exhaustion', use: 'Restores electrolytes rapidly using basic camp rations.', prep: '1 L boiled/filtered water + 6 level tsp sugar + 1/2 level tsp salt.', warn: 'Never exceed salt ratio; sip slowly.' },
+  { id: 'hypo', cat: 'First-Aid', title: 'Field Hypothermia Protocol', habitat: 'Cold, wet, windy exposure', use: 'Prevents core temperature drop and afterdrop shock.', prep: 'Strip wet layers, insulate from ground, dry wool/foil wrap, warm core first.', warn: 'Do not rub frostbitten extremities or give alcohol.' },
+  { id: 'water', cat: 'First-Aid', title: 'Emergency Water Disinfection', habitat: 'Backcountry streams & catchments', use: 'Eliminates bacteria, viruses, and protozoa offline.', prep: 'Pre-filter through cloth -> rolling boil 1 min (3 min above 2,000 m).', warn: 'Let sediment settle before boiling or chemical treatment.' },
 ];
 
 export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' | 'herbarium' }> = ({ initialTab = 'chronos' }) => {
@@ -30,15 +71,20 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
   const [days, setDays] = useState(3);
   const [journal, setJournal] = usePersistedState<string>('mazzaroth_chronos_journal', 'Field Log — Day 1: Camp established above ridge line. Water source filtered.');
 
-  // Hermes state
+  // Hermes state (Two-way Text <-> Morse + LoRa Packet Presets)
+  const [hermesDir, setHermesDir] = useState<'t2m' | 'm2t'>('t2m');
   const [morseInput, setMorseInput] = useState('SOS MAZZAROTH');
+  const [morseCodeInput, setMorseCodeInput] = useState('... --- ... / -- .- --.. --.. .- .-. --- - ....');
+  const [loraCallsign, setLoraCallsign] = useState('BASE-01');
+  const [loraFreq, setLoraFreq] = useState('915.0 MHz · SF9');
   const [meshMsgs, setMeshMsgs] = usePersistedState<{ from: string; text: string; ts: string }[]>('mazzaroth_hermes_mesh', [
     { from: 'BASE-01', text: 'Local mesh bulletin active. Export via LAN SYNC to share across devices.', ts: '12:00' },
   ]);
   const [meshDraft, setMeshDraft] = useState('');
 
   // Herbarium state
-  const [herbFilter, setHerbFilter] = useState<'All' | 'Botanical' | 'Knot-Craft' | 'First-Aid'>('All');
+  const [herbFilter, setHerbFilter] = useState<'All' | HerbariumEntry['cat']>('All');
+  const [herbQuery, setHerbQuery] = useState('');
 
   const cardCls = isCream
     ? 'bg-[#EFE1C6]/85 border-[#2B241C]/25 text-[#221C16]'
@@ -47,12 +93,19 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
     ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10'
     : 'border-[#EBE4D6]/25 hover:bg-white/10';
 
-  const encodedMorse = morseInput
-    .toUpperCase()
-    .split('')
-    .map((ch) => (ch === ' ' ? '/' : MORSE_MAP[ch] || ''))
-    .filter(Boolean)
-    .join(' ');
+  const encodedMorse = useMemo(
+    () =>
+      morseInput
+        .toUpperCase()
+        .split('')
+        .map((ch) => (ch === ' ' ? '/' : MORSE_MAP[ch] || ''))
+        .filter(Boolean)
+        .join(' '),
+    [morseInput]
+  );
+
+  const decodedPlain = useMemo(() => decodeMorse(morseCodeInput), [morseCodeInput]);
+  const activeMorseToPlay = hermesDir === 't2m' ? encodedMorse : morseCodeInput;
 
   const playMorseAudio = () => {
     try {
@@ -61,7 +114,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
       const ctx = new AC();
       let t = ctx.currentTime + 0.05;
       const unit = 0.065;
-      for (const sym of encodedMorse) {
+      for (const sym of activeMorseToPlay) {
         if (sym === '.' || sym === '-') {
           const dur = sym === '.' ? unit : unit * 3;
           const osc = ctx.createOscillator();
@@ -84,14 +137,23 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
   const moonDay = Math.floor(((Date.now() / 86400000 - 18285) % 29.53 + 29.53) % 29.53);
   const moonPhase = moonDay < 2 ? 'New Moon' : moonDay < 8 ? 'Waxing Crescent' : moonDay < 14 ? 'First Quarter' : moonDay < 17 ? 'Full Moon' : moonDay < 23 ? 'Waning Gibbous' : 'Last Quarter';
 
+  const filteredHerb = useMemo(() => {
+    const q = herbQuery.trim().toLowerCase();
+    return HERBARIUM_CARDS.filter((h) => {
+      if (herbFilter !== 'All' && h.cat !== herbFilter) return false;
+      if (!q) return true;
+      return `${h.title} ${h.latin || ''} ${h.habitat} ${h.use} ${h.prep}`.toLowerCase().includes(q);
+    });
+  }, [herbFilter, herbQuery]);
+
   return (
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
           {([
             ['chronos', '01 · CHRONOS (LOGBOOK)'],
-            ['hermes', '02 · HERMES (MORSE / MESH)'],
-            ['herbarium', '03 · HERBARIUM (FIELD GUIDE)'],
+            ['hermes', '02 · HERMES (MORSE / LORA)'],
+            ['herbarium', '03 · HERBARIUM (ENCYCLOPEDIA)'],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -166,22 +228,79 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
         {tab === 'hermes' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className={`lg:col-span-6 border p-4 space-y-3 ${cardCls}`}>
-              <div className="font-mono text-xs font-bold uppercase tracking-wider">Morse Audio Keyer & Encoder</div>
-              <input
-                value={morseInput}
-                onChange={(e) => setMorseInput(e.target.value)}
-                placeholder="Type message to encode…"
-                className="w-full px-3 py-2 border border-current/25 bg-transparent font-mono text-xs"
-              />
-              <div className="p-3 border border-current/15 font-mono text-sm tracking-widest break-words min-h-[60px]">
-                {encodedMorse || '—'}
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider">Two-Way Morse & LoRa Transceiver</div>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => setHermesDir('t2m')}
+                    className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${hermesDir === 't2m' ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]' : btnCls}`}
+                  >
+                    TEXT → MORSE
+                  </button>
+                  <button
+                    onClick={() => setHermesDir('m2t')}
+                    className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${hermesDir === 'm2t' ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]' : btnCls}`}
+                  >
+                    MORSE → TEXT
+                  </button>
+                </div>
               </div>
-              <button
-                onClick={playMorseAudio}
-                className={`px-4 py-2 border font-mono text-xs font-bold uppercase ${btnCls}`}
-              >
-                ▶ TRANSMIT AUDIO (650 Hz)
-              </button>
+              {hermesDir === 't2m' ? (
+                <>
+                  <input
+                    value={morseInput}
+                    onChange={(e) => setMorseInput(e.target.value)}
+                    placeholder="Type plain text to encode…"
+                    className="w-full px-3 py-2 border border-current/25 bg-transparent font-mono text-xs"
+                  />
+                  <div className="p-3 border border-current/15 font-mono text-sm tracking-widest break-words min-h-[60px]">
+                    {encodedMorse || '—'}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <input
+                    value={morseCodeInput}
+                    onChange={(e) => setMorseCodeInput(e.target.value)}
+                    placeholder="Enter Morse (use space between letters, / between words)…"
+                    className="w-full px-3 py-2 border border-current/25 bg-transparent font-mono text-xs"
+                  />
+                  <div className="p-3 border border-current/15 font-mono text-sm tracking-wide break-words min-h-[60px]">
+                    {decodedPlain || '—'}
+                  </div>
+                </>
+              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {['CQ DE', 'SOS', 'WX CLEAR', 'QRV', '73'].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setHermesDir('t2m');
+                      setMorseInput(`${p} ${loraCallsign}`);
+                    }}
+                    className={`px-2 py-0.5 border font-mono text-[10px] ${btnCls}`}
+                  >
+                    {p}
+                  </button>
+                ))}
+                <button onClick={playMorseAudio} className={`ml-auto px-3 py-1 border font-mono text-[10px] font-bold uppercase ${btnCls}`}>
+                  ▶ PLAY AUDIO (650 Hz)
+                </button>
+              </div>
+              <div className="pt-2 border-t border-current/15 space-y-1.5">
+                <div className="flex gap-2 text-[10px] font-mono">
+                  <input value={loraCallsign} onChange={(e) => setLoraCallsign(e.target.value.toUpperCase())} className="w-28 px-2 py-1 border border-current/25 bg-transparent" placeholder="CALLSIGN" />
+                  <select value={loraFreq} onChange={(e) => setLoraFreq(e.target.value)} className="flex-1 px-2 py-1 border border-current/25 bg-transparent">
+                    <option value="915.0 MHz · SF9">915.0 MHz (US/AU · SF9)</option>
+                    <option value="868.1 MHz · SF9">868.1 MHz (EU · SF9)</option>
+                    <option value="923.2 MHz · SF10">923.2 MHz (JP/AS · SF10)</option>
+                    <option value="433.175 MHz · SF11">433.175 MHz (Long Range · SF11)</option>
+                  </select>
+                </div>
+                <div className="p-2 border border-current/15 font-mono text-[10px] opacity-80">
+                  LORA FRAME [{loraFreq}] | SRC:{loraCallsign} | PAYLOAD:{(hermesDir === 't2m' ? morseInput : decodedPlain).slice(0, 48)}
+                </div>
+              </div>
             </div>
             <div className={`lg:col-span-6 border p-4 flex flex-col gap-3 ${cardCls}`}>
               <div className="font-mono text-xs font-bold uppercase tracking-wider">Local LAN / Mesh Bulletin</div>
@@ -199,7 +318,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
                   playSuccess();
                   const now = new Date();
                   const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-                  setMeshMsgs((p) => [...p.slice(-19), { from: 'NODE-LOCAL', text: meshDraft.trim(), ts }]);
+                  setMeshMsgs((p) => [...p.slice(-19), { from: loraCallsign || 'NODE-LOCAL', text: meshDraft.trim(), ts }]);
                   setMeshDraft('');
                 }}
                 className="flex gap-2"
@@ -218,29 +337,42 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' |
 
         {tab === 'herbarium' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {(['All', 'Botanical', 'Knot-Craft', 'First-Aid'] as const).map((c) => (
-                <button
-                  key={c}
-                  onClick={() => { playClick(); setHerbFilter(c); }}
-                  className={`px-3 py-1 border font-mono text-[10px] font-bold uppercase ${
-                    herbFilter === c
-                      ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#4ECDC4] text-[#141218] border-[#4ECDC4]'
-                      : btnCls
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(['All', 'Medicinal', 'Edible', 'Look-Alike', 'Knot-Craft', 'First-Aid'] as const).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => { playClick(); setHerbFilter(c); }}
+                    className={`px-3 py-1 border font-mono text-[10px] font-bold uppercase ${
+                      herbFilter === c
+                        ? isCream ? 'bg-[#2B241C] text-[#EFE1C6] border-[#2B241C]' : 'bg-[#4ECDC4] text-[#141218] border-[#4ECDC4]'
+                        : btnCls
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <input
+                value={herbQuery}
+                onChange={(e) => setHerbQuery(e.target.value)}
+                placeholder="Search species, Latin name, or use…"
+                className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-64"
+              />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {HERBARIUM_CARDS.filter((h) => herbFilter === 'All' || h.cat === herbFilter).map((h) => (
+              {filteredHerb.map((h) => (
                 <div key={h.id} className={`border p-4 space-y-2 ${cardCls}`}>
-                  <div className="font-mono text-[10px] uppercase opacity-65">{h.cat}</div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase opacity-70">
+                    <span>{h.cat}</span>
+                    {h.latin && <span className="italic normal-case">{h.latin}</span>}
+                  </div>
                   <div className="text-sm font-bold">{h.title}</div>
-                  <p className="text-xs leading-relaxed opacity-85">{h.use}</p>
-                  <div className="pt-1.5 border-t border-current/15 text-[11px] font-mono opacity-75">
-                    Caution: {h.warn}
+                  <div className="text-[11px] opacity-70">Habitat: {h.habitat}</div>
+                  <p className="text-xs leading-relaxed opacity-90">{h.use}</p>
+                  <div className="text-[11px] opacity-80"><strong>Prep:</strong> {h.prep}</div>
+                  <div className={`pt-1.5 border-t border-current/15 text-[11px] font-mono ${h.cat === 'Look-Alike' ? 'text-rose-400 font-bold' : 'opacity-75'}`}>
+                    ⚠ {h.warn}
                   </div>
                 </div>
               ))}
