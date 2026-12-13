@@ -296,7 +296,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         const persp = 2.6 / (2.6 + z2);
         let px = cx + x1 * radius * persp;
         let py = cy + y2 * radius * persp;
-        if (blackHoleMode && powerMode !== 'field') {
+        if (blackHoleMode) {
           let st = bhOffsetsRef.current.get(n.id);
           if (!st) {
             st = { dx: 0, dy: 0, vx: 0, vy: 0 };
