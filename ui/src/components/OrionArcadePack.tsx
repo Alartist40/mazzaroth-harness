@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
+import { LanClassroomPanel } from './LanClassroomPanel';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playSuccess } from '../utils/sfx';
 
@@ -278,6 +279,9 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
         </div>
         <div className="font-mono text-[11px] opacity-80">{quizMsg}</div>
       </div>
+
+      {/* Synchronized LAN Classroom Quiz Mode */}
+      <LanClassroomPanel isCream={isCream} />
     </div>
   );
 };

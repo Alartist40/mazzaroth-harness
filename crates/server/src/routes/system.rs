@@ -170,3 +170,60 @@ pub async fn handle_doctor_report(State(state): State<ServerState>) -> Json<Valu
         "db_bytes": dir_size_bytes(Path::new("data/mazzaroth.db")),
     }))
 }
+
+fn sanitize_profile_id(raw: &str) -> Option<String> {
+    let clean: String = raw
+        .trim()
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+        .take(24)
+        .collect();
+    if clean.is_empty() { None } else { Some(clean) }
+}
+
+/// GET /api/profiles — Lists SQLite-persisted family profiles.
+pub async fn handle_list_profiles(State(state): State<ServerState>) -> Json<Value> {
+    let profiles = state.db.list_profiles().unwrap_or_default();
+    Json(json!({ "profiles": profiles }))
+}
+
+/// GET /api/profiles/{id} — Loads a profile's full state snapshot from SQLite.
+pub async fn handle_get_profile(
+    State(state): State<ServerState>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Result<Json<Value>, axum::http::StatusCode> {
+    let safe_id = sanitize_profile_id(&id).ok_or(axum::http::StatusCode::BAD_REQUEST)?;
+    match state.db.get_profile(&safe_id) {
+        Ok(Some(v)) => Ok(Json(v)),
+        Ok(None) => Ok(Json(json!({ "id": safe_id, "state": {} }))),
+        Err(_) => Err(axum::http::StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
+#[derive(serde::Deserialize)]
+pub struct SaveProfileReq {
+    pub name: Option<String>,
+    pub tier: Option<String>,
+    pub state: Value,
+}
+
+/// POST /api/profiles/{id} — Saves XP, Habits, Study Cards, Bookmarks, and Ledger state into SQLite.
+pub async fn handle_save_profile(
+    State(state): State<ServerState>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+    axum::Json(req): axum::Json<SaveProfileReq>,
+) -> Result<Json<Value>, axum::http::StatusCode> {
+    let safe_id = sanitize_profile_id(&id).ok_or(axum::http::StatusCode::BAD_REQUEST)?;
+    let raw = serde_json::to_string(&req.state).map_err(|_| axum::http::StatusCode::BAD_REQUEST)?;
+    if raw.len() > 1024 * 1024 {
+        return Err(axum::http::StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    let name = req.name.unwrap_or_else(|| safe_id.to_uppercase());
+    let tier = req.tier.unwrap_or_else(|| "pro".to_string());
+    state
+        .db
+        .save_profile(&safe_id, name.trim(), tier.trim(), &raw)
+        .map_err(|_| axum::http::StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Json(json!({ "ok": true, "id": safe_id })))
+}

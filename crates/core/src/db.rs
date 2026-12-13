@@ -223,6 +223,14 @@ impl LibrarianDb {
                 updated_at INTEGER NOT NULL DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS profiles (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                tier TEXT NOT NULL DEFAULT 'pro',
+                state_json TEXT NOT NULL DEFAULT '{}',
+                updated_at INTEGER NOT NULL DEFAULT 0
+            );
+
             -- Triggers to keep FTS5 in sync with chunks table
             CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
                 INSERT INTO chunks_fts(rowid, text, title_path, doc_title)
@@ -1483,6 +1491,68 @@ impl LibrarianDb {
     pub fn optimize_quiet(&self) -> anyhow::Result<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute_batch("PRAGMA optimize;")?;
+        Ok(())
+    }
+
+    pub fn list_profiles(&self) -> Result<Vec<serde_json::Value>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, name, tier, updated_at FROM profiles ORDER BY updated_at DESC, id ASC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(serde_json::json!({
+                    "id": r.get::<_, String>(0)?,
+                    "name": r.get::<_, String>(1)?,
+                    "tier": r.get::<_, String>(2)?,
+                    "updated_at": r.get::<_, i64>(3)?,
+                }))
+            })?
+            .filter_map(|r| r.ok())
+            .collect();
+        Ok(rows)
+    }
+
+    pub fn get_profile(&self, id: &str) -> Result<Option<serde_json::Value>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, name, tier, state_json, updated_at FROM profiles WHERE id = ?1",
+        )?;
+        let mut rows = stmt.query(params![id])?;
+        if let Some(r) = rows.next()? {
+            let state_raw: String = r.get(3)?;
+            let state: serde_json::Value =
+                serde_json::from_str(&state_raw).unwrap_or_else(|_| serde_json::json!({}));
+            Ok(Some(serde_json::json!({
+                "id": r.get::<_, String>(0)?,
+                "name": r.get::<_, String>(1)?,
+                "tier": r.get::<_, String>(2)?,
+                "state": state,
+                "updated_at": r.get::<_, i64>(4)?,
+            })))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn save_profile(
+        &self,
+        id: &str,
+        name: &str,
+        tier: &str,
+        state_json: &str,
+    ) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO profiles (id, name, tier, state_json, updated_at)
+             VALUES (?1, ?2, ?3, ?4, unixepoch())
+             ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                tier = excluded.tier,
+                state_json = excluded.state_json,
+                updated_at = excluded.updated_at",
+            params![id, name, tier, state_json],
+        )?;
         Ok(())
     }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
+import { loadProfileFromDb, saveProfileToDb } from '../utils/profileSync';
 import { playClick, playSuccess } from '../utils/sfx';
 
 const fmtBytes = (n: number) =>
@@ -9,7 +10,7 @@ const fmtBytes = (n: number) =>
       ? `${(n / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.round(n / 1024)} KB`;
 
-export const SystemHygieneBar: React.FC<{ isCream: boolean }> = ({ isCream }) => {
+export const SystemHygieneBar: React.FC<{ isCream: boolean; onOpenWizard?: () => void }> = ({ isCream, onOpenWizard }) => {
   const [storage, setStorage] = useState<any>(null);
   const [packsInfo, setPacksInfo] = useState<any>(null);
   const [notice, setNotice] = useState('');
@@ -36,11 +37,15 @@ export const SystemHygieneBar: React.FC<{ isCream: boolean }> = ({ isCream }) =>
     } catch {}
   };
 
-  const switchProfile = (p: 'parent' | 'kid1' | 'kid2') => {
+  const switchProfile = async (p: 'parent' | 'kid1' | 'kid2') => {
     playClick();
+    // Persist current profile snapshot to SQLite before switching
+    await saveProfileToDb(profile);
     setProfile(p);
     try { localStorage.setItem('mazzaroth_active_profile', p); } catch {}
-    setNotice(`Active profile switched to ${p.toUpperCase()}.`);
+    const loaded = await loadProfileFromDb(p);
+    playSuccess();
+    setNotice(loaded ? `✓ Loaded ${p.toUpperCase()} profile from SQLite.` : `✓ Switched to ${p.toUpperCase()} (saved in SQLite).`);
   };
 
   const cleanStorage = async () => {
@@ -88,6 +93,9 @@ export const SystemHygieneBar: React.FC<{ isCream: boolean }> = ({ isCream }) =>
             <div className="flex gap-1.5 font-mono text-[10px]">
               <button onClick={cleanStorage} className="px-2.5 py-1 border border-[#4ECDC4] text-[#4ECDC4] font-bold">CLEAN &amp; OPTIMIZE</button>
               <button onClick={downloadDoctorReport} className={`px-2.5 py-1 border font-bold ${btnCls}`}>DOCTOR REPORT</button>
+              {onOpenWizard && (
+                <button onClick={onOpenWizard} className="px-2.5 py-1 border border-[#F0CC66] text-[#F0CC66] font-bold">SETUP WIZARD</button>
+              )}
             </div>
           </div>
           {storage ? (

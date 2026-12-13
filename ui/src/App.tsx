@@ -5,6 +5,7 @@ import { CommandPalette, type CommandTarget } from './components/CommandPalette'
 import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
 import { SystemHygieneBar } from './components/SystemHygieneBar';
+import { FirstRunWizard } from './components/FirstRunWizard';
 import { pruneMazzarothStorage } from './utils/storageLru';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, getAmbientMode, setAmbientMode, type SoundProfile, type AmbientMode } from './utils/sfx';
@@ -1033,6 +1034,9 @@ export default function App() {
     }
   });
   const customPackInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [wizardOpen, setWizardOpen] = useState<boolean>(() => {
+    try { return !localStorage.getItem('mazzaroth_setup_done_v1'); } catch { return false; }
+  });
 
   useEffect(() => {
     try {
@@ -1902,7 +1906,7 @@ export default function App() {
                 </div>
               </div>
 
-              <SystemHygieneBar isCream={isCream} />
+              <SystemHygieneBar isCream={isCream} onOpenWizard={() => setWizardOpen(true)} />
 
               {/* 5-Column Uniform Architectural Data Pack Cards */}
               <main className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
@@ -2384,6 +2388,20 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <FirstRunWizard
+        open={wizardOpen}
+        isCream={isCream}
+        onClose={() => setWizardOpen(false)}
+        onApplyPreset={({ tier, perf, theme }) => {
+          setUserTier(tier);
+          setLauncherTheme(theme);
+          try {
+            localStorage.setItem('mazzaroth_perf_mode', perf);
+            document.documentElement.dataset.perfMode = perf;
+          } catch {}
+        }}
+      />
 
       {shortcutsOpen && (
         <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShortcutsOpen(false)}>

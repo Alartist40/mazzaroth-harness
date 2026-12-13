@@ -1,0 +1,38 @@
+name: CI Regression Gate (Cargo + Vite + Playwright)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  regression-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Frontend Typecheck & Production Build
+        run: |
+          cd ui
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Rust Workspace Unit & Integration Tests
+        run: cargo test --workspace
+
+      - name: Build Binary & Run Live Smoke + Playwright Gate
+        run: |
+          cargo build --release --bin mazzaroth
+          npm install --no-save playwright
+          npx playwright install chromium
+          ./target/release/mazzaroth serve --bind 127.0.0.1:18090 --no-open --low-ram &
+          SRV_PID=$!
+          trap "kill $SRV_PID || true" EXIT
+          sleep 2
+          MAZZAROTH_URL=http://127.0.0.1:18090 node tools/smoke-test.mjs

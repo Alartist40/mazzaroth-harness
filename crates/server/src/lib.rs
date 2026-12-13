@@ -98,6 +98,16 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/storage/clean", post(routes::system::handle_storage_clean))
         .route("/mzpacks", get(routes::system::handle_list_packs))
         .route("/doctor/report", get(routes::system::handle_doctor_report))
+        .route("/profiles", get(routes::system::handle_list_profiles))
+        .route(
+            "/profiles/{id}",
+            get(routes::system::handle_get_profile).post(routes::system::handle_save_profile),
+        )
+        .route("/classroom/state", get(routes::classroom::handle_classroom_state))
+        .route("/classroom/host", post(routes::classroom::handle_classroom_host))
+        .route("/classroom/join", post(routes::classroom::handle_classroom_join))
+        .route("/classroom/answer", post(routes::classroom::handle_classroom_answer))
+        .route("/classroom/next", post(routes::classroom::handle_classroom_next))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-cache, no-store, must-revalidate"),
