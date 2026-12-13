@@ -1,50 +1,107 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { playClick } from '../utils/sfx';
 
 const AcademyWorkspace = lazy(() => import('./AcademyWorkspace'));
-const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
+const JymWorkspace = lazy(() => import('./JymWorkspace'));
+const LoomWorkspace = lazy(() => import('./LoomWorkspace'));
+const PythonWorkspace = lazy(() => import('./PythonWorkspace'));
 
-const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits'; initialPackId?: string }> = ({ initialTab = 'academy', initialPackId }) => {
-  const { academySeed, theme, tr } = useSuite();
+const SolsticeWorkspace: React.FC<{
+  initialTab?: 'learn' | 'evaluation';
+  initialLearnSource?: 'tiro' | 'logica' | 'loom';
+  initialPackId?: string;
+  onTestInSpectra?: () => void;
+}> = ({ initialTab = 'learn', initialLearnSource = 'tiro', initialPackId, onTestInSpectra }) => {
+  const { academySeed, theme, userTier } = useSuite();
   const isCream = theme === 'cream';
-  const [sub, setSub] = useState<'academy' | 'habits'>(initialTab);
+  const [sub, setSub] = useState<'learn' | 'evaluation'>(academySeed || initialPackId ? 'evaluation' : initialTab);
+  const [learnSource, setLearnSource] = useState<'tiro' | 'logica' | 'loom'>(initialLearnSource);
 
   useEffect(() => {
-    if (academySeed || initialPackId) setSub('academy');
+    if (academySeed || initialPackId) setSub('evaluation');
   }, [academySeed, initialPackId]);
+
+  useEffect(() => {
+    if (initialLearnSource) setLearnSource(initialLearnSource);
+  }, [initialLearnSource]);
+
+  useEffect(() => {
+    if (userTier === 'kid' && learnSource !== 'tiro') setLearnSource('tiro');
+    if (userTier === 'casual' && learnSource === 'logica') setLearnSource('tiro');
+  }, [userTier, learnSource]);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
       <div className={`px-4 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${isCream ? 'bg-[#EAD9B7]/90 border-[#2B241C]/45 text-[#221C16]' : 'bg-[#18151F]/92 border-[#EBE4D6]/20 text-[#F2ECE1]'}`}>
-        <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/80' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
-          <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
-          <button
-            onClick={() => setSub('academy')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
-              sub === 'academy'
-                ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
-                : 'opacity-70 hover:opacity-100'
-            }`}
-          >
-            {tr('solsticeTab1')}
-          </button>
-          <button
-            onClick={() => setSub('habits')}
-            className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
-              sub === 'habits'
-                ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
-                : 'opacity-70 hover:opacity-100'
-            }`}
-          >
-            {tr('solsticeTab2')}
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className={`relative inline-flex border ${isCream ? 'border-[#2B241C]/50 bg-[#EFE0BF]/80' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
+            <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+            <button
+              onClick={() => { playClick(); setSub('learn'); }}
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                sub === 'learn'
+                  ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              01 · LEARN
+            </button>
+            <button
+              onClick={() => { playClick(); setSub('evaluation'); }}
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                sub === 'evaluation'
+                  ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
+                  : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              02 · EVALUATION
+            </button>
+          </div>
+
+          {sub === 'learn' && (
+            <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/35 bg-[#EFE0BF]/60' : 'border-[#EBE4D6]/20 bg-[#141218]'}`}>
+              <button
+                onClick={() => { playClick(); setLearnSource('tiro'); }}
+                className={`px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase ${learnSource === 'tiro' ? 'text-[#2dd4bf] underline underline-offset-4' : 'opacity-65 hover:opacity-100'}`}
+              >
+                TIRO (PATHFINDER)
+              </button>
+              {userTier !== 'kid' && (
+                <button
+                  onClick={() => { playClick(); setLearnSource('loom'); }}
+                  className={`px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase ${learnSource === 'loom' ? 'text-[#F0CC66] underline underline-offset-4' : 'opacity-65 hover:opacity-100'}`}
+                >
+                  LOOM (.MAZZPACK)
+                </button>
+              )}
+              {userTier === 'pro' && (
+                <button
+                  onClick={() => { playClick(); setLearnSource('logica'); }}
+                  className={`px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase ${learnSource === 'logica' ? 'text-[#a78bfa] underline underline-offset-4' : 'opacity-65 hover:opacity-100'}`}
+                >
+                  LOGICA (PYTHON)
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">{tr('solsticeSub')}</span>
+        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">
+          ACADEMY · SOLSTICE ({sub === 'learn' ? 'READING & SOURCES' : 'QUIZZES & FLASHCARDS'})
+        </span>
       </div>
 
-      <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Solstice...</div>}>
-        {sub === 'academy' ? <AcademyWorkspace initialPackId={initialPackId} /> : <HabitsWorkspace />}
+      <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Academy...</div>}>
+        {sub === 'evaluation' ? (
+          <AcademyWorkspace initialPackId={initialPackId} />
+        ) : learnSource === 'loom' ? (
+          <LoomWorkspace />
+        ) : learnSource === 'logica' ? (
+          <PythonWorkspace onTestInSpectra={onTestInSpectra} />
+        ) : (
+          <JymWorkspace />
+        )}
       </Suspense>
     </div>
   );

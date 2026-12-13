@@ -339,8 +339,8 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
     updated: 'Dec 13, 2026',
     accent: '#a78bfa',
     hoverBg: '#191229',
-    tagline: 'Unified .mazzpack Engine, Tiro, Habits, Orion, Loom & Logica',
-    description: 'Consolidated Academy pillar: unified .mazzpack course player, Tiro honors, GitHub-style habits, Orion games, Loom & Logica.',
+    tagline: 'Learn (Tiro, Loom, Logica) & Evaluation (.mazzpack Quizzes)',
+    description: 'Clean 2-mode Academy: Learn (reading sources, Tiro, Loom, Logica) and Evaluation (.mazzpack quizzes & flashcards).',
     overview: 'Turn any passage from Nebula or Vesper into study flashcards & quizzes, then reinforce daily mastery with GitHub-style contribution streaks.',
     bundleSize: '24 MB',
     releaseNote: 'Unified Academy + Habits with 1-click Study in Academy deep linking.',
@@ -428,15 +428,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'orion',
-    name: 'Orion',
+    name: 'Orion · Games & Habits',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 12, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#fb923c',
     hoverBg: '#1d140e',
-    tagline: 'Kids Mini-Games, Speed Reader, Beat Speaker & RPG XP Armory',
-    description: 'Crossword, accelerating word speed reader, beat speaking, and Habitica-inspired gear unlocked with study XP.',
+    tagline: 'Battle Games, Speed Reader, Habit Tracker & RPG Character Armory',
+    description: 'Dedicated game & habit tracker app: Battle Crossword, 4P Trivia, Card Binder, GitHub-style Habit Streaks & RPG Character.',
     overview: 'Motivating offline mini-games and RPG hero armory powered by Solstice & Habits XP.',
     bundleSize: '1.1 MB',
     releaseNote: 'Initial v1.0.0 Crossword, Speed Reader, Speak-to-Beat & Hero Armory.',
@@ -1115,9 +1115,8 @@ export default function App() {
 
   const resolvePillarTarget = (id: ModuleId): { pillarId: ModuleId; subTab?: string } => {
     if (id === 'cadence') return { pillarId: 'vesper', subTab: 'cadence' };
-    if (id === 'library') return { pillarId: 'nebula', subTab: 'athenaeum' };
+    if (id === 'library') return { pillarId: 'nebula', subTab: 'library' };
     if (id === 'jym') return { pillarId: 'solstice', subTab: 'tiro' };
-    if (id === 'orion') return { pillarId: 'solstice', subTab: 'orion' };
     if (id === 'loom') return { pillarId: 'solstice', subTab: 'loom' };
     if (id === 'pyxis') return { pillarId: 'solstice', subTab: 'logica' };
     if (id === 'botany') return { pillarId: 'astrolabe', subTab: 'silvae' };
@@ -1128,9 +1127,9 @@ export default function App() {
   };
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'solstice', 'almanac', 'astrolabe']),
-    casual: new Set(['vesper', 'nebula', 'solstice', 'almanac', 'astrolabe', 'field', 'spectra']),
-    pro: new Set(['vesper', 'nebula', 'solstice', 'almanac', 'astrolabe', 'field', 'spectra', 'nova']),
+    kid: new Set(['vesper', 'solstice', 'orion', 'almanac', 'astrolabe']),
+    casual: new Set(['vesper', 'nebula', 'solstice', 'orion', 'almanac', 'astrolabe', 'field', 'spectra']),
+    pro: new Set(['vesper', 'nebula', 'solstice', 'orion', 'almanac', 'astrolabe', 'field', 'spectra', 'nova']),
   };
 
   const CATEGORY_MAP: Record<'reading' | 'sky' | 'kids' | 'field' | 'pro', Set<ModuleId>> = {
@@ -1532,43 +1531,28 @@ export default function App() {
             }
           >
             {activeModule.id === 'vesper' && (
-              <PillarShell
-                pillarName="SANCTUARY"
-                requestedTab={activePillar?.subTab}
-                tabs={[
-                  { id: 'vesper', label: '01 · VESPER (BIBLE & EGW)', render: () => <VesperWorkspace initialRef={navTarget?.bibleRef} /> },
-                  { id: 'cadence', label: '02 · CADENCE HYMNAL', render: () => <CadenceWorkspace /> },
-                ]}
+              <VesperWorkspace
+                initialRef={navTarget?.bibleRef}
+                initialTab={activePillar?.subTab === 'cadence' ? 'cadence' : 'bible'}
               />
             )}
             {activeModule.id === 'nebula' && (
-              <PillarShell
-                pillarName="ATELIER"
-                requestedTab={activePillar?.subTab}
-                tabs={[
-                  { id: 'nebula', label: '01 · NEBULA VAULT', render: () => <NebulaWorkspace initialQuery={navTarget?.query} /> },
-                  { id: 'athenaeum', label: '02 · ATHENAEUM LIBRARY', render: () => <LibraryWorkspace /> },
-                ]}
+              <NebulaWorkspace
+                initialQuery={navTarget?.query}
+                initialTab={activePillar?.subTab === 'library' ? 'library' : 'galaxy'}
               />
             )}
             {activeModule.id === 'solstice' && (
-              <PillarShell
-                pillarName="ACADEMY"
-                requestedTab={activePillar?.subTab || (navTarget?.packId ? 'mazzpack' : undefined)}
-                tabs={[
-                  { id: 'mazzpack', label: '01 · .MAZZPACK STUDIO', render: () => <SolsticeWorkspace initialPackId={navTarget?.packId} /> },
-                  { id: 'tiro', label: '02 · TIRO (PATHFINDER)', render: () => <JymWorkspace /> },
-                  { id: 'orion', label: '03 · ORION GAMES', render: () => <GamesWorkspace /> },
-                  { id: 'loom', label: '04 · LOOM AUTHOR', minTier: 'casual', render: () => <LoomWorkspace /> },
-                  {
-                    id: 'logica',
-                    label: '05 · LOGICA PYTHON',
-                    minTier: 'pro',
-                    render: () => <PythonWorkspace onTestInSpectra={() => setActiveModuleId('spectra')} />,
-                  },
-                ]}
+              <SolsticeWorkspace
+                initialTab={navTarget?.packId ? 'evaluation' : 'learn'}
+                initialLearnSource={
+                  activePillar?.subTab === 'loom' ? 'loom' : activePillar?.subTab === 'logica' ? 'logica' : 'tiro'
+                }
+                initialPackId={navTarget?.packId}
+                onTestInSpectra={() => setActiveModuleId('spectra')}
               />
             )}
+            {activeModule.id === 'orion' && <GamesWorkspace />}
             {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace initialConstellation={navTarget?.constellation} />}
             {activeModule.id === 'astrolabe' && (
               <PillarShell

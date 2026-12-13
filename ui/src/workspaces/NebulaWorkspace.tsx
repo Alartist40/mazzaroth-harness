@@ -8,14 +8,15 @@ import { playStarHop, playSuccess } from '../utils/sfx';
 const DatabaseWorkspace = lazy(() => import('./DatabaseWorkspace'));
 const LibrarianWorkspace = lazy(() => import('./LibrarianWorkspace'));
 const ResearchWorkspace = lazy(() => import('./ResearchWorkspace'));
+const LibraryWorkspace = lazy(() => import('./LibraryWorkspace'));
 
-const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' | 'librarian' | 'research' | 'wiki' }> = ({
+const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' | 'librarian' | 'research' | 'wiki' | 'library' }> = ({
   initialQuery = '',
   initialTab = 'galaxy',
 }) => {
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
-  const [sub, setSub] = useState<'galaxy' | 'librarian' | 'research' | 'wiki'>(initialTab);
+  const [sub, setSub] = useState<'galaxy' | 'librarian' | 'research' | 'wiki' | 'library'>(initialTab);
   const [wikiTitle, setWikiTitle] = useState('');
   const [wikiCat, setWikiCat] = useState('wiki');
   const [wikiText, setWikiText] = useState('');
@@ -70,6 +71,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
             ['librarian', tr('nebulaTab2')],
             ['research', tr('nebulaTab3')],
             ['wiki', tr('nebulaTab4')],
+            ['library', '05 · ATHENAEUM LIBRARY'],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}
@@ -91,6 +93,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
         {sub === 'galaxy' && <DatabaseWorkspace initialQuery={initialQuery} />}
         {sub === 'librarian' && <LibrarianWorkspace />}
         {sub === 'research' && <ResearchWorkspace />}
+        {sub === 'library' && <LibraryWorkspace />}
         {sub === 'wiki' && (
           <div className={`flex-1 overflow-y-auto p-6 ${isCream ? 'bg-[#EFE1C6] text-[#221C16]' : 'bg-[#141218] text-[#F2ECE1]'}`}>
             <form onSubmit={handleWikiSubmit} className={`relative max-w-3xl mx-auto p-6 border space-y-4 ${isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]/85' : 'border-[#EBE4D6]/25 bg-[#18161E]/90'}`}>

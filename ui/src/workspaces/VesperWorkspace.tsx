@@ -4,14 +4,15 @@ import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 
 const BibleWorkspace = lazy(() => import('./BibleWorkspace'));
 const EgwWorkspace = lazy(() => import('./EgwWorkspace'));
+const CadenceWorkspace = lazy(() => import('./CadenceWorkspace'));
 
 const VesperWorkspace: React.FC<{
   initialRef?: { book: string; chapter: number; verse?: number };
-  initialTab?: 'bible' | 'egw';
+  initialTab?: 'bible' | 'egw' | 'cadence';
 }> = ({ initialRef, initialTab = 'bible' }) => {
   const { theme, tr } = useSuite();
   const isCream = theme === 'cream';
-  const [sub, setSub] = useState<'bible' | 'egw'>(initialRef ? 'bible' : initialTab);
+  const [sub, setSub] = useState<'bible' | 'egw' | 'cadence'>(initialRef ? 'bible' : initialTab);
 
   useEffect(() => {
     if (initialRef) setSub('bible');
@@ -25,6 +26,7 @@ const VesperWorkspace: React.FC<{
           {([
             ['bible', tr('vesperTab1')],
             ['egw', tr('vesperTab2')],
+            ['cadence', '03 · CADENCE HYMNAL'],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}
@@ -45,6 +47,7 @@ const VesperWorkspace: React.FC<{
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Vesper...</div>}>
         {sub === 'bible' && <BibleWorkspace initialRef={initialRef} />}
         {sub === 'egw' && <EgwWorkspace />}
+        {sub === 'cadence' && <CadenceWorkspace />}
       </Suspense>
     </div>
   );

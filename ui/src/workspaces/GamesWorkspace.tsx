@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { OrionArcadePack } from '../components/OrionArcadePack';
@@ -7,7 +7,9 @@ import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 
-type GameTab = 'crossword' | 'speedread' | 'beat' | 'armory' | 'binder' | 'more';
+const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
+
+type GameTab = 'crossword' | 'speedread' | 'beat' | 'armory' | 'binder' | 'more' | 'habits';
 type Difficulty = 'easy' | 'medium' | 'hard' | 'extreme';
 type Subject = 'bible' | 'egw' | 'jym' | 'botany' | 'astronomy';
 
@@ -266,10 +268,11 @@ const ARMORY_GEAR = [
   { id: 'lantern_gold', slot: 'Companion', name: 'Shepherd Brass Lantern', cost: 60, color: '#fde047', bonusAtk: 6 },
 ];
 
-export const GamesWorkspace: React.FC = () => {
+export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab = 'crossword' }) => {
   const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
-  const [tab, setTab] = useState<GameTab>('crossword');
+  const [tab, setTab] = useState<GameTab>(initialTab);
+  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
   const trOr = {
     en: { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · SUBJECT SCORES' },
     ja: { t1: '01 · クロスワード戦', t2: '02 · 速読', t3: '03 · ビート発声', t4: '04 · 英雄武器庫', t5: '05 · カード図鑑', t6: '06 · 教科スコア' },
@@ -530,6 +533,7 @@ export const GamesWorkspace: React.FC = () => {
           { id: 'armory', label: trOr.t4 },
           { id: 'binder', label: `${trOr.t5} (${cardAlbum.length}/${STUDY_CARDS.length})` },
           { id: 'more', label: trOr.t6 },
+          { id: 'habits', label: '07 · HABIT & CHARACTER' },
         ] as const}
         activeTab={tab}
         onSelect={setTab}
@@ -898,6 +902,12 @@ export const GamesWorkspace: React.FC = () => {
               }}
             />
           </div>
+        )}
+
+        {tab === 'habits' && (
+          <Suspense fallback={<div className="p-6 font-mono text-xs opacity-70">Loading Habit Tracker &amp; Character...</div>}>
+            <HabitsWorkspace />
+          </Suspense>
         )}
       </div>
     </div>
