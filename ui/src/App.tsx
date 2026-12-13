@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
+import { PillarShell } from './components/PillarShell';
 import { parseMazzarothUri } from './utils/deepLinks';
 import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
@@ -235,15 +236,15 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
     id: 'nebula',
-    name: 'Nebula',
+    name: 'Atelier · Nebula',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 9, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#facc15',
     hoverBg: '#1c1812',
-    tagline: '3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki',
-    description: 'Unified knowledge core: 8-cluster 3D spiral galaxy, grounded RAG recall, and Drop-to-Wiki ingestion.',
+    tagline: 'Nebula 3D Vault, Librarian AI, Research & Athenaeum Library',
+    description: 'Consolidated Atelier pillar: 8-cluster 3D spiral galaxy, grounded RAG recall, Drop-to-Wiki & Athenaeum PDF shelf.',
     overview: 'Combines Database, Librarian, Research, and Drop-to-Wiki into one sovereign knowledge engine backed by mazzaroth.db (708 docs, 55k+ FTS5 chunks).',
     bundleSize: '68 MB',
     releaseNote: 'Unified Database + Librarian + Research + Rust Drop-to-Wiki.',
@@ -259,15 +260,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'astrolabe',
-    name: 'Orbis',
+    name: 'Terra · Orbis',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
     updated: 'Dec 13, 2026',
     accent: '#38bdf8',
     hoverBg: '#101b24',
-    tagline: 'Full-Screen Offline Earth Map, Biblical Routes & Terra Drawer',
-    description: 'Full-screen offline PMTiles map with toggleable Biblical journeys, Silvae flora pins, and Ledger inventory drawer.',
+    tagline: 'Orbis Full-Screen Map, Biblical Routes, Silvae & Ledger',
+    description: 'Consolidated Terra pillar: full-screen offline PMTiles map, Biblical journeys, Silvae botany atlas, Ledger pantry & 1-tap SOS.',
     overview: 'Orbis unifies terrestrial topography, historical/Biblical route overlays, and slide-up Silvae & Ledger field drawers without leaving the map.',
     bundleSize: '44 MB',
     releaseNote: 'Unified Maps + Constellations with lazy astronomy catalog and GPS sync.',
@@ -283,15 +284,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'vesper',
-    name: 'Vesper',
+    name: 'Sanctuary · Vesper',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 9, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#f59e0b',
     hoverBg: '#1e160d',
-    tagline: '66-Book Bible + Strong’s Lexicon, 122 EGW Books & JYM',
-    description: 'Unified Scripture, 122-book EGW archive, Strong’s Hebrew/Greek lexicon & JYM classes.',
+    tagline: '66-Book Bible + Strong’s, 122 EGW Books & Cadence Hymnal',
+    description: 'Consolidated Sanctuary pillar: parallel Scripture, 122-book EGW archive, Strong’s lexicon & Cadence worship hymnal.',
     overview: 'Complete offline reading studio unifying 66-language parallel Bible reading, 8,674 Strong’s entries, 122 Ellen G. White books with covers, and JYM curriculum.',
     bundleSize: '58 MB',
     releaseNote: 'Unified Bible + EGW + JYM with live Strong’s Lexicon and compact 6-col covers.',
@@ -331,15 +332,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'solstice',
-    name: 'Solstice',
+    name: 'Academy · Solstice',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 9, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#a78bfa',
     hoverBg: '#191229',
-    tagline: 'Academy Flashcards/Quizzes & Daily Habit Streaks',
-    description: 'Active study studio linked directly to GitHub-style habit grids and RPG XP.',
+    tagline: 'Unified .mazzpack Engine, Tiro, Habits, Orion, Loom & Logica',
+    description: 'Consolidated Academy pillar: unified .mazzpack course player, Tiro honors, GitHub-style habits, Orion games, Loom & Logica.',
     overview: 'Turn any passage from Nebula or Vesper into study flashcards & quizzes, then reinforce daily mastery with GitHub-style contribution streaks.',
     bundleSize: '24 MB',
     releaseNote: 'Unified Academy + Habits with 1-click Study in Academy deep linking.',
@@ -355,15 +356,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'nova',
-    name: 'Nova',
+    name: 'Studio · Nova',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 9, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#34d399',
     hoverBg: '#0d201a',
-    tagline: 'Procedural 3D AI Creation Studio & .OBJ Export',
-    description: 'Lightweight procedural 3D mesh synthesizer with orbital viewport and .OBJ export.',
+    tagline: 'Nova 3D .OBJ Mesh Studio, Sprite Cropper & Lyra Voice Lab',
+    description: 'Consolidated Studio pillar (Pro): procedural 3D mesh synthesizer with .OBJ export & Lyra offline voice cloning.',
     overview: 'Optional standalone 3D studio inspired by Sculta & Nephron: synthesize procedural 3D primitives from text prompts, transform meshes interactively, and export .OBJ.',
     bundleSize: '14 MB',
     releaseNote: 'Initial v1.0.0 procedural 3D viewport, prompt mesh synthesis & .OBJ export.',
@@ -1112,10 +1113,24 @@ export default function App() {
     return modules.map((m) => (loc[m.id] ? { ...m, ...loc[m.id] } : m));
   }, [modules, lang]);
 
+  const resolvePillarTarget = (id: ModuleId): { pillarId: ModuleId; subTab?: string } => {
+    if (id === 'cadence') return { pillarId: 'vesper', subTab: 'cadence' };
+    if (id === 'library') return { pillarId: 'nebula', subTab: 'athenaeum' };
+    if (id === 'jym') return { pillarId: 'solstice', subTab: 'tiro' };
+    if (id === 'orion') return { pillarId: 'solstice', subTab: 'orion' };
+    if (id === 'loom') return { pillarId: 'solstice', subTab: 'loom' };
+    if (id === 'pyxis') return { pillarId: 'solstice', subTab: 'logica' };
+    if (id === 'botany') return { pillarId: 'astrolabe', subTab: 'silvae' };
+    if (id === 'ledger') return { pillarId: 'astrolabe', subTab: 'ledger' };
+    if (id === 'helios') return { pillarId: 'field', subTab: 'helios' };
+    if (id === 'lyra') return { pillarId: 'nova', subTab: 'lyra' };
+    return { pillarId: id };
+  };
+
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'cadence', 'jym', 'solstice', 'orion', 'almanac', 'botany', 'astrolabe']),
-    casual: new Set(['vesper', 'spectra', 'cadence', 'nebula', 'library', 'solstice', 'jym', 'loom', 'orion', 'almanac', 'astrolabe', 'botany', 'ledger', 'field', 'helios']),
-    pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym', 'botany', 'almanac', 'helios', 'cadence', 'ledger', 'loom']),
+    kid: new Set(['vesper', 'solstice', 'almanac', 'astrolabe']),
+    casual: new Set(['vesper', 'nebula', 'solstice', 'almanac', 'astrolabe', 'field', 'spectra']),
+    pro: new Set(['vesper', 'nebula', 'solstice', 'almanac', 'astrolabe', 'field', 'spectra', 'nova']),
   };
 
   const CATEGORY_MAP: Record<'reading' | 'sky' | 'kids' | 'field' | 'pro', Set<ModuleId>> = {
@@ -1148,9 +1163,14 @@ export default function App() {
     return list;
   }, [localizedModules, searchQuery, sortBy, userTier, installedModules, showUninstalled]);
 
+  const activePillar = useMemo(
+    () => (activeModuleId ? resolvePillarTarget(activeModuleId) : null),
+    [activeModuleId]
+  );
+
   const activeModule = useMemo(
-    () => localizedModules.find((m) => m.id === activeModuleId) || null,
-    [localizedModules, activeModuleId]
+    () => (activePillar ? localizedModules.find((m) => m.id === activePillar.pillarId) || null : null),
+    [localizedModules, activePillar]
   );
 
   const modalModule = useMemo(
@@ -1358,11 +1378,11 @@ export default function App() {
             </select>
             {!activeModuleId && lastModuleId && (
               <button
-                onClick={() => { playOpen(); setActiveModuleId(lastModuleId); }}
+                onClick={() => { playOpen(); setActiveModuleId(resolvePillarTarget(lastModuleId).pillarId); }}
                 className="ml-1.5 px-2.5 py-1 border border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-mono text-[0.62rem] font-bold uppercase"
                 title="Resume your last open workspace"
               >
-                RESUME: {lastModuleId} →
+                RESUME: {localizedModules.find((m) => m.id === resolvePillarTarget(lastModuleId).pillarId)?.name || lastModuleId} →
               </button>
             )}
             <button
@@ -1511,11 +1531,66 @@ export default function App() {
               </div>
             }
           >
-            {activeModule.id === 'nebula' && <NebulaWorkspace initialQuery={navTarget?.query} />}
-            {activeModule.id === 'astrolabe' && (
-              <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} initialRouteId={navTarget?.routeId} />
+            {activeModule.id === 'vesper' && (
+              <PillarShell
+                pillarName="SANCTUARY"
+                requestedTab={activePillar?.subTab}
+                tabs={[
+                  { id: 'vesper', label: '01 · VESPER (BIBLE & EGW)', render: () => <VesperWorkspace initialRef={navTarget?.bibleRef} /> },
+                  { id: 'cadence', label: '02 · CADENCE HYMNAL', render: () => <CadenceWorkspace /> },
+                ]}
+              />
             )}
-            {activeModule.id === 'vesper' && <VesperWorkspace initialRef={navTarget?.bibleRef} />}
+            {activeModule.id === 'nebula' && (
+              <PillarShell
+                pillarName="ATELIER"
+                requestedTab={activePillar?.subTab}
+                tabs={[
+                  { id: 'nebula', label: '01 · NEBULA VAULT', render: () => <NebulaWorkspace initialQuery={navTarget?.query} /> },
+                  { id: 'athenaeum', label: '02 · ATHENAEUM LIBRARY', render: () => <LibraryWorkspace /> },
+                ]}
+              />
+            )}
+            {activeModule.id === 'solstice' && (
+              <PillarShell
+                pillarName="ACADEMY"
+                requestedTab={activePillar?.subTab || (navTarget?.packId ? 'mazzpack' : undefined)}
+                tabs={[
+                  { id: 'mazzpack', label: '01 · .MAZZPACK STUDIO', render: () => <SolsticeWorkspace initialPackId={navTarget?.packId} /> },
+                  { id: 'tiro', label: '02 · TIRO (PATHFINDER)', render: () => <JymWorkspace /> },
+                  { id: 'orion', label: '03 · ORION GAMES', render: () => <GamesWorkspace /> },
+                  { id: 'loom', label: '04 · LOOM AUTHOR', minTier: 'casual', render: () => <LoomWorkspace /> },
+                  {
+                    id: 'logica',
+                    label: '05 · LOGICA PYTHON',
+                    minTier: 'pro',
+                    render: () => <PythonWorkspace onTestInSpectra={() => setActiveModuleId('spectra')} />,
+                  },
+                ]}
+              />
+            )}
+            {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace initialConstellation={navTarget?.constellation} />}
+            {activeModule.id === 'astrolabe' && (
+              <PillarShell
+                pillarName="TERRA"
+                requestedTab={activePillar?.subTab}
+                tabs={[
+                  { id: 'orbis', label: '01 · ORBIS MAP & DRAWER', render: () => <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} initialRouteId={navTarget?.routeId} /> },
+                  { id: 'silvae', label: '02 · SILVAE ATLAS', render: () => <BotanyWorkspace /> },
+                  { id: 'ledger', label: '03 · LEDGER PANTRY', minTier: 'casual', render: () => <LedgerWorkspace /> },
+                ]}
+              />
+            )}
+            {activeModule.id === 'field' && (
+              <PillarShell
+                pillarName="PHAROS"
+                requestedTab={activePillar?.subTab}
+                tabs={[
+                  { id: 'pharos', label: '01 · PHAROS & CURSUS', render: () => <FieldSuiteWorkspace /> },
+                  { id: 'helios', label: '02 · HELIOS SOLAR', render: () => <HeliosWorkspace /> },
+                ]}
+              />
+            )}
             {activeModule.id === 'spectra' && (
               <DatascienceWorkspace
                 initialTab={navTarget?.spectraTab}
@@ -1526,26 +1601,16 @@ export default function App() {
                 }}
               />
             )}
-            {activeModule.id === 'solstice' && <SolsticeWorkspace initialPackId={navTarget?.packId} />}
-            {activeModule.id === 'nova' && <NovaWorkspace />}
-            {activeModule.id === 'lyra' && <LyraWorkspace />}
-            {activeModule.id === 'field' && <FieldSuiteWorkspace />}
-            {activeModule.id === 'orion' && <GamesWorkspace />}
-            {activeModule.id === 'pyxis' && (
-              <PythonWorkspace
-                onTestInSpectra={() => {
-                  setActiveModuleId('spectra');
-                }}
+            {activeModule.id === 'nova' && (
+              <PillarShell
+                pillarName="STUDIO"
+                requestedTab={activePillar?.subTab}
+                tabs={[
+                  { id: 'nova', label: '01 · NOVA 3D', render: () => <NovaWorkspace /> },
+                  { id: 'lyra', label: '02 · LYRA VOICE', render: () => <LyraWorkspace /> },
+                ]}
               />
             )}
-            {activeModule.id === 'library' && <LibraryWorkspace />}
-            {activeModule.id === 'jym' && <JymWorkspace />}
-            {activeModule.id === 'botany' && <BotanyWorkspace />}
-            {activeModule.id === 'almanac' && <AstronomyAlmanacWorkspace initialConstellation={navTarget?.constellation} />}
-            {activeModule.id === 'helios' && <HeliosWorkspace />}
-            {activeModule.id === 'cadence' && <CadenceWorkspace />}
-            {activeModule.id === 'ledger' && <LedgerWorkspace />}
-            {activeModule.id === 'loom' && <LoomWorkspace />}
           </Suspense>
         </div>
       ) : (
