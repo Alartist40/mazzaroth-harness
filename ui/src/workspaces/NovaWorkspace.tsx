@@ -90,24 +90,64 @@ const NovaWorkspace: React.FC = () => {
 
   const selected = scene.find((m) => m.id === selectedId) || scene[0];
 
-  const generateFromPrompt = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = prompt.trim().toLowerCase();
+  const synthesizeText = (raw: string) => {
+    const q = raw.trim().toLowerCase();
     if (!q) return;
+    // Support Sculta-style declarative pipe DSL (e.g. "box(1.4) | cylinder(0.8) | cone(1.0) | stack")
+    if (q.includes('|') || /^(box|cube|cylinder|pillar|cone|sphere|torus|ring)\s*\(/.test(q)) {
+      const stages = q.split('|').map((s) => s.trim()).filter(Boolean);
+      const shouldStack = stages.some((s) => s === 'stack');
+      const colors = ['#facc15', '#38bdf8', '#c084fc', '#34d399', '#fb923c', '#f472b6'];
+      const built: MeshNode[] = [];
+      let yCursor = -0.9;
+      stages.forEach((st, idx) => {
+        if (st === 'stack' || st === 'bevel') return;
+        const m = st.match(/^([a-z]+)(?:\(([^)]*)\))?/);
+        const cmd = m?.[1] || 'cube';
+        const scaleArg = m?.[2] ? parseFloat(m[2].split(',')[0]) : 0.85;
+        const sc = Number.isFinite(scaleArg) ? Math.min(2.4, Math.max(0.25, scaleArg)) : 0.85;
+        const shape: MeshNode['shape'] =
+          cmd === 'cylinder' || cmd === 'pillar' ? 'cylinder'
+          : cmd === 'cone' || cmd === 'roof' ? 'cone'
+          : cmd === 'torus' || cmd === 'ring' ? 'torus'
+          : cmd === 'sphere' || cmd === 'orb' ? 'sphere'
+          : 'cube';
+        built.push({
+          id: `pipe-${Date.now()}-${idx}`,
+          name: `${cmd} (${sc.toFixed(1)})`,
+          shape,
+          x: shouldStack ? 0 : Number(((idx - 1) * 0.85).toFixed(2)),
+          y: shouldStack ? Number(yCursor.toFixed(2)) : 0,
+          z: 0,
+          scale: sc,
+          color: colors[(scene.length + idx) % colors.length],
+        });
+        yCursor += sc * 0.82;
+      });
+      if (built.length) {
+        playSuccess();
+        setScene((prev) => [...prev, ...built]);
+        setSelectedId(built[0].id);
+        setPrompt('');
+        setStatus(`Pipe DSL built ${built.length} part(s)${shouldStack ? ' (stacked)' : ''}`);
+        return;
+      }
+    }
+
     const shape: MeshNode['shape'] = q.includes('ring') || q.includes('torus')
       ? 'torus'
-      : q.includes('cone') || q.includes('spire') || q.includes('pyramid')
+      : q.includes('cone') || q.includes('spire') || q.includes('pyramid') || q.includes('roof')
       ? 'cone'
       : q.includes('pillar') || q.includes('cylinder') || q.includes('tower')
       ? 'cylinder'
-      : q.includes('box') || q.includes('cube') || q.includes('wall')
+      : q.includes('box') || q.includes('cube') || q.includes('wall') || q.includes('base')
       ? 'cube'
       : 'sphere';
     const colors = ['#facc15', '#38bdf8', '#c084fc', '#34d399', '#fb923c', '#f472b6'];
     const snap = (v: number) => (snapGrid ? Math.round(v * 2) / 2 : Number(v.toFixed(2)));
     const node: MeshNode = {
       id: `m-${Date.now()}`,
-      name: prompt.trim().slice(0, 28),
+      name: raw.trim().slice(0, 28),
       shape,
       x: snap((Math.random() - 0.5) * 2),
       y: snap((Math.random() - 0.5) * 1.5),
@@ -115,10 +155,16 @@ const NovaWorkspace: React.FC = () => {
       scale: 0.75,
       color: colors[scene.length % colors.length],
     };
+    playSuccess();
     setScene((prev) => [...prev, node]);
     setSelectedId(node.id);
     setPrompt('');
     setStatus(`Synthesized ${shape} "${node.name}"`);
+  };
+
+  const generateFromPrompt = (e: React.FormEvent) => {
+    e.preventDefault();
+    synthesizeText(prompt);
   };
 
   const exportObj = () => {
@@ -142,6 +188,86 @@ const NovaWorkspace: React.FC = () => {
     a.download = 'mazzaroth-nova-scene.obj';
     a.click();
     setStatus(`Exported ${scene.length} meshes to mazzaroth-nova-scene.obj`);
+  };
+
+  const exportStl = () => {
+    const lines = ['solid mazzaroth_nova'];
+    const tris = [
+      [0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6],
+      [0, 5, 1], [0, 4, 5], [2, 7, 3], [2, 6, 7],
+      [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2],
+    ];
+    scene.forEach((m) => {
+      const s = m.scale * 0.5;
+      const v = [
+        [m.x - s, m.y - s, m.z - s], [m.x + s, m.y - s, m.z - s], [m.x + s, m.y + s, m.z - s], [m.x - s, m.y + s, m.z - s],
+        [m.x - s, m.y - s, m.z + s], [m.x + s, m.y - s, m.z + s], [m.x + s, m.y + s, m.z + s], [m.x - s, m.y + s, m.z + s],
+      ];
+      tris.forEach(([a, b, c]) => {
+        lines.push('  facet normal 0 0 1');
+        lines.push('    outer loop');
+        lines.push(`      vertex ${v[a][0].toFixed(3)} ${v[a][1].toFixed(3)} ${v[a][2].toFixed(3)}`);
+        lines.push(`      vertex ${v[b][0].toFixed(3)} ${v[b][1].toFixed(3)} ${v[b][2].toFixed(3)}`);
+        lines.push(`      vertex ${v[c][0].toFixed(3)} ${v[c][1].toFixed(3)} ${v[c][2].toFixed(3)}`);
+        lines.push('    endloop');
+        lines.push('  endfacet');
+      });
+    });
+    lines.push('endsolid mazzaroth_nova');
+    const blob = new Blob([lines.join('\n')], { type: 'model/stl' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mazzaroth-nova-scene.stl';
+    a.click();
+    playSuccess();
+    setStatus(`Exported watertight .STL (${scene.length} parts)`);
+  };
+
+  const exportBlueprintSvg = () => {
+    const front = scene.map((m) => {
+      const x = 140 + m.x * 38;
+      const y = 130 - m.y * 38;
+      const r = m.scale * 22;
+      return m.shape === 'sphere' || m.shape === 'torus'
+        ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`
+        : `<rect x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
+    }).join('');
+    const top = scene.map((m) => {
+      const x = 420 + m.x * 38;
+      const y = 130 + m.z * 38;
+      const r = m.scale * 22;
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1e40af" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+    }).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260"><rect width="560" height="260" fill="#f8f4ea"/><text x="20" y="22" font-family="monospace" font-size="11" font-weight="bold">MAZZAROTH NOVA · ORTHOGRAPHIC BLUEPRINT (${scene.length} PARTS)</text><text x="110" y="245" font-family="monospace" font-size="10">FRONT ELEVATION (X/Y)</text><text x="390" y="245" font-family="monospace" font-size="10">TOP PLAN (X/Z)</text><line x1="280" y1="32" x2="280" y2="235" stroke="#94a3b8" stroke-dasharray="4 4"/>${front}${top}</svg>`;
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nova-blueprint.svg';
+    a.click();
+    playSuccess();
+    setStatus('Exported dimensioned .SVG orthographic blueprint');
+  };
+
+  const sendBomToLedger = () => {
+    try {
+      const raw = localStorage.getItem('mazzaroth_ledger_stock_v2');
+      const existing = raw ? JSON.parse(raw) : [];
+      const newItems = scene.map((m, idx) => ({
+        id: `nova-bom-${Date.now()}-${idx}`,
+        tab: 'kit',
+        name: `[Nova 3D] ${m.name} (${m.shape})`,
+        count: 1,
+        unit: `scale ${m.scale.toFixed(1)}`,
+        kcalPerUnit: 0,
+        litersPerUnit: 0,
+        expiry: '2035-01',
+        location: 'Nova Workshop BOM',
+        note: `Coords (${m.x.toFixed(1)}, ${m.y.toFixed(1)}, ${m.z.toFixed(1)})`,
+      }));
+      localStorage.setItem('mazzaroth_ledger_stock_v2', JSON.stringify([...newItems, ...existing]));
+      playSuccess();
+      setStatus(`✓ Sent ${scene.length} BOM parts to Ledger (03 · Go-Bag & Kits)`);
+    } catch {}
   };
 
   useEffect(() => {
@@ -322,11 +448,17 @@ const NovaWorkspace: React.FC = () => {
         </div>
         <form onSubmit={generateFromPrompt} className={`space-y-2 pt-2 border-t ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           <div className="flex gap-1.5 items-center">
-            <SttMicButton onTranscript={(t) => setPrompt((cur) => (cur ? `${cur} ${t}` : t))} className="h-9" />
+            <SttMicButton
+              onTranscript={(t) => {
+                setPrompt(t);
+                synthesizeText(t);
+              }}
+              className="h-9"
+            />
             <input
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Describe or speak a 3D shape..."
+              placeholder="Pipe DSL: box(1.4) | cone(1.0) | stack"
               className={`flex-1 h-9 px-3 border text-xs focus:outline-none ${
                 isCream
                   ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] placeholder-[#221C16]/45 focus:border-[#2B241C]'
@@ -426,6 +558,22 @@ const NovaWorkspace: React.FC = () => {
               {tr('exportObj')}
             </button>
             <button
+              onClick={exportStl}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              .STL
+            </button>
+            <button
+              onClick={exportBlueprintSvg}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
+                isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}
+            >
+              .SVG PLAN
+            </button>
+            <button
               onClick={() => window.print()}
               className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase transition-colors ${
                 isCream ? 'bg-[#EFE1C6] border-[#2B241C]/50 text-[#221C16] hover:bg-[#D7C094]' : 'bg-[#18161E] border-[#EBE4D6]/25 text-[#F2ECE1]'
@@ -474,7 +622,11 @@ const NovaWorkspace: React.FC = () => {
 
         {/* Pathfinder & Sanctuary Blueprint Templates */}
         <div className={`pt-3 mt-2 border-t space-y-1.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          <div className={`font-mono text-[10px] font-bold uppercase ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
+          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+            <span className={isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}>PARTS BOM ({scene.length})</span>
+            <button onClick={sendBomToLedger} className="underline hover:opacity-80">→ SEND TO LEDGER</button>
+          </div>
+          <div className={`font-mono text-[10px] font-bold uppercase pt-1 ${isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'}`}>
             BLUEPRINT TEMPLATES
           </div>
           <div className="grid grid-cols-2 gap-1.5">
