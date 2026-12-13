@@ -1384,13 +1384,42 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                     </button>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {suite.userTier === 'kid' ? (
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border border-[#2dd4bf]/50 text-[#2dd4bf]">
+                      ZERO-AI KIDS GUARDRAIL
+                    </span>
+                  ) : (
+                    <button
+                      onClick={askBibleAi}
+                      disabled={bibleAiLoading}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold border border-black/15 hover:opacity-90"
+                    >
+                      {bibleAiLoading ? bt.thinking : `✦ ${bt.askAi}`}
+                    </button>
+                  )}
                   <button
-                    onClick={askBibleAi}
-                    disabled={bibleAiLoading}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold border border-black/15 hover:opacity-90"
+                    onClick={() => suite.openDeepLink('mazzaroth://terra/route?id=paul-2nd-journey')}
+                    className="px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold border border-current/25 hover:opacity-90"
+                    title="mazzaroth://terra/route?id=paul-2nd-journey"
                   >
-                    {bibleAiLoading ? bt.thinking : `✦ ${bt.askAi}`}
+                    ORBIS ROUTE ↗
+                  </button>
+                  {suite.userTier === 'pro' && (
+                    <button
+                      onClick={() => suite.openDeepLink('mazzaroth://chronos/epoch?year=1844')}
+                      className="px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold border border-current/25 hover:opacity-90"
+                      title="mazzaroth://chronos/epoch?year=1844"
+                    >
+                      CHRONOS 1844 ↗
+                    </button>
+                  )}
+                  <button
+                    onClick={() => suite.openDeepLink('mazzaroth://academy/pack?id=solstice-sanctuary')}
+                    className="px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold border border-current/25 hover:opacity-90"
+                    title="mazzaroth://academy/pack?id=solstice-sanctuary"
+                  >
+                    .MAZZPACK ↗
                   </button>
                   <button
                     onClick={() => {

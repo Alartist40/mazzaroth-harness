@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import * as api from './api';
 import { ThemedSelect } from './components/ThemedSelect';
 import { CommandPalette, type CommandTarget } from './components/CommandPalette';
+import { parseMazzarothUri } from './utils/deepLinks';
 import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
 import { SystemHygieneBar } from './components/SystemHygieneBar';
@@ -151,19 +152,19 @@ const I18N: Record<
 const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tagline: string; description: string }>>> = {
   ja: {
     nebula: { name: 'Nebula (ネビュラ)', tagline: '銀河データベース・司書AI・リサーチ・Wiki生成', description: '3D銀河＆ニューロン検索、ローカルAI回答、Drop-to-Wiki知識構築。' },
-    astrolabe: { name: 'Astrolabe (アストロラーベ)', tagline: 'オフライン地球地図＆全天ドーム・惑星観測', description: 'PMTiles地図とGPS連動のリアルタイム星座早見盤・星系マップ。' },
-    vesper: { name: 'Vesper (ベスパー)', tagline: '聖書66書・ストロング辞典・EGW122冊・JYM', description: '多言語並列聖書、原語辞典、EGWオフライン書庫、JYMカリキュラム。' },
-    spectra: { name: 'Spectra (スペクトラ)', tagline: '聖書データ可視化＆SQLite SQLワークベンチ', description: '相互参照・預言・系図グラフとリアルタイムSQLiteクエリ実行。' },
-    solstice: { name: 'Solstice (ソルスティス)', tagline: 'アカデミー単語帳・クイズ＆習慣トラッカー', description: '蔵書から単語帳＆クイズを自動生成し、日々の習慣とXPに連動。' },
+    astrolabe: { name: 'Orbis (オルビス)', tagline: 'オフライン地球地図・聖書ルート・植物＆備蓄ドロワー', description: 'PMTiles世界地図に聖書旅路・Silvae植物ピン・Ledger備蓄を重ねて表示。' },
+    vesper: { name: 'Vesper (ベスパー)', tagline: '聖書66書・ストロング辞典・EGW122冊', description: '多言語並列聖書、原語辞典、EGWオフライン書庫。' },
+    spectra: { name: 'Spectra (スペクトラ)', tagline: '聖書データ可視化＆Chronos年表・SQLiteラボ', description: '相互参照・預言・系図グラフ、Chronos年表、SQLiteクエリ実行。' },
+    solstice: { name: 'Solstice (ソルスティス)', tagline: '統合.mazzpackアカデミー・単語帳＆習慣トラッカー', description: '統一教材プレーヤー、単語帳＆クイズ、日々の習慣とXPに連動。' },
     nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
     lyra: { name: 'Lyra (ライラ)', tagline: '音声クローン・TTS＆STTディクテーション', description: 'オフライン音声クローン作成、Pocket-TTS試聴、Handy音声入力メモ。' },
-    field: { name: 'Chronos · Hermes', tagline: '野営ログ・モールス通信・救急植物図鑑', description: '遠征配給計算、オフライン日誌、音声モールス、救急・ロープワーク図鑑。' },
+    field: { name: 'Pharos · Cursus', tagline: '灯台電力・暗号日誌・モールス/LoRaリレー', description: '遠征配給計算、オフライン暗号日誌、Cursus音声モールス＆RNS LoRa通信。' },
     orion: { name: 'Orion (オリオン)', tagline: '子ども向けミニゲーム・速読・XP武器庫', description: 'クロスワード、速読、ビート発声、習慣XPで解放するRPG装備スタジオ。' },
-    pyxis: { name: 'Pyxis (ピクシス)', tagline: '30 Days of Python コーディング入門', description: 'Asabeneh/30-Days-Of-Python に基づく30日Python講座。Spectraと連動。' },
+    pyxis: { name: 'Logica (ロギカ)', tagline: '30 Days of Python 構造化論理アカデミー', description: '構造化思考と30日Python講座。Spectraと連動。' },
     library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
-    jym: { name: 'JYM (パスファインダー)', tagline: '進級クラス・ロープ結び・救急＆野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
-    botany: { name: 'Botany Atlas (植物図鑑)', tagline: '薬草・山菜・毒草識別マトリックス＆応急', description: '葉・花・季節で検索できるオフライン植物＆野草図鑑。' },
-    almanac: { name: 'Astro Almanac (天文年鑑)', tagline: '天球ドーム・惑星図鑑・日食月食・メシエ天体', description: '2D/3D天球ドーム、8惑星、日食月食シミュレーター、赤色ナイトビジョン搭載の統合天文ハブ。' },
+    jym: { name: 'Tiro (ティロ)', tagline: 'パスファインダー進級・ロープ結び・野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
+    botany: { name: 'Silvae (シルヴァエ)', tagline: '薬草・山菜・毒草識別マトリックス＆応急', description: '葉・花・季節で検索できるオフライン植物＆野草図鑑。' },
+    almanac: { name: 'Caelum (カエルム)', tagline: '天球ドーム・惑星図鑑・日食月食・メシエ天体', description: '2D/3D天球ドーム、8惑星、日食月食シミュレーター、赤色ナイトビジョン搭載の統合天文ハブ。' },
     helios: { name: 'Helios (太陽光計算)', tagline: 'オフグリッド太陽光・LiFePO4蓄電池・配線計算', description: '1日の消費電力・緯度別日照時間・蓄電池容量・銅線電圧降下をオフライン計算。' },
     cadence: { name: 'Cadence (音楽スタジオ)', tagline: '賛美歌集・メトロノーム・音叉・音感訓練', description: 'WebAudio賛美歌再生、メトロノーム、A440基準音、音程トレーニングを収録。' },
     ledger: { name: 'Ledger (備蓄・種子台帳)', tagline: '備蓄食料・固定種バンク・防災キット管理', description: '食料ローテーション期限、種子の発芽寿命、防災装備をオフライン管理。' },
@@ -171,19 +172,19 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
   },
   es: {
     nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
-    astrolabe: { name: 'Astrolabe', tagline: 'Mapas PMTiles Offline y Domo Celeste sincronizado por GPS', description: 'Globo terrestre y cartas estelares calibradas a tus coordenadas.' },
-    vesper: { name: 'Vesper', tagline: 'Biblia 66 libros + Strong, 122 libros EGW y JYM', description: 'Estudio paralelo de las Escrituras, léxico Strong y biblioteca EGW.' },
-    spectra: { name: 'Spectra', tagline: 'Diagramas bíblicos y banco SQL SQLite en vivo', description: 'Gráficos de profecías/genealogía y consultas SQLite de solo lectura.' },
-    solstice: { name: 'Solstice', tagline: 'Academia (tarjetas y quiz) y Hábitos diarios', description: 'Convierte pasajes en estudio activo ligado a rachas y XP.' },
+    astrolabe: { name: 'Orbis', tagline: 'Mapas PMTiles Offline, Rutas Bíblicas y Cajón Terra', description: 'Mapa terrestre a pantalla completa con rutas bíblicas, pines Silvae e inventario Ledger.' },
+    vesper: { name: 'Vesper', tagline: 'Biblia 66 libros + Strong y 122 libros EGW', description: 'Estudio paralelo de las Escrituras, léxico Strong y biblioteca EGW.' },
+    spectra: { name: 'Spectra', tagline: 'Diagramas bíblicos, Chronos y SQLite Lab', description: 'Gráficos de profecías/genealogía, línea temporal Chronos y SQLite.' },
+    solstice: { name: 'Solstice', tagline: 'Academia .mazzpack, Tarjetas y Hábitos', description: 'Reproductor unificado .mazzpack ligado a rachas diarias y XP.' },
     nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Estudio de Clonación de Voz, TTS y Dictado Offline', description: 'Clona voces localmente con Pocket-TTS y dicta notas sin conexión.' },
-    field: { name: 'Chronos · Hermes', tagline: 'Bitácora de Campo, Morse y Guía Herbarium', description: 'Raciones de expedición, clave Morse con audio y guía botánica/primeros auxilios.' },
+    field: { name: 'Pharos · Cursus', tagline: 'Faro de Campo, Bitácora y Relevo Morse/LoRa', description: 'Raciones, bitácora cifrada y relevo Cursus en Morse/LoRa.' },
     orion: { name: 'Orion', tagline: 'Minijuegos, Lectura Rápida y Armería XP', description: 'Crucigrama, lectura rápida, ritmo y armadura RPG desbloqueable con XP.' },
-    pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 lecciones basadas en Asabeneh/30-Days-Of-Python conectadas con Spectra.' },
+    pyxis: { name: 'Logica', tagline: 'Razonamiento Estructurado y 30 Days of Python', description: 'Lógica algorítmica y 30 lecciones Python conectadas con Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
-    jym: { name: 'JYM', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
-    botany: { name: 'Botany Atlas', tagline: 'Enciclopedia Botánica y Matriz Visual', description: 'Identificación de plantas medicinales, comestibles y tóxicas offline.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Domo Celeste 3D, Planetas, Eclipses y Messier', description: 'Centro astronómico unificado con Domo 3D, 8 planetas, eclipses y modo visión nocturna roja.' },
+    jym: { name: 'Tiro', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
+    botany: { name: 'Silvae', tagline: 'Enciclopedia Botánica y Materia Médica', description: 'Identificación de plantas medicinales, comestibles y tóxicas offline.' },
+    almanac: { name: 'Caelum', tagline: 'Domo Celeste 3D, Planetas, Eclipses y Messier', description: 'Centro astronómico unificado con Domo 3D, 8 planetas, eclipses y modo visión nocturna roja.' },
     helios: { name: 'Helios', tagline: 'Calculadora Solar Off-Grid, LiFePO4 y Cableado', description: 'Calcula consumo diario Wh, paneles por latitud, baterías y caída de tensión AWG.' },
     cadence: { name: 'Cadence', tagline: 'Himnario Offline, Metrónomo, Afinador y Oído', description: 'Melodías de himnos WebAudio, metrónomo, diapasón A440 y ejercicios de intervalos.' },
     ledger: { name: 'Ledger', tagline: 'Despensa Familiar, Banco de Semillas y Kit', description: 'Controla rotación de alimentos, germinación de semillas y equipo de emergencia.' },
@@ -191,19 +192,19 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
   },
   fr: {
     nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
-    astrolabe: { name: 'Astrolabe', tagline: 'Cartes PMTiles hors-ligne et Dôme céleste GPS', description: 'Globe terrestre et ciel étoilé calibrés automatiquement par GPS.' },
-    vesper: { name: 'Vesper', tagline: 'Bible 66 livres + Strong, 122 livres EGW & JYM', description: 'Lecteur parallèle, lexique Strong, bibliothèque EGW et programme JYM.' },
-    spectra: { name: 'Spectra', tagline: 'Diagrammes bibliques & atelier SQL SQLite en direct', description: 'Graphiques prophétiques, généalogie et requêtes SQLite lecture seule.' },
-    solstice: { name: 'Solstice', tagline: 'Académie (fiches/quiz) & Suivi des habitudes', description: 'Étude active reliée aux séries quotidiennes et points XP.' },
+    astrolabe: { name: 'Orbis', tagline: 'Cartes PMTiles hors-ligne, Routes Bibliques & Tiroir Terra', description: 'Carte plein écran avec routes bibliques, marqueurs Silvae et inventaire Ledger.' },
+    vesper: { name: 'Vesper', tagline: 'Bible 66 livres + Strong & 122 livres EGW', description: 'Lecteur parallèle, lexique Strong et bibliothèque EGW.' },
+    spectra: { name: 'Spectra', tagline: 'Diagrammes bibliques, Chronos & Labo SQLite', description: 'Graphiques prophétiques, chronologie Chronos et requêtes SQLite.' },
+    solstice: { name: 'Solstice', tagline: 'Académie .mazzpack, Fiches & Habitudes', description: 'Lecteur unifié .mazzpack relié aux séries quotidiennes et XP.' },
     nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
     lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
-    field: { name: 'Chronos · Hermes', tagline: 'Journal de Terrain, Morse & Herbier', description: 'Rations, journal hors-ligne, émetteur Morse audio et guide botanique/secours.' },
+    field: { name: 'Pharos · Cursus', tagline: 'Journal de Terrain & Relais Cursus Morse/LoRa', description: 'Rations, journal chiffré et relais Cursus Morse/LoRa hors-réseau.' },
     orion: { name: 'Orion', tagline: 'Mini-Jeux, Lecture Rapide & Armurerie XP', description: 'Mots croisés, lecture rapide, jeu de rythme et équipement RPG via XP.' },
-    pyxis: { name: 'Pyxis', tagline: 'Académie 30 Days of Python', description: '30 leçons basées sur Asabeneh/30-Days-Of-Python liées à Spectra.' },
+    pyxis: { name: 'Logica', tagline: 'Logique Structurée & 30 Days of Python', description: 'Pensée algorithmique et 30 leçons Python liées à Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
-    jym: { name: 'JYM', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
-    botany: { name: 'Botany Atlas', tagline: 'Encyclopédie Botanique & Matrice Visuelle', description: 'Plantes médicinales, comestibles et sosies toxiques hors-ligne.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Dôme Céleste 3D, Planètes, Éclipses & Messier', description: 'Hub astronomique unifié avec Dôme 3D, 8 planètes, éclipses et vision nocturne rouge.' },
+    jym: { name: 'Tiro', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
+    botany: { name: 'Silvae', tagline: 'Encyclopédie Botanique & Matrice Visuelle', description: 'Plantes médicinales, comestibles et sosies toxiques hors-ligne.' },
+    almanac: { name: 'Caelum', tagline: 'Dôme Céleste 3D, Planètes, Éclipses & Messier', description: 'Hub astronomique unifié avec Dôme 3D, 8 planètes, éclipses et vision nocturne rouge.' },
     helios: { name: 'Helios', tagline: 'Calculateur Solaire Hors-Réseau & LiFePO4', description: 'Dimensionnez panneaux solaires, batteries LiFePO4 et section de câbles AWG hors-ligne.' },
     cadence: { name: 'Cadence', tagline: 'Hymnaire, Métronome, Accordeur & Oreille', description: 'Mélodies d’hymnes WebAudio, métronome précis, diapason A440 et exercices d’intervalles.' },
     ledger: { name: 'Ledger', tagline: 'Garde-Manger, Banque de Graines & Kit Urgence', description: 'Suivez les dates de rotation, la germination des semences et vos kits d’urgence.' },
@@ -211,19 +212,19 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
   },
   pt: {
     nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
-    astrolabe: { name: 'Astrolabe', tagline: 'Mapas PMTiles Offline e Esfera Celeste GPS', description: 'Mapas da Terra e esfera estelar 3D sincronizados com suas coordenadas.' },
-    vesper: { name: 'Vesper', tagline: 'Bíblia 66 Livros, Léxico Strong, 122 Livros EGW e JYM', description: 'Leitura paralela com 8.674 verbetes Strong, 122 livros EGW e currículo JYM.' },
-    spectra: { name: 'Spectra', tagline: 'Diagramas Bíblicos e Bancada SQLite SQL', description: 'Gráficos de profecias e genealogia com consultas SQLite ao vivo.' },
-    solstice: { name: 'Solstice', tagline: 'Academia, Cartões de Estudo e Hábitos Diários', description: 'Transforme passagens em questionários ligados ao seu XP diário.' },
+    astrolabe: { name: 'Orbis', tagline: 'Mapas PMTiles Offline, Rotas Bíblicas e Gaveta Terra', description: 'Mapa em tela cheia com rotas bíblicas, pinos Silvae e inventário Ledger.' },
+    vesper: { name: 'Vesper', tagline: 'Bíblia 66 Livros, Léxico Strong e 122 Livros EGW', description: 'Leitura paralela com 8.674 verbetes Strong e 122 livros EGW.' },
+    spectra: { name: 'Spectra', tagline: 'Diagramas Bíblicos, Chronos e SQLite Lab', description: 'Gráficos de profecias, linha do tempo Chronos e consultas SQLite.' },
+    solstice: { name: 'Solstice', tagline: 'Academia .mazzpack, Cartões e Hábitos', description: 'Player unificado .mazzpack ligado ao seu XP diário.' },
     nova: { name: 'Nova', tagline: 'Estúdio 3D Procedural, Sprites e Exportação .OBJ', description: 'Crie malhas 3D e recorte folhas de sprites localmente sem internet.' },
     lyra: { name: 'Lyra', tagline: 'Estúdio de Voz Offline (Clonagem TTS e Ditado STT)', description: 'Clone vozes offline com Pocket-TTS e dite notas localmente.' },
-    field: { name: 'Chronos · Hermes', tagline: 'Diário de Campo, Morse e Guia Herbarium', description: 'Cálculo de rações, transmissor Morse com áudio e guia de primeiros socorros.' },
+    field: { name: 'Pharos · Cursus', tagline: 'Diário de Campo e Relé Cursus Morse/LoRa', description: 'Cálculo de rações, transmissor Morse Cursus e relé LoRa offline.' },
     orion: { name: 'Orion', tagline: 'Minijogos, Leitura Rápida e Arsenal XP', description: 'Palavras cruzadas, leitura rápida, ritmo e equipamentos RPG via XP.' },
-    pyxis: { name: 'Pyxis', tagline: 'Academia 30 Days of Python', description: '30 aulas baseadas em Asabeneh/30-Days-Of-Python ligadas ao Spectra.' },
+    pyxis: { name: 'Logica', tagline: 'Lógica Estruturada e 30 Days of Python', description: 'Pensamento algorítmico e 30 aulas Python ligadas ao Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
-    jym: { name: 'JYM', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
-    botany: { name: 'Botany Atlas', tagline: 'Enciclopédia Botânica e Matriz Visual', description: 'Identificação offline de plantas medicinais, comestíveis e tóxicas.' },
-    almanac: { name: 'Astro Almanac', tagline: 'Domo Celeste 3D, Planetas, Eclipses e Messier', description: 'Centro astronômico unificado com Domo 3D, 8 planetas, eclipses e visão noturna vermelha.' },
+    jym: { name: 'Tiro', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
+    botany: { name: 'Silvae', tagline: 'Enciclopédia Botânica e Matéria Médica', description: 'Identificação offline de plantas medicinais, comestíveis e tóxicas.' },
+    almanac: { name: 'Caelum', tagline: 'Domo Celeste 3D, Planetas, Eclipses e Messier', description: 'Centro astronômico unificado com Domo 3D, 8 planetas, eclipses e visão noturna vermelha.' },
     helios: { name: 'Helios', tagline: 'Calculadora Solar Off-Grid, LiFePO4 e Fiação', description: 'Calcule consumo diário Wh, painéis solares, baterias LiFePO4 e queda de tensão AWG.' },
     cadence: { name: 'Cadence', tagline: 'Hinário Offline, Metrônomo, Afinador e Ouvido', description: 'Melodias de hinos via WebAudio, metrônomo, diapasão A440 e treino de intervalos.' },
     ledger: { name: 'Ledger', tagline: 'Despensa Familiar, Banco de Sementes e Kit', description: 'Controle rotação de alimentos, validade de sementes e kits de emergência offline.' },
@@ -258,16 +259,16 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'astrolabe',
-    name: 'Astrolabe',
+    name: 'Orbis',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 9, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#38bdf8',
     hoverBg: '#101b24',
-    tagline: 'Offline PMTiles Earth Globe & Celestial Alt/Az Sky Dome',
-    description: 'Earth maps and celestial star dome unified with live GPS coordinate calibration.',
-    overview: 'Pin any location on offline vector maps and Astrolabe automatically calibrates your celestial sky dome, constellations, and planetary orbits.',
+    tagline: 'Full-Screen Offline Earth Map, Biblical Routes & Terra Drawer',
+    description: 'Full-screen offline PMTiles map with toggleable Biblical journeys, Silvae flora pins, and Ledger inventory drawer.',
+    overview: 'Orbis unifies terrestrial topography, historical/Biblical route overlays, and slide-up Silvae & Ledger field drawers without leaving the map.',
     bundleSize: '44 MB',
     releaseNote: 'Unified Maps + Constellations with lazy astronomy catalog and GPS sync.',
     updating: false,
@@ -402,16 +403,16 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'field',
-    name: 'Chronos · Hermes',
+    name: 'Pharos · Cursus',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 12, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#34d399',
     hoverBg: '#0b1814',
-    tagline: 'Chronos Logbook, Hermes Morse/Mesh & Herbarium Field Guide',
-    description: 'Expedition ration calculator, offline journal, 650Hz Morse keyer, LAN mesh board & botanical/first-aid cards.',
-    overview: 'Unified offline expedition, communications, and field survival reference module.',
+    tagline: 'Pharos Field Ops, Encrypted Logbook & Cursus Morse/LoRa Relay',
+    description: 'Expedition ration calculator, encrypted journal, Cursus 650Hz Morse keyer, LAN/LoRa relay & 1-tap SOS Field Card.',
+    overview: 'Unified offline expedition, beacon communications (Cursus), and emergency field reference pillar.',
     bundleSize: '1.4 MB',
     releaseNote: 'Includes Chronos ration/lunar planner, Hermes Morse audio keyer, and Herbarium reference cards.',
     updating: false,
@@ -450,15 +451,15 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'pyxis',
-    name: 'Pyxis',
+    name: 'Logica',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
-    updated: 'Dec 12, 2026',
+    updated: 'Dec 13, 2026',
     accent: '#a78bfa',
     hoverBg: '#161124',
-    tagline: '30 Days of Python Coding Academy (linked to Spectra Notebook)',
-    description: '30-day beginner-to-pro Python curriculum crediting Asabeneh/30-Days-Of-Python with live Spectra Notebook testing.',
+    tagline: 'Structured Reasoning & 30-Day Python Academy (linked to Spectra)',
+    description: 'Algorithmic thinking and 30-day Python curriculum crediting Asabeneh/30-Days-Of-Python with live Spectra Notebook testing.',
     overview: 'Structured offline Python coding lessons designed to pair directly with Spectra SQL/Python cells.',
     bundleSize: '1.2 MB',
     releaseNote: 'Initial v1.0.0 30-day Python curriculum with 1-click Test in Spectra.',
@@ -498,7 +499,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'jym',
-    name: 'JYM Academy',
+    name: 'Tiro',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -506,7 +507,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
     accent: '#2dd4bf',
     hoverBg: '#0c1b1a',
     tagline: 'Pathfinder Classes, Honors, Knot Animator & Survival Kit',
-    description: 'Standalone Junior Youth Ministry & Pathfinder curriculum with progressive classes, field decision trees, and kit builder.',
+    description: 'Tiro youth & Pathfinder curriculum with progressive classes, field decision trees, knot animator, and kit builder.',
     overview: 'Dedicated course & skill studio separated from Vesper for focused youth & Pathfinder training.',
     bundleSize: '18 MB',
     releaseNote: 'Separated from Vesper into a dedicated Pathfinder & JYM Course Studio.',
@@ -522,14 +523,14 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'botany',
-    name: 'Botany Atlas',
+    name: 'Silvae',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
     updated: 'Dec 13, 2026',
     accent: '#4ade80',
     hoverBg: '#0b1d12',
-    tagline: 'Offline Botanical, Foraging & Apothecary Encyclopedia',
+    tagline: 'Offline Botanical, Foraging & Materia Medica Atlas',
     description: 'Visual trait identification matrix (leaf, flower, season), toxic look-alike safety alerts & Solstice flashcards.',
     overview: 'Standalone illustrated botany and foraging encyclopedia separated from survival comms.',
     bundleSize: '1.6 MB',
@@ -546,14 +547,14 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'almanac',
-    name: 'Astro Almanac',
+    name: 'Caelum',
     author: 'ALARTIST40',
     version: '1.1.0',
     nextVersion: null,
     updated: 'Dec 13, 2026',
     accent: '#818cf8',
     hoverBg: '#101226',
-    tagline: 'Unified Celestial Dome, Planetary Atlas, Eclipse Lab & Sky Vault',
+    tagline: 'Celestial Dome, Planetary Atlas, Eclipse Lab & Horologium',
     description: 'Interactive 2D/3D Celestial Dome, 8-Planet Atlas, Solar/Lunar Eclipse Time-Scrubber, Messier Catalog & Red Night-Vision Mode.',
     overview: 'Unified offline astronomy hub consolidating Celestial Dome, Planets, Eclipse Lab, Messier, Lunar & Meteor almanacs.',
     bundleSize: '2.4 MB',
@@ -1112,8 +1113,8 @@ export default function App() {
   }, [modules, lang]);
 
   const TIER_ALLOWED: Record<UserTier, Set<ModuleId>> = {
-    kid: new Set(['vesper', 'astrolabe', 'solstice', 'orion', 'field', 'library', 'jym', 'botany', 'almanac', 'cadence']),
-    casual: new Set(['vesper', 'astrolabe', 'solstice', 'nova', 'orion', 'field', 'lyra', 'spectra', 'library', 'jym', 'botany', 'almanac', 'helios', 'cadence', 'ledger', 'loom']),
+    kid: new Set(['vesper', 'cadence', 'jym', 'solstice', 'orion', 'almanac', 'botany', 'astrolabe']),
+    casual: new Set(['vesper', 'spectra', 'cadence', 'nebula', 'library', 'solstice', 'jym', 'loom', 'orion', 'almanac', 'astrolabe', 'botany', 'ledger', 'field', 'helios']),
     pro: new Set(['nebula', 'astrolabe', 'vesper', 'spectra', 'solstice', 'nova', 'lyra', 'field', 'orion', 'pyxis', 'library', 'jym', 'botany', 'almanac', 'helios', 'cadence', 'ledger', 'loom']),
   };
 
@@ -1145,7 +1146,7 @@ export default function App() {
     if (sortBy === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sortBy === 'recent') return [...list].sort((a, b) => b.updated.localeCompare(a.updated));
     return list;
-  }, [localizedModules, searchQuery, sortBy]);
+  }, [localizedModules, searchQuery, sortBy, userTier, installedModules, showUninstalled]);
 
   const activeModule = useMemo(
     () => localizedModules.find((m) => m.id === activeModuleId) || null,
@@ -1165,11 +1166,24 @@ export default function App() {
     setModalSlideIdx(0);
   };
 
+  const openDeepLink = (rawUri: string) => {
+    const target = parseMazzarothUri(rawUri);
+    if (!target) return;
+    const targetId = target.moduleId as ModuleId;
+    if (!TIER_ALLOWED[userTier].has(targetId)) {
+      setTierNoteOpen(true);
+      return;
+    }
+    setNavTarget(target);
+    setActiveModuleId(targetId);
+  };
+
   return (
     <SuiteProvider
       theme={launcherTheme}
       lang={lang}
       powerMode={powerMode}
+      userTier={userTier}
       pinnedCoords={pinnedCoords}
       academySeed={academySeed}
       setPinnedCoords={setPinnedCoords}
@@ -1178,6 +1192,7 @@ export default function App() {
         setActiveModuleId('solstice');
       }}
       clearAcademySeed={() => setAcademySeed(null)}
+      openDeepLink={openDeepLink}
     >
     <div
       dir={t.dir}
@@ -1498,18 +1513,20 @@ export default function App() {
           >
             {activeModule.id === 'nebula' && <NebulaWorkspace initialQuery={navTarget?.query} />}
             {activeModule.id === 'astrolabe' && (
-              <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} />
+              <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} initialRouteId={navTarget?.routeId} />
             )}
             {activeModule.id === 'vesper' && <VesperWorkspace initialRef={navTarget?.bibleRef} />}
             {activeModule.id === 'spectra' && (
               <DatascienceWorkspace
+                initialTab={navTarget?.spectraTab}
+                initialChronosYear={navTarget?.chronosYear}
                 onOpenBibleRef={(b, c, v) => {
                   setNavTarget({ moduleId: 'vesper', bibleRef: { book: b, chapter: c, verse: v } });
                   setActiveModuleId('vesper');
                 }}
               />
             )}
-            {activeModule.id === 'solstice' && <SolsticeWorkspace />}
+            {activeModule.id === 'solstice' && <SolsticeWorkspace initialPackId={navTarget?.packId} />}
             {activeModule.id === 'nova' && <NovaWorkspace />}
             {activeModule.id === 'lyra' && <LyraWorkspace />}
             {activeModule.id === 'field' && <FieldSuiteWorkspace />}

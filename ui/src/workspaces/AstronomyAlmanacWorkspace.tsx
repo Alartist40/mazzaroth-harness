@@ -391,7 +391,7 @@ export const AstronomyAlmanacWorkspace: React.FC<{ initialConstellation?: string
                       sendToAcademy({
                         title: `${selectedPlanet.name} (${selectedPlanet.au} AU)`,
                         content: `${selectedPlanet.type}, Ø ${selectedPlanet.diamKm}, Orbit ${selectedPlanet.orbitLabel}, Gravity ${selectedPlanet.gravity}. ${selectedPlanet.note}`,
-                        source: 'Astro Almanac',
+                        source: 'Caelum',
                       });
                     }}
                     className={`self-start px-3 py-1 border font-mono text-[10px] font-bold uppercase ${btnCls}`}

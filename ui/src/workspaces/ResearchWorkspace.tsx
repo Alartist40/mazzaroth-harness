@@ -12,7 +12,7 @@ import type {
 } from '../types';
 
 const ResearchWorkspace: React.FC = () => {
-  const { sendToAcademy, theme, tr } = useSuite();
+  const { sendToAcademy, theme, tr, userTier } = useSuite();
   const isCream = theme === 'cream';
   const [savedEntryIdx, setSavedEntryIdx] = useState<Record<number, boolean>>({});
   const [model, setModel] = useState('ecliptic-2b:latest');
@@ -189,10 +189,10 @@ const ResearchWorkspace: React.FC = () => {
               <span className={estTokens > 1600 ? 'text-[#c2410c] font-bold' : isCream ? 'text-[#2F6F4E] font-bold' : 'text-[#6FE0A4] font-bold'}>{estTokens}/2048</span>
             </div>
             <button
-              onClick={() => setStrictGrounded((g) => !g)}
-              title="Strict Grounded Mode: refuses to answer if no local FTS5 citations exist"
+              onClick={() => { if (userTier === 'pro') setStrictGrounded((g) => !g); }}
+              title={userTier !== 'pro' ? 'Casual Tier: Citation-locked Grounded AI enforced' : 'Strict Grounded Mode: refuses to answer if no local FTS5 citations exist'}
               className={`px-2 py-1 border font-mono text-[0.55rem] uppercase transition-colors ${
-                strictGrounded
+                (userTier !== 'pro' || strictGrounded)
                   ? isCream
                     ? 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#2F6F4E] font-bold'
                     : 'border-[#6FE0A4]/60 bg-[#6FE0A4]/15 text-[#6FE0A4] font-bold'
@@ -201,7 +201,7 @@ const ResearchWorkspace: React.FC = () => {
                     : 'border-[#EBE4D6]/20 text-[#F2ECE1]/70'
               }`}
             >
-              {strictGrounded ? tr('strictGrounded') : tr('openMode')}
+              {(userTier !== 'pro' || strictGrounded) ? tr('strictGrounded') : tr('openMode')}
             </button>
             <ThemedSelect
               value={model}

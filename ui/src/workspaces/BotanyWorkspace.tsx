@@ -3,6 +3,7 @@ import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
+import { SosFieldCardDrawer } from '../components/SosFieldCardDrawer';
 import { awardStudyCard } from '../utils/cardRewards';
 import { playClick, playSuccess } from '../utils/sfx';
 
@@ -84,6 +85,7 @@ export const BotanyWorkspace: React.FC = () => {
   const { theme, lang, sendToAcademy } = useSuite();
   const isCream = theme === 'cream';
   const [cat, setCat] = useState<BotanyCat>('All');
+  const [sosOpen, setSosOpen] = useState(false);
   const [leaf, setLeaf] = useState('All');
   const [flower, setFlower] = useState('All');
   const [season, setSeason] = useState('All');
@@ -134,14 +136,23 @@ export const BotanyWorkspace: React.FC = () => {
         onSelect={setCat}
         isCream={isCream}
         right={
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={trBot.ph}
-            className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-56"
-          />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { playClick(); setSosOpen(true); }}
+              className="px-2.5 py-1 bg-[#dc2626] text-white font-mono text-[10px] font-bold uppercase hover:bg-[#b91c1c]"
+            >
+              SOS
+            </button>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={trBot.ph}
+              className="px-3 py-1 border border-current/25 bg-transparent font-mono text-xs w-56"
+            />
+          </div>
         }
       />
+      <SosFieldCardDrawer open={sosOpen} onClose={() => setSosOpen(false)} />
 
       {cat !== 'Vault' && (
       <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] shrink-0">

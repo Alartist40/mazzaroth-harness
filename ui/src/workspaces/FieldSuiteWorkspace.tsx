@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
+import { SosFieldCardDrawer } from '../components/SosFieldCardDrawer';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { encryptLocalText, decryptLocalText } from '../utils/vaultCrypto';
 import { playClick, playSuccess } from '../utils/sfx';
@@ -33,16 +34,17 @@ const decodeMorse = (raw: string): string =>
     .join(' ');
 
 export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }> = ({ initialTab = 'chronos' }) => {
-  const { theme, lang } = useSuite();
+  const { theme, lang, userTier } = useSuite();
   const isCream = theme === 'cream';
   const [tab, setTab] = useState<'chronos' | 'hermes'>(initialTab);
+  const [sosOpen, setSosOpen] = useState(false);
   const trField = {
-    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', sub: 'Offline Field & Expedition Suite' },
-    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · HERMES（モールス/LoRa）', sub: 'オフライン野外・通信スイート' },
-    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suite Offline de Campo' },
-    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suite Terrain Hors-Ligne' },
-    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · HERMES (MORSE / LORA)', sub: 'Suíte Offline de Campo' },
-  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · HERMES (MORSE / RNS LORA)', sub: 'Offline Field & Expedition Suite' };
+    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', sub: 'Pharos · Field Ops & Beacon Pillar' },
+    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · CURSUS（中継・モールス/LoRa）', sub: 'Pharos · 野外作戦・通信ピラー' },
+    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · CURSUS (RELEVO MORSE / LORA)', sub: 'Pharos · Operaciones de Campo' },
+    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · CURSUS (RELAIS MORSE / LORA)', sub: 'Pharos · Pilier Terrain & Balise' },
+    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · CURSUS (RELÉ MORSE / LORA)', sub: 'Pharos · Operações de Campo' },
+  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', sub: 'Pharos · Field Ops & Beacon Pillar' };
 
   // Chronos state
   const [crew, setCrew] = useState(2);
@@ -166,8 +168,22 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
         activeTab={tab}
         onSelect={setTab}
         isCream={isCream}
-        right={<span className="font-mono text-[10px] opacity-65 uppercase">{trField.sub}</span>}
+        right={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                playClick();
+                setSosOpen(true);
+              }}
+              className="px-2.5 py-0.5 bg-[#dc2626] text-white font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-[#b91c1c]"
+            >
+              SOS FIELD CARD
+            </button>
+            <span className="font-mono text-[10px] opacity-65 uppercase hidden sm:inline">{trField.sub}</span>
+          </div>
+        }
       />
+      <SosFieldCardDrawer open={sosOpen} onClose={() => setSosOpen(false)} />
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'chronos' && (
@@ -245,9 +261,17 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
 
         {tab === 'hermes' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {userTier !== 'pro' ? (
+              <div className={`lg:col-span-6 border p-4 flex flex-col justify-center gap-2 ${cardCls}`}>
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#F0CC66]">Pharos · Guided Tier</div>
+                <p className="font-mono text-xs opacity-80 leading-relaxed">
+                  Cursus simplified LAN Mesh Bulletin and 1-Tap SOS Field Card are active. Raw Morse keyer &amp; RNS/LoRa packet telemetry unlock in <strong>03 · PRO</strong>.
+                </p>
+              </div>
+            ) : (
             <div className={`lg:col-span-6 border p-4 space-y-3 ${cardCls}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-mono text-xs font-bold uppercase tracking-wider">Morse & Reticulum / LoRa</div>
+                <div className="font-mono text-xs font-bold uppercase tracking-wider">Cursus · Morse &amp; Reticulum / LoRa</div>
                 <div className="flex gap-1">
                   {([
                     ['t2m', 'TEXT → MORSE'],
@@ -346,6 +370,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
                 {loraNotice && <div className="text-[10px] font-mono text-[#F0CC66]">{loraNotice}</div>}
               </div>
             </div>
+            )}
             <div className={`lg:col-span-6 border p-4 flex flex-col gap-3 ${cardCls}`}>
               <div className="font-mono text-xs font-bold uppercase tracking-wider">Local LAN / Mesh Bulletin</div>
               <div className="space-y-2 max-h-56 overflow-y-auto">

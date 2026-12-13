@@ -162,13 +162,34 @@ const CORE_CHORD_LINKS: [string, string, number, string][] = [
 
 const DatascienceWorkspace: React.FC<{
   onOpenBibleRef?: (book: string, chapter: number, verse: number) => void;
-}> = ({ onOpenBibleRef }) => {
-  const { theme, tr } = useSuite();
+  initialTab?: string;
+  initialChronosYear?: string;
+}> = ({ onOpenBibleRef, initialTab, initialChronosYear }) => {
+  const { theme, tr, userTier } = useSuite();
   const isCream = theme === 'cream';
   const [section, setSection] = useState<'bible' | 'notebook'>('bible');
-  const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy' | 'chronicle'>('chord');
+  const [bibleChart, setBibleChart] = useState<'chord' | 'prophecies' | 'genealogy' | 'chronicle'>(() =>
+    initialTab === 'chronos' && userTier === 'pro' ? 'chronicle' : 'chord'
+  );
   const [timelineZoom, setTimelineZoom] = useState<number>(1);
-  const [prophecyYear, setProphecyYear] = useState<number>(-539);
+  const [prophecyYear, setProphecyYear] = useState<number>(() => (initialChronosYear ? Number(initialChronosYear) || -539 : -539));
+
+  useEffect(() => {
+    if (userTier !== 'pro') {
+      if (section === 'notebook') setSection('bible');
+      if (bibleChart === 'chronicle') setBibleChart('chord');
+    }
+  }, [userTier, section, bibleChart]);
+
+  useEffect(() => {
+    if (initialTab === 'chronos' && userTier === 'pro') {
+      setSection('bible');
+      setBibleChart('chronicle');
+    }
+    if (initialChronosYear && !Number.isNaN(Number(initialChronosYear))) {
+      setProphecyYear(Number(initialChronosYear));
+    }
+  }, [initialTab, initialChronosYear, userTier]);
   const [kinSpotlight, setKinSpotlight] = useState<boolean>(true);
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
@@ -289,16 +310,18 @@ const DatascienceWorkspace: React.FC<{
             >
               {tr('dsBible')}
             </button>
-            <button
-              onClick={() => setSection('notebook')}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
-                section === 'notebook'
-                  ? isCream ? 'bg-[#EEB082]/60 text-[#221C16]' : 'bg-[#F0A474] text-[#141218]'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-            >
-              {tr('dsNotebook')}
-            </button>
+            {userTier === 'pro' && (
+              <button
+                onClick={() => setSection('notebook')}
+                className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+                  section === 'notebook'
+                    ? isCream ? 'bg-[#EEB082]/60 text-[#221C16]' : 'bg-[#F0A474] text-[#141218]'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                {tr('dsNotebook')}
+              </button>
+            )}
           </div>
 
           {section === 'bible' && (
@@ -307,7 +330,7 @@ const DatascienceWorkspace: React.FC<{
                 ['chord', tr('dsChord')],
                 ['prophecies', tr('dsProphecies')],
                 ['genealogy', tr('dsGenealogy')],
-                ['chronicle', 'CHRONICLE TIMELINE'],
+                ...(userTier === 'pro' ? [['chronicle', 'CHRONOS TIMELINE'] as const] : []),
               ] as const).map(([id, lbl]) => (
                 <button
                   key={id}

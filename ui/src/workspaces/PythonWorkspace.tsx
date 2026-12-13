@@ -348,12 +348,12 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
     return acc;
   }, {});
   const trPy = {
-    en: { title: 'Pyxis · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' },
-    ja: { title: 'Pyxis · 30日間Python講座', test: 'Spectraノートで実行 →', done: '完了' },
-    es: { title: 'Pyxis · 30 Días de Python', test: 'Probar en Spectra →', done: 'Completado' },
-    fr: { title: 'Pyxis · 30 Jours de Python', test: 'Tester dans Spectra →', done: 'Terminé' },
-    pt: { title: 'Pyxis · 30 Dias de Python', test: 'Testar no Spectra →', done: 'Concluído' },
-  }[lang] || { title: 'Pyxis · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' };
+    en: { title: 'Logica · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' },
+    ja: { title: 'Logica · 30日間Python講座', test: 'Spectraノートで実行 →', done: '完了' },
+    es: { title: 'Logica · 30 Días de Python', test: 'Probar en Spectra →', done: 'Completado' },
+    fr: { title: 'Logica · 30 Jours de Python', test: 'Tester dans Spectra →', done: 'Terminé' },
+    pt: { title: 'Logica · 30 Dias de Python', test: 'Testar no Spectra →', done: 'Concluído' },
+  }[lang] || { title: 'Logica · 30 Days of Python', test: 'Test in Spectra Notebook →', done: 'Completed' };
 
   const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream

@@ -436,7 +436,7 @@ const JymWorkspace: React.FC = () => {
                   SCOUTMANUAL
                 </span>
                 <span className="text-[9px] font-mono uppercase tracking-widest opacity-60 mt-1 block">
-                  JYM // FIELD SUITE
+                  TIRO // YOUTH &amp; PATHFINDER
                 </span>
               </div>
             </div>
@@ -1290,7 +1290,7 @@ const JymWorkspace: React.FC = () => {
                     <VoicePicker />
                     <TtsReadButton
                       text={activeReadingData.mod.blocks.map((b) => b.content).join(' ')}
-                      label="JYM AUDIO"
+                      label="TIRO AUDIO"
                     />
                     <span className="opacity-65">{activeReadingData.mod.duration}</span>
                   </div>

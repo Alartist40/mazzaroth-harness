@@ -6,15 +6,23 @@ import { SttMicButton } from '../components/VoiceControls';
 import { useSuite } from '../context/SuiteContext';
 import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
+import { SosFieldCardDrawer } from '../components/SosFieldCardDrawer';
 import { playClick, playSuccess } from '../utils/sfx';
 import type { OfflineMapPack } from '../types';
 
+const SILVAE_TERRA_CARDS = [
+  { id: 'plantain', name: 'Broadleaf Plantain', latin: 'Plantago major', role: 'Poultice / Sting & Bite Relief', safety: 'SAFE · Parallel leaf veins, low rosette' },
+  { id: 'yarrow', name: 'Yarrow', latin: 'Achillea millefolium', role: 'Styptic / Minor Bleeding', safety: 'CAUTION · Do not confuse with Poison Hemlock (smooth purple-spotted stem)' },
+  { id: 'dandelion', name: 'Dandelion', latin: 'Taraxacum officinale', role: 'Edible Greens / Root', safety: 'SAFE · Hollow single-flower stem, milky sap' },
+  { id: 'pine', name: 'White Pine Needle', latin: 'Pinus strobus', role: 'Vitamin C Tea / Fire Tinder', safety: 'SAFE · Bundles of 5 soft needles' },
+];
+
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
-const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }) => {
+const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string }> = ({ initialPlaceId, initialRouteId }) => {
   const { pinnedCoords, setPinnedCoords, theme, tr } = useSuite();
   const isCream = theme === 'cream';
-  const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords ? 'streets' : 'globe'));
+  const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords || initialRouteId ? 'streets' : 'globe'));
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
   const [offlineOnly, setOfflineOnly] = useState(true);
   const [showDownloads, setShowDownloads] = useState(false);
@@ -47,8 +55,29 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
   const [eraYear, setEraYear] = useState<number>(30); // -2000 (2000 BC) .. 100 (100 AD)
   const [directorMode, setDirectorMode] = useState(false);
   const [directorPts, setDirectorPts] = useState<[number, number][]>([]);
+  const [terraDrawer, setTerraDrawer] = useState<'closed' | 'silvae' | 'ledger'>('closed');
+  const [showSilvaeLayer, setShowSilvaeLayer] = useState(false);
+  const [showLedgerLayer, setShowLedgerLayer] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
   const directorModeRef = useRef(directorMode);
   directorModeRef.current = directorMode;
+
+  useEffect(() => {
+    if (!initialRouteId) return;
+    const norm = initialRouteId.toLowerCase();
+    const found =
+      BIBLICAL_JOURNEYS.find((j) => j.id.toLowerCase() === norm) ||
+      BIBLICAL_JOURNEYS.find((j) => j.id.toLowerCase().includes(norm) || j.name.toLowerCase().includes(norm.replace(/-/g, ' '))) ||
+      (norm.includes('paul') ? BIBLICAL_JOURNEYS.find((j) => j.id.includes('paul') || j.name.toLowerCase().includes('paul')) : undefined);
+    if (found && found.stops[0]) {
+      setActiveJourneyId(found.id);
+      setJourneyStopIdx(0);
+      setShowBibleAtlas(true);
+      setMapMode('streets');
+      const s0 = found.stops[0];
+      setSelectedPlace({ id: `fly-journey-${found.id}`, name: s0.name, country: found.name, lat: s0.lat, lon: s0.lon, kind: 'city' });
+    }
+  }, [initialRouteId]);
 
   const activeJourney = useMemo(
     () => BIBLICAL_JOURNEYS.find((j) => j.id === activeJourneyId) || null,
@@ -1054,6 +1083,42 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           >
             {directorMode ? `DIRECTOR (${directorPts.length})` : 'DIRECTOR'}
           </button>
+          <button
+            onClick={() => {
+              playClick();
+              setShowSilvaeLayer((v) => !v);
+              setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae'));
+            }}
+            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              terraDrawer === 'silvae' || showSilvaeLayer ? 'border-[#4ade80] bg-[#4ade80]/20 text-[#4ade80]' : 'border-current/30 opacity-80 hover:opacity-100'
+            }`}
+            title="Toggle Silvae Flora Layer & Slide-Up Lookup Drawer"
+          >
+            SILVAE
+          </button>
+          <button
+            onClick={() => {
+              playClick();
+              setShowLedgerLayer((v) => !v);
+              setTerraDrawer((d) => (d === 'ledger' ? 'closed' : 'ledger'));
+            }}
+            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              terraDrawer === 'ledger' || showLedgerLayer ? 'border-[#fbbf24] bg-[#fbbf24]/20 text-[#fbbf24]' : 'border-current/30 opacity-80 hover:opacity-100'
+            }`}
+            title="Toggle Ledger Supply Cache Layer & Slide-Up Pantry Drawer"
+          >
+            LEDGER
+          </button>
+          <button
+            onClick={() => {
+              playClick();
+              setSosOpen(true);
+            }}
+            className="px-1.5 py-0.5 bg-[#dc2626] text-white text-[0.52rem] font-bold uppercase hover:bg-[#b91c1c]"
+            title="1-Tap SOS Field Card (CPR, Water Purification, Morse Distress)"
+          >
+            SOS
+          </button>
           {directorPts.length >= 2 && (
             <button
               onClick={() => {
@@ -1278,6 +1343,63 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string }> = ({ initialPlaceId }
           </div>
         );
       })()}
+
+      {/* Slide-Up Terra Bottom Drawer (Silvae Flora & First-Aid / Ledger Pantry & Seeds) */}
+      {terraDrawer !== 'closed' && (
+        <div
+          className={`absolute bottom-14 left-4 right-4 z-20 border p-3 shadow-2xl max-h-60 overflow-y-auto ${
+            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#141218]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-current/20">
+            <div className="flex items-center gap-2 font-mono text-[0.62rem] font-bold uppercase">
+              <button
+                onClick={() => setTerraDrawer('silvae')}
+                className={`px-2 py-0.5 border ${terraDrawer === 'silvae' ? 'border-[#4ade80] text-[#4ade80]' : 'border-current/25 opacity-70'}`}
+              >
+                SILVAE FLORA &amp; FIRST-AID
+              </button>
+              <button
+                onClick={() => setTerraDrawer('ledger')}
+                className={`px-2 py-0.5 border ${terraDrawer === 'ledger' ? 'border-[#fbbf24] text-[#fbbf24]' : 'border-current/25 opacity-70'}`}
+              >
+                LEDGER PANTRY &amp; SEEDS
+              </button>
+            </div>
+            <button onClick={() => setTerraDrawer('closed')} className="px-2 py-0.5 border border-current/30 font-mono text-[0.6rem]">
+              ✕ HIDE
+            </button>
+          </div>
+          {terraDrawer === 'silvae' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[0.65rem]">
+              {SILVAE_TERRA_CARDS.map((pl) => (
+                <div key={pl.id} className="p-2 border border-current/20 space-y-1">
+                  <div className="font-bold text-[#4ade80]">{pl.name} <span className="opacity-65 italic font-normal">({pl.latin})</span></div>
+                  <div className="opacity-90">{pl.role}</div>
+                  <div className="text-[0.58rem] opacity-75">{pl.safety}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[0.65rem]">
+              <div className="p-2 border border-current/20">
+                <div className="font-bold text-[#fbbf24] uppercase mb-1">Water &amp; Rations</div>
+                <p className="opacity-85">Stored Field Pins: {fieldPins.length} · Target: 3.5 L / person / day + 2,600 kcal.</p>
+              </div>
+              <div className="p-2 border border-current/20">
+                <div className="font-bold text-[#fbbf24] uppercase mb-1">Heirloom Seed Bank</div>
+                <p className="opacity-85">Cool dry storage (&lt;10°C). Rotate beans, squash, brassicas &amp; grains on 3–5 yr cycle.</p>
+              </div>
+              <div className="p-2 border border-current/20">
+                <div className="font-bold text-[#fbbf24] uppercase mb-1">72h Go-Bag Cache</div>
+                <p className="opacity-85">Filter, firesteel, poncho, headlamp, offline Orbis GPS &amp; SOS Field Card ready.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <SosFieldCardDrawer open={sosOpen} onClose={() => setSosOpen(false)} />
     </div>
   );
 };

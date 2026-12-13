@@ -4,6 +4,7 @@ import { WORLD_PLACES } from '../data/worldPlaces';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
 import { SttMicButton } from './VoiceControls';
+import { parseMazzarothUri } from '../utils/deepLinks';
 
 export interface CommandTarget {
   moduleId: string;
@@ -11,15 +12,24 @@ export interface CommandTarget {
   bibleRef?: { book: string; chapter: number; verse?: number };
   mapPlaceId?: string;
   constellation?: string;
+  routeId?: string;
+  spectraTab?: string;
+  chronosYear?: string;
+  packId?: string;
 }
 
 const APPS = [
   { id: 'nebula', name: 'Nebula', desc: '3D Galaxy/Neuron Vault, Librarian AI, Research & Drop-to-Wiki' },
-  { id: 'astrolabe', name: 'Astrolabe', desc: 'Offline Earth PMTiles Globe, Celestial Sky Dome & Planets' },
-  { id: 'vesper', name: 'Vesper', desc: '66-Book Bible + Strong’s Lexicon, 122 EGW Books & JYM' },
-  { id: 'spectra', name: 'Spectra', desc: 'Bible Chord/Prophecies/Genealogy & Live SQLite SQL Workbench' },
-  { id: 'solstice', name: 'Solstice', desc: 'Academy Flashcards/Quizzes & Daily Habit Streaks' },
-  { id: 'nova', name: 'Nova', desc: 'Procedural 3D AI Creation Studio & .OBJ Export' },
+  { id: 'astrolabe', name: 'Orbis', desc: 'Full-Screen Offline Earth Map, Biblical Routes, Silvae & Ledger Drawer' },
+  { id: 'almanac', name: 'Caelum', desc: 'Celestial Sky Dome, Planetary Orrery, Eclipses & Horologium' },
+  { id: 'vesper', name: 'Vesper', desc: '66-Book Bible + Strong’s Lexicon & 122 EGW Books' },
+  { id: 'jym', name: 'Tiro', desc: 'Junior Youth Ministry, Pathfinder Honors, Knots & Trailcraft' },
+  { id: 'botany', name: 'Silvae', desc: 'Botanical Atlas, Foraging Matrix & Materia Medica' },
+  { id: 'pyxis', name: 'Logica', desc: 'Structured Reasoning & 30-Day Python Academy' },
+  { id: 'field', name: 'Pharos & Cursus', desc: 'Field Operations, Encrypted Logbook, Morse & RNS LoRa Relay' },
+  { id: 'spectra', name: 'Spectra & Chronos', desc: 'Bible Chord/Prophecies/Genealogy, Chronos Timeline & SQLite Lab' },
+  { id: 'solstice', name: 'Solstice Academy', desc: 'Unified .mazzpack Course Player, Flashcards & Habit Streaks' },
+  { id: 'nova', name: 'Nova Studio', desc: 'Procedural 3D AI Creation Studio & .OBJ Export' },
 ];
 
 const QUICK_CONSTELLATIONS = [
@@ -95,6 +105,19 @@ export const CommandPalette: React.FC<{
           target: { moduleId: 'vesper', bibleRef: { book: matchedBook, chapter: ch, verse: vs } },
         });
       }
+    }
+
+    // 0. mazzaroth:// URI Deep Link
+    const deepTarget = parseMazzarothUri(q);
+    if (deepTarget) {
+      out.push({
+        key: `uri-${q}`,
+        badge: 'URI LINK',
+        color: '#2dd4bf',
+        title: q,
+        subtitle: `Jump to ${deepTarget.moduleId}${deepTarget.routeId ? ` · route=${deepTarget.routeId}` : deepTarget.chronosYear ? ` · year=${deepTarget.chronosYear}` : deepTarget.packId ? ` · pack=${deepTarget.packId}` : ''}`,
+        target: deepTarget,
+      });
     }
 
     // 2. Apps

@@ -5,14 +5,14 @@ import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 const AcademyWorkspace = lazy(() => import('./AcademyWorkspace'));
 const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
 
-const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits' }> = ({ initialTab = 'academy' }) => {
+const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits'; initialPackId?: string }> = ({ initialTab = 'academy', initialPackId }) => {
   const { academySeed, theme, tr } = useSuite();
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'academy' | 'habits'>(initialTab);
 
   useEffect(() => {
-    if (academySeed) setSub('academy');
-  }, [academySeed]);
+    if (academySeed || initialPackId) setSub('academy');
+  }, [academySeed, initialPackId]);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -44,7 +44,7 @@ const SolsticeWorkspace: React.FC<{ initialTab?: 'academy' | 'habits' }> = ({ in
       </div>
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Solstice...</div>}>
-        {sub === 'academy' ? <AcademyWorkspace /> : <HabitsWorkspace />}
+        {sub === 'academy' ? <AcademyWorkspace initialPackId={initialPackId} /> : <HabitsWorkspace />}
       </Suspense>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react';
-import type { LangCode } from '../types';
+import type { LangCode, UserTier } from '../types';
 
 export type SuiteTheme = 'royal' | 'cream' | 'terracotta' | 'amethyst';
 export type PowerMode = 'performance' | 'field';
@@ -53,9 +53,9 @@ const SHARED_TR: Record<LangCode, Record<string, string>> = {
     wikiDrop: 'Drag & drop a .md / .txt file here',
     wikiChoose: 'Choose File',
     wikiIngest: 'Ingest to Nebula Vault',
-    astrolabeTab1: '01 · EARTH MAPS',
-    astrolabeTab2: '02 · CELESTIAL DOME',
-    astrolabeSub: 'ASTROLABE · EARTH & SKY WAYFINDER',
+    astrolabeTab1: '01 · ORBIS MAPS',
+    astrolabeTab2: '02 · CAELUM DOME',
+    astrolabeSub: 'ORBIS · TERRA MAPS & BIBLICAL ATLAS',
     vesperTab1: '01 · BIBLE',
     vesperTab2: '02 · EGW ARCHIVE (122)',
     vesperTab3: '03 · JYM CURRICULUM',
@@ -321,11 +321,13 @@ export interface SuiteContextValue {
   theme: SuiteTheme;
   lang: LangCode;
   powerMode: PowerMode;
+  userTier: UserTier;
   pinnedCoords: PinnedCoords | null;
   academySeed: AcademySeed | null;
   setPinnedCoords: (c: PinnedCoords | null) => void;
   sendToAcademy: (seed: AcademySeed) => void;
   clearAcademySeed: () => void;
+  openDeepLink: (uri: string) => void;
   tr: (key: string) => string;
 }
 
@@ -333,11 +335,13 @@ const SuiteContext = createContext<SuiteContextValue>({
   theme: 'royal',
   lang: 'en',
   powerMode: 'performance',
+  userTier: 'pro',
   pinnedCoords: null,
   academySeed: null,
   setPinnedCoords: () => {},
   sendToAcademy: () => {},
   clearAcademySeed: () => {},
+  openDeepLink: () => {},
   tr: (k) => SHARED_TR.en[k] || k,
 });
 
@@ -345,21 +349,25 @@ export const SuiteProvider: React.FC<{
   theme: SuiteTheme;
   lang: LangCode;
   powerMode?: PowerMode;
+  userTier?: UserTier;
   pinnedCoords?: PinnedCoords | null;
   academySeed?: AcademySeed | null;
   setPinnedCoords?: (c: PinnedCoords | null) => void;
   sendToAcademy?: (seed: AcademySeed) => void;
   clearAcademySeed?: () => void;
+  openDeepLink?: (uri: string) => void;
   children: React.ReactNode;
 }> = ({
   theme,
   lang,
   powerMode = 'performance',
+  userTier = 'pro',
   pinnedCoords = null,
   academySeed = null,
   setPinnedCoords = () => {},
   sendToAcademy = () => {},
   clearAcademySeed = () => {},
+  openDeepLink = () => {},
   children,
 }) => {
   const tr = (key: string) => SHARED_TR[lang]?.[key] || SHARED_TR.en[key] || key;
@@ -369,11 +377,13 @@ export const SuiteProvider: React.FC<{
         theme,
         lang,
         powerMode,
+        userTier,
         pinnedCoords,
         academySeed,
         setPinnedCoords,
         sendToAcademy,
         clearAcademySeed,
+        openDeepLink,
         tr,
       }}
     >

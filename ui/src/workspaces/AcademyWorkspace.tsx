@@ -4,6 +4,7 @@ import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp, recordMasterySeal } from '../utils/habitsReward';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { SttMicButton, TtsReadButton, VoicePicker } from '../components/VoiceControls';
+import { MazzpackPlayer } from '../components/MazzpackPlayer';
 import { getSelectedVoice, speakOffline } from '../api';
 
 const SPEED_DECK = [
@@ -13,8 +14,8 @@ const SPEED_DECK = [
   { q: 'Which Old Testament book contains the 4-kingdom statue prophecy?', a: 'daniel' },
 ];
 
-const AcademyWorkspace: React.FC = () => {
-  const { academySeed, clearAcademySeed, theme, lang, tr } = useSuite();
+const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId }) => {
+  const { academySeed, clearAcademySeed, theme, lang, tr, userTier } = useSuite();
   const isCream = theme === 'cream';
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [tutorBusy, setTutorBusy] = useState(false);
@@ -244,6 +245,7 @@ const AcademyWorkspace: React.FC = () => {
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+            <MazzpackPlayer initialPackId={initialPackId} />
             {notes.map((n, i) => (
               <div key={i} className={`p-3 border text-xs leading-relaxed flex items-start justify-between gap-2 ${
                 isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7]/60' : 'border-[#EBE4D6]/20 bg-[#18161E]/80'
@@ -254,6 +256,11 @@ const AcademyWorkspace: React.FC = () => {
             ))}
           </div>
 
+          {userTier === 'kid' ? (
+            <div className="p-2.5 border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 font-mono text-[0.65rem] shrink-0">
+              <strong>ZERO-AI KIDS GUARDRAIL:</strong> Generative AI tutor prompts are disabled in Kids Tier. Use the curated <strong>.mazzpack</strong> cartridges, flashcards, and quizzes above.
+            </div>
+          ) : (
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -318,6 +325,7 @@ const AcademyWorkspace: React.FC = () => {
               {tr('studyBtn')}
             </button>
           </form>
+          )}
         </main>
 
         {/* RIGHT BAR SPLIT INTO TWO: TOP = TOOLS, BOTTOM = SOURCES/ARTIFACTS ALREADY MADE */}
