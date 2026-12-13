@@ -144,6 +144,10 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
   const rotRef = useRef({ yaw: 0.42, pitch: 0.46, zoom: 1.05, dragging: false, lastX: 0, lastY: 0 });
   const morphRef = useRef<number>(0);
   const topologyRef = useRef<'galaxy' | 'neuron'>(topology);
+  const hoveredNodeIdRef = useRef<number | null>(hoveredNodeId);
+  const selectedNodeIdRef = useRef<number>(selectedNodeId);
+  hoveredNodeIdRef.current = hoveredNodeId;
+  selectedNodeIdRef.current = selectedNodeId;
   const projectedRef = useRef<{ node: DbNode; x: number; y: number; z: number; scale: number }[]>([]);
 
   useEffect(() => {
@@ -202,8 +206,9 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
     const ro = new ResizeObserver(syncSize);
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
+    const frameInterval = powerMode === 'field' ? 48 : 33;
     const render = (ts = 0) => {
-      if (ts && ts - lastFrame < 33 && !rotRef.current.dragging) {
+      if (ts && ts - lastFrame < frameInterval && !rotRef.current.dragging) {
         if (canvasActive) animId = requestAnimationFrame(render);
         return;
       }
@@ -222,8 +227,8 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       }
       const morph = morphRef.current;
       pulsePhase = (pulsePhase + 0.018) % 1;
-      if (!rotRef.current.dragging && powerMode !== 'field') {
-        rotRef.current.yaw += 0.0022;
+      if (!rotRef.current.dragging) {
+        rotRef.current.yaw += powerMode === 'field' ? 0.0028 : 0.0022;
       }
 
       const cx = w * 0.5;
@@ -269,9 +274,8 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         ctx.restore();
       }
 
-      const step = powerMode === 'field' ? 4 : 1;
       const projected: { node: DbNode; x: number; y: number; z: number; scale: number; magMatch: boolean }[] = [];
-      for (let i = 0; i < nodes.length; i += step) {
+      for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const magMatch = !activeMagnet || n.title.toLowerCase().includes(activeMagnet) || n.snippet.toLowerCase().includes(activeMagnet) || n.folderId.toLowerCase().includes(activeMagnet);
         let px0 = n.gx + (n.nx - n.gx) * morph;
@@ -334,7 +338,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       const byId = new Map<number, { node: DbNode; x: number; y: number; z: number; scale: number }>();
       projected.forEach((p) => byId.set(p.node.id, p));
 
-      const focusId = hoveredNodeId !== null ? hoveredNodeId : selectedNodeId;
+      const focusId = hoveredNodeIdRef.current !== null ? hoveredNodeIdRef.current : selectedNodeIdRef.current;
       const focusItem = byId.get(focusId);
       const linkedSet = new Set<number>(focusItem ? focusItem.node.links : []);
 
@@ -381,7 +385,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
 
         const baseR = (isFocus ? 4.4 : isLinked ? 3.2 : 1.65) * p.scale;
 
-        if (isFocus || isLinked || n.id % 9 === 0) {
+        if (isFocus || isLinked || (powerMode !== 'field' && n.id % 9 === 0)) {
           ctx.globalAlpha = isFocus ? 0.35 : isLinked ? 0.25 : 0.12;
           ctx.fillStyle = n.color;
           ctx.beginPath();
@@ -402,22 +406,20 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           ctx.arc(p.x, p.y, baseR + 5, 0, Math.PI * 2);
           ctx.stroke();
 
-          if (powerMode !== 'field') {
-            const wave = (performance.now() * 0.0014) % 1;
-            ctx.save();
-            ctx.globalAlpha = (1 - wave) * 0.65;
-            ctx.strokeStyle = n.color;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, baseR + 6 + wave * 34, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
+          const wave = (performance.now() * 0.0014) % 1;
+          ctx.save();
+          ctx.globalAlpha = (1 - wave) * 0.65;
+          ctx.strokeStyle = n.color;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, baseR + 6 + wave * 34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
       }
       ctx.globalAlpha = 1;
 
-      if (blackHoleMode && pointerPosRef.current && powerMode !== 'field') {
+      if (blackHoleMode && pointerPosRef.current) {
         const { x: hx, y: hy } = pointerPosRef.current;
         ctx.save();
         const grad = ctx.createRadialGradient(hx, hy, 4, hx, hy, 42);
@@ -436,9 +438,8 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
         ctx.restore();
       }
 
-      // Performance mode keeps smooth rotation + link pulse while visible; Field mode renders stationary frames on demand
-      const isMorphing = Math.abs(targetMorph - morphRef.current) > 0.002;
-      if (canvasActive && (powerMode !== 'field' || rotRef.current.dragging || isMorphing)) {
+      // Keep smooth rotation + link pulse + Black Hole lens active while visible (paused off-screen via useCanvasActive)
+      if (canvasActive) {
         animId = requestAnimationFrame(render);
       }
     };
@@ -453,7 +454,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       scheduleDrawRef.current = null;
       ro.disconnect();
     };
-  }, [nodes, activeFolder, searchQuery, selectedNodeId, hoveredNodeId, topology, powerMode, canvasActive, isCream, activeMagnet, blackHoleMode]);
+  }, [nodes, activeFolder, searchQuery, topology, powerMode, canvasActive, isCream, activeMagnet, blackHoleMode]);
 
   const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
