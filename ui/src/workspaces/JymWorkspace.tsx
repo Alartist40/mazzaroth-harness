@@ -1133,6 +1133,47 @@ const JymWorkspace: React.FC = () => {
                   </label>
                 </div>
               </div>
+
+              {/* Illustrated Knot & Hitch Tutorial Diagrams (EN / 日本語) */}
+              {(() => {
+                const jp = lang === 'ja';
+                const KNOT_DIAGRAMS = [
+                  { id: 'square', title: jp ? '本結び (Square Knot)' : 'Square / Reef Knot', file: jp ? 'square_knot_tutorial_diagram_jp.jpeg' : 'square_knot_tutorial_diagram.jpeg' },
+                  { id: 'square_vs_granny', title: jp ? '本結び vs 縦結び' : 'Square vs Granny Knot', file: jp ? 'square_vs_granny_knot_jp.jpeg' : 'square_vs_granny_knot.jpeg' },
+                  { id: 'bowline', title: jp ? 'もやい結び (Bowline)' : 'Bowline Rescue Loop', file: jp ? 'bowline_knot_tutorial_diagram_jp.jpeg' : 'bowline_knot_tutorial_diagram.jpeg' },
+                  { id: 'clove', title: jp ? '巻き結び (Clove Hitch)' : 'Clove Hitch', file: jp ? 'clove_hitch_tutorial_diagram_jp.jpeg' : 'clove_hitch_tutorial_diagram.jpeg' },
+                  { id: 'figure8', title: jp ? '8の字結び (Figure-8)' : 'Figure-8 Knot', file: jp ? 'figure_8_knot_tutorial_diagram_jp.jpeg' : 'figure_8_knot_tutorial_diagram.jpeg' },
+                  { id: 'overhand', title: jp ? '止め結び (Overhand)' : 'Overhand Knot', file: jp ? 'overhand_knot_tutorial_diagram_jp.jpeg' : 'overhand_knot_tutorial_diagram.jpeg' },
+                  { id: 'granny', title: jp ? '縦結び (Granny Knot)' : 'Granny Knot (Unsafe)', file: jp ? 'granny_knot_tutorial_diagram_jp.jpeg' : 'granny_knot_tutorial_diagram.jpeg' },
+                  { id: 'timber', title: jp ? '立ち木結び (Timber Hitch)' : 'Timber Hitch', file: jp ? 'timber_hitch_tutorial_diagram_jp.jpeg' : 'timber_hitch_tutorial_diagram.jpeg' },
+                  { id: 'two_half', title: jp ? 'ふた結び (Two Half Hitches)' : 'Two Half Hitches', file: jp ? 'two_half_hitches_tutorial_diagram_jp.jpeg' : 'two_half_hitches_tutorial_diagram.jpeg' },
+                ];
+                return (
+                  <div className={`border p-4 space-y-3 ${cardBg}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider">
+                        {jp ? '図解ロープワーク・ノット＆ヒッチ全集 (日本語版)' : 'Illustrated Knot & Hitch Tutorial Diagrams'}
+                      </span>
+                      <span className="font-mono text-[10px] opacity-70">{KNOT_DIAGRAMS.length} DIAGRAMS · {jp ? 'JP' : 'EN'}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {KNOT_DIAGRAMS.map((d) => (
+                        <figure key={d.id} className="border border-current/20 overflow-hidden bg-black/15">
+                          <img
+                            src={`/resources/educational/${d.file}`}
+                            alt={d.title}
+                            loading="lazy"
+                            className="w-full h-44 object-contain bg-[#F6EFE0]"
+                          />
+                          <figcaption className="px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase truncate border-t border-current/15">
+                            {d.title}
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           );
         })() : showFieldTree && !activeReadingData ? (
@@ -1334,11 +1375,32 @@ const JymWorkspace: React.FC = () => {
                     );
                   }
                   if (block.type === 'image') {
+                    const txt = `${block.content} ${activeReadingData.mod.title}`.toLowerCase();
+                    const jp = lang === 'ja';
+                    const matchedDiagram =
+                      txt.includes('granny') && txt.includes('square') ? (jp ? 'square_vs_granny_knot_jp.jpeg' : 'square_vs_granny_knot.jpeg') :
+                      txt.includes('bowline') ? (jp ? 'bowline_knot_tutorial_diagram_jp.jpeg' : 'bowline_knot_tutorial_diagram.jpeg') :
+                      txt.includes('clove') ? (jp ? 'clove_hitch_tutorial_diagram_jp.jpeg' : 'clove_hitch_tutorial_diagram.jpeg') :
+                      txt.includes('figure') ? (jp ? 'figure_8_knot_tutorial_diagram_jp.jpeg' : 'figure_8_knot_tutorial_diagram.jpeg') :
+                      txt.includes('timber') ? (jp ? 'timber_hitch_tutorial_diagram_jp.jpeg' : 'timber_hitch_tutorial_diagram.jpeg') :
+                      txt.includes('half hitch') ? (jp ? 'two_half_hitches_tutorial_diagram_jp.jpeg' : 'two_half_hitches_tutorial_diagram.jpeg') :
+                      txt.includes('granny') ? (jp ? 'granny_knot_tutorial_diagram_jp.jpeg' : 'granny_knot_tutorial_diagram.jpeg') :
+                      txt.includes('overhand') ? (jp ? 'overhand_knot_tutorial_diagram_jp.jpeg' : 'overhand_knot_tutorial_diagram.jpeg') :
+                      txt.includes('square') || txt.includes('reef') || txt.includes('knot') ? (jp ? 'square_knot_tutorial_diagram_jp.jpeg' : 'square_knot_tutorial_diagram.jpeg') :
+                      null;
                     return (
                       <figure key={block.id} className={`my-4 border p-4 space-y-2 ${isCream ? 'bg-[#EFE1C6] border-[#2B241C]/40' : 'bg-[#141218] border-[#EBE4D6]/20'}`}>
-                        <div className="h-36 border border-dashed border-current/25 flex flex-col items-center justify-center text-center px-4">
-                          <span className="text-xs font-mono uppercase tracking-widest font-bold">{block.content}</span>
-                        </div>
+                        {matchedDiagram ? (
+                          <img
+                            src={`/resources/educational/${matchedDiagram}`}
+                            alt={block.content}
+                            className="w-full max-h-80 object-contain bg-[#F6EFE0] border border-current/15"
+                          />
+                        ) : (
+                          <div className="h-36 border border-dashed border-current/25 flex flex-col items-center justify-center text-center px-4">
+                            <span className="text-xs font-mono uppercase tracking-widest font-bold">{block.content}</span>
+                          </div>
+                        )}
                         {block.caption && (
                           <figcaption className="text-xs font-mono opacity-75 border-l-2 border-[#F0CC66] pl-2.5">
                             {block.caption}

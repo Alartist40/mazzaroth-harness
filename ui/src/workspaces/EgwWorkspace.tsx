@@ -17,6 +17,7 @@ const EGW_COVER_OVERRIDES: Record<string, string> = {
   'counsels on sabbath school work': 'counsels_on_sabbath_school_cover.jpeg',
   'an appeal to the youth': 'an_appeal_to_the_youth_cover.jpeg',
   'a new life': 'a_new_life_cover.jpeg',
+  'a new life (revival and beyond)': 'a_new_life_cover.jpeg',
   'a word to the little flock': 'a_ord_to_the_little_lock_cover.jpeg',
   'a sketch of the christian experience': 'a_sketch_of_the_christian_experience_cover.jpeg',
   'a sketch of the christian experience and views of ellen g. white': 'a_sketch_of_the_christian_experience_cover.jpeg',
