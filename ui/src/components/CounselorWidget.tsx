@@ -90,9 +90,9 @@ export const CounselorWidget: React.FC<{ isCream: boolean }> = ({ isCream }) => 
             ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]'
             : 'border-[#EBE4D6]/25 bg-[#18161E] text-[#F2ECE1]'
         }`}
-        title="Mazzaroth Counselor: Focus Timer, Meal & Screen-Time Advisor"
+        title="Mazzaroth Pace: Focus Timer, Meal & Screen-Time Advisor"
       >
-        {pomoRunning ? `COUNSELOR ${mm}:${ss}` : 'COUNSELOR'}
+        {pomoRunning ? `PACE ${mm}:${ss}` : 'PACE'}
       </button>
 
       {open && (
@@ -102,7 +102,7 @@ export const CounselorWidget: React.FC<{ isCream: boolean }> = ({ isCream }) => 
           }`}
         >
           <div className="flex items-center justify-between border-b border-current/15 pb-1.5">
-            <span className="font-bold uppercase tracking-wider text-[#F0CC66]">MAZZAROTH COUNSELOR</span>
+            <span className="font-bold uppercase tracking-wider text-[#F0CC66]">MAZZAROTH PACE</span>
             <button onClick={() => setOpen(false)} className="opacity-65 hover:opacity-100">✕</button>
           </div>
 

@@ -888,22 +888,13 @@ export default function App() {
   const [academySeed, setAcademySeed] = useState<AcademySeed | null>(null);
   const [modules, setModules] = useState<MazzarothModule[]>(MAZZAROTH_MODULES);
   const [activeModuleId, setActiveModuleId] = useState<ModuleId | null>(null);
-  const [lastModuleId, setLastModuleId] = usePersistedState<ModuleId | null>('mazzaroth_last_module', null);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
-  useEffect(() => {
-    if (activeModuleId) setLastModuleId(activeModuleId);
-  }, [activeModuleId, setLastModuleId]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === '?') {
-        e.preventDefault();
-        setShortcutsOpen((s) => !s);
-      } else if (e.key === 'Escape') {
-        setShortcutsOpen(false);
+      if (e.key === 'Escape') {
         setSyncOpen(false);
       }
     };
@@ -970,7 +961,6 @@ export default function App() {
   const [tierNoteOpen, setTierNoteOpen] = useState(false);
   const [reportNote, setReportNote] = useState('');
   const [reportCopied, setReportCopied] = useState(false);
-  const [touchDensity, setTouchDensity] = usePersistedState<boolean>('mazzaroth_touch_density', false);
   const applySnapshot = (preset: string) => {
     if (!preset) return;
     playSuccess();
@@ -1036,9 +1026,7 @@ export default function App() {
     }
   });
   const customPackInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [wizardOpen, setWizardOpen] = useState<boolean>(() => {
-    try { return !localStorage.getItem('mazzaroth_setup_done_v1'); } catch { return false; }
-  });
+  const [wizardOpen, setWizardOpen] = useState<boolean>(true);
 
   useEffect(() => {
     try {
@@ -1215,7 +1203,7 @@ export default function App() {
     >
     <div
       dir={t.dir}
-      className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${touchDensity ? 'touch-density ' : ''}${
+      className={`relative ${powerMode === 'field' ? 'field-power-mode ' : ''}${
         activeModule ? 'h-screen overflow-hidden' : 'min-h-screen'
       } ${suiteThemeClass} flex flex-col font-sans selection:bg-[#E6C25A]/30 transition-colors duration-300`}
     >
@@ -1252,33 +1240,20 @@ export default function App() {
         </div>
 
         <div className="flex items-center h-full">
-          {/* Global Command Palette Trigger (⌘K) */}
+          {/* Minimized Top Harness Controls */}
           <div className={`h-full px-3 border-l flex items-center ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-            <button
-              data-tour="search"
-              onClick={() => setCmdOpen(true)}
-              className={`px-2.5 py-1 border font-mono text-[0.62rem] flex items-center gap-1.5 transition-colors ${
-                isCream
-                  ? 'border-[#2B241C]/55 bg-[#EFE1C6] text-[#221C16] hover:bg-[#E4D1AD]'
-                  : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] bg-[#141218] text-[#F2ECE1] hover:text-[#F0CC66]'
-              }`}
-              title="Open Command Palette (Ctrl+K / ⌘K)"
-            >
-              <span>{lang === 'ja' ? 'スイート検索' : 'Search Suite'}</span>
-              <span className={`px-1 py-0.5 text-[0.55rem] ${isCream ? 'bg-[#221C16] text-[#EFE1C6]' : 'bg-[#22202B] text-[#F0CC66]'}`}>⌘K</span>
-            </button>
             <button
               onClick={() => {
                 playClick();
                 setTutorialFirstPrompt(false);
                 setTutorialOpen(true);
               }}
-              className={`ml-1.5 px-2.5 py-1 border font-mono text-[0.65rem] font-bold uppercase transition-colors ${
+              className={`px-3 py-1 border font-mono text-[0.7rem] font-bold uppercase tracking-wider transition-colors ${
                 isCream
-                  ? 'border-[#2B241C]/45 hover:border-[#2B241C] bg-[#EFE1C6] text-[#221C16]'
-                  : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] bg-[#141218] text-[#F2ECE1] hover:text-[#F0CC66]'
+                  ? 'border-[#2B241C]/55 hover:border-[#2B241C] bg-[#EFE1C6] text-[#221C16]'
+                  : 'border-[#EBE4D6]/35 hover:border-[#F0CC66] bg-[#141218] text-[#F0CC66]'
               }`}
-              title="Open Mazzaroth Interactive Field Guide"
+              title="Open Mazzaroth Interactive Field Guide & Tier Explainer"
             >
               ? GUIDE
             </button>
@@ -1294,18 +1269,8 @@ export default function App() {
             >
               LAN SYNC
             </button>
-            <button
-              onClick={() => { playToggle(); setTouchDensity((d) => !d); }}
-              className={`ml-1.5 px-2 py-1 border font-mono text-[0.62rem] font-bold uppercase hidden md:inline-flex ${
-                touchDensity
-                  ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
-                  : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-              title="Adaptive Density Mode (Compact vs Touch/Field)"
-            >
-              {touchDensity ? 'TOUCH' : 'COMPACT'}
-            </button>
             <select
+              data-tour="tier"
               value={userTier}
               onChange={(e) => {
                 const next = e.target.value as UserTier;
@@ -1323,7 +1288,7 @@ export default function App() {
               className={`ml-1.5 h-6 px-1.5 border font-mono text-[0.6rem] font-bold uppercase ${
                 isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66]'
               }`}
-              title="Access Tier: Kid (No AI/Code), Casual (Parent/Field), Pro (Full Suite)"
+              title="Access Tier: Kid (Zero-AI), Casual (Grounded RAG), Pro (Full Suite)"
             >
               <option value="kid">TIER: KID</option>
               <option value="casual">TIER: CASUAL</option>
@@ -1343,15 +1308,6 @@ export default function App() {
               title="Configure Parent PIN Lock, Hint & 4-Word Recovery Key"
             >
               {parentPin ? '🔒 PIN' : '🔓 PIN'}
-            </button>
-            <button
-              onClick={() => { playClick(); setTierNoteOpen(true); }}
-              className={`ml-1 px-1.5 py-0.5 border font-mono text-[0.6rem] font-bold ${
-                isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1]'
-              }`}
-              title="Parent & User Guide: Why AI and advanced tools are restricted in Kid Tier"
-            >
-              ℹ
             </button>
             <button
               onClick={() => { playClick(); setReportOpen(true); }}
@@ -1375,22 +1331,6 @@ export default function App() {
               <option value="campout">Pathfinder Campout</option>
               <option value="skywatch">Night Sky Watch</option>
             </select>
-            {!activeModuleId && lastModuleId && (
-              <button
-                onClick={() => { playOpen(); setActiveModuleId(resolvePillarTarget(lastModuleId).pillarId); }}
-                className="ml-1.5 px-2.5 py-1 border border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-mono text-[0.62rem] font-bold uppercase"
-                title="Resume your last open workspace"
-              >
-                RESUME: {localizedModules.find((m) => m.id === resolvePillarTarget(lastModuleId).pillarId)?.name || lastModuleId} →
-              </button>
-            )}
-            <button
-              onClick={() => { playClick(); setShortcutsOpen(true); }}
-              className="ml-1.5 px-2 py-1 border border-current/25 font-mono text-[0.62rem] uppercase opacity-75 hover:opacity-100"
-              title="Keyboard Shortcuts (?)"
-            >
-              [?]
-            </button>
             {ambientActive !== 'off' && (
               <button
                 onClick={() => {
@@ -1441,16 +1381,26 @@ export default function App() {
                 setPowerMode((p) => (p === 'performance' ? 'field' : 'performance'));
                 playToggle();
               }}
-              title="Toggle Power Mode: Performance (full 3D) vs Field / Low-Power (75% fewer particles, no glow blurs)"
-              className={`px-2 py-0.5 border text-[0.58rem] font-bold transition-colors ${
+              title={powerMode === 'field' ? 'Power Mode: Eco Field (Low-CPU / Battery Saver)' : 'Power Mode: Performance (Full Smoothness)'}
+              aria-label="Toggle Power Mode"
+              className={`w-7 h-7 border flex items-center justify-center transition-colors ${
                 powerMode === 'field'
                   ? 'border-[#34d399]/70 bg-[#34d399]/15 text-[#1f8f63] dark:text-[#34d399]'
                   : isCream
                     ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16] hover:bg-[#E4D1AD]'
-                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] hover:border-[#F0CC66]'
+                    : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66] hover:border-[#F0CC66]'
               }`}
             >
-              {powerMode === 'field' ? 'PWR: FIELD' : 'PWR: PERF'}
+              {powerMode === 'field' ? (
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+              )}
             </button>
             {/* 4-Theme Architectural Switcher: CREAM · NIGHT · CATACOMB · AMETHYST */}
             <div data-tour="theme" className="ml-1">
@@ -2046,9 +1996,22 @@ export default function App() {
               <div className={`h-[1px] w-[28%] sm:w-[30%] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
               <div className={`hidden md:block h-[1px] w-[28%] sm:w-[30%] ${isCream ? 'bg-[#2B241C]' : 'bg-[#EBE4D6]'}`} />
             </div>
-            <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] opacity-65">
-              <span>{t.statusReady}</span>
-              <span className="hidden sm:inline">{modules.length} OFFLINE MODULES · {dataPacks.filter((p) => p.installed).length} ACTIVE PACKS · ZERO TELEMETRY</span>
+            <div className="flex items-center justify-between gap-2 font-mono text-[10px] tracking-[0.18em]">
+              <span className="opacity-65">{t.statusReady}</span>
+              <button
+                data-tour="search"
+                onClick={() => setCmdOpen(true)}
+                className={`px-2.5 py-1 border font-mono text-[0.62rem] flex items-center gap-1.5 transition-colors ${
+                  isCream
+                    ? 'border-[#2B241C]/55 bg-[#EFE1C6] text-[#221C16] hover:bg-[#E4D1AD]'
+                    : 'border-[#EBE4D6]/30 hover:border-[#F0CC66] bg-[#141218] text-[#F2ECE1] hover:text-[#F0CC66]'
+                }`}
+                title="Open Command Palette (Ctrl+K / ⌘K)"
+              >
+                <span>{lang === 'ja' ? 'スイート検索' : 'Search Suite'}</span>
+                <span className={`px-1 py-0.5 text-[0.55rem] ${isCream ? 'bg-[#221C16] text-[#EFE1C6]' : 'bg-[#22202B] text-[#F0CC66]'}`}>⌘K</span>
+              </button>
+              <span className="hidden sm:inline opacity-65">{filteredModules.length} PILLARS · {dataPacks.filter((p) => p.installed).length} ACTIVE PACKS · ZERO TELEMETRY</span>
             </div>
           </footer>
         </>
@@ -2462,31 +2425,13 @@ export default function App() {
         onApplyPreset={({ tier, perf, theme }) => {
           setUserTier(tier);
           setLauncherTheme(theme);
+          setPowerMode(perf === 'eco' ? 'field' : 'performance');
           try {
             localStorage.setItem('mazzaroth_perf_mode', perf);
             document.documentElement.dataset.perfMode = perf;
           } catch {}
         }}
       />
-
-      {shortcutsOpen && (
-        <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShortcutsOpen(false)}>
-          <div className={`w-full max-w-sm border p-4 space-y-2.5 shadow-2xl font-mono text-xs ${
-            isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18161E] border-[#F0CC66]/50 text-[#F2ECE1]'
-          }`} onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between font-bold text-[#F0CC66] border-b border-current/15 pb-1.5">
-              <span>KEYBOARD SHORTCUTS</span>
-              <button onClick={() => setShortcutsOpen(false)}>✕</button>
-            </div>
-            <div className="space-y-1.5 text-[11px]">
-              <div className="flex justify-between"><span>Global Search &amp; Jump</span><kbd className="px-1.5 border border-current/30">⌘K / Ctrl+K</kbd></div>
-              <div className="flex justify-between"><span>Prev / Next Bible Chapter</span><kbd className="px-1.5 border border-current/30">[ / ]</kbd></div>
-              <div className="flex justify-between"><span>Close Overlay / Back</span><kbd className="px-1.5 border border-current/30">Esc</kbd></div>
-              <div className="flex justify-between"><span>Toggle Shortcuts</span><kbd className="px-1.5 border border-current/30">?</kbd></div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {syncOpen && (
         <div className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSyncOpen(false)}>

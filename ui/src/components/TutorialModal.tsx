@@ -156,12 +156,20 @@ const TOUR_STOPS: TourStop[] = [
     text: 'Switch languages here — UI menus, Bible translations, and speech engines update across the entire suite.',
   },
   {
+    id: 'tiers',
+    selector: '[data-tour="tier"]',
+    moduleId: null,
+    badge: 'STEP 3 · ACCESS TIERS',
+    title: 'Kids · Casual · Pro Guardrails',
+    text: '01 · KIDS enforces a Strict Zero-AI Guardrail (no LLM prompts, no Nova/Logica/Pharos) to protect children from hallucinations and screen overload. 02 · CASUAL enables citation-locked RAG. 03 · PRO unlocks the full lab & developer tools.',
+  },
+  {
     id: 'search',
     selector: '[data-tour="search"]',
     moduleId: null,
-    badge: 'STEP 3 · ⌘K + VOICE',
+    badge: 'STEP 4 · ⌘K + VOICE',
     title: 'Search & Voice Jump',
-    text: 'Click Search Suite (or press ⌘K) and tap MIC to jump straight to any Bible verse, star, or survival manual by voice.',
+    text: 'Click Search Suite in the bottom bar (or press ⌘K anywhere) and tap MIC to jump straight to any Bible verse, star, or manual.',
   },
   {
     id: 'nebula',

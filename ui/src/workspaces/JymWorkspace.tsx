@@ -1483,7 +1483,7 @@ const JymWorkspace: React.FC = () => {
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5">
                 {filteredCourses.map((course) => {
                   const pct = course.totalModules ? Math.round((course.completedModules / course.totalModules) * 100) : 0;
                   const isEarned = course.completedModules === course.totalModules && course.totalModules > 0;
@@ -1492,57 +1492,57 @@ const JymWorkspace: React.FC = () => {
                     <article
                       key={course.id}
                       onClick={() => setSelectedCourseId(course.id)}
-                      className={`relative border p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all ${
+                      className={`relative border p-3 flex flex-col justify-between gap-2 cursor-pointer transition-all ${
                         isActive
                           ? isCream ? 'bg-[#E4D1AD]/90 border-[#2B241C]' : 'bg-[#22202B] border-[#F0CC66]'
                           : cardBg
                       }`}
                     >
-                      <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
+                      <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
                       <div>
-                        <div className="flex items-start justify-between gap-3 mb-2.5">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-11 h-11 border flex items-center justify-center shrink-0 ${
-                              isEarned
-                                ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
-                                : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#9E5B14]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66]'
-                            }`}>
-                              <BadgeGlyph type={course.iconType} className="w-6 h-6" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`px-1.5 py-0.5 border font-mono text-[9px] uppercase font-bold ${
-                                  isEarned
-                                    ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
-                                    : 'border-current/25 opacity-75'
-                                }`}>
-                                  {isEarned ? `★ ${course.badgeName}` : course.category}
-                                </span>
-                                <span className="font-mono text-[9px] opacity-60 uppercase">{course.estimatedHours}H EST</span>
-                              </div>
-                              <h3 className="text-sm font-bold mt-1">{course.title}</h3>
-                            </div>
+                        <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-current/15 font-mono text-[9px]">
+                          <span className={`uppercase font-bold truncate ${
+                            isEarned
+                              ? isCream ? 'text-[#2F6F4E]' : 'text-[#4ECDC4]'
+                              : 'opacity-75'
+                          }`}>
+                            {isEarned ? `★ ${course.badgeName}` : course.category}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="opacity-60">{course.estimatedHours}H</span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSavedMap((prev) => ({ ...prev, [course.id]: !course.isBookmarked }));
+                              }}
+                              className={`px-1 border ${course.isBookmarked ? accentBg : 'border-current/25 opacity-60'}`}
+                            >
+                              {course.isBookmarked ? '★' : '☆'}
+                            </button>
                           </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSavedMap((prev) => ({ ...prev, [course.id]: !course.isBookmarked }));
-                            }}
-                            className={`px-2 py-0.5 border font-mono text-[9px] ${course.isBookmarked ? accentBg : 'border-current/25 opacity-60'}`}
-                          >
-                            {course.isBookmarked ? '★' : '☆'}
-                          </button>
                         </div>
 
-                        <p className="text-xs opacity-75 line-clamp-2 leading-relaxed">{course.description}</p>
+                        <div className="flex items-start gap-2.5">
+                          <div className={`w-8 h-8 border flex items-center justify-center shrink-0 ${
+                            isEarned
+                              ? isCream ? 'border-[#2F6F4E] bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                              : isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#9E5B14]' : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F0CC66]'
+                          }`}>
+                            <BadgeGlyph type={course.iconType} className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-xs font-bold leading-tight truncate">{course.title}</h3>
+                            <p className="text-[11px] opacity-75 line-clamp-2 mt-0.5 leading-snug">{course.description}</p>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between font-mono text-[10px] opacity-75">
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex items-center justify-between font-mono text-[9px] opacity-75">
                           <span>{course.completedModules}/{course.totalModules} MODS</span>
                           <span>{pct}%</span>
                         </div>
-                        <div className={`h-1.5 w-full overflow-hidden ${isCream ? 'bg-[#2B241C]/15' : 'bg-[#EBE4D6]/15'}`}>
+                        <div className={`h-1 w-full overflow-hidden ${isCream ? 'bg-[#2B241C]/15' : 'bg-[#EBE4D6]/15'}`}>
                           <div
                             className={`h-full transition-all ${isEarned ? 'bg-[#4ECDC4]' : isCream ? 'bg-[#9E5B14]' : 'bg-[#F0CC66]'}`}
                             style={{ width: `${pct}%` }}
@@ -1553,7 +1553,7 @@ const JymWorkspace: React.FC = () => {
                             e.stopPropagation();
                             handleOpenModuleReader(course);
                           }}
-                          className={`w-full py-1.5 border font-mono text-[10px] font-bold uppercase tracking-widest transition-colors ${accentBg}`}
+                          className={`w-full py-1 border font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] transition-colors ${accentBg}`}
                         >
                           {tr('readBook')}
                         </button>

@@ -11,7 +11,7 @@ interface Props {
 }
 
 export const FirstRunWizard: React.FC<Props> = ({ open, isCream, onClose, onApplyPreset }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(2);
   const [status, setStatus] = useState<any>(null);
   const [llm, setLlm] = useState<any>(null);
   const [chosen, setChosen] = useState<'kid' | 'family' | 'homestead'>('family');
@@ -128,20 +128,30 @@ export const FirstRunWizard: React.FC<Props> = ({ open, isCream, onClose, onAppl
           >
             ← BACK
           </button>
-          {step < 3 ? (
+          {step === 1 ? (
             <button
-              onClick={() => { playClick(); setStep((s) => (s === 1 ? 2 : 3)); }}
+              onClick={() => { playClick(); setStep(2); }}
               className="px-4 py-1.5 border border-[#F0CC66] bg-[#F0CC66] text-[#141218] font-bold"
             >
               NEXT →
             </button>
           ) : (
-            <button
-              onClick={applyAndFinish}
-              className="px-4 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold"
-            >
-              ✓ APPLY &amp; LAUNCH SUITE
-            </button>
+            <div className="flex items-center gap-2">
+              {step === 2 && (
+                <button
+                  onClick={() => { playClick(); setStep(3); }}
+                  className={`px-3 py-1.5 border ${btnCls}`}
+                >
+                  SUMMARY →
+                </button>
+              )}
+              <button
+                onClick={applyAndFinish}
+                className="px-4 py-1.5 border border-[#4ECDC4] bg-[#4ECDC4] text-[#141218] font-bold"
+              >
+                ✓ APPLY &amp; LAUNCH
+              </button>
+            </div>
           )}
         </div>
       </div>
