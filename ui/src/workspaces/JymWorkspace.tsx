@@ -71,7 +71,7 @@ const JymWorkspace: React.FC = () => {
       saved: 'My Saved',
       badges: 'Merit Badges',
       fieldTrees: 'Field Decision Trees',
-      knotLab: 'Knot-Tying Animator',
+      knotLab: 'Knots & Hitches',
       sash: 'Honor Sash Showcase',
       morse: 'Morse & Signal',
       backClasses: '← Back to Classes',
@@ -83,7 +83,7 @@ const JymWorkspace: React.FC = () => {
       saved: '保存済み',
       badges: '技能章',
       fieldTrees: '野外判断ツリー',
-      knotLab: 'ロープ結びアニメ',
+      knotLab: 'ロープ結び図解',
       sash: '栄誉サッシュ',
       morse: 'モールス信号',
       backClasses: '← クラス一覧へ戻る',
@@ -95,7 +95,7 @@ const JymWorkspace: React.FC = () => {
       saved: 'Guardados',
       badges: 'Especialidades',
       fieldTrees: 'Árboles de Decisión',
-      knotLab: 'Animador de Nudos',
+      knotLab: 'Nudos y Amarres',
       sash: 'Banda de Honores',
       morse: 'Morse y Señales',
       backClasses: '← Volver a Clases',
@@ -107,7 +107,7 @@ const JymWorkspace: React.FC = () => {
       saved: 'Enregistrés',
       badges: 'Distinctions',
       fieldTrees: 'Arbres de Décision',
-      knotLab: 'Animateur de Nœuds',
+      knotLab: 'Nœuds & Brêlages',
       sash: 'Écharpe d’Honneur',
       morse: 'Morse & Signaux',
       backClasses: '← Retour aux Classes',
@@ -119,7 +119,7 @@ const JymWorkspace: React.FC = () => {
       saved: 'Salvos',
       badges: 'Especialidades',
       fieldTrees: 'Árvores de Decisão',
-      knotLab: 'Animador de Nós',
+      knotLab: 'Nós e Amarras',
       sash: 'Faixa de Honras',
       morse: 'Morse e Sinais',
       backClasses: '← Voltar às Classes',
@@ -266,11 +266,8 @@ const JymWorkspace: React.FC = () => {
     fire: true,
   });
   const [morseLit, setMorseLit] = useState<boolean>(false);
-  const [knotTestGranny, setKnotTestGranny] = useState<boolean>(false);
   const [activeTreeId, setActiveTreeId] = useState<'water' | 'splint' | 'compass'>('water');
-  const [knotType, setKnotType] = useState<'square' | 'bowline' | 'clove' | 'taut'>('square');
-  const [knotStep, setKnotStep] = useState<number>(1);
-  const [knotTension, setKnotTension] = useState<number>(45);
+  const [activeKnotDiagramIdx, setActiveKnotDiagramIdx] = useState<number | null>(null);
   const [treeStep, setTreeStep] = useState<Record<string, number>>({ water: 0, splint: 0, compass: 0 });
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -822,66 +819,29 @@ const JymWorkspace: React.FC = () => {
             </div>
           );
         })() : showKnotLab && !activeReadingData ? (() => {
-          const KNOTS = {
-            square: {
-              name: 'Square Knot (Reef)',
-              use: 'Joining two ropes of equal thickness — "Right over Left, Left over Right".',
-              steps: [
-                'Hold left (gold) and right (teal) ends parallel.',
-                'Cross Right working end OVER Left standing line.',
-                'Tuck Right end UNDER to form the first half-hitch.',
-                'Now cross Left end OVER Right end.',
-                'Tuck Left end UNDER through the opposite bight.',
-                'Pull both pairs symmetrically — dressed flat Square Knot!',
-              ],
-            },
-            bowline: {
-              name: 'Bowline (Rescue Loop)',
-              use: 'Non-slip fixed rescue loop — "Rabbit comes out of the hole, around the tree, back down".',
-              steps: [
-                'Form a small overhand loop ("the rabbit hole") in the standing line.',
-                'Bring the working end up through the hole from underneath.',
-                'Wrap the working end behind the standing part ("around the tree").',
-                'Feed the working end back down into the loop.',
-                'Hold the bight and pull the standing line to dress the collar.',
-                'Test tension — fixed rescue loop holds under load without jamming!',
-              ],
-            },
-            clove: {
-              name: 'Clove Hitch (Pioneering)',
-              use: 'Starting and ending timber lashings around a spar or tent stake.',
-              steps: [
-                'Pass the rope around the spar from front to back.',
-                'Cross diagonally over the standing part to form an X.',
-                'Wrap a second turn around the spar on the opposite side.',
-                'Tuck the working end under the diagonal crossing bridge.',
-                'Align both turns neatly around the spar.',
-                'Apply tension — friction locks both turns against the timber!',
-              ],
-            },
-            taut: {
-              name: 'Taut-Line Hitch (Guyline)',
-              use: 'Adjustable tent guyline hitch that slides when pushed and locks under tension.',
-              steps: [
-                'Pass working end around the tent stake to form a long bight.',
-                'Wrap working end TWICE around the standing line inside the bight.',
-                'Slide the two coils snug toward the stake.',
-                'Bring working end above the coils and wrap ONE half-hitch outside.',
-                'Dress all three coils neatly in line.',
-                'Slide knot to adjust tension — locks firm when wind pulls the tent!',
-              ],
-            },
-          };
-          const activeKnot = KNOTS[knotType];
-          const pull = (knotTension - 50) * 0.22;
+          const jp = lang === 'ja';
+          const KNOT_DIAGRAMS = [
+            { id: 'square', title: jp ? '本結び (Square Knot)' : 'Square / Reef Knot', file: jp ? 'square_knot_tutorial_diagram_jp.jpeg' : 'square_knot_tutorial_diagram.jpeg' },
+            { id: 'square_vs_granny', title: jp ? '本結び vs 縦結び' : 'Square vs Granny Knot', file: jp ? 'square_vs_granny_knot_jp.jpeg' : 'square_vs_granny_knot.jpeg' },
+            { id: 'bowline', title: jp ? 'もやい結び (Bowline)' : 'Bowline Rescue Loop', file: jp ? 'bowline_knot_tutorial_diagram_jp.jpeg' : 'bowline_knot_tutorial_diagram.jpeg' },
+            { id: 'clove', title: jp ? '巻き結び (Clove Hitch)' : 'Clove Hitch', file: jp ? 'clove_hitch_tutorial_diagram_jp.jpeg' : 'clove_hitch_tutorial_diagram.jpeg' },
+            { id: 'figure8', title: jp ? '8の字結び (Figure-8)' : 'Figure-8 Knot', file: jp ? 'figure_8_knot_tutorial_diagram_jp.jpeg' : 'figure_8_knot_tutorial_diagram.jpeg' },
+            { id: 'overhand', title: jp ? '止め結び (Overhand)' : 'Overhand Knot', file: jp ? 'overhand_knot_tutorial_diagram_jp.jpeg' : 'overhand_knot_tutorial_diagram.jpeg' },
+            { id: 'granny', title: jp ? '縦結び (Granny Knot)' : 'Granny Knot (Unsafe)', file: jp ? 'granny_knot_tutorial_diagram_jp.jpeg' : 'granny_knot_tutorial_diagram.jpeg' },
+            { id: 'timber', title: jp ? '立ち木結び (Timber Hitch)' : 'Timber Hitch', file: jp ? 'timber_hitch_tutorial_diagram_jp.jpeg' : 'timber_hitch_tutorial_diagram.jpeg' },
+            { id: 'two_half', title: jp ? 'ふた結び (Two Half Hitches)' : 'Two Half Hitches', file: jp ? 'two_half_hitches_tutorial_diagram_jp.jpeg' : 'two_half_hitches_tutorial_diagram.jpeg' },
+          ];
+          const popupDiagram = activeKnotDiagramIdx !== null ? KNOT_DIAGRAMS[activeKnotDiagramIdx] : null;
           return (
-            <div className="max-w-4xl mx-auto space-y-4">
+            <div className="max-w-5xl mx-auto space-y-4">
               <div className="flex items-center justify-between border-b border-current/20 pb-3">
                 <div>
                   <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-                    INTERACTIVE PIONEERING LAB
+                    {jp ? '図解ロープワーク・ノット＆ヒッチ全集 (日本語版)' : 'ILLUSTRATED KNOT & HITCH ATLAS'}
                   </div>
-                  <h2 className="text-xl font-extrabold mt-0.5">Knot-Tying Step Animator</h2>
+                  <h2 className="text-xl font-extrabold mt-0.5">
+                    {jp ? 'ノット＆ヒッチ図解' : 'Knots & Hitches Diagrams'}
+                  </h2>
                 </div>
                 <button
                   onClick={() => setShowKnotLab(false)}
@@ -890,290 +850,84 @@ const JymWorkspace: React.FC = () => {
                   {jt.backClasses}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {(['square', 'bowline', 'clove', 'taut'] as const).map((k) => (
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {KNOT_DIAGRAMS.map((d, idx) => (
                   <button
-                    key={k}
-                    onClick={() => { playClick(); setKnotType(k); setKnotStep(1); }}
-                    className={`px-3 py-1.5 border font-mono text-xs font-bold uppercase ${
-                      knotType === k ? accentBg : cardBg
-                    }`}
+                    key={d.id}
+                    type="button"
+                    onClick={() => { playClick(); setActiveKnotDiagramIdx(idx); }}
+                    className={`group text-left border overflow-hidden transition-transform hover:-translate-y-0.5 ${cardBg}`}
                   >
-                    {KNOTS[k].name}
+                    <div className="aspect-square w-full overflow-hidden bg-[#F6EFE0]">
+                      <img
+                        src={`/resources/educational/${d.file}`}
+                        alt={d.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+                      />
+                    </div>
+                    <div className="px-3 py-2 flex items-center justify-between gap-2 border-t border-current/15 font-mono text-[11px] font-bold uppercase">
+                      <span className="truncate">{d.title}</span>
+                      <span className="opacity-65 text-[9px] shrink-0">ZOOM ↗</span>
+                    </div>
                   </button>
                 ))}
               </div>
-              <div className={`border p-4 space-y-4 ${cardBg}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-base font-bold">{activeKnot.name}</div>
-                    <div className="text-xs opacity-75">{activeKnot.use}</div>
-                  </div>
-                  <span className={`px-2.5 py-1 border font-mono text-xs font-bold ${accentBg}`}>
-                    STEP {knotStep} / 6
-                  </span>
-                </div>
-                <svg viewBox="0 0 420 155" className="w-full h-44 bg-[#0e0c14] border border-current/20">
-                  {/* Spar / Stake reference for hitches */}
-                  {(knotType === 'clove' || knotType === 'taut') && (
-                    <rect x="192" y="10" width="36" height="135" rx="7" fill="#3a2f24" stroke="#8a7256" strokeWidth="1.5" />
-                  )}
 
-                  {knotType === 'square' && (() => {
-                    const slip = knotTestGranny && knotTension > 60 ? (knotTension - 60) * 0.45 : 0;
-                    const lockPull = Math.min(18, pull * 0.6);
-                    // Square knot: symmetrical interlocking left (gold) & right (teal) bights.
-                    // Granny knot: right bight crosses asymmetrically and slips apart under load!
-                    return (
-                      <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                        {/* Left Bight (Gold) */}
-                        <path
-                          d={`M ${24 - lockPull} 56 L 145 56 C ${195 - slip} 56, ${195 - slip} 102, 145 102 L ${24 - lockPull} 102`}
-                          stroke="#F0CC66"
-                          strokeWidth="8"
-                        />
-                        {/* Right Bight Under-pass Casing + Rope (Teal) */}
-                        {knotStep >= 2 && (
-                          <>
-                            <path
-                              d={
-                                knotTestGranny
-                                  ? `M ${396 + lockPull} 56 L ${265 + slip} 56 C ${212 + slip} 56, ${212 + slip} 102, ${265 + slip} 102 L ${396 + lockPull} 102`
-                                  : `M ${396 + lockPull} 56 L 265 56 C 215 56, 215 102, 265 102 L ${396 + lockPull} 102`
-                              }
-                              stroke="#0e0c14"
-                              strokeWidth="12"
-                            />
-                            <path
-                              d={
-                                knotTestGranny
-                                  ? `M ${396 + lockPull} 56 L ${265 + slip} 56 C ${212 + slip} 56, ${212 + slip} 102, ${265 + slip} 102 L ${396 + lockPull} 102`
-                                  : `M ${396 + lockPull} 56 L 265 56 C 215 56, 215 102, 265 102 L ${396 + lockPull} 102`
-                              }
-                              stroke="#4ECDC4"
-                              strokeWidth="8"
-                            />
-                          </>
-                        )}
-                        {/* Interlock Cross-overs (step 3+) */}
-                        {knotStep >= 3 && (
-                          <>
-                            <path
-                              d={`M 160 56 C 185 56, 185 102, 160 102`}
-                              stroke="#0e0c14"
-                              strokeWidth="11"
-                            />
-                            <path
-                              d={`M 160 56 C 185 56, 185 102, 160 102`}
-                              stroke="#F0CC66"
-                              strokeWidth="8"
-                            />
-                          </>
-                        )}
-                        {knotStep >= 5 && !knotTestGranny && (
-                          <>
-                            <path d="M 250 102 C 225 102, 225 56, 250 56" stroke="#0e0c14" strokeWidth="11" />
-                            <path d="M 250 102 C 225 102, 225 56, 250 56" stroke="#4ECDC4" strokeWidth="8" />
-                          </>
-                        )}
-                        {knotStep >= 5 && knotTestGranny && (
-                          <path
-                            d={`M ${250 + slip} 56 C ${222 + slip} 56, ${222 + slip} 102, ${250 + slip} 102`}
-                            stroke="#ef4444"
-                            strokeWidth="3"
-                            strokeDasharray="3 3"
-                          />
-                        )}
-                      </g>
-                    );
-                  })()}
-
-                  {knotType === 'bowline' && (
-                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                      {/* Standing line + Rabbit Hole */}
-                      <path d="M 35 78 L 155 78" stroke="#F0CC66" strokeWidth="8" />
-                      {knotStep >= 1 && (
-                        <circle cx="176" cy="64" r="18" stroke="#F0CC66" strokeWidth="8" />
-                      )}
-                      {/* Rescue Loop */}
-                      {knotStep >= 2 && (
-                        <path
-                          d={`M 176 82 C 176 132, ${325 + pull * 0.5} 132, ${325 + pull * 0.5} 78 C ${325 + pull * 0.5} 30, 210 30, 195 56`}
-                          stroke="#4ECDC4"
-                          strokeWidth="8"
-                        />
-                      )}
-                      {/* Around the tree + back down the hole */}
-                      {knotStep >= 3 && (
-                        <>
-                          <path d="M 155 78 L 176 46" stroke="#0e0c14" strokeWidth="11" />
-                          <path d="M 155 78 L 176 46" stroke="#F0CC66" strokeWidth="8" />
-                        </>
-                      )}
-                      {knotStep >= 4 && (
-                        <>
-                          <path d="M 195 56 C 180 60, 174 75, 176 98" stroke="#0e0c14" strokeWidth="11" />
-                          <path d="M 195 56 C 180 60, 174 75, 176 98" stroke="#4ECDC4" strokeWidth="8" />
-                        </>
-                      )}
-                    </g>
-                  )}
-
-                  {knotType === 'clove' && (
-                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                      {/* First wrap around spar */}
-                      <path d={`M ${48 - pull * 0.4} 58 L 228 58`} stroke="#F0CC66" strokeWidth="8" />
-                      {knotStep >= 2 && (
-                        <path d="M 192 58 L 228 96" stroke="#0e0c14" strokeWidth="11" />
-                      )}
-                      {knotStep >= 2 && (
-                        <path d="M 192 58 L 228 96" stroke="#F0CC66" strokeWidth="8" />
-                      )}
-                      {/* Second wrap + tuck under X bridge */}
-                      {knotStep >= 3 && (
-                        <path d={`M 192 96 L ${372 + pull * 0.4} 96`} stroke="#4ECDC4" strokeWidth="8" />
-                      )}
-                      {knotStep >= 4 && (
-                        <>
-                          <path d="M 210 42 L 210 112" stroke="#0e0c14" strokeWidth="10" />
-                          <path d="M 210 42 L 210 112" stroke="#4ECDC4" strokeWidth="7" />
-                        </>
-                      )}
-                    </g>
-                  )}
-
-                  {knotType === 'taut' && (
-                    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                      {/* Standing guyline */}
-                      <path d={`M 38 78 L 192 78`} stroke="#F0CC66" strokeWidth="8" />
-                      {/* Guyline bight around stake */}
-                      {knotStep >= 1 && (
-                        <path d={`M 228 78 L ${365 + pull * 0.4} 78`} stroke="#F0CC66" strokeWidth="8" />
-                      )}
-                      {/* Two inner coils */}
-                      {knotStep >= 2 && (
-                        <>
-                          <ellipse cx="135" cy="78" rx="9" ry="22" stroke="#0e0c14" strokeWidth="11" />
-                          <ellipse cx="135" cy="78" rx="9" ry="22" stroke="#4ECDC4" strokeWidth="7" />
-                          <ellipse cx="155" cy="78" rx="9" ry="22" stroke="#0e0c14" strokeWidth="11" />
-                          <ellipse cx="155" cy="78" rx="9" ry="22" stroke="#4ECDC4" strokeWidth="7" />
-                        </>
-                      )}
-                      {/* One outer locking half-hitch */}
-                      {knotStep >= 4 && (
-                        <>
-                          <ellipse cx="102" cy="78" rx="8" ry="20" stroke="#0e0c14" strokeWidth="11" />
-                          <ellipse cx="102" cy="78" rx="8" ry="20" stroke="#6FE0A4" strokeWidth="7" />
-                        </>
-                      )}
-                    </g>
-                  )}
-
-                  {knotStep === 6 && (
-                    <circle
-                      cx="210"
-                      cy="78"
-                      r={24}
-                      fill="none"
-                      stroke={knotType === 'square' && knotTestGranny && knotTension > 60 ? '#ef4444' : '#6FE0A4'}
-                      strokeWidth="1.6"
-                      strokeDasharray="4 3"
-                    />
-                  )}
-                  <text x="16" y="143" fill="#94a3b8" fontSize="9" fontFamily="monospace">
-                    TENSION: {knotTension}% · STEP {knotStep}/6 · {knotType === 'square' ? (knotTestGranny ? 'GRANNY KNOT (UNSAFE)' : 'SQUARE REEF KNOT') : activeKnot.name.toUpperCase()}
-                  </text>
-                </svg>
-                <div className="p-3 border border-current/20 font-mono text-xs">
-                  <strong>Step {knotStep}:</strong> {activeKnot.steps[knotStep - 1]}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                  <label className="space-y-1 font-mono text-[10px]">
-                    <span className="uppercase opacity-75">STEP SCRUBBER (1 → 6)</span>
-                    <input
-                      type="range"
-                      min={1}
-                      max={6}
-                      value={knotStep}
-                      onChange={(e) => {
-                        const s = Number(e.target.value);
-                        setKnotStep(s);
-                        if (s === 6) {
-                          playSuccess();
-                          recordMasterySeal('vesper', `knot_${knotType}`, `${activeKnot.name}`);
-                          awardHabitsXp(15, 5, `Knot Mastered: ${activeKnot.name}`);
-                        } else {
-                          playClick();
-                        }
-                      }}
-                      className="w-full accent-[#F0CC66]"
-                    />
-                  </label>
-                  <label className="space-y-1 font-mono text-[10px]">
-                    <div className="flex items-center justify-between">
-                      <span className="uppercase opacity-75">
-                        ROPE LOAD ({knotTension}%) · {knotTestGranny && knotTension > 60 ? 'GRANNY SLIPPED!' : 'LOCKED FIRM ✓'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setKnotTestGranny((g) => !g)}
-                        className="px-1.5 py-0.5 border border-current/30 uppercase"
-                      >
-                        {knotTestGranny ? 'MODE: GRANNY' : 'MODE: SQUARE'}
-                      </button>
+              {popupDiagram && (
+                <div
+                  className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                  onClick={() => setActiveKnotDiagramIdx(null)}
+                >
+                  <div
+                    className={`relative w-full max-w-2xl border p-3 shadow-2xl space-y-2.5 ${
+                      isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#141218] border-[#F0CC66]/60 text-[#F2ECE1]'
+                    }`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs border-b border-current/15 pb-2">
+                      <span className="font-bold uppercase tracking-wider">{popupDiagram.title}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setActiveKnotDiagramIdx((i) => i === null ? 0 : (i - 1 + KNOT_DIAGRAMS.length) % KNOT_DIAGRAMS.length);
+                          }}
+                          className="px-2 py-0.5 border border-current/30 hover:bg-current/10"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setActiveKnotDiagramIdx((i) => i === null ? 0 : (i + 1) % KNOT_DIAGRAMS.length);
+                          }}
+                          className="px-2 py-0.5 border border-current/30 hover:bg-current/10"
+                        >
+                          →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveKnotDiagramIdx(null)}
+                          className="px-2.5 py-0.5 border border-current/30 font-bold hover:bg-current/10"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={knotTension}
-                      onChange={(e) => setKnotTension(Number(e.target.value))}
-                      className="w-full accent-[#4ECDC4]"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Illustrated Knot & Hitch Tutorial Diagrams (EN / 日本語) */}
-              {(() => {
-                const jp = lang === 'ja';
-                const KNOT_DIAGRAMS = [
-                  { id: 'square', title: jp ? '本結び (Square Knot)' : 'Square / Reef Knot', file: jp ? 'square_knot_tutorial_diagram_jp.jpeg' : 'square_knot_tutorial_diagram.jpeg' },
-                  { id: 'square_vs_granny', title: jp ? '本結び vs 縦結び' : 'Square vs Granny Knot', file: jp ? 'square_vs_granny_knot_jp.jpeg' : 'square_vs_granny_knot.jpeg' },
-                  { id: 'bowline', title: jp ? 'もやい結び (Bowline)' : 'Bowline Rescue Loop', file: jp ? 'bowline_knot_tutorial_diagram_jp.jpeg' : 'bowline_knot_tutorial_diagram.jpeg' },
-                  { id: 'clove', title: jp ? '巻き結び (Clove Hitch)' : 'Clove Hitch', file: jp ? 'clove_hitch_tutorial_diagram_jp.jpeg' : 'clove_hitch_tutorial_diagram.jpeg' },
-                  { id: 'figure8', title: jp ? '8の字結び (Figure-8)' : 'Figure-8 Knot', file: jp ? 'figure_8_knot_tutorial_diagram_jp.jpeg' : 'figure_8_knot_tutorial_diagram.jpeg' },
-                  { id: 'overhand', title: jp ? '止め結び (Overhand)' : 'Overhand Knot', file: jp ? 'overhand_knot_tutorial_diagram_jp.jpeg' : 'overhand_knot_tutorial_diagram.jpeg' },
-                  { id: 'granny', title: jp ? '縦結び (Granny Knot)' : 'Granny Knot (Unsafe)', file: jp ? 'granny_knot_tutorial_diagram_jp.jpeg' : 'granny_knot_tutorial_diagram.jpeg' },
-                  { id: 'timber', title: jp ? '立ち木結び (Timber Hitch)' : 'Timber Hitch', file: jp ? 'timber_hitch_tutorial_diagram_jp.jpeg' : 'timber_hitch_tutorial_diagram.jpeg' },
-                  { id: 'two_half', title: jp ? 'ふた結び (Two Half Hitches)' : 'Two Half Hitches', file: jp ? 'two_half_hitches_tutorial_diagram_jp.jpeg' : 'two_half_hitches_tutorial_diagram.jpeg' },
-                ];
-                return (
-                  <div className={`border p-4 space-y-3 ${cardBg}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold uppercase tracking-wider">
-                        {jp ? '図解ロープワーク・ノット＆ヒッチ全集 (日本語版)' : 'Illustrated Knot & Hitch Tutorial Diagrams'}
-                      </span>
-                      <span className="font-mono text-[10px] opacity-70">{KNOT_DIAGRAMS.length} DIAGRAMS · {jp ? 'JP' : 'EN'}</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {KNOT_DIAGRAMS.map((d) => (
-                        <figure key={d.id} className="border border-current/20 overflow-hidden bg-black/15">
-                          <img
-                            src={`/resources/educational/${d.file}`}
-                            alt={d.title}
-                            loading="lazy"
-                            className="w-full h-44 object-contain bg-[#F6EFE0]"
-                          />
-                          <figcaption className="px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase truncate border-t border-current/15">
-                            {d.title}
-                          </figcaption>
-                        </figure>
-                      ))}
+                    <div className="aspect-square w-full overflow-hidden bg-[#F6EFE0] border border-current/15">
+                      <img
+                        src={`/resources/educational/${popupDiagram.file}`}
+                        alt={popupDiagram.title}
+                        className="w-full h-full object-contain"
+                      />
                     </div>
                   </div>
-                );
-              })()}
+                </div>
+              )}
             </div>
           );
         })() : showFieldTree && !activeReadingData ? (
