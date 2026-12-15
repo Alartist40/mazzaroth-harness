@@ -1,0 +1,1692 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import {
+  Play,
+  Pause,
+  Square,
+  Search,
+  RotateCcw,
+} from 'lucide-react';
+
+// ============================================================================
+// TYPES, INTERFACES & MUSICAL CONSTANTS
+// ============================================================================
+
+export type StudioTab = 'hymnal' | 'keyboard' | 'metronome' | 'ear-training';
+export type InstrumentVoice = 'PIPE ORGAN' | 'GRAND PIANO' | 'CELESTA CHIME';
+export type NoteDurationType =
+  | 'whole'
+  | 'dotted-half'
+  | 'half'
+  | 'dotted-quarter'
+  | 'quarter'
+  | 'eighth'
+  | 'sixteenth';
+export type AccidentalType = 'sharp' | 'flat' | 'natural';
+export type ArticulationType = 'fermata' | 'accent' | 'staccato' | 'tenuto';
+export type DynamicMarking = 'p' | 'mp' | 'mf' | 'f';
+
+export interface NoteEvent {
+  midi: number | null;
+  beats: number;
+  durationType?: NoteDurationType;
+  syllable?: string;
+  accidental?: AccidentalType;
+  articulation?: ArticulationType;
+  tieToNext?: boolean;
+  dynamic?: DynamicMarking;
+}
+
+export interface HymnEntry {
+  number: number;
+  title: string;
+  keySignature: string;
+  keySharpsFlats: number;
+  timeSignature: [number, number];
+  defaultTempo: number;
+  authorMeta: string;
+  chordPads: string[];
+  parts: {
+    S: NoteEvent[];
+    A?: NoteEvent[];
+    T?: NoteEvent[];
+    B?: NoteEvent[];
+  };
+  verses: string[][];
+}
+
+const midiToFreq = (midi: number, transpose = 0): number =>
+  440 * Math.pow(2, (midi + transpose - 69) / 12);
+
+const CHORD_VOICINGS: Record<string, number[]> = {
+  C: [48, 60, 64, 67],
+  F: [53, 60, 65, 69],
+  G: [43, 59, 62, 67],
+  G7: [43, 59, 62, 65],
+  Am: [45, 60, 64, 69],
+  D: [50, 62, 66, 69],
+  D7: [50, 60, 66, 69],
+  Em: [52, 59, 64, 67],
+  Eb: [51, 63, 67, 70],
+  Bb: [46, 58, 62, 65],
+};
+
+const KEYBOARD_NOTES = [
+  { note: 'C4', midi: 60, isBlack: false, keyHint: 'A' },
+  { note: 'C#4', midi: 61, isBlack: true, keyHint: 'W' },
+  { note: 'D4', midi: 62, isBlack: false, keyHint: 'S' },
+  { note: 'D#4', midi: 63, isBlack: true, keyHint: 'E' },
+  { note: 'E4', midi: 64, isBlack: false, keyHint: 'D' },
+  { note: 'F4', midi: 65, isBlack: false, keyHint: 'F' },
+  { note: 'F#4', midi: 66, isBlack: true, keyHint: 'T' },
+  { note: 'G4', midi: 67, isBlack: false, keyHint: 'G' },
+  { note: 'G#4', midi: 68, isBlack: true, keyHint: 'Y' },
+  { note: 'A4', midi: 69, isBlack: false, keyHint: 'H' },
+  { note: 'A#4', midi: 70, isBlack: true, keyHint: 'U' },
+  { note: 'B4', midi: 71, isBlack: false, keyHint: 'J' },
+  { note: 'C5', midi: 72, isBlack: false, keyHint: 'K' },
+  { note: 'D5', midi: 74, isBlack: false, keyHint: 'L' },
+  { note: 'E5', midi: 76, isBlack: false, keyHint: ';' },
+];
+
+const REFERENCE_PITCHES = [
+  { label: 'C4', midi: 60, freq: 261.63 },
+  { label: 'D4', midi: 62, freq: 293.66 },
+  { label: 'E4', midi: 64, freq: 329.63 },
+  { label: 'F4', midi: 65, freq: 349.23 },
+  { label: 'G4', midi: 67, freq: 392.0 },
+  { label: 'A4', midi: 69, freq: 440.0 },
+  { label: 'B4', midi: 71, freq: 493.88 },
+  { label: 'C5', midi: 72, freq: 523.25 },
+  { label: 'E2 (Gtr)', midi: 40, freq: 82.41 },
+  { label: 'A2 (Gtr)', midi: 45, freq: 110.0 },
+  { label: 'D3 (Gtr)', midi: 50, freq: 146.83 },
+  { label: 'G3 (Vln)', midi: 55, freq: 196.0 },
+];
+
+const EAR_CHALLENGES = [
+  { name: 'Perfect 5th', offsets: [0, 7] },
+  { name: 'Major 3rd', offsets: [0, 4] },
+  { name: 'Minor 3rd', offsets: [0, 3] },
+  { name: 'Perfect 4th', offsets: [0, 5] },
+  { name: 'Octave', offsets: [0, 12] },
+  { name: 'Major Triad', offsets: [0, 4, 7] },
+  { name: 'Minor Triad', offsets: [0, 3, 7] },
+  { name: 'Major 6th', offsets: [0, 9] },
+];
+
+const HYMNAL_CATALOG: HymnEntry[] = [
+  {
+    number: 1,
+    title: 'Notation Study — Note Values & Symbols',
+    keySignature: 'G Major',
+    keySharpsFlats: 1,
+    timeSignature: [4, 4],
+    defaultTempo: 96,
+    authorMeta: 'Engraving Reference (4/4)',
+    chordPads: ['G', 'G7', 'C', 'G', 'Em', 'D7', 'G'],
+    parts: {
+      S: [
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'Quar-', dynamic: 'mf' },
+        { midi: 67, beats: 2, durationType: 'half', syllable: 'ter', tieToNext: true },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: 'tied,' },
+        { midi: 71, beats: 1.5, durationType: 'dotted-quarter', syllable: 'Dot-', articulation: 'accent' },
+        { midi: 69, beats: 0.5, durationType: 'eighth', syllable: 'ted' },
+        { midi: 67, beats: 0.25, durationType: 'sixteenth', syllable: 'six-' },
+        { midi: 69, beats: 0.25, durationType: 'sixteenth', syllable: 'teenth' },
+        { midi: 71, beats: 0.5, durationType: 'eighth', syllable: 'run' },
+        { midi: 72, beats: 0.5, durationType: 'eighth', syllable: 'up,' },
+        { midi: 74, beats: 3, durationType: 'dotted-half', syllable: 'Half+', dynamic: 'f' },
+        { midi: null, beats: 1, durationType: 'quarter', syllable: '(rest)' },
+        { midi: 73, beats: 1, durationType: 'quarter', accidental: 'sharp', syllable: 'C#' },
+        { midi: 72, beats: 1, durationType: 'quarter', accidental: 'natural', syllable: 'C♮' },
+        { midi: 70, beats: 1, durationType: 'quarter', accidental: 'flat', syllable: 'Bb', articulation: 'staccato' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: 'A-', articulation: 'tenuto' },
+        { midi: 67, beats: 4, durationType: 'whole', syllable: 'Whole.', articulation: 'fermata', dynamic: 'p' },
+      ],
+      A: [
+        { midi: 59, beats: 1 },
+        { midi: 62, beats: 2 },
+        { midi: 62, beats: 1 },
+        { midi: 67, beats: 1.5 },
+        { midi: 66, beats: 0.5 },
+        { midi: 64, beats: 0.25 },
+        { midi: 64, beats: 0.25 },
+        { midi: 67, beats: 0.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 69, beats: 3 },
+        { midi: null, beats: 1 },
+        { midi: 69, beats: 1 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 4 },
+      ],
+      B: [
+        { midi: 43, beats: 1 },
+        { midi: 43, beats: 2 },
+        { midi: 43, beats: 1 },
+        { midi: 43, beats: 1.5 },
+        { midi: 45, beats: 0.5 },
+        { midi: 47, beats: 0.25 },
+        { midi: 47, beats: 0.25 },
+        { midi: 48, beats: 0.5 },
+        { midi: 48, beats: 0.5 },
+        { midi: 50, beats: 3 },
+        { midi: null, beats: 1 },
+        { midi: 45, beats: 1 },
+        { midi: 48, beats: 1 },
+        { midi: 46, beats: 1 },
+        { midi: 50, beats: 1 },
+        { midi: 43, beats: 4 },
+      ],
+    },
+    verses: [
+      [
+        'Whole, dotted half, half, dotted quarter, quarter, eighth & sixteenth values,',
+        'With accidentals, rests, dynamics, ties, and fermatas engraved above.',
+      ],
+      [
+        'Click any symbol in the Notation Palette below to insert or audition,',
+        'Or click any engraved note on the staff to jump directly to that beat.',
+      ],
+    ],
+  },
+  {
+    number: 2,
+    title: 'Morning Chorale in C',
+    keySignature: 'C Major',
+    keySharpsFlats: 0,
+    timeSignature: [4, 4],
+    defaultTempo: 88,
+    authorMeta: 'Original Four-Part Study (4/4)',
+    chordPads: ['C', 'F', 'G', 'Am', 'F', 'G7', 'C'],
+    parts: {
+      S: [
+        { midi: 64, beats: 1, durationType: 'quarter', syllable: '1.' },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: '2.' },
+        { midi: 72, beats: 2, durationType: 'half', syllable: '3–4' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: '1.' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: '2.' },
+        { midi: 67, beats: 2, durationType: 'half', syllable: '3–4' },
+        { midi: 69, beats: 0.5, durationType: 'eighth', syllable: '1' },
+        { midi: 71, beats: 0.5, durationType: 'eighth', syllable: '&' },
+        { midi: 72, beats: 1, durationType: 'quarter', syllable: '2.' },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: '3.' },
+        { midi: 65, beats: 1, durationType: 'quarter', syllable: '4.' },
+        { midi: 64, beats: 4, durationType: 'whole', syllable: '1–4', articulation: 'fermata' },
+      ],
+      A: [
+        { midi: 60, beats: 1 },
+        { midi: 64, beats: 1 },
+        { midi: 67, beats: 2 },
+        { midi: 67, beats: 1 },
+        { midi: 65, beats: 1 },
+        { midi: 64, beats: 2 },
+        { midi: 65, beats: 0.5 },
+        { midi: 65, beats: 0.5 },
+        { midi: 64, beats: 1 },
+        { midi: 64, beats: 1 },
+        { midi: 62, beats: 1 },
+        { midi: 60, beats: 4 },
+      ],
+      B: [
+        { midi: 48, beats: 1 },
+        { midi: 48, beats: 1 },
+        { midi: 52, beats: 2 },
+        { midi: 55, beats: 1 },
+        { midi: 53, beats: 1 },
+        { midi: 48, beats: 2 },
+        { midi: 53, beats: 0.5 },
+        { midi: 53, beats: 0.5 },
+        { midi: 48, beats: 1 },
+        { midi: 43, beats: 1 },
+        { midi: 43, beats: 1 },
+        { midi: 48, beats: 4 },
+      ],
+    },
+    verses: [
+      [
+        '[Verse 1 placeholder — connect your hymnal JSON/SQLite backend here]',
+        'Each note maps cleanly to SATB MIDI voices and beat durations.',
+      ],
+    ],
+  },
+  {
+    number: 3,
+    title: 'Evening Canticle in F',
+    keySignature: 'F Major',
+    keySharpsFlats: -1,
+    timeSignature: [3, 4],
+    defaultTempo: 84,
+    authorMeta: 'Triple Meter Study (3/4)',
+    chordPads: ['F', 'Bb', 'C', 'F', 'Bb', 'C', 'F'],
+    parts: {
+      S: [
+        { midi: 65, beats: 1, durationType: 'quarter', syllable: '1' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: '2–3' },
+        { midi: 70, beats: 1, durationType: 'quarter', syllable: '1' },
+        { midi: 72, beats: 2, durationType: 'half', syllable: '2–3' },
+        { midi: 74, beats: 1.5, durationType: 'dotted-quarter', syllable: '1–2' },
+        { midi: 72, beats: 0.5, durationType: 'eighth', syllable: '&' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: '3' },
+        { midi: 65, beats: 3, durationType: 'dotted-half', syllable: '1–3', articulation: 'fermata' },
+      ],
+      A: [
+        { midi: 60, beats: 1 },
+        { midi: 65, beats: 2 },
+        { midi: 65, beats: 1 },
+        { midi: 67, beats: 2 },
+        { midi: 69, beats: 1.5 },
+        { midi: 67, beats: 0.5 },
+        { midi: 65, beats: 1 },
+        { midi: 60, beats: 3 },
+      ],
+      B: [
+        { midi: 41, beats: 1 },
+        { midi: 41, beats: 2 },
+        { midi: 46, beats: 1 },
+        { midi: 48, beats: 2 },
+        { midi: 46, beats: 1.5 },
+        { midi: 48, beats: 0.5 },
+        { midi: 48, beats: 1 },
+        { midi: 41, beats: 3 },
+      ],
+    },
+    verses: [
+      [
+        '[Verse 1 placeholder — 3/4 triple-meter cadence template]',
+        'Supports automatic barline grouping across any time signature.',
+      ],
+    ],
+  },
+];
+
+// ============================================================================
+// ARCHITECTURAL FRAME WITH CORNER CALIBRATION CROSSHAIRS
+// ============================================================================
+
+const ArchitecturalFrame: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <section className={`relative bg-[#151316] border border-[#28242A] ${className}`}>
+    <span className="pointer-events-none absolute -top-[4px] -left-[4px] text-[9px] leading-none font-mono text-[#524C57] select-none">
+      +
+    </span>
+    <span className="pointer-events-none absolute -top-[4px] -right-[4px] text-[9px] leading-none font-mono text-[#524C57] select-none">
+      +
+    </span>
+    <span className="pointer-events-none absolute -bottom-[4px] -left-[4px] text-[9px] leading-none font-mono text-[#524C57] select-none">
+      +
+    </span>
+    <span className="pointer-events-none absolute -bottom-[4px] -right-[4px] text-[9px] leading-none font-mono text-[#524C57] select-none">
+      +
+    </span>
+    {children}
+  </section>
+);
+
+// ============================================================================
+// MINIMAL DARK STAFF ENGRAVER (Authentic Engraved SVG Notes, Beams & Rests)
+// ============================================================================
+
+function inferDurationType(ev: NoteEvent): NoteDurationType {
+  if (ev.durationType) return ev.durationType;
+  if (ev.beats >= 4) return 'whole';
+  if (ev.beats >= 3) return 'dotted-half';
+  if (ev.beats >= 2) return 'half';
+  if (ev.beats >= 1.5) return 'dotted-quarter';
+  if (ev.beats >= 1) return 'quarter';
+  if (ev.beats >= 0.5) return 'eighth';
+  return 'sixteenth';
+}
+
+const MiniNoteGlyph: React.FC<{
+  kind: NoteDurationType | 'rest-quarter' | 'rest-half' | 'rest-eighth';
+  color?: string;
+}> = ({ kind, color = '#58C4B6' }) => {
+  if (kind === 'rest-quarter') {
+    return (
+      <svg viewBox="0 0 16 24" className="w-3.5 h-5 shrink-0">
+        <path
+          d="M 6 3 L 11 8 L 6 12 L 11 16 C 7 16 6 19 9 21"
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (kind === 'rest-half') {
+    return (
+      <svg viewBox="0 0 18 24" className="w-4 h-5 shrink-0">
+        <line x1="2" y1="14" x2="16" y2="14" stroke="#6E6873" strokeWidth="1" />
+        <rect x="5" y="10" width="8" height="4" fill={color} />
+      </svg>
+    );
+  }
+  if (kind === 'rest-eighth') {
+    return (
+      <svg viewBox="0 0 16 24" className="w-3.5 h-5 shrink-0">
+        <circle cx="6" cy="8" r="2" fill={color} />
+        <path d="M 6 8 Q 10 10 11 7 L 7 19" fill="none" stroke={color} strokeWidth="1.8" />
+      </svg>
+    );
+  }
+
+  const isWhole = kind === 'whole';
+  const isOpen = kind === 'whole' || kind === 'half' || kind === 'dotted-half';
+  const isDotted = kind === 'dotted-half' || kind === 'dotted-quarter';
+  const hasFlag1 = kind === 'eighth' || kind === 'sixteenth';
+  const hasFlag2 = kind === 'sixteenth';
+
+  return (
+    <svg viewBox="0 0 22 26" className="w-4 h-5 shrink-0">
+      {!isWhole && (
+        <line x1="12.5" y1="19" x2="12.5" y2="4" stroke={color} strokeWidth="1.6" />
+      )}
+      {hasFlag1 && (
+        <path
+          d="M 12.5 4 C 17 6 18 10 16 13"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
+      )}
+      {hasFlag2 && (
+        <path
+          d="M 12.5 8.5 C 17 10.5 18 14.5 16 17.5"
+          fill="none"
+          stroke={color}
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
+      )}
+      {isWhole ? (
+        <g transform="translate(9, 14)">
+          <ellipse cx="0" cy="0" rx="6" ry="4" fill="none" stroke={color} strokeWidth="1.8" />
+          <ellipse cx="0" cy="0" rx="2.7" ry="3.3" transform="rotate(-24)" fill="#171519" />
+        </g>
+      ) : (
+        <ellipse
+          cx="8"
+          cy="19"
+          rx="4.8"
+          ry="3.4"
+          transform="rotate(-20 8 19)"
+          fill={isOpen ? '#171519' : color}
+          stroke={color}
+          strokeWidth="1.7"
+        />
+      )}
+      {isDotted && <circle cx="16.5" cy="18.5" r="1.6" fill={color} />}
+    </svg>
+  );
+};
+
+const DarkStaffRenderer: React.FC<{
+  hymn: HymnEntry;
+  customNotes: NoteEvent[];
+  activeNoteIndex: number | null;
+  transpose: number;
+  showHarmony: boolean;
+  onSelectBeat: (index: number) => void;
+}> = ({ hymn, customNotes, activeNoteIndex, transpose, showHarmony, onSelectBeat }) => {
+  const notes = customNotes;
+  const noteGap = 48;
+  const startX = 148;
+  const width = Math.max(820, startX + notes.length * noteGap + 80);
+
+  const pitchToY = (midi: number) => {
+    const shifted = midi + transpose;
+    return 94 - (shifted - 64) * 3;
+  };
+
+  const beamPairedWithNext = useMemo(() => {
+    const pairs = new Array(notes.length).fill(false);
+    for (let i = 0; i < notes.length - 1; i++) {
+      const a = inferDurationType(notes[i]);
+      const b = inferDurationType(notes[i + 1]);
+      const aBeamable = (a === 'eighth' || a === 'sixteenth') && notes[i].midi !== null;
+      const bBeamable = (b === 'eighth' || b === 'sixteenth') && notes[i + 1].midi !== null;
+      if (aBeamable && bBeamable && !pairs[i - 1]) {
+        pairs[i] = true;
+      }
+    }
+    return pairs;
+  }, [notes]);
+
+  const beatsPerMeasure = hymn.timeSignature[0] || 4;
+  let runningBeats = 0;
+
+  return (
+    <div className="w-full overflow-x-auto bg-[#0F0D10] border border-[#242026] px-3 py-3">
+      <svg viewBox={`0 0 ${width} 152`} className="w-full min-w-[700px] h-36 select-none">
+        {/* 5 Staff Lines */}
+        {[46, 58, 70, 82, 94].map((y) => (
+          <line
+            key={y}
+            x1="28"
+            y1={y}
+            x2={width - 28}
+            y2={y}
+            stroke="#322E35"
+            strokeWidth="1"
+          />
+        ))}
+
+        {/* Treble Clef */}
+        <text x="36" y="88" fontSize="56" fontFamily="serif" fill="#9E98A3">
+          𝄞
+        </text>
+
+        {/* Key Signature Sharps / Flats */}
+        {hymn.keySharpsFlats > 0 &&
+          [46, 64, 40].slice(0, hymn.keySharpsFlats).map((ky, i) => (
+            <text
+              key={`sharp-${i}`}
+              x={76 + i * 9}
+              y={ky + 4}
+              fontSize="14"
+              fontFamily="serif"
+              fill="#8E8894"
+            >
+              ♯
+            </text>
+          ))}
+        {hymn.keySharpsFlats < 0 &&
+          [70, 52, 76].slice(0, Math.abs(hymn.keySharpsFlats)).map((ky, i) => (
+            <text
+              key={`flat-${i}`}
+              x={76 + i * 9}
+              y={ky + 4}
+              fontSize="15"
+              fontFamily="serif"
+              fill="#8E8894"
+            >
+              ♭
+            </text>
+          ))}
+
+        {/* Time Signature Stack */}
+        <g fontFamily="serif" fontWeight="bold" fontSize="18" fill="#D5CFD9" textAnchor="middle">
+          <text x="114" y="67">
+            {hymn.timeSignature[0]}
+          </text>
+          <text x="114" y="91">
+            {hymn.timeSignature[1]}
+          </text>
+        </g>
+
+        {/* Engraved Notes, Beamed Groups, Vector Rests & Symbols */}
+        {notes.map((ev, idx) => {
+          const x = startX + idx * noteGap;
+          const isCurrent = activeNoteIndex === idx;
+          const durType = inferDurationType(ev);
+          const color = isCurrent ? '#F3C64F' : '#58C4B6';
+
+          const prevBeats = runningBeats;
+          runningBeats += ev.beats;
+          const drawBarlineAfter =
+            idx < notes.length - 1 &&
+            Math.floor(runningBeats / beatsPerMeasure) > Math.floor(prevBeats / beatsPerMeasure);
+
+          if (ev.midi === null) {
+            return (
+              <g key={idx} onClick={() => onSelectBeat(idx)} className="cursor-pointer">
+                {isCurrent && (
+                  <rect x={x - 14} y="22" width="28" height="104" fill="#F3C64F" fillOpacity="0.12" />
+                )}
+
+                {durType === 'whole' && (
+                  <rect x={x - 6} y="58" width="12" height="5" fill={isCurrent ? '#F3C64F' : '#B8B2BD'} />
+                )}
+                {(durType === 'half' || durType === 'dotted-half') && (
+                  <rect x={x - 6} y="65" width="12" height="5" fill={isCurrent ? '#F3C64F' : '#B8B2BD'} />
+                )}
+                {(durType === 'quarter' || durType === 'dotted-quarter') && (
+                  <path
+                    d={`M ${x - 3} 52 L ${x + 4} 60 L ${x - 3} 67 L ${x + 4} 75 C ${x - 2} 75 ${x - 3} 80 ${x + 2} 84`}
+                    fill="none"
+                    stroke={isCurrent ? '#F3C64F' : '#B8B2BD'}
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {durType === 'eighth' && (
+                  <g stroke={isCurrent ? '#F3C64F' : '#B8B2BD'} fill={isCurrent ? '#F3C64F' : '#B8B2BD'}>
+                    <circle cx={x - 2} cy="62" r="2.3" />
+                    <path d={`M ${x - 2} 62 Q ${x + 3} 65 ${x + 5} 60 L ${x} 80`} fill="none" strokeWidth="2" />
+                  </g>
+                )}
+                {durType === 'sixteenth' && (
+                  <g stroke={isCurrent ? '#F3C64F' : '#B8B2BD'} fill={isCurrent ? '#F3C64F' : '#B8B2BD'}>
+                    <circle cx={x - 2} cy="58" r="2.1" />
+                    <circle cx={x - 3} cy="66" r="2.1" />
+                    <path d={`M ${x - 2} 58 Q ${x + 3} 61 ${x + 5} 56 L ${x - 1} 82`} fill="none" strokeWidth="1.9" />
+                  </g>
+                )}
+
+                {ev.syllable && (
+                  <text
+                    x={x}
+                    y="136"
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fontFamily="monospace"
+                    fill="#6E6873"
+                  >
+                    {ev.syllable}
+                  </text>
+                )}
+                {drawBarlineAfter && (
+                  <line
+                    x1={x + noteGap / 2}
+                    y1="46"
+                    x2={x + noteGap / 2}
+                    y2="94"
+                    stroke="#3C3740"
+                    strokeWidth="1"
+                  />
+                )}
+              </g>
+            );
+          }
+
+          const y = pitchToY(ev.midi);
+          const isWhole = durType === 'whole';
+          const isOpenHead = durType === 'whole' || durType === 'half' || durType === 'dotted-half';
+          const isDotted = durType === 'dotted-half' || durType === 'dotted-quarter';
+          const hasStem = !isWhole;
+
+          const isBeamStart = beamPairedWithNext[idx];
+          const isBeamEnd = idx > 0 && beamPairedWithNext[idx - 1];
+          const isBeamed = isBeamStart || isBeamEnd;
+
+          const pairAnchorY =
+            isBeamEnd && notes[idx - 1].midi !== null ? pitchToY(notes[idx - 1].midi!) : y;
+          const stemUp = pairAnchorY >= 70;
+          const stemX = stemUp ? x + 5.6 : x - 5.6;
+          const stemEndY = stemUp ? y - 30 : y + 30;
+          const bassNote = hymn.parts.B?.[idx];
+
+          const accidentalSymbol =
+            ev.accidental === 'sharp'
+              ? '♯'
+              : ev.accidental === 'flat'
+              ? '♭'
+              : ev.accidental === 'natural'
+              ? '♮'
+              : null;
+
+          return (
+            <g key={idx} onClick={() => onSelectBeat(idx)} className="cursor-pointer">
+              {isCurrent && (
+                <rect x={x - 14} y="22" width="28" height="104" fill="#F3C64F" fillOpacity="0.12" />
+              )}
+
+              {ev.midi + transpose <= 60 && (
+                <line x1={x - 10} y1="106" x2={x + 10} y2="106" stroke="#4D4752" strokeWidth="1.2" />
+              )}
+              {ev.midi + transpose >= 81 && (
+                <line x1={x - 10} y1="34" x2={x + 10} y2="34" stroke="#4D4752" strokeWidth="1.2" />
+              )}
+
+              {showHarmony && bassNote?.midi && (
+                <ellipse
+                  cx={x}
+                  cy={Math.min(104, pitchToY(bassNote.midi + 12))}
+                  rx="4.2"
+                  ry="3"
+                  transform={`rotate(-18 ${x} ${Math.min(104, pitchToY(bassNote.midi + 12))})`}
+                  fill="#6E6873"
+                  opacity="0.5"
+                />
+              )}
+
+              {accidentalSymbol && (
+                <text
+                  x={x - 14}
+                  y={y + 5}
+                  fontSize="15"
+                  fontFamily="serif"
+                  fill={isCurrent ? '#F3C64F' : '#E6E1E8'}
+                >
+                  {accidentalSymbol}
+                </text>
+              )}
+
+              {hasStem && (
+                <line
+                  x1={stemX}
+                  y1={y}
+                  x2={stemX}
+                  y2={stemEndY}
+                  stroke={color}
+                  strokeWidth="1.6"
+                />
+              )}
+
+              {isBeamStart &&
+                notes[idx + 1].midi !== null &&
+                (() => {
+                  const nextY = pitchToY(notes[idx + 1].midi!);
+                  const nextStemX = stemUp ? x + noteGap + 5.6 : x + noteGap - 5.6;
+                  const nextStemEndY = stemUp ? nextY - 30 : nextY + 30;
+                  const nextDur = inferDurationType(notes[idx + 1]);
+                  const bothSixteenth = durType === 'sixteenth' && nextDur === 'sixteenth';
+                  const beamOffset = stemUp ? 5.5 : -5.5;
+
+                  return (
+                    <g>
+                      <line
+                        x1={stemX}
+                        y1={stemEndY}
+                        x2={nextStemX}
+                        y2={nextStemEndY}
+                        stroke={color}
+                        strokeWidth="3.6"
+                        strokeLinecap="butt"
+                      />
+                      {bothSixteenth && (
+                        <line
+                          x1={stemX}
+                          y1={stemEndY + beamOffset}
+                          x2={nextStemX}
+                          y2={nextStemEndY + beamOffset}
+                          stroke={color}
+                          strokeWidth="3.2"
+                          strokeLinecap="butt"
+                        />
+                      )}
+                    </g>
+                  );
+                })()}
+
+              {!isBeamed && (durType === 'eighth' || durType === 'sixteenth') && (
+                <path
+                  d={
+                    stemUp
+                      ? `M ${stemX} ${stemEndY} C ${stemX + 7} ${stemEndY + 3} ${stemX + 9} ${stemEndY + 10} ${stemX + 6} ${stemEndY + 15}`
+                      : `M ${stemX} ${stemEndY} C ${stemX + 7} ${stemEndY - 3} ${stemX + 9} ${stemEndY - 10} ${stemX + 6} ${stemEndY - 15}`
+                  }
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              )}
+              {!isBeamed && durType === 'sixteenth' && (
+                <path
+                  d={
+                    stemUp
+                      ? `M ${stemX} ${stemEndY + 6} C ${stemX + 7} ${stemEndY + 9} ${stemX + 9} ${stemEndY + 16} ${stemX + 6} ${stemEndY + 21}`
+                      : `M ${stemX} ${stemEndY - 6} C ${stemX + 7} ${stemEndY - 9} ${stemX + 9} ${stemEndY - 16} ${stemX + 6} ${stemEndY - 21}`
+                  }
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              )}
+
+              {isWhole ? (
+                <g transform={`translate(${x}, ${y})`}>
+                  <ellipse
+                    cx="0"
+                    cy="0"
+                    rx="7.4"
+                    ry="4.8"
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="2.1"
+                  />
+                  <ellipse
+                    cx="0"
+                    cy="0"
+                    rx="3.3"
+                    ry="4.1"
+                    transform="rotate(-24)"
+                    fill="#0F0D10"
+                  />
+                </g>
+              ) : (
+                <ellipse
+                  cx={x}
+                  cy={y}
+                  rx="6"
+                  ry="4.2"
+                  transform={`rotate(-20 ${x} ${y})`}
+                  fill={isOpenHead ? '#0F0D10' : color}
+                  stroke={color}
+                  strokeWidth="1.9"
+                />
+              )}
+
+              {isDotted && <circle cx={x + 10.5} cy={y - 1.5} r="2" fill={color} />}
+
+              {ev.articulation === 'fermata' && (
+                <g transform={`translate(${x}, ${Math.min(y - 16, 28)})`}>
+                  <path d="M -8 4 A 8 7 0 0 1 8 4" fill="none" stroke="#F3C64F" strokeWidth="1.5" />
+                  <circle cx="0" cy="2.5" r="1.5" fill="#F3C64F" />
+                </g>
+              )}
+              {ev.articulation === 'accent' && (
+                <text x={x} y={y - 12} textAnchor="middle" fontSize="12" fontFamily="monospace" fill="#F3C64F">
+                  &gt;
+                </text>
+              )}
+              {ev.articulation === 'staccato' && (
+                <circle cx={x} cy={stemUp ? y + 9 : y - 9} r="1.8" fill="#F3C64F" />
+              )}
+              {ev.articulation === 'tenuto' && (
+                <line
+                  x1={x - 5}
+                  y1={stemUp ? y + 9 : y - 9}
+                  x2={x + 5}
+                  y2={stemUp ? y + 9 : y - 9}
+                  stroke="#F3C64F"
+                  strokeWidth="1.6"
+                />
+              )}
+
+              {ev.tieToNext && idx < notes.length - 1 && (
+                <path
+                  d={`M ${x + 5} ${y + 6} Q ${x + noteGap / 2} ${y + 15} ${x + noteGap - 5} ${y + 6}`}
+                  fill="none"
+                  stroke="#9E98A3"
+                  strokeWidth="1.2"
+                />
+              )}
+
+              {ev.dynamic && (
+                <text
+                  x={x}
+                  y="119"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontFamily="serif"
+                  fontStyle="italic"
+                  fontWeight="bold"
+                  fill="#F3C64F"
+                >
+                  {ev.dynamic}
+                </text>
+              )}
+
+              {ev.syllable && (
+                <text
+                  x={x}
+                  y="136"
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fontFamily="monospace"
+                  fill={isCurrent ? '#F3C64F' : '#7A7480'}
+                >
+                  {ev.syllable}
+                </text>
+              )}
+
+              {drawBarlineAfter && (
+                <line
+                  x1={x + noteGap / 2}
+                  y1="46"
+                  x2={x + noteGap / 2}
+                  y2="94"
+                  stroke="#3C3740"
+                  strokeWidth="1"
+                />
+              )}
+            </g>
+          );
+        })}
+
+        <line x1={width - 33} y1="46" x2={width - 33} y2="94" stroke="#4D4752" strokeWidth="1" />
+        <line x1={width - 28} y1="46" x2={width - 28} y2="94" stroke="#9E98A3" strokeWidth="2.4" />
+      </svg>
+    </div>
+  );
+};
+
+// ============================================================================
+// MAIN APPLICATION: SANCTUARY · VESPER // CADENCE HYMNAL
+// ============================================================================
+
+export default function HymnalApp() {
+  const [activeTab, setActiveTab] = useState<StudioTab>('hymnal');
+  const [instrument, setInstrument] = useState<InstrumentVoice>('PIPE ORGAN');
+  const [transpose, setTranspose] = useState<number>(0);
+
+  const [selectedNumber, setSelectedNumber] = useState<number>(HYMNAL_CATALOG[0].number);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [activeNoteIndex, setActiveNoteIndex] = useState<number | null>(null);
+  const [bpm, setBpm] = useState<number>(HYMNAL_CATALOG[0].defaultTempo);
+  const [harmonyMode, setHarmonyMode] = useState<boolean>(true);
+  const [activeChordPad, setActiveChordPad] = useState<string | null>(null);
+  const [editableNotes, setEditableNotes] = useState<NoteEvent[]>(HYMNAL_CATALOG[0].parts.S);
+  const [showSymbolPalette, setShowSymbolPalette] = useState<boolean>(true);
+
+  const [sustainPedal, setSustainPedal] = useState<boolean>(false);
+  const [pressedMidis, setPressedMidis] = useState<number[]>([]);
+
+  const [metroRunning, setMetroRunning] = useState<boolean>(false);
+  const [metroBpm, setMetroBpm] = useState<number>(96);
+  const [metroMeter, setMetroMeter] = useState<'2/4' | '3/4' | '4/4' | '6/8'>('4/4');
+  const [metroBeat, setMetroBeat] = useState<number>(0);
+  const [activeRefPitch, setActiveRefPitch] = useState<string | null>(null);
+  const tapTimesRef = useRef<number[]>([]);
+
+  const [earStreak, setEarStreak] = useState<number>(0);
+  const [earTargetIdx, setEarTargetIdx] = useState<number>(0);
+  const [earFeedback, setEarFeedback] = useState<string>(
+    'Press HEAR ARPEGGIO or HEAR TOGETHER then identify the interval or triad!'
+  );
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const hymnTimerRef = useRef<number | null>(null);
+
+  const selectedHymn = useMemo(
+    () => HYMNAL_CATALOG.find((h) => h.number === selectedNumber) || HYMNAL_CATALOG[0],
+    [selectedNumber]
+  );
+
+  const filteredHymns = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return HYMNAL_CATALOG;
+    return HYMNAL_CATALOG.filter(
+      (h) =>
+        String(h.number).startsWith(q) ||
+        `#${h.number}` === q ||
+        h.title.toLowerCase().includes(q) ||
+        h.authorMeta.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
+  const getAudioContext = () => {
+    if (!audioCtxRef.current) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audioCtxRef.current = new Ctx();
+    }
+    if (audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
+    return audioCtxRef.current;
+  };
+
+  const triggerTone = (midi: number, durationSec = 0.65, gainLevel = 0.12) => {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    const freq = midiToFreq(midi, transpose);
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    if (instrument === 'PIPE ORGAN') {
+      osc.type = 'triangle';
+    } else if (instrument === 'GRAND PIANO') {
+      osc.type = 'sawtooth';
+    } else {
+      osc.type = 'sine';
+    }
+
+    osc.frequency.setValueAtTime(freq, now);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(instrument === 'GRAND PIANO' ? 1400 : 2200, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + durationSec + 0.02);
+  };
+
+  const triggerChord = (midis: number[], durationSec = 0.9) => {
+    midis.forEach((m, i) => {
+      triggerTone(m, durationSec, i === 0 ? 0.11 : 0.075);
+    });
+  };
+
+  const stopHymn = () => {
+    setIsPlaying(false);
+    setActiveNoteIndex(null);
+    if (hymnTimerRef.current) {
+      window.clearTimeout(hymnTimerRef.current);
+      hymnTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const notes = editableNotes;
+    const idx = activeNoteIndex === null ? 0 : activeNoteIndex;
+
+    if (idx >= notes.length) {
+      stopHymn();
+      return;
+    }
+
+    const current = notes[idx];
+    const secPerBeat = 60 / bpm;
+    const dur = current.beats * secPerBeat;
+
+    if (current.midi !== null) {
+      triggerTone(current.midi, Math.max(0.14, dur * 0.95), 0.13);
+      if (harmonyMode) {
+        const alto = selectedHymn.parts.A?.[idx]?.midi;
+        const bass = selectedHymn.parts.B?.[idx]?.midi;
+        if (alto) triggerTone(alto, Math.max(0.14, dur * 0.95), 0.07);
+        if (bass) triggerTone(bass, Math.max(0.14, dur * 0.95), 0.09);
+      }
+    }
+
+    hymnTimerRef.current = window.setTimeout(() => {
+      setActiveNoteIndex(idx + 1);
+    }, dur * 1000);
+
+    return () => {
+      if (hymnTimerRef.current) window.clearTimeout(hymnTimerRef.current);
+    };
+  }, [isPlaying, activeNoteIndex, editableNotes, selectedHymn, bpm, transpose, harmonyMode, instrument]);
+
+  useEffect(() => {
+    if (activeTab !== 'keyboard') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const key = e.key.toUpperCase();
+      const match = KEYBOARD_NOTES.find((k) => k.keyHint === key);
+      if (match) {
+        handlePlayKeyboardKey(match.midi);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  useEffect(() => {
+    if (!metroRunning || activeTab !== 'metronome') {
+      setMetroBeat(0);
+      return;
+    }
+    const beatsPerBar = Number(metroMeter.split('/')[0]);
+    let beatCounter = 1;
+
+    const tick = () => {
+      setMetroBeat(beatCounter);
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(beatCounter === 1 ? 880 : 587.3, ctx.currentTime);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.07);
+
+      beatCounter = beatCounter >= beatsPerBar ? 1 : beatCounter + 1;
+    };
+
+    tick();
+    const interval = window.setInterval(tick, (60 / metroBpm) * 1000);
+    return () => window.clearInterval(interval);
+  }, [metroRunning, metroBpm, metroMeter, activeTab]);
+
+  const handlePlayKeyboardKey = (midi: number) => {
+    triggerTone(midi, sustainPedal ? 1.8 : 0.65, 0.14);
+    setPressedMidis((prev) => [...prev, midi]);
+    setTimeout(() => {
+      setPressedMidis((prev) => prev.filter((m) => m !== midi));
+    }, 240);
+  };
+
+  const handleTapTempo = () => {
+    const now = performance.now();
+    const taps = [...tapTimesRef.current, now].slice(-4);
+    tapTimesRef.current = taps;
+    if (taps.length >= 2) {
+      const diffs = taps.slice(1).map((t, i) => t - taps[i]);
+      const avgMs = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+      const computedBpm = Math.min(208, Math.max(40, Math.round(60000 / avgMs)));
+      setMetroBpm(computedBpm);
+    }
+  };
+
+  const playEarChallenge = (mode: 'arpeggio' | 'together') => {
+    const challenge = EAR_CHALLENGES[earTargetIdx];
+    const rootMidi = 60;
+    challenge.offsets.forEach((offset, i) => {
+      const delayMs = mode === 'arpeggio' ? i * 360 : 0;
+      window.setTimeout(() => {
+        triggerTone(rootMidi + offset, 0.85, 0.12);
+      }, delayMs);
+    });
+  };
+
+  const handleGuessEar = (guessIndex: number) => {
+    if (guessIndex === earTargetIdx) {
+      setEarStreak((s) => s + 1);
+      const nextIdx = (earTargetIdx + 1 + Math.floor(Math.random() * 4)) % EAR_CHALLENGES.length;
+      setEarTargetIdx(nextIdx);
+      setEarFeedback(`CORRECT — ${EAR_CHALLENGES[guessIndex].name.toUpperCase()}! Ready for next.`);
+    } else {
+      setEarStreak(0);
+      setEarFeedback(`NOT QUITE — Listen again and compare the interval spacing.`);
+    }
+  };
+
+  const beatsPerBar = Number(metroMeter.split('/')[0]);
+  const pendulumAngle = !metroRunning || metroBeat === 0 ? 0 : metroBeat % 2 === 1 ? -22 : 22;
+
+  return (
+    <div className="min-h-screen bg-[#121013] text-[#E6E1E8] font-sans antialiased selection:bg-[#F3C64F] selection:text-[#121013] flex flex-col">
+      {/* MINIMAL TOP HEADER */}
+      <header className="border-b border-[#28242A] bg-[#141216] px-4 sm:px-8 py-3">
+        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-bold text-base tracking-tight text-[#F3C64F]">
+              Sanctuary · Vesper
+            </span>
+            <span className="text-[11px] font-mono text-[#7E7884]">CADENCE HYMNAL</span>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] font-mono text-[#58C4B6]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#58C4B6]" />
+            <span>OFFLINE AUDIO ENGINE</span>
+          </div>
+        </div>
+      </header>
+
+      {/* STUDIO MODE TABS + GLOBAL VOICE & KEY TRANSPOSE CONTROLS */}
+      <div className="max-w-[1520px] w-full mx-auto px-4 sm:px-8 pt-5 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <nav className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'hymnal', label: '01 · HYMNAL & STAFF' },
+              { id: 'keyboard', label: '02 · PIANO / ORGAN' },
+              { id: 'metronome', label: '03 · METRONOME & TUNER' },
+              { id: 'ear-training', label: '04 · EAR TRAINING' },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  if (tab.id !== 'hymnal') stopHymn();
+                  setActiveTab(tab.id);
+                }}
+                className={`px-3.5 py-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
+                  active
+                    ? 'bg-[#F3C64F] text-[#121013] border-[#F3C64F] font-bold'
+                    : 'bg-[#171519] text-[#A8A2AD] border-[#2C282E] hover:border-[#4B454F] hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={instrument}
+            onChange={(e) => setInstrument(e.target.value as InstrumentVoice)}
+            className="bg-[#171519] border border-[#2C282E] text-[11px] font-mono text-[#E6E1E8] px-3 py-2 focus:outline-none focus:border-[#F3C64F]"
+          >
+            <option value="PIPE ORGAN">PIPE ORGAN</option>
+            <option value="GRAND PIANO">GRAND PIANO</option>
+            <option value="CELESTA CHIME">CELESTA CHIME</option>
+          </select>
+
+          <div className="flex items-center border border-[#2C282E] bg-[#171519] text-[11px] font-mono">
+            <button
+              onClick={() => setTranspose((t) => Math.max(-6, t - 1))}
+              className="px-2.5 py-2 text-[#A8A2AD] hover:text-white"
+              title="Transpose Down"
+            >
+              -
+            </button>
+            <span className="px-2.5 py-2 text-[#E6E1E8] border-x border-[#2C282E]">
+              KEY {transpose >= 0 ? `+${transpose}` : transpose}
+            </span>
+            <button
+              onClick={() => setTranspose((t) => Math.min(6, t + 1))}
+              className="px-2.5 py-2 text-[#A8A2AD] hover:text-white"
+              title="Transpose Up"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN VIEWPORT CONTENT */}
+      <main className="max-w-[1520px] w-full mx-auto px-4 sm:px-8 pb-8 flex-1">
+        {/* 01 · HYMNAL & STAFF */}
+        {activeTab === 'hymnal' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <ArchitecturalFrame className="lg:col-span-4 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8E8894]">
+                  HYMNAL INDEX ({filteredHymns.length})
+                </span>
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#6E6873] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search hymn # or title..."
+                  className="w-full pl-9 pr-3 py-2 bg-[#110F12] border border-[#28242A] text-xs font-mono text-[#E6E1E8] placeholder:text-[#5E5863] focus:outline-none focus:border-[#F3C64F]"
+                />
+              </div>
+
+              <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-0.5">
+                {filteredHymns.map((hymn) => {
+                  const isSelected = hymn.number === selectedHymn.number;
+                  return (
+                    <button
+                      key={hymn.number}
+                      onClick={() => {
+                        stopHymn();
+                        setSelectedNumber(hymn.number);
+                        setEditableNotes(hymn.parts.S);
+                        setBpm(hymn.defaultTempo);
+                      }}
+                      className={`w-full text-left px-3.5 py-3 border transition-colors ${
+                        isSelected
+                          ? 'bg-[#1D1A16] border-[#F3C64F]'
+                          : 'bg-[#141216] border-[#242026] hover:border-[#3E3942]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-sm font-medium ${
+                            isSelected ? 'text-[#F3C64F]' : 'text-[#EAE5ED]'
+                          }`}
+                        >
+                          {String(hymn.number).padStart(3, '0')} · {hymn.title}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-mono text-[#76707C] mt-0.5">
+                        {hymn.keySignature} · {hymn.authorMeta}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </ArchitecturalFrame>
+
+            <ArchitecturalFrame className="lg:col-span-8 p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-[#8E8894] block">
+                    HYMN #{String(selectedHymn.number).padStart(3, '0')} ·{' '}
+                    {selectedHymn.keySignature.toUpperCase()} · {selectedHymn.timeSignature[0]}/
+                    {selectedHymn.timeSignature[1]}
+                  </span>
+                  <h1 className="text-xl sm:text-2xl font-semibold text-white mt-0.5 tracking-tight">
+                    {selectedHymn.title}
+                  </h1>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    onClick={() => setShowSymbolPalette((s) => !s)}
+                    className={`px-2.5 py-1.5 text-[10px] font-mono uppercase border transition-colors ${
+                      showSymbolPalette
+                        ? 'border-[#58C4B6]/60 text-[#58C4B6] bg-[#142020]'
+                        : 'border-[#2C282E] text-[#8E8894]'
+                    }`}
+                  >
+                    SYMBOLS
+                  </button>
+
+                  <button
+                    onClick={() => setHarmonyMode((h) => !h)}
+                    className={`px-2.5 py-1.5 text-[10px] font-mono uppercase border transition-colors ${
+                      harmonyMode
+                        ? 'border-[#F3C64F]/60 text-[#F3C64F] bg-[#211D18]'
+                        : 'border-[#2C282E] text-[#8E8894]'
+                    }`}
+                  >
+                    {harmonyMode ? '4-PART' : 'SOLO'}
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono text-[#A8A2AD]">{bpm} BPM</span>
+                    <input
+                      type="range"
+                      min={60}
+                      max={152}
+                      value={bpm}
+                      onChange={(e) => setBpm(Number(e.target.value))}
+                      className="w-20 accent-[#F3C64F]"
+                    />
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (isPlaying) {
+                        stopHymn();
+                      } else {
+                        setActiveNoteIndex(0);
+                        setIsPlaying(true);
+                      }
+                    }}
+                    className={`px-3.5 py-1.5 border text-[11px] font-mono uppercase tracking-wider flex items-center gap-2 transition-colors ${
+                      isPlaying
+                        ? 'bg-[#2B1B1E] border-[#E87A90] text-[#E87A90]'
+                        : 'bg-[#172424] border-[#58C4B6] text-[#58C4B6] hover:bg-[#58C4B6] hover:text-[#121013]'
+                    }`}
+                  >
+                    {isPlaying ? (
+                      <>
+                        <Square className="w-3 h-3 fill-current" />
+                        <span>STOP</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>PLAY</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <DarkStaffRenderer
+                hymn={selectedHymn}
+                customNotes={editableNotes}
+                activeNoteIndex={activeNoteIndex}
+                transpose={transpose}
+                showHarmony={harmonyMode}
+                onSelectBeat={(idx) => {
+                  setActiveNoteIndex(idx);
+                  setIsPlaying(true);
+                }}
+              />
+
+              {showSymbolPalette && (
+                <div className="bg-[#110F12] border border-[#242026] p-3 space-y-2.5">
+                  <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#8E8894]">
+                    <span>NOTATION SYMBOL PALETTE (APPEND TO STAFF TO TEST TIMING & PITCH)</span>
+                    <button
+                      onClick={() => setEditableNotes(selectedHymn.parts.S)}
+                      className="text-[#F3C64F] hover:underline flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>RESET SCORE</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { glyphKind: 'whole', label: 'Whole (4)', beats: 4, durationType: 'whole', midi: 67 },
+                        { glyphKind: 'dotted-half', label: 'Dot Half (3)', beats: 3, durationType: 'dotted-half', midi: 69 },
+                        { glyphKind: 'half', label: 'Half (2)', beats: 2, durationType: 'half', midi: 71 },
+                        { glyphKind: 'dotted-quarter', label: 'Dot 1/4 (1.5)', beats: 1.5, durationType: 'dotted-quarter', midi: 72 },
+                        { glyphKind: 'quarter', label: 'Quarter (1)', beats: 1, durationType: 'quarter', midi: 67 },
+                        { glyphKind: 'eighth', label: 'Eighth (0.5)', beats: 0.5, durationType: 'eighth', midi: 69 },
+                        { glyphKind: 'sixteenth', label: '16th (0.25)', beats: 0.25, durationType: 'sixteenth', midi: 71 },
+                        { glyphKind: 'rest-quarter', label: '1/4 Rest', beats: 1, durationType: 'quarter', midi: null },
+                        { glyphKind: 'rest-half', label: '1/2 Rest', beats: 2, durationType: 'half', midi: null },
+                      ] as const
+                    ).map((sym) => (
+                      <button
+                        key={sym.label}
+                        onClick={() => {
+                          if (sym.midi !== null) triggerTone(sym.midi, 0.35, 0.1);
+                          setEditableNotes((prev) => [
+                            ...prev,
+                            {
+                              midi: sym.midi,
+                              beats: sym.beats,
+                              durationType: sym.durationType,
+                              syllable: sym.label.split(' ')[0],
+                            },
+                          ]);
+                        }}
+                        className="px-2.5 py-1 bg-[#171519] hover:bg-[#211E24] border border-[#2A262D] hover:border-[#58C4B6] text-xs font-mono text-[#E6E1E8] flex items-center gap-1.5 transition-colors"
+                      >
+                        <MiniNoteGlyph kind={sym.glyphKind} />
+                        <span className="text-[10px] text-[#9E98A3]">{sym.label}</span>
+                      </button>
+                    ))}
+
+                    {(
+                      [
+                        { glyph: '♯', label: 'Sharp', patch: { accidental: 'sharp' as AccidentalType } },
+                        { glyph: '♭', label: 'Flat', patch: { accidental: 'flat' as AccidentalType } },
+                        { glyph: '♮', label: 'Natural', patch: { accidental: 'natural' as AccidentalType } },
+                        { glyph: '𝄐', label: 'Fermata', patch: { articulation: 'fermata' as ArticulationType } },
+                        { glyph: '⌒', label: 'Tie', patch: { tieToNext: true } },
+                        { glyph: 'f', label: 'Forte', patch: { dynamic: 'f' as DynamicMarking } },
+                      ] as const
+                    ).map((mod) => (
+                      <button
+                        key={mod.label}
+                        onClick={() =>
+                          setEditableNotes((prev) => {
+                            if (prev.length === 0) return prev;
+                            const copy = [...prev];
+                            copy[copy.length - 1] = { ...copy[copy.length - 1], ...mod.patch };
+                            return copy;
+                          })
+                        }
+                        className="px-2 py-1 bg-[#171519] hover:bg-[#211D18] border border-[#2A262D] hover:border-[#F3C64F] text-[10px] font-mono text-[#F3C64F]"
+                        title={`Apply ${mod.label} to last note`}
+                      >
+                        {mod.glyph} {mod.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1 pb-4 border-b border-[#242026]">
+                <span className="text-[11px] font-mono uppercase text-[#76707C] mr-1">
+                  CHORD PADS:
+                </span>
+                {selectedHymn.chordPads.map((chord, i) => {
+                  const isActive = activeChordPad === `${chord}-${i}`;
+                  return (
+                    <button
+                      key={`${chord}-${i}`}
+                      onClick={() => {
+                        const notes = CHORD_VOICINGS[chord] || [48, 60, 64, 67];
+                        triggerChord(notes, 0.95);
+                        setActiveChordPad(`${chord}-${i}`);
+                        setTimeout(() => setActiveChordPad(null), 320);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-mono border transition-colors ${
+                        isActive
+                          ? 'bg-[#F3C64F] text-[#121013] border-[#F3C64F] font-bold'
+                          : 'bg-[#18161A] border-[#2E2A30] text-[#E6E1E8] hover:border-[#F3C64F]'
+                      }`}
+                    >
+                      {chord}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-4 pt-1">
+                {selectedHymn.verses.map((stanza, vIdx) => (
+                  <div key={vIdx} className="space-y-1.5 font-serif italic text-base text-[#DCD7E0]">
+                    {stanza.map((line, lIdx) => (
+                      <p key={lIdx}>
+                        {lIdx === 0 ? `${vIdx + 1}. ` : ''}
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </ArchitecturalFrame>
+          </div>
+        )}
+
+        {/* 02 · PIANO / ORGAN POLYPHONIC KEYBOARD */}
+        {activeTab === 'keyboard' && (
+          <ArchitecturalFrame className="p-6 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#F3C64F]">
+                POLYPHONIC MANUAL · CLICK OR KEYS A–L / W–U
+              </span>
+
+              <label className="flex items-center gap-2 text-xs font-mono text-[#E6E1E8] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={sustainPedal}
+                  onChange={(e) => setSustainPedal(e.target.checked)}
+                  className="accent-[#F3C64F]"
+                />
+                <span>Sustain Pedal</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-5 sm:grid-cols-15 gap-1.5">
+              {KEYBOARD_NOTES.map((keyObj) => {
+                const isPressed = pressedMidis.includes(keyObj.midi);
+                const freqHz = midiToFreq(keyObj.midi, transpose).toFixed(0);
+                return (
+                  <button
+                    key={keyObj.note}
+                    onMouseDown={() => handlePlayKeyboardKey(keyObj.midi)}
+                    className={`h-44 sm:h-52 border flex flex-col items-center justify-between py-3 transition-all active:translate-y-0.5 select-none ${
+                      keyObj.isBlack
+                        ? isPressed
+                          ? 'bg-[#2C2630] border-[#F3C64F] text-[#F3C64F]'
+                          : 'bg-[#121013] border-[#2C282E] text-[#E6E1E8] hover:border-[#58C4B6]'
+                        : isPressed
+                        ? 'bg-[#F3C64F] border-[#F3C64F] text-[#121013]'
+                        : 'bg-[#F3EFE4] border-[#D8D1C1] text-[#1A1715] hover:bg-white'
+                    }`}
+                  >
+                    <span className="text-[10px] font-mono opacity-60">[{keyObj.keyHint}]</span>
+                    <div className="text-center">
+                      <span className="text-xs font-mono font-bold block">{keyObj.note}</span>
+                      <span className="text-[9px] font-mono opacity-55">{freqHz}Hz</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#242026]">
+              <span className="text-[11px] font-mono uppercase text-[#7E7884] mr-2">
+                INSTANT TRIADS:
+              </span>
+              {['C', 'F', 'G', 'Am', 'D', 'Em', 'Eb', 'Bb'].map((triad) => (
+                <button
+                  key={triad}
+                  onClick={() => triggerChord(CHORD_VOICINGS[triad], 1.1)}
+                  className="px-3.5 py-1.5 bg-[#18161A] hover:bg-[#232026] border border-[#2E2A30] hover:border-[#F3C64F] text-xs font-mono text-white"
+                >
+                  {triad}
+                </button>
+              ))}
+            </div>
+          </ArchitecturalFrame>
+        )}
+
+        {/* 03 · METRONOME & TUNER */}
+        {activeTab === 'metronome' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ArchitecturalFrame className="p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono uppercase tracking-wider text-[#F3C64F]">
+                  PENDULUM METRONOME ({metroBpm} BPM)
+                </span>
+
+                <div className="flex items-center gap-1">
+                  {(['2/4', '3/4', '4/4', '6/8'] as const).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setMetroMeter(m)}
+                      className={`px-2 py-1 text-[10px] font-mono border ${
+                        metroMeter === m
+                          ? 'bg-[#172424] border-[#58C4B6] text-[#58C4B6]'
+                          : 'bg-[#18161A] border-[#2C282E] text-[#8E8894]'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="h-36 bg-[#110F12] border border-[#262228] flex items-center justify-center relative overflow-hidden">
+                <svg viewBox="0 0 120 110" className="w-28 h-28">
+                  <polygon
+                    points="60,10 42,102 78,102"
+                    fill="none"
+                    stroke="#3E3942"
+                    strokeWidth="1.5"
+                  />
+                  <g
+                    style={{
+                      transform: `rotate(${pendulumAngle}deg)`,
+                      transformOrigin: '60px 96px',
+                      transition: 'transform 160ms ease-out',
+                    }}
+                  >
+                    <line x1="60" y1="96" x2="60" y2="20" stroke="#F3C64F" strokeWidth="2" />
+                    <rect x="54" y="42" width="12" height="10" fill="#58C4B6" />
+                    <circle cx="60" cy="96" r="3.5" fill="#F3C64F" />
+                  </g>
+                </svg>
+              </div>
+
+              <div className="flex items-center justify-center gap-3">
+                {Array.from({ length: beatsPerBar }, (_, i) => i + 1).map((b) => (
+                  <div
+                    key={b}
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-mono transition-colors ${
+                      metroBeat === b
+                        ? b === 1
+                          ? 'bg-[#F3C64F] text-[#121013] border-[#F3C64F] font-bold'
+                          : 'bg-[#58C4B6] text-[#121013] border-[#58C4B6] font-bold'
+                        : 'border-[#2E2A30] text-[#7E7884]'
+                    }`}
+                  >
+                    {b}
+                  </div>
+                ))}
+              </div>
+
+              <input
+                type="range"
+                min={40}
+                max={208}
+                value={metroBpm}
+                onChange={(e) => setMetroBpm(Number(e.target.value))}
+                className="w-full accent-[#F3C64F]"
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setMetroRunning((r) => !r)}
+                  className={`py-3 border text-xs font-mono uppercase tracking-wider flex items-center justify-center gap-2 ${
+                    metroRunning
+                      ? 'bg-[#2B1B1E] border-[#E87A90] text-[#E87A90]'
+                      : 'bg-[#18161A] border-[#2E2A30] text-white hover:border-[#58C4B6]'
+                  }`}
+                >
+                  {metroRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{metroRunning ? 'STOP' : 'START'}</span>
+                </button>
+
+                <button
+                  onClick={handleTapTempo}
+                  className="py-3 bg-[#18161A] hover:bg-[#211D18] border border-[#F3C64F]/70 text-[#F3C64F] text-xs font-mono uppercase tracking-wider"
+                >
+                  TAP TEMPO
+                </button>
+              </div>
+            </ArchitecturalFrame>
+
+            <ArchitecturalFrame className="p-6 space-y-5">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#58C4B6] block">
+                CHROMATIC REFERENCE PITCH FORK (A4 = 440 HZ)
+              </span>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {REFERENCE_PITCHES.map((p) => {
+                  const isActive = activeRefPitch === p.label;
+                  return (
+                    <button
+                      key={p.label}
+                      onClick={() => {
+                        triggerTone(p.midi, 1.2, 0.14);
+                        setActiveRefPitch(p.label);
+                        setTimeout(() => setActiveRefPitch(null), 500);
+                      }}
+                      className={`p-3.5 border text-center transition-colors ${
+                        isActive
+                          ? 'bg-[#172424] border-[#58C4B6] text-[#58C4B6]'
+                          : 'bg-[#18161A] border-[#2A262C] hover:border-[#F3C64F]'
+                      }`}
+                    >
+                      <span className="text-xs font-mono font-bold text-white block">{p.label}</span>
+                      <span className="text-[10px] font-mono text-[#7E7884] mt-1 block">
+                        {p.freq.toFixed(1)}Hz
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </ArchitecturalFrame>
+          </div>
+        )}
+
+        {/* 04 · EAR TRAINING STUDIO */}
+        {activeTab === 'ear-training' && (
+          <div className="max-w-2xl mx-auto pt-4">
+            <ArchitecturalFrame className="p-7 space-y-6">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono uppercase tracking-wider text-[#F3C64F]">
+                  INTERVAL & TRIAD STUDIO
+                </span>
+
+                <span className="px-3 py-1 bg-[#121F20] border border-[#58C4B6] text-[#58C4B6] text-xs font-mono">
+                  STREAK: {earStreak}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={() => playEarChallenge('arpeggio')}
+                  className="px-5 py-2.5 bg-[#172424] hover:bg-[#58C4B6] text-[#58C4B6] hover:text-[#121013] border border-[#58C4B6] text-xs font-mono uppercase tracking-wider flex items-center gap-2 transition-colors"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>HEAR ARPEGGIO</span>
+                </button>
+
+                <button
+                  onClick={() => playEarChallenge('together')}
+                  className="px-5 py-2.5 bg-[#18161A] hover:border-[#F3C64F] text-white border border-[#2E2A30] text-xs font-mono uppercase tracking-wider flex items-center gap-2 transition-colors"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>HEAR TOGETHER</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {EAR_CHALLENGES.map((item, idx) => (
+                  <button
+                    key={item.name}
+                    onClick={() => handleGuessEar(idx)}
+                    className="py-3 px-2 bg-[#18161A] hover:bg-[#211D18] border border-[#2C282E] hover:border-[#F3C64F] text-xs font-mono text-[#E6E1E8] transition-colors"
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+
+              <p className="text-center text-xs font-mono text-[#9A949E] pt-1">{earFeedback}</p>
+            </ArchitecturalFrame>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
