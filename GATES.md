@@ -293,6 +293,11 @@ copy-exact definitions below.
   EXPECT: 0 exit code across `tsc --noEmit`, `vite build`, all 23 Rust workspace tests, and release binary build
   EVIDENCE: 2026-12-13 — `tsc --noEmit` 0 errors, `vite build` clean (`vendor-three` split, all 18 workspaces bundled), `cargo test --workspace` 23/23 passed (0 failed), `cargo build --release --bin mazzaroth` succeeded, `data/mazzaroth.db` verified (737 docs across 16 categories, `PRAGMA integrity_check = ok`).
 
+- [x] L32_CADENCE_OMR_GRAND_STAFF_AND_14_VOICE_AUDIO: Implemented Pure-Rust Sheet Music OMR (`crates/core/src/omr.rs`, `POST /api/cadence/omr`) with horizontal staff removal, vertical stem stripping, beamed eighth-note detection, and beat-aligned `S/A/T/B` Grand Staff extraction; added `.musicxml`/`.mid` drag-and-drop import, `.mid` export (`exportHymnToMidiBytes`), WebSerial ESP32 Piano LED sync, 2-system paginated Grand Staff (`RH` Treble + `LH` Bass `𝄢` + ledger lines + `breve`/`dotted-eighth`/`triplet`/`32nd`/rests), `S/A/T/B` choir mixer, and 14-voice Sanctuary Audio Engine (`ui/src/utils/cadenceAudio.ts`) with Cathedral Reverb + `getDiatonicHarmony`.
+  CHECK: (cd ui && npm run typecheck && npm run build) && cargo test --workspace
+  EXPECT: 0 exit code across `tsc --noEmit`, `vite build`, all Rust unit & HTTP integration tests (`test_cadence_omr_endpoint_end_to_end`, `test_omr_grand_staff_satb_separation`).
+  EVIDENCE: 2026-12-15 — `tsc --noEmit` 0 errors, `vite build` 101 modules in `2.88s`, `cargo test --workspace` 100% pass (`14` `librarian_core` unit tests, `3` `librarian_server` unit tests, `10` integration tests, 0 failures).
+
 
 
 
