@@ -1,6 +1,13 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSuite } from '../context/SuiteContext';
 import { awardHabitsXp } from '../utils/habitsReward';
+import { usePersistedState } from '../hooks/usePersistedState';
+import {
+  parseMidiToHymn,
+  parseMusicXmlToHymn,
+  sendEsp32LedPacket,
+  transcribeSheetImageViaRustOmr,
+} from '../utils/musicImport';
 
 const Play = ({ className = "w-4 h-4" }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>;
 const Pause = ({ className = "w-4 h-4" }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
@@ -890,16 +897,23 @@ export default function HymnalApp() {
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const hymnTimerRef = useRef<number | null>(null);
+  const esp32WriterRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
+  const [esp32Connected, setEsp32Connected] = useState(false);
+  const [customHymns, setCustomHymns] = usePersistedState<HymnEntry[]>('mazzaroth_cadence_custom_hymns_v1', []);
+  const [importStatus, setImportStatus] = useState<string>('');
+  const scoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  const catalog = useMemo(() => [...HYMNAL_CATALOG, ...customHymns], [customHymns]);
 
   const selectedHymn = useMemo(
-    () => HYMNAL_CATALOG.find((h) => h.number === selectedNumber) || HYMNAL_CATALOG[0],
-    [selectedNumber]
+    () => catalog.find((h) => h.number === selectedNumber) || catalog[0],
+    [catalog, selectedNumber]
   );
 
   const filteredHymns = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return HYMNAL_CATALOG;
-    return HYMNAL_CATALOG.filter(
+    if (!q) return catalog;
+    return catalog.filter(
       (h) =>
         String(h.number).startsWith(q) ||
         `#${h.number}` === q ||
@@ -953,6 +967,12 @@ export default function HymnalApp() {
 
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
+
+    if (esp32WriterRef.current) {
+      const ledMidi = midi + transpose;
+      sendEsp32LedPacket(esp32WriterRef.current, ledMidi, true);
+      window.setTimeout(() => sendEsp32LedPacket(esp32WriterRef.current, ledMidi, false), Math.max(80, durationSec * 900));
+    }
   };
 
   const triggerChord = (midis: number[], durationSec = 0.9) => {
@@ -1172,6 +1192,38 @@ export default function HymnalApp() {
               +
             </button>
           </div>
+
+          <button
+            onClick={async () => {
+              if (esp32Connected) {
+                try { await esp32WriterRef.current?.close(); } catch {}
+                esp32WriterRef.current = null;
+                setEsp32Connected(false);
+                return;
+              }
+              const serialNav = (navigator as unknown as { serial?: { requestPort: () => Promise<{ open: (o: { baudRate: number }) => Promise<void>; writable: WritableStream<Uint8Array> | null }> } }).serial;
+              if (!serialNav) {
+                setImportStatus('WebSerial requires Chromium/Edge over HTTPS or localhost.');
+                return;
+              }
+              try {
+                const port = await serialNav.requestPort();
+                await port.open({ baudRate: 115200 });
+                esp32WriterRef.current = port.writable?.getWriter() || null;
+                setEsp32Connected(true);
+              } catch {
+                // user cancelled
+              }
+            }}
+            className={`px-2.5 py-2 border font-mono text-[10px] font-bold uppercase transition-colors ${
+              esp32Connected
+                ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
+                : 'border-[#2E2A33] bg-[#141216] text-[#A8A2AD] hover:text-white'
+            }`}
+            title="Connect ESP32 WS2812B Piano LED Strip via USB WebSerial (115200 baud)"
+          >
+            {esp32Connected ? '● ESP32 LED ON' : '○ ESP32 LED'}
+          </button>
         </div>
       </div>
 
@@ -1185,7 +1237,56 @@ export default function HymnalApp() {
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#8E8894]">
                   HYMNAL INDEX ({filteredHymns.length})
                 </span>
+                <input
+                  ref={scoreInputRef}
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.musicxml,.xml,.mid,.midi"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const nextNum = (catalog.reduce((m, h) => Math.max(m, h.number), 0) || 100) + 1;
+                    const lower = file.name.toLowerCase();
+                    try {
+                      setImportStatus(`Transcribing ${file.name} in Pure Rust...`);
+                      let imported: HymnEntry;
+                      if (lower.endsWith('.musicxml') || lower.endsWith('.xml')) {
+                        imported = parseMusicXmlToHymn(await file.text(), file.name.replace(/\.[^.]+$/, ''), nextNum);
+                        setImportStatus(`✓ Imported MusicXML (${imported.parts.S.length} notes)`);
+                      } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
+                        const buf = new Uint8Array(await file.arrayBuffer());
+                        imported = parseMidiToHymn(buf, file.name.replace(/\.[^.]+$/, ''), nextNum);
+                        setImportStatus(`✓ Imported MIDI (${imported.parts.S.length} notes)`);
+                      } else {
+                        const res = await transcribeSheetImageViaRustOmr(file, nextNum);
+                        imported = res.hymn;
+                        setImportStatus(`✓ Rust OMR: ${res.staves} staff(s), ${imported.parts.S.length} notes in ${res.ms}ms`);
+                      }
+                      setCustomHymns((prev) => [...prev, imported]);
+                      setSelectedNumber(imported.number);
+                      setEditableNotes(imported.parts.S);
+                      setBpm(imported.defaultTempo);
+                      awardHabitsXp(15, 5, `Digitized Score: ${imported.title}`);
+                    } catch (err: any) {
+                      setImportStatus(`Import error: ${err?.message || 'Unsupported score'}`);
+                    } finally {
+                      e.target.value = '';
+                    }
+                  }}
+                />
+                <button
+                  onClick={() => scoreInputRef.current?.click()}
+                  className="px-2 py-1 border border-[#F3C64F]/70 bg-[#F3C64F]/15 text-[#F3C64F] font-mono text-[10px] font-bold uppercase hover:bg-[#F3C64F] hover:text-[#141218] transition-colors"
+                  title="Drop or select a Sheet Music PNG/JPEG (Pure-Rust OMR), .musicxml, or .mid"
+                >
+                  + SHEET / SCORE
+                </button>
               </div>
+              {importStatus && (
+                <div className="px-2.5 py-1.5 border border-[#4ECDC4]/40 bg-[#4ECDC4]/10 font-mono text-[10px] text-[#4ECDC4]">
+                  {importStatus}
+                </div>
+              )}
 
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[#6E6873] absolute left-3 top-1/2 -translate-y-1/2" />

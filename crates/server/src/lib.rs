@@ -93,6 +93,7 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/llm/update", post(routes::llm::handle_llm_update))
         .route("/wiki/ingest", post(routes::wiki::handle_wiki_ingest))
         .route("/datascience/sql", post(routes::wiki::handle_datascience_sql))
+        .route("/cadence/omr", post(routes::wiki::handle_cadence_omr))
         .route("/news", get(routes::news::handle_news))
         .route("/storage", get(routes::system::handle_storage_stats))
         .route("/storage/clean", post(routes::system::handle_storage_clean))

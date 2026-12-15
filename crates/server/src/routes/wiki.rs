@@ -150,3 +150,62 @@ pub async fn handle_datascience_sql(
         "ms": ms
     })))
 }
+
+#[derive(Deserialize)]
+pub struct OmrRequest {
+    pub title: String,
+    pub width: usize,
+    pub height: usize,
+    pub luma_b64: String,
+}
+
+fn decode_b64(input: &str) -> Result<Vec<u8>, String> {
+    const LUT: [i8; 128] = [
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,62,-1,-1,-1,63,
+        52,53,54,55,56,57,58,59,60,61,-1,-1,-1,-1,-1,-1,
+        -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14,
+        15,16,17,18,19,20,21,22,23,24,25,-1,-1,-1,-1,-1,
+        -1,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,
+        41,42,43,44,45,46,47,48,49,50,51,-1,-1,-1,-1,-1,
+    ];
+    let mut out = Vec::with_capacity(input.len() * 3 / 4);
+    let mut buf = 0u32;
+    let mut bits = 0u8;
+    for b in input.bytes() {
+        if b == b'=' || b.is_ascii_whitespace() {
+            continue;
+        }
+        if b >= 128 || LUT[b as usize] < 0 {
+            return Err("Invalid base64 byte".to_string());
+        }
+        buf = (buf << 6) | (LUT[b as usize] as u32);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((buf >> bits) & 0xFF) as u8);
+        }
+    }
+    Ok(out)
+}
+
+/// Pure-Rust Optical Music Recognition endpoint for Cadence Sheet-to-Score drop-in.
+pub async fn handle_cadence_omr(
+    Json(req): Json<OmrRequest>,
+) -> Result<Json<librarian_core::omr::OmrResult>, (StatusCode, String)> {
+    if req.width == 0 || req.height == 0 || req.width > 3000 || req.height > 4000 {
+        return Err((StatusCode::BAD_REQUEST, "Image dimensions out of bounds".to_string()));
+    }
+    let luma = decode_b64(&req.luma_b64).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    if luma.len() < req.width * req.height {
+        return Err((StatusCode::BAD_REQUEST, "Luma buffer smaller than width*height".to_string()));
+    }
+    let res = librarian_core::omr::transcribe_sheet_luma(
+        &luma[..req.width * req.height],
+        req.width,
+        req.height,
+        req.title.trim(),
+    );
+    Ok(Json(res))
+}

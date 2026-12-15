@@ -3,6 +3,7 @@ pub mod constellation;
 pub mod content;
 pub mod db;
 pub mod notes;
+pub mod omr;
 pub mod pmtiles;
 pub mod quote_guard;
 pub mod scripture;
