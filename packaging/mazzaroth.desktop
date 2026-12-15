@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mazzaroth
+Comment=Sovereign Offline Knowledge, Scripture, Astronomy & Field Suite
+Exec=mazzaroth
+Icon=mazzaroth
+Terminal=false
+Categories=Education;Science;Utility;
+StartupNotify=true

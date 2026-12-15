@@ -52,55 +52,11 @@ const SPINE_PALETTES = [
 const EXCLUDED_CATS = new Set(['bible', 'scripture', 'egw', 'devotional', 'commentary']);
 
 const DEFAULT_AISLES: LibraryAisle[] = [
-  { id: 'aisle-vault', name: 'All Volumes', categories: ['All', 'Classics', 'Survival & Med', 'Science & Sky', 'Local PDF'] },
-  { id: 'aisle-classics', name: 'Classics & Essays', categories: ['All', 'Classics', 'Philosophy', 'History'] },
-  { id: 'aisle-field', name: 'Field & Nature', categories: ['All', 'Survival & Med', 'Botany', 'Science & Sky'] },
+  { id: 'aisle-vault', name: 'All Vault', categories: ['All', 'Gutenberg', 'Survival', 'Medical', 'Astronomy', 'Local PDF'] },
+  { id: 'aisle-classics', name: 'Gutenberg & Classics', categories: ['All', 'Gutenberg', 'Philosophy', 'History'] },
+  { id: 'aisle-field', name: 'Health & Survival', categories: ['All', 'Survival', 'Medical', 'Repair'] },
+  { id: 'aisle-science', name: 'Science & Astronomy', categories: ['All', 'Astronomy', 'Science'] },
   { id: 'aisle-pdfs', name: 'My PDFs & Uploads', categories: ['All', 'Local PDF', 'Uploaded'] },
-];
-
-const CURATED_SAMPLE_BOOKS: LibraryBook[] = [
-  {
-    id: 'curated-1',
-    aisleId: 'aisle-classics',
-    shelfIndex: 0,
-    title: 'Quiet Computing',
-    author: 'N. K. Alverez',
-    year: '2024',
-    category: 'Classics',
-    spineColor: '#D97248',
-    spineTextColor: '#FFFDF8',
-    coverBg: '#E6D9C3',
-    coverAccent: '#234A78',
-    thickness: 44,
-    height: 184,
-    synopsis: 'On human agency, offline tools, and unhurried study.',
-    pages: [
-      'Chapter I — The Quiet Machine\n\nTechnology succeeds best when it recedes into the background of human attention. Rather than demanding constant vigilance, a well-crafted tool respects the rhythm of thought.',
-      'When we design intelligence into everyday instruments, the ethical question is not merely what the system can compute, but what silence and autonomy it preserves for the reader.',
-      'Chapter II — Transparent Ledgers\n\nEvery automated decision leaves a trace. In open libraries and personal tools, provenance should remain visible at a glance—much like a library stamp inside a front cover.',
-      'By borrowing the tactile calm of physical paper, digital workspaces can become sanctuaries for deep, unhurried study.',
-    ],
-  },
-  {
-    id: 'curated-2',
-    aisleId: 'aisle-field',
-    shelfIndex: 0,
-    title: 'Timber & Starlight',
-    author: 'J. M. Sterling',
-    year: '2025',
-    category: 'Survival & Med',
-    spineColor: '#2D6A4F',
-    spineTextColor: '#FFFDF8',
-    coverBg: '#27493D',
-    coverAccent: '#A7F3D0',
-    thickness: 46,
-    height: 192,
-    synopsis: 'Field craft, celestial wayfinding, and water stewardship.',
-    pages: [
-      'Part I — Reading the Ridge\n\nBefore pitching camp, observe wind direction, drainage lines, and overhead deadfall. Good campcraft prevents emergencies before they begin.',
-      'Part II — Night Navigation\n\nFollow the pointer stars Dubhe and Merak five times their span to locate Polaris, anchoring true north without batteries or signal.',
-    ],
-  },
 ];
 
 function paginateText(raw: string, charsPerPage = 780): string[] {
@@ -123,13 +79,12 @@ function paginateText(raw: string, charsPerPage = 780): string[] {
 
 function mapCategoryToAisleAndCat(cat: string): { aisleId: string; category: string } {
   const c = cat.toLowerCase();
-  if (c.includes('surviv') || c.includes('med') || c.includes('health') || c.includes('repair')) {
-    return { aisleId: 'aisle-field', category: 'Survival & Med' };
-  }
-  if (c.includes('astro') || c.includes('science')) {
-    return { aisleId: 'aisle-field', category: 'Science & Sky' };
-  }
-  return { aisleId: 'aisle-classics', category: 'Classics' };
+  if (c.includes('med') || c.includes('health')) return { aisleId: 'aisle-field', category: 'Medical' };
+  if (c.includes('repair')) return { aisleId: 'aisle-field', category: 'Repair' };
+  if (c.includes('surviv')) return { aisleId: 'aisle-field', category: 'Survival' };
+  if (c.includes('astro')) return { aisleId: 'aisle-science', category: 'Astronomy' };
+  if (c.includes('science')) return { aisleId: 'aisle-science', category: 'Science' };
+  return { aisleId: 'aisle-classics', category: 'Gutenberg' };
 }
 
 function openPdfDb(): Promise<IDBDatabase> {
@@ -177,7 +132,7 @@ export const LibraryWorkspace: React.FC = () => {
     pt: { title: 'O Ateneu', sub: 'Clique na lombada para ver a capa e novamente para ler.', newAisle: 'Novo Corredor', addBook: 'Adicionar Livro', favOnly: '★ Favoritos', back: '← Voltar', searchPh: 'Buscar título ou autor...' },
   }[lang] || { title: 'The Athenaeum', sub: 'Select a spine to turn its cover, click again to read.', newAisle: 'New Aisle', addBook: 'Add Book', favOnly: '★ Favorites', back: '← Back to Shelves', searchPh: 'Search title or author...' };
 
-  const [aisles, setAisles] = usePersistedState<LibraryAisle[]>('mazzaroth_athenaeum_aisles_v2', DEFAULT_AISLES);
+  const [aisles, setAisles] = usePersistedState<LibraryAisle[]>('mazzaroth_athenaeum_aisles_v3', DEFAULT_AISLES);
   const [activeAisleId, setActiveAisleId] = useState<string>('aisle-vault');
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [favOnly, setFavOnly] = useState(false);
@@ -268,7 +223,7 @@ export const LibraryWorkspace: React.FC = () => {
       };
     });
 
-    return [...pdfMapped, ...uploadedBooks, ...CURATED_SAMPLE_BOOKS, ...vaultMapped];
+    return [...pdfMapped, ...uploadedBooks, ...vaultMapped];
   }, [vaultDocs, localPdfs, uploadedBooks]);
 
   const activeAisle = aisles.find((a) => a.id === activeAisleId) || aisles[0];

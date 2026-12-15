@@ -152,15 +152,15 @@ const I18N: Record<
 
 const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tagline: string; description: string }>>> = {
   ja: {
-    nebula: { name: 'Nebula (ネビュラ)', tagline: '銀河データベース・司書AI・リサーチ・Wiki生成', description: '3D銀河＆ニューロン検索、ローカルAI回答、Drop-to-Wiki知識構築。' },
-    astrolabe: { name: 'Orbis (オルビス)', tagline: 'オフライン地球地図・聖書ルート・植物＆備蓄ドロワー', description: 'PMTiles世界地図に聖書旅路・Silvae植物ピン・Ledger備蓄を重ねて表示。' },
-    vesper: { name: 'Vesper (ベスパー)', tagline: '聖書66書・ストロング辞典・EGW122冊', description: '多言語並列聖書、原語辞典、EGWオフライン書庫。' },
-    spectra: { name: 'Spectra (スペクトラ)', tagline: '聖書データ可視化＆Chronos年表・SQLiteラボ', description: '相互参照・預言・系図グラフ、Chronos年表、SQLiteクエリ実行。' },
-    solstice: { name: 'Solstice (ソルスティス)', tagline: '統合.mazzpackアカデミー・単語帳＆習慣トラッカー', description: '統一教材プレーヤー、単語帳＆クイズ、日々の習慣とXPに連動。' },
-    nova: { name: 'Nova (ノヴァ)', tagline: 'プロシージャル3D AIスタジオ＆.OBJ出力', description: 'テキスト指示で3Dメッシュを生成・編集し、.OBJ形式で書き出し。' },
+    nebula: { name: 'Nebula', tagline: '3D銀河知識・司書AI・リサーチ・書庫', description: '3D銀河＆ニューロン検索、ローカルAI、Drop-to-Wiki、アテネウム書棚。' },
+    astrolabe: { name: 'Terra', tagline: 'オフライン地球地図・聖書ルート・植物＆備蓄', description: 'PMTiles世界地図に聖書旅路・Silvae植物・Ledger備蓄を重ねて表示。' },
+    vesper: { name: 'Sanctuary', tagline: '聖書66書・ストロング辞典・EGW122冊・賛美歌', description: '多言語並列聖書、原語辞典、EGW書庫、Cadence賛美歌。' },
+    spectra: { name: 'Spectra', tagline: '聖書データ可視化＆Chronos年表・SQLiteラボ', description: '相互参照・預言・系図グラフ、Chronos年表、SQLiteクエリ実行。' },
+    solstice: { name: 'Academy', tagline: '学習（Tiro/Loom/Logica）＆評価（.mazzpack）', description: '読書教材とクイズ・単語帳の2モード統合アカデミー。' },
+    nova: { name: 'Studio', tagline: 'プロシージャル3D＆音声クローンスタジオ', description: '3Dメッシュ.OBJ生成、スプライト切抜、Lyra音声クローン。' },
     lyra: { name: 'Lyra (ライラ)', tagline: '音声クローン・TTS＆STTディクテーション', description: 'オフライン音声クローン作成、Pocket-TTS試聴、Handy音声入力メモ。' },
-    field: { name: 'Pharos · Cursus', tagline: '灯台電力・暗号日誌・モールス/LoRaリレー', description: '遠征配給計算、オフライン暗号日誌、Cursus音声モールス＆RNS LoRa通信。' },
-    orion: { name: 'Orion (オリオン)', tagline: '子ども向けミニゲーム・速読・XP武器庫', description: 'クロスワード、速読、ビート発声、習慣XPで解放するRPG装備スタジオ。' },
+    field: { name: 'Pharos', tagline: '灯台電力・暗号日誌・モールス/LoRa・SOS', description: '遠征配給計算、暗号日誌、Cursus通信、Helios太陽光計算。' },
+    orion: { name: 'Orion', tagline: 'バトルゲーム・速読・習慣トラッカー＆RPG装備', description: 'クロスワード、4人対戦クイズ、GitHub風習慣グリッド＆RPG装備。' },
     pyxis: { name: 'Logica (ロギカ)', tagline: '30 Days of Python 構造化論理アカデミー', description: '構造化思考と30日Python講座。Spectraと連動。' },
     library: { name: 'Athenaeum (アテネウム)', tagline: 'オフライン書棚＆ローカルPDFリーダー', description: 'クラシック・サバイバル・天文書籍の背表紙書棚とPDFリーダー。' },
     jym: { name: 'Tiro (ティロ)', tagline: 'パスファインダー進級・ロープ結び・野外スキル', description: 'パスファインダー進級課題、ロープ結びアニメ、判断ツリー、装備ビルダー。' },
@@ -172,15 +172,15 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     loom: { name: 'Loom (教材スタジオ)', tagline: 'カスタム学習カード・.mzpack作成スタジオ', description: '独自の学習カードや教材を作成し、Solsticeへ送信または.mzpack書き出し。' },
   },
   es: {
-    nebula: { name: 'Nebula', tagline: 'Galaxia/Neuronas, Bibliotecario IA, Investigación y Wiki', description: 'Núcleo de conocimiento offline con búsqueda FTS5 y Drop-to-Wiki.' },
-    astrolabe: { name: 'Orbis', tagline: 'Mapas PMTiles Offline, Rutas Bíblicas y Cajón Terra', description: 'Mapa terrestre a pantalla completa con rutas bíblicas, pines Silvae e inventario Ledger.' },
-    vesper: { name: 'Vesper', tagline: 'Biblia 66 libros + Strong y 122 libros EGW', description: 'Estudio paralelo de las Escrituras, léxico Strong y biblioteca EGW.' },
+    nebula: { name: 'Nebula', tagline: 'Galaxia 3D, Bibliotecario IA, Investigación y Ateneo', description: 'Núcleo de conocimiento offline con búsqueda FTS5, Drop-to-Wiki y estanterías.' },
+    astrolabe: { name: 'Terra', tagline: 'Mapas Orbis Offline, Rutas Bíblicas, Silvae y Ledger', description: 'Mapa terrestre a pantalla completa con rutas bíblicas, pines Silvae e inventario Ledger.' },
+    vesper: { name: 'Sanctuary', tagline: 'Biblia 66 libros + Strong, 122 libros EGW y Himnario', description: 'Estudio paralelo de las Escrituras, léxico Strong, biblioteca EGW e himnario.' },
     spectra: { name: 'Spectra', tagline: 'Diagramas bíblicos, Chronos y SQLite Lab', description: 'Gráficos de profecías/genealogía, línea temporal Chronos y SQLite.' },
-    solstice: { name: 'Solstice', tagline: 'Academia .mazzpack, Tarjetas y Hábitos', description: 'Reproductor unificado .mazzpack ligado a rachas diarias y XP.' },
-    nova: { name: 'Nova', tagline: 'Estudio 3D procedural con IA y exportación .OBJ', description: 'Sintetiza mallas 3D desde texto y expórtalas en formato .OBJ.' },
+    solstice: { name: 'Academy', tagline: 'Aprender (Tiro, Loom, Logica) y Evaluación (.mazzpack)', description: 'Academia de 2 modos: lectura de fuentes y cuestionarios .mazzpack.' },
+    nova: { name: 'Studio', tagline: 'Estudio 3D .OBJ y Clonación de Voz Lyra', description: 'Sintetiza mallas 3D .OBJ y clona voces sin conexión.' },
     lyra: { name: 'Lyra', tagline: 'Estudio de Clonación de Voz, TTS y Dictado Offline', description: 'Clona voces localmente con Pocket-TTS y dicta notas sin conexión.' },
-    field: { name: 'Pharos · Cursus', tagline: 'Faro de Campo, Bitácora y Relevo Morse/LoRa', description: 'Raciones, bitácora cifrada y relevo Cursus en Morse/LoRa.' },
-    orion: { name: 'Orion', tagline: 'Minijuegos, Lectura Rápida y Armería XP', description: 'Crucigrama, lectura rápida, ritmo y armadura RPG desbloqueable con XP.' },
+    field: { name: 'Pharos', tagline: 'Faro de Campo, Bitácora, Cursus Morse/LoRa y Helios', description: 'Raciones, bitácora cifrada, relevo Cursus en Morse/LoRa y energía solar.' },
+    orion: { name: 'Orion', tagline: 'Minijuegos RPG, Hábitos y Armería de Personaje', description: 'Crucigrama, lectura rápida, hábitos diarios y armadura RPG.' },
     pyxis: { name: 'Logica', tagline: 'Razonamiento Estructurado y 30 Days of Python', description: 'Lógica algorítmica y 30 lecciones Python conectadas con Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estantería de Libros y Lector PDF Offline', description: 'Explora libros generales por tema o añade tus propios PDF locales.' },
     jym: { name: 'Tiro', tagline: 'Academia Pathfinder, Nudos y Supervivencia', description: 'Clases progresivas, animador de nudos, primeros auxilios y mochila offline.' },
@@ -192,15 +192,15 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     loom: { name: 'Loom', tagline: 'Estudio de Tarjetas y Lecciones .mzpack', description: 'Crea mazos personalizados para clases, envíalos a Solstice o expórtalos.' },
   },
   fr: {
-    nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA, Recherche & Wiki', description: 'Cœur de connaissance hors-ligne avec FTS5 et Drop-to-Wiki.' },
-    astrolabe: { name: 'Orbis', tagline: 'Cartes PMTiles hors-ligne, Routes Bibliques & Tiroir Terra', description: 'Carte plein écran avec routes bibliques, marqueurs Silvae et inventaire Ledger.' },
-    vesper: { name: 'Vesper', tagline: 'Bible 66 livres + Strong & 122 livres EGW', description: 'Lecteur parallèle, lexique Strong et bibliothèque EGW.' },
+    nebula: { name: 'Nebula', tagline: 'Base Galaxie/Neurones, Bibliothécaire IA & Athénée', description: 'Cœur de connaissance hors-ligne avec FTS5, Drop-to-Wiki et bibliothèque.' },
+    astrolabe: { name: 'Terra', tagline: 'Cartes Orbis, Routes Bibliques, Silvae & Ledger', description: 'Carte plein écran avec routes bibliques, marqueurs Silvae et inventaire Ledger.' },
+    vesper: { name: 'Sanctuary', tagline: 'Bible 66 livres + Strong, 122 livres EGW & Hymnaire', description: 'Lecteur parallèle, lexique Strong, bibliothèque EGW et hymnaire Cadence.' },
     spectra: { name: 'Spectra', tagline: 'Diagrammes bibliques, Chronos & Labo SQLite', description: 'Graphiques prophétiques, chronologie Chronos et requêtes SQLite.' },
-    solstice: { name: 'Solstice', tagline: 'Académie .mazzpack, Fiches & Habitudes', description: 'Lecteur unifié .mazzpack relié aux séries quotidiennes et XP.' },
-    nova: { name: 'Nova', tagline: 'Studio 3D procédural IA & export .OBJ', description: 'Générez et transformez des maillages 3D hors-ligne avec export .OBJ.' },
+    solstice: { name: 'Academy', tagline: 'Apprendre (Tiro, Loom, Logica) & Évaluation (.mazzpack)', description: 'Académie en 2 modes : lecture des sources et quiz .mazzpack.' },
+    nova: { name: 'Studio', tagline: 'Studio 3D .OBJ & Clonage Vocal Lyra', description: 'Générez des maillages 3D .OBJ et clonez des voix hors-ligne.' },
     lyra: { name: 'Lyra', tagline: 'Studio Vocal Hors-Ligne (Clonage TTS & Dictée STT)', description: 'Clonez des voix localement avec Pocket-TTS et dictez vos notes.' },
-    field: { name: 'Pharos · Cursus', tagline: 'Journal de Terrain & Relais Cursus Morse/LoRa', description: 'Rations, journal chiffré et relais Cursus Morse/LoRa hors-réseau.' },
-    orion: { name: 'Orion', tagline: 'Mini-Jeux, Lecture Rapide & Armurerie XP', description: 'Mots croisés, lecture rapide, jeu de rythme et équipement RPG via XP.' },
+    field: { name: 'Pharos', tagline: 'Journal de Terrain, Relais Cursus & Solaire Helios', description: 'Rations, journal chiffré, relais Cursus Morse/LoRa et calcul solaire.' },
+    orion: { name: 'Orion', tagline: 'Mini-Jeux RPG, Habitudes & Armurerie', description: 'Mots croisés, lecture rapide, suivi d’habitudes et équipement RPG.' },
     pyxis: { name: 'Logica', tagline: 'Logique Structurée & 30 Days of Python', description: 'Pensée algorithmique et 30 leçons Python liées à Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Bibliothèque Visuelle & Lecteur PDF', description: 'Rayonnages thématiques hors-ligne et lecteur PDF personnel.' },
     jym: { name: 'Tiro', tagline: 'Académie Explorateurs, Nœuds & Secourisme', description: 'Classes progressives, animateur de nœuds et équipement de camp.' },
@@ -212,15 +212,15 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
     loom: { name: 'Loom', tagline: 'Studio de Fiches & Cours .mzpack', description: 'Créez vos propres jeux de fiches pour Solstice ou exportez des paquets .mzpack.' },
   },
   pt: {
-    nebula: { name: 'Nebula', tagline: 'Galáxia de Conhecimento, Bibliotecário IA e Drop-to-Wiki', description: 'Núcleo de conhecimento offline com busca FTS5 e ingestão no mazzaroth.db.' },
-    astrolabe: { name: 'Orbis', tagline: 'Mapas PMTiles Offline, Rotas Bíblicas e Gaveta Terra', description: 'Mapa em tela cheia com rotas bíblicas, pinos Silvae e inventário Ledger.' },
-    vesper: { name: 'Vesper', tagline: 'Bíblia 66 Livros, Léxico Strong e 122 Livros EGW', description: 'Leitura paralela com 8.674 verbetes Strong e 122 livros EGW.' },
+    nebula: { name: 'Nebula', tagline: 'Galáxia 3D, Bibliotecário IA, Pesquisa e Ateneu', description: 'Núcleo de conhecimento offline com busca FTS5, Drop-to-Wiki e estantes.' },
+    astrolabe: { name: 'Terra', tagline: 'Mapas Orbis, Rotas Bíblicas, Silvae e Ledger', description: 'Mapa em tela cheia com rotas bíblicas, pinos Silvae e inventário Ledger.' },
+    vesper: { name: 'Sanctuary', tagline: 'Bíblia 66 Livros, Strong, 122 Livros EGW e Hinário', description: 'Leitura paralela com verbetes Strong, livros EGW e hinário Cadence.' },
     spectra: { name: 'Spectra', tagline: 'Diagramas Bíblicos, Chronos e SQLite Lab', description: 'Gráficos de profecias, linha do tempo Chronos e consultas SQLite.' },
-    solstice: { name: 'Solstice', tagline: 'Academia .mazzpack, Cartões e Hábitos', description: 'Player unificado .mazzpack ligado ao seu XP diário.' },
-    nova: { name: 'Nova', tagline: 'Estúdio 3D Procedural, Sprites e Exportação .OBJ', description: 'Crie malhas 3D e recorte folhas de sprites localmente sem internet.' },
+    solstice: { name: 'Academy', tagline: 'Aprender (Tiro, Loom, Logica) e Avaliação (.mazzpack)', description: 'Academia em 2 modos: leitura de fontes e questionários .mazzpack.' },
+    nova: { name: 'Studio', tagline: 'Estúdio 3D .OBJ e Clonagem de Voz Lyra', description: 'Crie malhas 3D .OBJ e clone vozes localmente sem internet.' },
     lyra: { name: 'Lyra', tagline: 'Estúdio de Voz Offline (Clonagem TTS e Ditado STT)', description: 'Clone vozes offline com Pocket-TTS e dite notas localmente.' },
-    field: { name: 'Pharos · Cursus', tagline: 'Diário de Campo e Relé Cursus Morse/LoRa', description: 'Cálculo de rações, transmissor Morse Cursus e relé LoRa offline.' },
-    orion: { name: 'Orion', tagline: 'Minijogos, Leitura Rápida e Arsenal XP', description: 'Palavras cruzadas, leitura rápida, ritmo e equipamentos RPG via XP.' },
+    field: { name: 'Pharos', tagline: 'Diário de Campo, Relé Cursus e Solar Helios', description: 'Cálculo de rações, transmissor Morse Cursus, LoRa e energia solar.' },
+    orion: { name: 'Orion', tagline: 'Minijogos RPG, Hábitos e Arsenal', description: 'Palavras cruzadas, leitura rápida, rastreador de hábitos e arsenal RPG.' },
     pyxis: { name: 'Logica', tagline: 'Lógica Estruturada e 30 Days of Python', description: 'Pensamento algorítmico e 30 aulas Python ligadas ao Spectra.' },
     library: { name: 'Athenaeum', tagline: 'Estante de Livros e Leitor PDF Offline', description: 'Estante interativa com favoritos e leitura direta de PDFs locais.' },
     jym: { name: 'Tiro', tagline: 'Academia Desbravadores, Nós e Sobrevivência', description: 'Classes progressivas, animador de nós e kit de acampamento offline.' },
@@ -236,7 +236,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
     id: 'nebula',
-    name: 'Atelier · Nebula',
+    name: 'Nebula',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -260,7 +260,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'astrolabe',
-    name: 'Terra · Orbis',
+    name: 'Terra',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -284,7 +284,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'vesper',
-    name: 'Sanctuary · Vesper',
+    name: 'Sanctuary',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -332,7 +332,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'solstice',
-    name: 'Academy · Solstice',
+    name: 'Academy',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -356,7 +356,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'nova',
-    name: 'Studio · Nova',
+    name: 'Studio',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -404,7 +404,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'field',
-    name: 'Pharos · Cursus',
+    name: 'Pharos',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -428,7 +428,7 @@ const MAZZAROTH_MODULES: MazzarothModule[] = [
   },
   {
     id: 'orion',
-    name: 'Orion · Games & Habits',
+    name: 'Orion',
     author: 'ALARTIST40',
     version: '1.0.0',
     nextVersion: null,
@@ -877,7 +877,7 @@ const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({
 
 export default function App() {
   const [lang, setLang] = usePersistedState<LangCode>('mazzaroth_lang', 'en');
-  const [activeTab, setActiveTab] = useState<'apps' | 'packs'>('apps');
+  const [activeTab, setActiveTab] = useState<'apps' | 'packs' | 'system'>('apps');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent' | 'cat:reading' | 'cat:sky' | 'cat:kids' | 'cat:field' | 'cat:pro'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1567,13 +1567,25 @@ export default function App() {
               </button>
               <button
                 onClick={() => setActiveTab('packs')}
-                className={`px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors ${
+                className={`px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors border-r ${
+                  isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/20'
+                } ${
                   activeTab === 'packs'
                     ? isCream ? 'bg-[#D7C094]/85 text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
                     : 'opacity-75 hover:opacity-100'
                 }`}
               >
                 {t.packsTab}
+              </button>
+              <button
+                onClick={() => setActiveTab('system')}
+                className={`px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors ${
+                  activeTab === 'system'
+                    ? isCream ? 'bg-[#D7C094]/85 text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
+                    : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                {lang === 'ja' ? 'システム' : 'SYSTEM'}
               </button>
             </div>
 
@@ -1871,6 +1883,10 @@ export default function App() {
                 </div>
               </main>
             )
+          ) : activeTab === 'system' ? (
+            <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
+              <SystemHygieneBar isCream={isCream} onOpenWizard={() => setWizardOpen(true)} />
+            </div>
           ) : (
             <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
               {/* Modular Data Packs Toolbar */}
@@ -1921,8 +1937,6 @@ export default function App() {
                   </button>
                 </div>
               </div>
-
-              <SystemHygieneBar isCream={isCream} onOpenWizard={() => setWizardOpen(true)} />
 
               {/* 5-Column Uniform Architectural Data Pack Cards */}
               <main className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">

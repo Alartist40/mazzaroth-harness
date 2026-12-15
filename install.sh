@@ -40,5 +40,17 @@ WRAPPER_EOF
 chmod +x "$WRAPPER"
 ln -sf "$WRAPPER" "$BIN_DIR/librarian"
 
+ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
+APP_DIR="$HOME/.local/share/applications"
+mkdir -p "$ICON_DIR" "$APP_DIR"
+cp "$REPO_DIR/packaging/mazzaroth-icon.svg" "$ICON_DIR/mazzaroth.svg"
+sed "s|^Exec=.*|Exec=$WRAPPER|" "$REPO_DIR/packaging/mazzaroth.desktop" > "$APP_DIR/mazzaroth.desktop"
+chmod +x "$APP_DIR/mazzaroth.desktop"
+if [ -d "$HOME/Desktop" ]; then
+    cp "$APP_DIR/mazzaroth.desktop" "$HOME/Desktop/mazzaroth.desktop"
+    chmod +x "$HOME/Desktop/mazzaroth.desktop"
+fi
+
 echo "✓ Installed mazzaroth wrapper to $WRAPPER"
 echo "✓ Symlinked librarian to $BIN_DIR/librarian"
+echo "✓ Installed desktop launcher icon to $APP_DIR/mazzaroth.desktop"
