@@ -14,7 +14,8 @@ const SolsticeWorkspace: React.FC<{
   initialPackId?: string;
   onTestInSpectra?: () => void;
 }> = ({ initialTab = 'learn', initialLearnSource = 'tiro', initialPackId, onTestInSpectra }) => {
-  const { academySeed, theme, userTier } = useSuite();
+  const { academySeed, theme, userTier, lang } = useSuite();
+  const isJa = lang === 'ja';
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'learn' | 'evaluation'>(academySeed || initialPackId ? 'evaluation' : initialTab);
   const [learnSource, setLearnSource] = useState<'tiro' | 'logica' | 'loom'>(initialLearnSource);
@@ -46,7 +47,7 @@ const SolsticeWorkspace: React.FC<{
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              01 · LEARN
+              {isJa ? '01 · 学習' : '01 · LEARN'}
             </button>
             <button
               onClick={() => { playClick(); setSub('evaluation'); }}
@@ -56,7 +57,7 @@ const SolsticeWorkspace: React.FC<{
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              02 · EVALUATION
+              {isJa ? '02 · 評価テスト' : '02 · EVALUATION'}
             </button>
           </div>
 
@@ -88,7 +89,7 @@ const SolsticeWorkspace: React.FC<{
           )}
         </div>
         <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">
-          ACADEMY · SOLSTICE ({sub === 'learn' ? 'READING & SOURCES' : 'QUIZZES & FLASHCARDS'})
+          ACADEMY ({sub === 'learn' ? (isJa ? '読書＆教材' : 'READING & SOURCES') : (isJa ? 'クイズ＆暗記カード' : 'QUIZZES & FLASHCARDS')})
         </span>
       </div>
 

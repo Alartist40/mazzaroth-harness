@@ -26,7 +26,8 @@ const DB_FOLDERS = [
 ];
 
 const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
-  const { powerMode, sendToAcademy, theme } = useSuite();
+  const { powerMode, sendToAcademy, theme, lang } = useSuite();
+  const isJa = lang === 'ja';
   const isCream = theme === 'cream';
   const [topology, setTopology] = useState<'galaxy' | 'neuron'>('galaxy');
   const [activeFolder, setActiveFolder] = useState<string>('all');
@@ -512,7 +513,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              GALAXY
+              {isJa ? '銀河' : 'GALAXY'}
             </button>
             <button
               onClick={() => setTopology('neuron')}
@@ -522,7 +523,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              NEURON
+              {isJa ? 'ニューロン' : 'NEURON'}
             </button>
           </div>
 
@@ -535,7 +536,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
                   : 'opacity-75 hover:opacity-100'
               }`}
             >
-              <span>ALL CLUSTERS</span>
+              <span>{isJa ? '全クラスター' : 'ALL CLUSTERS'}</span>
               <span>{(vaultMeta.totalVaultNodes || nodes.length).toLocaleString()}</span>
             </button>
             {DB_FOLDERS.map((f) => (
