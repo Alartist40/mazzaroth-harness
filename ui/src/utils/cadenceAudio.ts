@@ -10,7 +10,11 @@ export type InstrumentVoice =
   | 'ACOUSTIC GUITAR'
   | 'BRASS ENSEMBLE'
   | 'WOODWIND FLUTE'
-  | 'WARM MARIMBA';
+  | 'WARM MARIMBA'
+  | 'CARILLON BELLS'
+  | 'REED HARMONIUM'
+  | 'MELLOTRON FLUTE'
+  | 'BASS PEDAL';
 
 export const INSTRUMENT_VOICES: InstrumentVoice[] = [
   'PIPE ORGAN',
@@ -23,6 +27,10 @@ export const INSTRUMENT_VOICES: InstrumentVoice[] = [
   'BRASS ENSEMBLE',
   'WOODWIND FLUTE',
   'WARM MARIMBA',
+  'CARILLON BELLS',
+  'REED HARMONIUM',
+  'MELLOTRON FLUTE',
+  'BASS PEDAL',
 ];
 
 export function midiToFreq(midi: number, transpose = 0): number {
@@ -90,7 +98,50 @@ const VOICE_PARTIALS: Record<InstrumentVoice, VoicePartial[]> = {
     { mult: 1.0, type: 'sine', amp: 0.85 },
     { mult: 4.0, type: 'sine', amp: 0.22 },
   ],
+  'CARILLON BELLS': [
+    { mult: 1.0, type: 'sine', amp: 0.72 },
+    { mult: 2.0, type: 'sine', amp: 0.35 },
+    { mult: 2.4, type: 'sine', amp: 0.18 },
+    { mult: 4.0, type: 'sine', amp: 0.14 },
+  ],
+  'REED HARMONIUM': [
+    { mult: 1.0, type: 'sawtooth', amp: 0.44 },
+    { mult: 2.0, type: 'triangle', amp: 0.36 },
+    { mult: 3.0, type: 'sine', amp: 0.22 },
+  ],
+  'MELLOTRON FLUTE': [
+    { mult: 1.0, type: 'sine', amp: 0.72, detune: -4 },
+    { mult: 1.0, type: 'triangle', amp: 0.32, detune: 4 },
+    { mult: 2.0, type: 'sine', amp: 0.18 },
+  ],
+  'BASS PEDAL': [
+    { mult: 0.5, type: 'sine', amp: 0.75 },
+    { mult: 1.0, type: 'triangle', amp: 0.50 },
+    { mult: 2.0, type: 'sine', amp: 0.18 },
+  ],
 };
+
+/**
+ * Compute consonant diatonic Alto (a 3rd below in key) and Bass (root/octave below)
+ * so single-line scores harmonize cleanly without chromatic clashes.
+ */
+export function getDiatonicHarmony(midi: number, keySharpsFlats = 0): { alto: number; bass: number } {
+  const tonic = (keySharpsFlats * 7 + 120) % 12;
+  const MAJOR_INTERVALS = [0, 2, 4, 5, 7, 9, 11];
+  const scalePcs = MAJOR_INTERVALS.map((i) => (tonic + i) % 12);
+  const pc = ((midi % 12) + 12) % 12;
+  let deg = scalePcs.indexOf(pc);
+  if (deg === -1) {
+    deg = scalePcs.reduce((best, s, idx) => (Math.abs(s - pc) < Math.abs(scalePcs[best] - pc) ? idx : best), 0);
+  }
+  const thirdBelowDeg = (deg + 5) % 7; // diatonic 3rd below = 5 steps up mod 7, -12
+  let alto = midi - ((pc - scalePcs[thirdBelowDeg] + 12) % 12);
+  if (alto >= midi) alto -= 12;
+  if (midi - alto > 5) alto += 12;
+  if (alto >= midi) alto = midi - 3;
+  const bass = Math.max(36, midi - 12);
+  return { alto: Math.max(48, alto), bass };
+}
 
 export interface SanctuaryAudioBus {
   ctx: AudioContext;

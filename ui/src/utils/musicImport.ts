@@ -220,7 +220,7 @@ export async function transcribeSheetImageViaRustOmr(file: File, nextNumber: num
   const data = (await resp.json()) as {
     title: string;
     staves_detected: number;
-    notes: { midi: number; beats: number; duration_type: string; staff_part?: string }[];
+    notes: { midi: number; beats: number; duration_type: string; staff_part?: string; beat_index?: number }[];
     ms: number;
   };
   const toEvent = (n: { midi: number; beats: number; duration_type: string }): NoteEvent => ({
@@ -228,11 +228,38 @@ export async function transcribeSheetImageViaRustOmr(file: File, nextNumber: num
     beats: n.beats,
     durationType: mapDurationType(n.beats, n.duration_type),
   });
-  const sNotes = data.notes.filter((n) => !n.staff_part || n.staff_part === 'S').slice(0, 128).map(toEvent);
-  const aNotes = data.notes.filter((n) => n.staff_part === 'A').slice(0, 128).map(toEvent);
-  const tNotes = data.notes.filter((n) => n.staff_part === 'T').slice(0, 128).map(toEvent);
-  const bNotes = data.notes.filter((n) => n.staff_part === 'B').slice(0, 128).map(toEvent);
-  const primary = sNotes.length ? sNotes : data.notes.slice(0, 128).map(toEvent);
+
+  // Group into beat-aligned S/A/T/B columns so all 4 voices stay in exact time sync
+  const beatMap = new Map<number, { S?: NoteEvent; A?: NoteEvent; T?: NoteEvent; B?: NoteEvent }>();
+  data.notes.forEach((n, idx) => {
+    const bIdx = n.beat_index ?? idx;
+    const slot = beatMap.get(bIdx) || {};
+    const part = (n.staff_part || 'S') as 'S' | 'A' | 'T' | 'B';
+    if (!slot[part]) slot[part] = toEvent(n);
+    beatMap.set(bIdx, slot);
+  });
+
+  const sortedKeys = Array.from(beatMap.keys()).sort((a, b) => a - b).slice(0, 128);
+  const sNotes: NoteEvent[] = [];
+  const aNotes: NoteEvent[] = [];
+  const tNotes: NoteEvent[] = [];
+  const bNotes: NoteEvent[] = [];
+  let hasA = false, hasT = false, hasB = false;
+
+  for (const k of sortedKeys) {
+    const slot = beatMap.get(k)!;
+    const lead = slot.S || slot.A || slot.T || slot.B;
+    const beats = lead?.beats || 1;
+    const dur = lead?.durationType || 'quarter';
+    sNotes.push(slot.S || { midi: null, beats, durationType: dur });
+    aNotes.push(slot.A || { midi: null, beats, durationType: dur });
+    tNotes.push(slot.T || { midi: null, beats, durationType: dur });
+    bNotes.push(slot.B || { midi: null, beats, durationType: dur });
+    if (slot.A) hasA = true;
+    if (slot.T) hasT = true;
+    if (slot.B) hasB = true;
+  }
+
   return {
     ms: data.ms,
     staves: data.staves_detected,
@@ -246,10 +273,10 @@ export async function transcribeSheetImageViaRustOmr(file: File, nextNumber: num
       authorMeta: `Pure-Rust OMR (${data.staves_detected} staves · ${data.ms}ms)`,
       chordPads: ['C', 'F', 'G', 'Am'],
       parts: {
-        S: primary.length ? primary : [{ midi: 60, beats: 1, durationType: 'quarter' }],
-        ...(aNotes.length ? { A: aNotes } : {}),
-        ...(tNotes.length ? { T: tNotes } : {}),
-        ...(bNotes.length ? { B: bNotes } : {}),
+        S: sNotes.length ? sNotes : [{ midi: 60, beats: 1, durationType: 'quarter' }],
+        ...(hasA ? { A: aNotes } : {}),
+        ...(hasT ? { T: tNotes } : {}),
+        ...(hasB ? { B: bNotes } : {}),
       },
       verses: [[`Scanned via Mazzaroth Pure-Rust OMR (${data.notes.length} notes detected in ${data.ms}ms).`]],
     },

@@ -8,6 +8,7 @@ pub struct OmrNoteEvent {
     pub beats: f32,
     pub duration_type: String,
     pub staff_part: String,
+    pub beat_index: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -118,127 +119,136 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
         }
     }
 
-    // 4. Connected-component notehead detection per staff
+    // 4. Connected-component notehead detection grouped by system (single staff or Grand Staff pair)
     let mut all_notes: Vec<OmrNoteEvent> = Vec::new();
     let mut visited = vec![false; width * height];
-
     let is_grand_staff = staves.len() >= 2 && staves.len() % 2 == 0;
     let left_margin = (width as f32 * 0.12) as usize;
+    let step_staves = if is_grand_staff { 2 } else { 1 };
+    let mut global_beat = 0usize;
 
-    for (staff_idx, staff) in staves.iter().enumerate() {
-        let is_bass = is_grand_staff && (staff_idx % 2 == 1);
-        // Keep vertical search tight (~1.15 staff spaces) so inter-staff lyrics are excluded.
-        let pad = (staff.space * 1.15).max(3.0) as usize;
-        let y_min = staff.lines[0].saturating_sub(pad);
-        let y_max = (staff.lines[4] + pad).min(height - 1);
-        let mut raw_hits: Vec<(f32, u8, f32, &'static str)> = Vec::new();
+    for sys_start in (0..staves.len()).step_by(step_staves) {
+        // Collect (cx, is_bass, midi, beats, dur_type) across the 1 or 2 staves in this system
+        let mut sys_hits: Vec<(f32, bool, u8, f32, &'static str)> = Vec::new();
 
-        for y in y_min..=y_max {
-            for x in left_margin..width {
-                let idx = y * width + x;
-                if !ink[idx] || visited[idx] {
-                    continue;
+        for sub in 0..step_staves {
+            let staff = &staves[sys_start + sub];
+            let is_bass = is_grand_staff && sub == 1;
+            let pad = (staff.space * 1.15).max(3.0) as usize;
+            let y_min = staff.lines[0].saturating_sub(pad);
+            let y_max = (staff.lines[4] + pad).min(height - 1);
+            let mut staff_raw: Vec<(f32, u8, f32, &'static str)> = Vec::new();
+
+            for y in y_min..=y_max {
+                for x in left_margin..width {
+                    let idx = y * width + x;
+                    if !ink[idx] || visited[idx] {
+                        continue;
+                    }
+                    let comp = bfs_component(&ink, &mut visited, width, height, x, y, y_min, y_max);
+                    if comp.min_x < left_margin || comp.points.len() < 8 {
+                        continue;
+                    }
+                    let bw = (comp.max_x - comp.min_x + 1) as f32;
+                    let bh = (comp.max_y - comp.min_y + 1) as f32;
+
+                    if bw < staff.space * 0.55 || bw > staff.space * 2.1 {
+                        continue;
+                    }
+                    if bh < staff.space * 0.55 || bh > staff.space * 2.2 {
+                        continue;
+                    }
+
+                    let head_cy = comp.sum_y as f32 / comp.points.len() as f32;
+                    let box_area = (bw * bh).max(1.0);
+                    let fill_ratio = comp.points.len() as f32 / box_area;
+                    let (beats, dur_type) = if bw > staff.space * 0.95 && fill_ratio < 0.48 {
+                        (4.0, "whole")
+                    } else if fill_ratio < 0.45 {
+                        (2.0, "half")
+                    } else {
+                        (1.0, "quarter")
+                    };
+
+                    let treble_midi = y_to_treble_midi(head_cy, &staff.lines, staff.space);
+                    let midi = if is_bass {
+                        treble_midi.saturating_sub(21).clamp(36, 72)
+                    } else {
+                        treble_midi
+                    };
+                    let cx = comp.sum_x as f32 / comp.points.len() as f32;
+                    staff_raw.push((cx, midi, beats, dur_type));
                 }
-                let comp = bfs_component(&ink, &mut visited, width, height, x, y, y_min, y_max);
-                if comp.min_x < left_margin || comp.points.len() < 8 {
-                    continue;
-                }
-                let bw = (comp.max_x - comp.min_x + 1) as f32;
-                let bh = (comp.max_y - comp.min_y + 1) as f32;
-
-                // Compact oval notehead filter (stems already stripped)
-                if bw < staff.space * 0.55 || bw > staff.space * 2.1 {
-                    continue;
-                }
-                if bh < staff.space * 0.55 || bh > staff.space * 2.2 {
-                    continue;
-                }
-
-                let head_cy = comp.sum_y as f32 / comp.points.len() as f32;
-                let box_area = (bw * bh).max(1.0);
-                let fill_ratio = comp.points.len() as f32 / box_area;
-                let (beats, dur_type) = if bw > staff.space * 0.95 && fill_ratio < 0.48 {
-                    (4.0, "whole")
-                } else if fill_ratio < 0.45 {
-                    (2.0, "half")
-                } else {
-                    (1.0, "quarter")
-                };
-
-                let treble_midi = y_to_treble_midi(head_cy, &staff.lines, staff.space);
-                let midi = if is_bass {
-                    treble_midi.saturating_sub(21).clamp(36, 72)
-                } else {
-                    treble_midi
-                };
-                let cx = comp.sum_x as f32 / comp.points.len() as f32;
-                raw_hits.push((cx, midi, beats, dur_type));
             }
-        }
 
-        // Sort left-to-right, detect beamed eighth-note pairs, then assign S/A or T/B per X-column
-        raw_hits.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-        let beamed: Vec<bool> = (0..raw_hits.len())
-            .map(|idx| {
-                let x_cur = raw_hits[idx].0 as usize;
-                let check_pair = |x_other: usize| {
+            staff_raw.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            for idx in 0..staff_raw.len() {
+                let (cx, midi, mut beats, mut dur_type) = staff_raw[idx];
+                let x_cur = cx as usize;
+                let has_beam = |x_other: usize| {
                     let (xa, xb) = if x_cur < x_other { (x_cur, x_other) } else { (x_other, x_cur) };
                     if xb.saturating_sub(xa) > (staff.space * 3.8) as usize || xb <= xa + 2 {
                         return false;
                     }
-                    // Scan above and below staff for a horizontal beam bridge
                     let beam_rows = (staff.lines[0].saturating_sub((staff.space * 2.5) as usize))
                         ..=((staff.lines[4] + (staff.space * 2.5) as usize).min(height - 1));
-                    for by in beam_rows {
+                    beam_rows.into_iter().any(|by| {
                         let hits = (xa..=xb).filter(|&bx| orig_ink[by * width + bx]).count();
-                        if hits * 10 >= (xb - xa + 1) * 7 {
-                            return true;
-                        }
-                    }
-                    false
+                        hits * 10 >= (xb - xa + 1) * 7
+                    })
                 };
-                (idx > 0 && check_pair(raw_hits[idx - 1].0 as usize))
-                    || (idx + 1 < raw_hits.len() && check_pair(raw_hits[idx + 1].0 as usize))
-            })
-            .collect();
+                if dur_type == "quarter"
+                    && ((idx > 0 && has_beam(staff_raw[idx - 1].0 as usize))
+                        || (idx + 1 < staff_raw.len() && has_beam(staff_raw[idx + 1].0 as usize)))
+                {
+                    beats = 0.5;
+                    dur_type = "eighth";
+                }
+                sys_hits.push((cx, is_bass, midi, beats, dur_type));
+            }
+        }
 
-        let col_tol = staff.space * 0.85;
+        // Align Treble + Bass into synchronized beat columns
+        sys_hits.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let col_tol = avg_space * 1.15;
         let mut i = 0;
-        while i < raw_hits.len() {
-            let col_x = raw_hits[i].0;
+        while i < sys_hits.len() {
+            let col_x = sys_hits[i].0;
             let mut j = i + 1;
-            while j < raw_hits.len() && (raw_hits[j].0 - col_x).abs() <= col_tol {
+            while j < sys_hits.len() && (sys_hits[j].0 - col_x).abs() <= col_tol {
                 j += 1;
             }
-            // Highest pitch first in column
-            let mut col: Vec<(u8, f32, &'static str)> = (i..j)
-                .map(|idx| {
-                    let (_, midi, mut beats, mut dur_type) = raw_hits[idx];
-                    if beamed[idx] && dur_type == "quarter" {
-                        beats = 0.5;
-                        dur_type = "eighth";
-                    }
-                    (midi, beats, dur_type)
-                })
-                .collect();
-            col.sort_by(|a, b| b.0.cmp(&a.0));
-            for (k, &(midi, beats, dur_type)) in col.iter().enumerate() {
-                if k >= 2 {
-                    break;
+            let mut rh: Vec<(u8, f32, &'static str)> = Vec::new();
+            let mut lh: Vec<(u8, f32, &'static str)> = Vec::new();
+            for &(_, is_bass, midi, beats, dur_type) in &sys_hits[i..j] {
+                if is_bass {
+                    lh.push((midi, beats, dur_type));
+                } else {
+                    rh.push((midi, beats, dur_type));
                 }
-                let staff_part = match (is_bass, k) {
-                    (false, 0) => "S",
-                    (false, _) => "A",
-                    (true, 0) => "T",
-                    (true, _) => "B",
-                };
+            }
+            rh.sort_by(|a, b| b.0.cmp(&a.0));
+            lh.sort_by(|a, b| b.0.cmp(&a.0));
+
+            for (k, &(midi, beats, dur_type)) in rh.iter().take(2).enumerate() {
                 all_notes.push(OmrNoteEvent {
                     midi,
                     beats,
                     duration_type: dur_type.to_string(),
-                    staff_part: staff_part.to_string(),
+                    staff_part: if k == 0 { "S".to_string() } else { "A".to_string() },
+                    beat_index: global_beat,
                 });
             }
+            for (k, &(midi, beats, dur_type)) in lh.iter().take(2).enumerate() {
+                all_notes.push(OmrNoteEvent {
+                    midi,
+                    beats,
+                    duration_type: dur_type.to_string(),
+                    staff_part: if k == 0 { "T".to_string() } else { "B".to_string() },
+                    beat_index: global_beat,
+                });
+            }
+            global_beat += 1;
             i = j;
         }
     }

@@ -12,6 +12,7 @@ import {
   INSTRUMENT_VOICES,
   createSanctuaryBus,
   exportHymnToMidiBytes,
+  getDiatonicHarmony,
   midiToFreq,
   playExpressiveVoice,
   type InstrumentVoice,
@@ -32,13 +33,17 @@ const RotateCcw = ({ className = "w-4 h-4" }: { className?: string }) => <svg vi
 
 export type StudioTab = 'hymnal' | 'keyboard' | 'metronome' | 'ear-training';
 export type NoteDurationType =
+  | 'breve'
   | 'whole'
   | 'dotted-half'
   | 'half'
   | 'dotted-quarter'
   | 'quarter'
+  | 'dotted-eighth'
   | 'eighth'
-  | 'sixteenth';
+  | 'triplet'
+  | 'sixteenth'
+  | 'thirty-second';
 export type AccidentalType = 'sharp' | 'flat' | 'natural';
 export type ArticulationType = 'fermata' | 'accent' | 'staccato' | 'tenuto';
 export type DynamicMarking = 'p' | 'mp' | 'mf' | 'f';
@@ -347,13 +352,17 @@ const ArchitecturalFrame: React.FC<{
 
 function inferDurationType(ev: NoteEvent): NoteDurationType {
   if (ev.durationType) return ev.durationType;
+  if (ev.beats >= 7) return 'breve';
   if (ev.beats >= 4) return 'whole';
   if (ev.beats >= 3) return 'dotted-half';
   if (ev.beats >= 2) return 'half';
   if (ev.beats >= 1.5) return 'dotted-quarter';
   if (ev.beats >= 1) return 'quarter';
-  if (ev.beats >= 0.5) return 'eighth';
-  return 'sixteenth';
+  if (ev.beats >= 0.7) return 'dotted-eighth';
+  if (ev.beats >= 0.45) return 'eighth';
+  if (ev.beats >= 0.3) return 'triplet';
+  if (ev.beats >= 0.2) return 'sixteenth';
+  return 'thirty-second';
 }
 
 const MiniNoteGlyph: React.FC<{
@@ -537,9 +546,23 @@ const DarkStaffRenderer: React.FC<{
       {visibleSystems.map((sys) => {
         let runningBeats = sys.startBeats;
         const isLastSystem = sys.startIdx + sys.items.length >= notes.length;
+        const hasBassStaff = showHarmony && Boolean(hymn.parts.B?.length || hymn.parts.T?.length);
+        const svgH = hasBassStaff ? 242 : 152;
         return (
-          <svg key={sys.startIdx} viewBox={`0 0 ${width} 152`} className="w-full h-40 select-none">
-        {/* 5 Staff Lines */}
+          <svg
+            key={sys.startIdx}
+            viewBox={`0 0 ${width} ${svgH}`}
+            className={`w-full ${hasBassStaff ? 'h-56' : 'h-40'} select-none`}
+          >
+        {/* Grand Staff Brace + RH/LH Hand Labels */}
+        {hasBassStaff && (
+          <>
+            <line x1="22" y1="46" x2="22" y2="196" stroke="#F3C64F" strokeOpacity="0.45" strokeWidth="2" />
+            <text x="14" y="40" fontSize="8.5" fontFamily="monospace" fontWeight="bold" fill="#F3C64F">RH</text>
+            <text x="14" y="142" fontSize="8.5" fontFamily="monospace" fontWeight="bold" fill="#58C4B6">LH</text>
+          </>
+        )}
+        {/* 5 Treble Staff Lines */}
         {[46, 58, 70, 82, 94].map((y) => (
           <line
             key={y}
@@ -551,6 +574,15 @@ const DarkStaffRenderer: React.FC<{
             strokeWidth="1"
           />
         ))}
+        {/* 5 Bass (LH) Staff Lines + Bass Clef */}
+        {hasBassStaff && (
+          <>
+            {[148, 160, 172, 184, 196].map((y) => (
+              <line key={`b-${y}`} x1="28" y1={y} x2={width - 28} y2={y} stroke="#2B2730" strokeWidth="1" />
+            ))}
+            <text x="36" y="188" fontSize="42" fontFamily="serif" fill="#76707C">𝄢</text>
+          </>
+        )}
 
         {/* Treble Clef */}
         <text x="36" y="88" fontSize="56" fontFamily="serif" fill="#9E98A3">
@@ -675,9 +707,11 @@ const DarkStaffRenderer: React.FC<{
           }
 
           const y = pitchToY(ev.midi);
-          const isWhole = durType === 'whole';
-          const isOpenHead = durType === 'whole' || durType === 'half' || durType === 'dotted-half';
-          const isDotted = durType === 'dotted-half' || durType === 'dotted-quarter';
+          const isBreve = durType === 'breve';
+          const isWhole = durType === 'whole' || isBreve;
+          const isOpenHead = isWhole || durType === 'half' || durType === 'dotted-half';
+          const isDotted =
+            durType === 'dotted-half' || durType === 'dotted-quarter' || durType === 'dotted-eighth';
           const hasStem = !isWhole;
 
           const isBeamStart = beamPairedWithNext[idx];
@@ -784,7 +818,7 @@ const DarkStaffRenderer: React.FC<{
                   );
                 })()}
 
-              {!isBeamed && (durType === 'eighth' || durType === 'sixteenth') && (
+              {!isBeamed && (durType === 'eighth' || durType === 'dotted-eighth' || durType === 'triplet' || durType === 'sixteenth' || durType === 'thirty-second') && (
                 <path
                   d={
                     stemUp
@@ -797,7 +831,7 @@ const DarkStaffRenderer: React.FC<{
                   strokeLinecap="round"
                 />
               )}
-              {!isBeamed && durType === 'sixteenth' && (
+              {!isBeamed && (durType === 'sixteenth' || durType === 'thirty-second') && (
                 <path
                   d={
                     stemUp
@@ -810,6 +844,24 @@ const DarkStaffRenderer: React.FC<{
                   strokeLinecap="round"
                 />
               )}
+              {!isBeamed && durType === 'thirty-second' && (
+                <path
+                  d={
+                    stemUp
+                      ? `M ${stemX} ${stemEndY + 12} C ${stemX + 7} ${stemEndY + 15} ${stemX + 9} ${stemEndY + 22} ${stemX + 6} ${stemEndY + 27}`
+                      : `M ${stemX} ${stemEndY - 12} C ${stemX + 7} ${stemEndY - 15} ${stemX + 9} ${stemEndY - 22} ${stemX + 6} ${stemEndY - 27}`
+                  }
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              )}
+              {durType === 'triplet' && (
+                <text x={x} y={stemUp ? stemEndY - 5 : stemEndY + 11} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="bold" fill="#F3C64F">
+                  3
+                </text>
+              )}
 
               {/* Ledger lines above (y <= 34) and below (y >= 106) the 5-line staff */}
               {[22, 34].filter((ly) => y <= ly).map((ly) => (
@@ -821,6 +873,12 @@ const DarkStaffRenderer: React.FC<{
 
               {isWhole ? (
                 <g transform={`translate(${x}, ${y})`}>
+                  {isBreve && (
+                    <>
+                      <line x1="-10" y1="-6" x2="-10" y2="6" stroke={color} strokeWidth="2" />
+                      <line x1="10" y1="-6" x2="10" y2="6" stroke={color} strokeWidth="2" />
+                    </>
+                  )}
                   <ellipse
                     cx="0"
                     cy="0"
@@ -887,6 +945,35 @@ const DarkStaffRenderer: React.FC<{
                   strokeWidth="1.2"
                 />
               )}
+
+              {hasBassStaff && bassNote?.midi != null && (() => {
+                const by = 172 - (bassNote.midi + transpose - 50) * 3;
+                const bStemUp = by >= 172;
+                return (
+                  <g>
+                    <ellipse
+                      cx={x}
+                      cy={by}
+                      rx="5.5"
+                      ry="3.9"
+                      transform={`rotate(-20 ${x} ${by})`}
+                      fill={isOpenHead ? '#0F0D10' : isCurrent ? '#F3C64F' : '#8E8894'}
+                      stroke={isCurrent ? '#F3C64F' : '#8E8894'}
+                      strokeWidth="1.7"
+                    />
+                    {!isWhole && (
+                      <line
+                        x1={bStemUp ? x + 5.2 : x - 5.2}
+                        y1={by}
+                        x2={bStemUp ? x + 5.2 : x - 5.2}
+                        y2={bStemUp ? by - 26 : by + 26}
+                        stroke={isCurrent ? '#F3C64F' : '#8E8894'}
+                        strokeWidth="1.4"
+                      />
+                    )}
+                  </g>
+                );
+              })()}
 
               {ev.dynamic && (
                 <text
@@ -1111,8 +1198,9 @@ export default function HymnalApp() {
         if (partsEnabled.T && tenor) triggerTone(tenor, noteDur, 0.07);
         if (partsEnabled.B && bass) triggerTone(bass, noteDur, 0.09);
         if (!alto && !tenor && !bass) {
-          if (partsEnabled.A) triggerTone(Math.max(48, current.midi - 5), noteDur, 0.045);
-          if (partsEnabled.B) triggerTone(Math.max(36, current.midi - 12), noteDur, 0.055);
+          const h = getDiatonicHarmony(current.midi, selectedHymn.keySharpsFlats);
+          if (partsEnabled.A) triggerTone(h.alto, noteDur, 0.05);
+          if (partsEnabled.B) triggerTone(h.bass, noteDur, 0.06);
         }
       }
     }
@@ -1597,15 +1685,21 @@ export default function HymnalApp() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
+                        { glyphKind: 'whole', label: 'Breve (8)', beats: 8, durationType: 'breve', midi: 67 },
                         { glyphKind: 'whole', label: 'Whole (4)', beats: 4, durationType: 'whole', midi: 67 },
                         { glyphKind: 'dotted-half', label: 'Dot Half (3)', beats: 3, durationType: 'dotted-half', midi: 69 },
                         { glyphKind: 'half', label: 'Half (2)', beats: 2, durationType: 'half', midi: 71 },
                         { glyphKind: 'dotted-quarter', label: 'Dot 1/4 (1.5)', beats: 1.5, durationType: 'dotted-quarter', midi: 72 },
                         { glyphKind: 'quarter', label: 'Quarter (1)', beats: 1, durationType: 'quarter', midi: 67 },
+                        { glyphKind: 'eighth', label: 'Dot 1/8 (0.75)', beats: 0.75, durationType: 'dotted-eighth', midi: 69 },
                         { glyphKind: 'eighth', label: 'Eighth (0.5)', beats: 0.5, durationType: 'eighth', midi: 69 },
+                        { glyphKind: 'eighth', label: 'Triplet (1/3)', beats: 0.33, durationType: 'triplet', midi: 71 },
                         { glyphKind: 'sixteenth', label: '16th (0.25)', beats: 0.25, durationType: 'sixteenth', midi: 71 },
-                        { glyphKind: 'rest-quarter', label: '1/4 Rest', beats: 1, durationType: 'quarter', midi: null },
+                        { glyphKind: 'sixteenth', label: '32nd (0.125)', beats: 0.125, durationType: 'thirty-second', midi: 72 },
+                        { glyphKind: 'rest-half', label: 'Whole Rest', beats: 4, durationType: 'whole', midi: null },
                         { glyphKind: 'rest-half', label: '1/2 Rest', beats: 2, durationType: 'half', midi: null },
+                        { glyphKind: 'rest-quarter', label: '1/4 Rest', beats: 1, durationType: 'quarter', midi: null },
+                        { glyphKind: 'rest-quarter', label: '1/8 Rest', beats: 0.5, durationType: 'eighth', midi: null },
                       ] as const
                     ).map((sym) => (
                       <button
@@ -1739,7 +1833,12 @@ export default function HymnalApp() {
                         : 'bg-[#F3EFE4] border-[#D8D1C1] text-[#1A1715] hover:bg-white'
                     }`}
                   >
-                    <span className="text-[10px] font-mono opacity-60">[{keyObj.keyHint}]</span>
+                    <div className="flex items-center justify-between w-full px-1.5 text-[9px] font-mono opacity-65">
+                      <span>[{keyObj.keyHint}]</span>
+                      <span className={keyObj.midi < 60 ? 'text-[#58C4B6]' : 'text-[#F3C64F]'}>
+                        {keyObj.midi < 60 ? 'LH' : 'RH'}
+                      </span>
+                    </div>
                     <div className="text-center">
                       <span className="text-xs font-mono font-bold block">{keyObj.note}</span>
                       <span className="text-[9px] font-mono opacity-55">{freqHz}Hz</span>
