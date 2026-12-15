@@ -176,8 +176,32 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
             }
         }
 
-        // Sort left-to-right, then assign S/A (treble) or T/B (bass) per X-column
+        // Sort left-to-right, detect beamed eighth-note pairs, then assign S/A or T/B per X-column
         raw_hits.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let beamed: Vec<bool> = (0..raw_hits.len())
+            .map(|idx| {
+                let x_cur = raw_hits[idx].0 as usize;
+                let check_pair = |x_other: usize| {
+                    let (xa, xb) = if x_cur < x_other { (x_cur, x_other) } else { (x_other, x_cur) };
+                    if xb.saturating_sub(xa) > (staff.space * 3.8) as usize || xb <= xa + 2 {
+                        return false;
+                    }
+                    // Scan above and below staff for a horizontal beam bridge
+                    let beam_rows = (staff.lines[0].saturating_sub((staff.space * 2.5) as usize))
+                        ..=((staff.lines[4] + (staff.space * 2.5) as usize).min(height - 1));
+                    for by in beam_rows {
+                        let hits = (xa..=xb).filter(|&bx| orig_ink[by * width + bx]).count();
+                        if hits * 10 >= (xb - xa + 1) * 7 {
+                            return true;
+                        }
+                    }
+                    false
+                };
+                (idx > 0 && check_pair(raw_hits[idx - 1].0 as usize))
+                    || (idx + 1 < raw_hits.len() && check_pair(raw_hits[idx + 1].0 as usize))
+            })
+            .collect();
+
         let col_tol = staff.space * 0.85;
         let mut i = 0;
         while i < raw_hits.len() {
@@ -187,8 +211,18 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
                 j += 1;
             }
             // Highest pitch first in column
-            raw_hits[i..j].sort_by(|a, b| b.1.cmp(&a.1));
-            for (k, &(_, midi, beats, dur_type)) in raw_hits[i..j].iter().enumerate() {
+            let mut col: Vec<(u8, f32, &'static str)> = (i..j)
+                .map(|idx| {
+                    let (_, midi, mut beats, mut dur_type) = raw_hits[idx];
+                    if beamed[idx] && dur_type == "quarter" {
+                        beats = 0.5;
+                        dur_type = "eighth";
+                    }
+                    (midi, beats, dur_type)
+                })
+                .collect();
+            col.sort_by(|a, b| b.0.cmp(&a.0));
+            for (k, &(midi, beats, dur_type)) in col.iter().enumerate() {
                 if k >= 2 {
                     break;
                 }
@@ -403,5 +437,41 @@ mod tests {
         assert_eq!(res.notes.len(), 2);
         assert_eq!(res.notes[0].midi, 67); // G4
         assert_eq!(res.notes[1].midi, 72); // C5
+    }
+
+    #[test]
+    fn test_omr_grand_staff_satb_separation() {
+        let w = 260;
+        let h = 210;
+        let mut luma = vec![250u8; w * h];
+        let treble = [30usize, 40, 50, 60, 70];
+        let bass = [125usize, 135, 145, 155, 165];
+        for &ly in treble.iter().chain(bass.iter()) {
+            for x in 12..248 {
+                luma[ly * w + x] = 20;
+            }
+        }
+        // Draw shared vertical stem at x=95 on treble connecting C5 (y=45) and A4 (y=55)
+        for y in 45..=75 {
+            luma[y * w + 95] = 20;
+        }
+        let draw_head = |buf: &mut [u8], cx: isize, cy: isize| {
+            for dy in -4isize..=4 {
+                for dx in -5isize..=5 {
+                    if dx * dx + dy * dy <= 22 {
+                        buf[(cy + dy) as usize * w + (cx + dx) as usize] = 15;
+                    }
+                }
+            }
+        };
+        draw_head(&mut luma, 90, 45);  // Treble Soprano C5
+        draw_head(&mut luma, 90, 65);  // Treble Alto F4
+        draw_head(&mut luma, 90, 145); // Bass note
+
+        let res = transcribe_sheet_luma(&luma, w, h, "SATB Test");
+        assert_eq!(res.staves_detected, 2);
+        assert!(res.notes.iter().any(|n| n.staff_part == "S" && n.midi == 72));
+        assert!(res.notes.iter().any(|n| n.staff_part == "A" && n.midi == 65));
+        assert!(res.notes.iter().any(|n| n.staff_part == "T" || n.staff_part == "B"));
     }
 }

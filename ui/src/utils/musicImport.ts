@@ -110,6 +110,7 @@ export function parseMidiToHymn(bytes: Uint8Array, title: string, number: number
   pos = 8 + hdrLen;
 
   const events: { tick: number; midi: number }[] = [];
+  let lastTick = 0;
   while (pos + 8 <= bytes.length) {
     const chunkId = readStr(4);
     const chunkLen = readU32();
@@ -119,6 +120,7 @@ export function parseMidiToHymn(bytes: Uint8Array, title: string, number: number
       let runningStatus = 0;
       while (pos < end) {
         tick += readVar();
+        if (tick > lastTick) lastTick = tick;
         let st = bytes[pos];
         if (st < 0x80) {
           st = runningStatus;
@@ -153,7 +155,12 @@ export function parseMidiToHymn(bytes: Uint8Array, title: string, number: number
   events.sort((a, b) => a.tick - b.tick);
   const notes: NoteEvent[] = [];
   for (let i = 0; i < Math.min(events.length, 128); i++) {
-    const nextTick = i + 1 < events.length ? events[i + 1].tick : events[i].tick + division;
+    const nextTick =
+      i + 1 < events.length
+        ? events[i + 1].tick
+        : lastTick > events[i].tick
+        ? lastTick
+        : events[i].tick + division;
     const rawBeats = Math.max(0.25, (nextTick - events[i].tick) / division);
     const beats = Math.min(4, Math.max(0.25, Math.round(rawBeats * 4) / 4));
     notes.push({

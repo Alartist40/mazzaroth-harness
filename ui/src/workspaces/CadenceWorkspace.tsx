@@ -8,6 +8,17 @@ import {
   sendEsp32LedPacket,
   transcribeSheetImageViaRustOmr,
 } from '../utils/musicImport';
+import {
+  INSTRUMENT_VOICES,
+  createSanctuaryBus,
+  exportHymnToMidiBytes,
+  midiToFreq,
+  playExpressiveVoice,
+  type InstrumentVoice,
+  type SanctuaryAudioBus,
+} from '../utils/cadenceAudio';
+
+export type { InstrumentVoice };
 
 const Play = ({ className = "w-4 h-4" }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>;
 const Pause = ({ className = "w-4 h-4" }: { className?: string }) => <svg viewBox="0 0 24 24" className={className} fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
@@ -20,13 +31,6 @@ const RotateCcw = ({ className = "w-4 h-4" }: { className?: string }) => <svg vi
 // ============================================================================
 
 export type StudioTab = 'hymnal' | 'keyboard' | 'metronome' | 'ear-training';
-export type InstrumentVoice =
-  | 'PIPE ORGAN'
-  | 'GRAND PIANO'
-  | 'HARPSICHORD'
-  | 'WARM STRINGS'
-  | 'CHOIR PAD'
-  | 'CELESTA CHIME';
 export type NoteDurationType =
   | 'whole'
   | 'dotted-half'
@@ -67,9 +71,6 @@ export interface HymnEntry {
   };
   verses: string[][];
 }
-
-const midiToFreq = (midi: number, transpose = 0): number =>
-  440 * Math.pow(2, (midi + transpose - 69) / 12);
 
 const CHORD_VOICINGS: Record<string, number[]> = {
   C: [48, 60, 64, 67],
@@ -810,6 +811,14 @@ const DarkStaffRenderer: React.FC<{
                 />
               )}
 
+              {/* Ledger lines above (y <= 34) and below (y >= 106) the 5-line staff */}
+              {[22, 34].filter((ly) => y <= ly).map((ly) => (
+                <line key={`la-${ly}`} x1={x - 10} y1={ly} x2={x + 10} y2={ly} stroke="#5E5863" strokeWidth="1" />
+              ))}
+              {[106, 118].filter((ly) => y >= ly).map((ly) => (
+                <line key={`lb-${ly}`} x1={x - 10} y1={ly} x2={x + 10} y2={ly} stroke="#5E5863" strokeWidth="1" />
+              ))}
+
               {isWhole ? (
                 <g transform={`translate(${x}, ${y})`}>
                   <ellipse
@@ -1027,138 +1036,32 @@ export default function HymnalApp() {
     }
   };
 
-  const masterBusRef = useRef<GainNode | null>(null);
+  const sanctuaryBusRef = useRef<SanctuaryAudioBus | null>(null);
+  const [reverbWet, setReverbWet] = useState<number>(0.28);
+  const [partsEnabled, setPartsEnabled] = useState<{ S: boolean; A: boolean; T: boolean; B: boolean }>({
+    S: true,
+    A: true,
+    T: true,
+    B: true,
+  });
 
   const getAudioContext = () => {
-    if (!audioCtxRef.current) {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new Ctx();
-      audioCtxRef.current = ctx;
-
-      // Build warm Sanctuary Cathedral Reverb + Limiter bus once
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.ratio.value = 4;
-      comp.connect(ctx.destination);
-
-      const dry = ctx.createGain();
-      dry.gain.value = 0.78;
-      dry.connect(comp);
-
-      const wet = ctx.createGain();
-      wet.gain.value = 0.28;
-      const irLen = Math.floor(ctx.sampleRate * 1.45);
-      const irBuf = ctx.createBuffer(2, irLen, ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = irBuf.getChannelData(ch);
-        for (let i = 0; i < irLen; i++) {
-          const decay = Math.pow(1 - i / irLen, 2.6);
-          d[i] = (Math.random() * 2 - 1) * decay * (i < 180 ? 0.3 : 1.0);
-        }
-      }
-      const conv = ctx.createConvolver();
-      conv.buffer = irBuf;
-      conv.connect(wet);
-      wet.connect(comp);
-
-      const bus = ctx.createGain();
-      bus.connect(dry);
-      bus.connect(conv);
-      masterBusRef.current = bus;
+    if (!sanctuaryBusRef.current) {
+      sanctuaryBusRef.current = createSanctuaryBus(reverbWet);
+      audioCtxRef.current = sanctuaryBusRef.current.ctx;
+    } else {
+      sanctuaryBusRef.current.wetGain.gain.value = reverbWet;
     }
-    if (audioCtxRef.current.state === 'suspended') {
-      audioCtxRef.current.resume();
+    if (sanctuaryBusRef.current.ctx.state === 'suspended') {
+      sanctuaryBusRef.current.ctx.resume();
     }
-    return audioCtxRef.current;
+    return sanctuaryBusRef.current.ctx;
   };
 
   const triggerTone = (midi: number, durationSec = 0.65, gainLevel = 0.12) => {
-    const ctx = getAudioContext();
-    const bus = masterBusRef.current || ctx.destination;
-    const now = ctx.currentTime;
-    const freq = midiToFreq(midi, transpose);
-
-    const partials: { mult: number; type: OscillatorType; amp: number; detune?: number }[] =
-      instrument === 'PIPE ORGAN'
-        ? [
-            { mult: 1.0, type: 'sine', amp: 0.65 },
-            { mult: 2.0, type: 'sine', amp: 0.34 },
-            { mult: 3.0, type: 'sine', amp: 0.16 },
-            { mult: 4.0, type: 'sine', amp: 0.12 },
-          ]
-        : instrument === 'GRAND PIANO'
-        ? [
-            { mult: 1.0, type: 'triangle', amp: 0.72, detune: -1.5 },
-            { mult: 1.0, type: 'sine', amp: 0.45, detune: 1.5 },
-            { mult: 2.0, type: 'sine', amp: 0.28 },
-            { mult: 3.0, type: 'sine', amp: 0.11 },
-          ]
-        : instrument === 'HARPSICHORD'
-        ? [
-            { mult: 1.0, type: 'sawtooth', amp: 0.42 },
-            { mult: 2.0, type: 'triangle', amp: 0.34 },
-            { mult: 3.0, type: 'sine', amp: 0.18 },
-          ]
-        : instrument === 'WARM STRINGS'
-        ? [
-            { mult: 1.0, type: 'sawtooth', amp: 0.36, detune: -6 },
-            { mult: 1.0, type: 'sawtooth', amp: 0.36, detune: 6 },
-            { mult: 2.0, type: 'sine', amp: 0.22 },
-          ]
-        : instrument === 'CHOIR PAD'
-        ? [
-            { mult: 1.0, type: 'sine', amp: 0.68, detune: -3 },
-            { mult: 1.0, type: 'triangle', amp: 0.38, detune: 3 },
-            { mult: 2.0, type: 'sine', amp: 0.24 },
-          ]
-        : [
-            { mult: 1.0, type: 'sine', amp: 0.75 },
-            { mult: 2.0, type: 'sine', amp: 0.30 },
-            { mult: 3.98, type: 'sine', amp: 0.12 },
-          ];
-
-    const master = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    filter.type = instrument === 'CHOIR PAD' ? 'bandpass' : 'lowpass';
-    if (instrument === 'GRAND PIANO' || instrument === 'HARPSICHORD') {
-      filter.frequency.setValueAtTime(instrument === 'HARPSICHORD' ? 3800 : 2600, now);
-      filter.frequency.exponentialRampToValueAtTime(520, now + Math.max(0.18, durationSec));
-    } else if (instrument === 'CHOIR PAD') {
-      filter.frequency.setValueAtTime(Math.min(1400, Math.max(550, freq * 2.2)), now);
-      filter.Q.value = 1.4;
-    } else if (instrument === 'WARM STRINGS') {
-      filter.frequency.setValueAtTime(1450, now);
-    } else {
-      filter.frequency.setValueAtTime(instrument === 'PIPE ORGAN' ? 2200 : 3200, now);
-    }
-
-    const attack =
-      instrument === 'WARM STRINGS' || instrument === 'CHOIR PAD'
-        ? Math.min(0.16, durationSec * 0.35)
-        : instrument === 'PIPE ORGAN'
-        ? 0.035
-        : 0.008;
-    const tail = instrument === 'GRAND PIANO' || instrument === 'WARM STRINGS' ? durationSec * 1.18 : durationSec;
-    master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(gainLevel, now + attack);
-    master.gain.exponentialRampToValueAtTime(0.0006, now + tail);
-
-    filter.connect(master);
-    master.connect(bus);
-
-    for (const p of partials) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = p.type;
-      osc.frequency.setValueAtTime(freq * p.mult, now);
-      if (p.detune) osc.detune.setValueAtTime(p.detune, now);
-      g.gain.setValueAtTime(p.amp, now);
-      osc.connect(g);
-      g.connect(filter);
-      osc.start(now);
-      osc.stop(now + tail + 0.03);
+    getAudioContext();
+    if (sanctuaryBusRef.current) {
+      playExpressiveVoice(sanctuaryBusRef.current, instrument, midi, transpose, durationSec, gainLevel);
     }
 
     if (esp32WriterRef.current) {
@@ -1199,18 +1102,17 @@ export default function HymnalApp() {
 
     if (current.midi !== null) {
       const noteDur = Math.max(0.14, dur * 0.95);
-      triggerTone(current.midi, noteDur, 0.13);
+      if (partsEnabled.S) triggerTone(current.midi, noteDur, 0.13);
       if (harmonyMode) {
         const alto = selectedHymn.parts.A?.[idx]?.midi;
         const tenor = selectedHymn.parts.T?.[idx]?.midi;
         const bass = selectedHymn.parts.B?.[idx]?.midi;
-        if (alto) triggerTone(alto, noteDur, 0.07);
-        if (tenor) triggerTone(tenor, noteDur, 0.065);
-        if (bass) triggerTone(bass, noteDur, 0.09);
+        if (partsEnabled.A && alto) triggerTone(alto, noteDur, 0.075);
+        if (partsEnabled.T && tenor) triggerTone(tenor, noteDur, 0.07);
+        if (partsEnabled.B && bass) triggerTone(bass, noteDur, 0.09);
         if (!alto && !tenor && !bass) {
-          // Gentle consonant auto-voicing for single-line imported scores
-          triggerTone(Math.max(48, current.midi - 5), noteDur, 0.045);
-          triggerTone(Math.max(36, current.midi - 12), noteDur, 0.055);
+          if (partsEnabled.A) triggerTone(Math.max(48, current.midi - 5), noteDur, 0.045);
+          if (partsEnabled.B) triggerTone(Math.max(36, current.midi - 12), noteDur, 0.055);
         }
       }
     }
@@ -1369,13 +1271,21 @@ export default function HymnalApp() {
             onChange={(e) => setInstrument(e.target.value as InstrumentVoice)}
             className="bg-[#171519] border border-[#2C282E] text-[11px] font-mono text-[#E6E1E8] px-3 py-2 focus:outline-none focus:border-[#F3C64F]"
           >
-            <option value="PIPE ORGAN">PIPE ORGAN</option>
-            <option value="GRAND PIANO">GRAND PIANO</option>
-            <option value="HARPSICHORD">HARPSICHORD</option>
-            <option value="WARM STRINGS">WARM STRINGS</option>
-            <option value="CHOIR PAD">CHOIR PAD</option>
-            <option value="CELESTA CHIME">CELESTA CHIME</option>
+            {INSTRUMENT_VOICES.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => setReverbWet((r) => (r === 0 ? 0.28 : r < 0.4 ? 0.55 : 0))}
+            className="px-2.5 py-2 border border-[#2C282E] bg-[#171519] text-[10px] font-mono text-[#58C4B6] hover:border-[#58C4B6] transition-colors"
+            title="Cycle Acoustic Space: Dry Studio -> Sanctuary -> Grand Cathedral"
+          >
+            {reverbWet === 0 ? 'ACOUSTIC: DRY' : reverbWet < 0.4 ? 'ACOUSTIC: SANCTUARY' : 'ACOUSTIC: CATHEDRAL'}
+          </button>
 
           <div className="flex items-center border border-[#2C282E] bg-[#171519] text-[11px] font-mono">
             <button
@@ -1562,6 +1472,39 @@ export default function HymnalApp() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center border border-[#2C282E] bg-[#141216]" title="Toggle Soprano / Alto / Tenor / Bass vocal parts">
+                    {(['S', 'A', 'T', 'B'] as const).map((part) => (
+                      <button
+                        key={part}
+                        type="button"
+                        onClick={() => setPartsEnabled((p) => ({ ...p, [part]: !p[part] }))}
+                        className={`px-2 py-1.5 text-[10px] font-mono font-bold transition-colors ${
+                          partsEnabled[part]
+                            ? 'bg-[#58C4B6]/15 text-[#58C4B6]'
+                            : 'text-[#5E5863] hover:text-[#A8A2AD]'
+                        }`}
+                      >
+                        {part}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bytes = exportHymnToMidiBytes(selectedHymn, editableNotes);
+                      const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'audio/midi' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${selectedHymn.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}.mid`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="px-2.5 py-1.5 text-[10px] font-mono uppercase border border-[#2E2A33] bg-[#141216] text-[#A8A2AD] hover:border-[#F3C64F] hover:text-[#F3C64F] transition-colors"
+                    title="Export current score as Standard MIDI (.mid)"
+                  >
+                    EXPORT .MID
+                  </button>
                   <button
                     onClick={() => setShowSymbolPalette((s) => !s)}
                     className={`px-2.5 py-1.5 text-[10px] font-mono uppercase border transition-colors ${
