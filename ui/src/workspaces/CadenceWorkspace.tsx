@@ -446,7 +446,10 @@ const DarkStaffRenderer: React.FC<{
   const notes = customNotes;
   const noteGap = 48;
   const startX = 148;
-  const width = Math.max(820, startX + notes.length * noteGap + 80);
+  const NOTES_PER_LINE = 12;
+  const SYSTEMS_PER_PAGE = 2;
+  const width = startX + NOTES_PER_LINE * noteGap + 56; // fixed 780px -> always crisp & readable
+  const [staffPage, setStaffPage] = useState(0);
 
   const pitchToY = (midi: number) => {
     const shifted = midi + transpose;
@@ -468,11 +471,67 @@ const DarkStaffRenderer: React.FC<{
   }, [notes]);
 
   const beatsPerMeasure = hymn.timeSignature[0] || 4;
-  let runningBeats = 0;
+
+  const systems = useMemo(() => {
+    const out: { startIdx: number; items: NoteEvent[]; startBeats: number }[] = [];
+    let accBeats = 0;
+    for (let s = 0; s < notes.length; s += NOTES_PER_LINE) {
+      const slice = notes.slice(s, s + NOTES_PER_LINE);
+      out.push({ startIdx: s, items: slice, startBeats: accBeats });
+      for (const n of slice) accBeats += n.beats;
+    }
+    if (out.length === 0) out.push({ startIdx: 0, items: [], startBeats: 0 });
+    return out;
+  }, [notes]);
+
+  const totalPages = Math.max(1, Math.ceil(systems.length / SYSTEMS_PER_PAGE));
+
+  useEffect(() => {
+    setStaffPage(0);
+  }, [hymn.number, notes.length]);
+
+  useEffect(() => {
+    if (activeNoteIndex === null) return;
+    const targetPage = Math.floor(activeNoteIndex / (NOTES_PER_LINE * SYSTEMS_PER_PAGE));
+    if (targetPage >= 0 && targetPage < totalPages) setStaffPage(targetPage);
+  }, [activeNoteIndex, totalPages]);
+
+  const safePage = Math.min(staffPage, totalPages - 1);
+  const visibleSystems = systems.slice(safePage * SYSTEMS_PER_PAGE, (safePage + 1) * SYSTEMS_PER_PAGE);
 
   return (
-    <div className="w-full overflow-x-auto bg-[#0F0D10] border border-[#242026] px-3 py-3">
-      <svg viewBox={`0 0 ${width} 152`} className="w-full min-w-[700px] h-36 select-none">
+    <div className="w-full bg-[#0F0D10] border border-[#242026] px-3 py-3 space-y-2">
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between border-b border-[#242026] pb-2 font-mono text-[10px] text-[#A8A2AD]">
+          <span>
+            SYSTEMS {safePage * SYSTEMS_PER_PAGE + 1}–{Math.min(systems.length, (safePage + 1) * SYSTEMS_PER_PAGE)} OF {systems.length} ({notes.length} NOTES)
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage === 0}
+              onClick={() => setStaffPage((p) => Math.max(0, p - 1))}
+              className="px-2 py-0.5 border border-[#2E2A33] bg-[#141216] hover:border-[#F3C64F] disabled:opacity-35"
+            >
+              ‹ PREV
+            </button>
+            <span className="px-2 text-[#F3C64F]">PAGE {safePage + 1} / {totalPages}</span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages - 1}
+              onClick={() => setStaffPage((p) => Math.min(totalPages - 1, p + 1))}
+              className="px-2 py-0.5 border border-[#2E2A33] bg-[#141216] hover:border-[#F3C64F] disabled:opacity-35"
+            >
+              NEXT ›
+            </button>
+          </div>
+        </div>
+      )}
+      {visibleSystems.map((sys) => {
+        let runningBeats = sys.startBeats;
+        const isLastSystem = sys.startIdx + sys.items.length >= notes.length;
+        return (
+          <svg key={sys.startIdx} viewBox={`0 0 ${width} 152`} className="w-full h-40 select-none">
         {/* 5 Staff Lines */}
         {[46, 58, 70, 82, 94].map((y) => (
           <line
@@ -519,19 +578,22 @@ const DarkStaffRenderer: React.FC<{
             </text>
           ))}
 
-        {/* Time Signature Stack */}
-        <g fontFamily="serif" fontWeight="bold" fontSize="18" fill="#D5CFD9" textAnchor="middle">
-          <text x="114" y="67">
-            {hymn.timeSignature[0]}
-          </text>
-          <text x="114" y="91">
-            {hymn.timeSignature[1]}
-          </text>
-        </g>
+        {/* Time Signature Stack (first system) */}
+        {sys.startIdx === 0 && (
+          <g fontFamily="serif" fontWeight="bold" fontSize="18" fill="#D5CFD9" textAnchor="middle">
+            <text x="114" y="67">
+              {hymn.timeSignature[0]}
+            </text>
+            <text x="114" y="91">
+              {hymn.timeSignature[1]}
+            </text>
+          </g>
+        )}
 
         {/* Engraved Notes, Beamed Groups, Vector Rests & Symbols */}
-        {notes.map((ev, idx) => {
-          const x = startX + idx * noteGap;
+        {sys.items.map((ev, localIdx) => {
+          const idx = sys.startIdx + localIdx;
+          const x = startX + localIdx * noteGap;
           const isCurrent = activeNoteIndex === idx;
           const durType = inferDurationType(ev);
           const color = isCurrent ? '#F3C64F' : '#58C4B6';
@@ -853,9 +915,17 @@ const DarkStaffRenderer: React.FC<{
           );
         })}
 
-        <line x1={width - 33} y1="46" x2={width - 33} y2="94" stroke="#4D4752" strokeWidth="1" />
-        <line x1={width - 28} y1="46" x2={width - 28} y2="94" stroke="#9E98A3" strokeWidth="2.4" />
-      </svg>
+        {isLastSystem ? (
+          <>
+            <line x1={width - 33} y1="46" x2={width - 33} y2="94" stroke="#4D4752" strokeWidth="1" />
+            <line x1={width - 28} y1="46" x2={width - 28} y2="94" stroke="#9E98A3" strokeWidth="2.4" />
+          </>
+        ) : (
+          <line x1={width - 28} y1="46" x2={width - 28} y2="94" stroke="#3C3740" strokeWidth="1" />
+        )}
+          </svg>
+        );
+      })}
     </div>
   );
 };
@@ -969,33 +1039,58 @@ export default function HymnalApp() {
     const now = ctx.currentTime;
     const freq = midiToFreq(midi, transpose);
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    // Multi-harmonic additive synthesis (no raw sawtooth buzzer)
+    const partials: { mult: number; type: OscillatorType; amp: number; detune?: number }[] =
+      instrument === 'PIPE ORGAN'
+        ? [
+            { mult: 1.0, type: 'sine', amp: 0.68 },
+            { mult: 2.0, type: 'sine', amp: 0.34 },
+            { mult: 4.0, type: 'sine', amp: 0.14 },
+          ]
+        : instrument === 'GRAND PIANO'
+        ? [
+            { mult: 1.0, type: 'triangle', amp: 0.72, detune: -1.5 },
+            { mult: 1.0, type: 'sine', amp: 0.45, detune: 1.5 },
+            { mult: 2.0, type: 'sine', amp: 0.28 },
+            { mult: 3.0, type: 'sine', amp: 0.11 },
+          ]
+        : [
+            { mult: 1.0, type: 'sine', amp: 0.75 },
+            { mult: 2.0, type: 'sine', amp: 0.30 },
+            { mult: 3.98, type: 'sine', amp: 0.12 },
+          ];
 
-    if (instrument === 'PIPE ORGAN') {
-      osc.type = 'triangle';
-    } else if (instrument === 'GRAND PIANO') {
-      osc.type = 'sawtooth';
-    } else {
-      osc.type = 'sine';
-    }
-
-    osc.frequency.setValueAtTime(freq, now);
-
+    const master = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(instrument === 'GRAND PIANO' ? 1400 : 2200, now);
+    if (instrument === 'GRAND PIANO') {
+      filter.frequency.setValueAtTime(2600, now);
+      filter.frequency.exponentialRampToValueAtTime(520, now + Math.max(0.18, durationSec));
+    } else {
+      filter.frequency.setValueAtTime(instrument === 'PIPE ORGAN' ? 2200 : 3200, now);
+    }
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    const attack = instrument === 'PIPE ORGAN' ? 0.035 : 0.008;
+    const tail = instrument === 'GRAND PIANO' ? durationSec * 1.15 : durationSec;
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(gainLevel, now + attack);
+    master.gain.exponentialRampToValueAtTime(0.0006, now + tail);
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
+    filter.connect(master);
+    master.connect(ctx.destination);
 
-    osc.start(now);
-    osc.stop(now + durationSec + 0.02);
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = p.type;
+      osc.frequency.setValueAtTime(freq * p.mult, now);
+      if (p.detune) osc.detune.setValueAtTime(p.detune, now);
+      g.gain.setValueAtTime(p.amp, now);
+      osc.connect(g);
+      g.connect(filter);
+      osc.start(now);
+      osc.stop(now + tail + 0.03);
+    }
 
     if (esp32WriterRef.current) {
       const ledMidi = midi + transpose;

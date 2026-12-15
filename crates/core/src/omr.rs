@@ -7,6 +7,7 @@ pub struct OmrNoteEvent {
     pub midi: u8,
     pub beats: f32,
     pub duration_type: String,
+    pub staff_part: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -85,27 +86,36 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
     let mut all_notes: Vec<OmrNoteEvent> = Vec::new();
     let mut visited = vec![false; width * height];
 
-    for staff in &staves {
-        let pad = (staff.space * 3.0) as usize;
+    let is_grand_staff = staves.len() >= 2 && staves.len() % 2 == 0;
+    let left_margin = (width as f32 * 0.12) as usize;
+
+    for (staff_idx, staff) in staves.iter().enumerate() {
+        let is_bass = is_grand_staff && (staff_idx % 2 == 1);
+        let staff_part = if is_bass { "B" } else { "S" };
+        // Keep vertical search tight (~1.15 staff spaces) so inter-staff lyrics are excluded.
+        let pad = (staff.space * 1.15).max(3.0) as usize;
         let y_min = staff.lines[0].saturating_sub(pad);
         let y_max = (staff.lines[4] + pad).min(height - 1);
         let mut staff_hits: Vec<(f32, OmrNoteEvent)> = Vec::new();
 
         for y in y_min..=y_max {
-            for x in 0..width {
+            for x in left_margin..width {
                 let idx = y * width + x;
                 if !ink[idx] || visited[idx] {
                     continue;
                 }
                 let comp = bfs_component(&ink, &mut visited, width, height, x, y, y_min, y_max);
+                if comp.min_x < left_margin || comp.points.len() < 8 {
+                    continue;
+                }
                 let bw = (comp.max_x - comp.min_x + 1) as f32;
                 let bh = (comp.max_y - comp.min_y + 1) as f32;
 
-                // Filter for notehead / stemmed-notehead bounding boxes
-                if bw < staff.space * 0.55 || bw > staff.space * 2.4 {
+                // Filter for notehead / stemmed-notehead bounding boxes (excludes barlines & text)
+                if bw < staff.space * 0.55 || bw > staff.space * 2.1 {
                     continue;
                 }
-                if bh < staff.space * 0.55 || bh > staff.space * 5.2 {
+                if bh < staff.space * 0.55 || bh > staff.space * 4.5 {
                     continue;
                 }
 
@@ -135,7 +145,12 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
                     (1.0, "quarter")
                 };
 
-                let midi = y_to_treble_midi(head_cy, &staff.lines, staff.space);
+                let treble_midi = y_to_treble_midi(head_cy, &staff.lines, staff.space);
+                let midi = if is_bass {
+                    treble_midi.saturating_sub(21).clamp(36, 72)
+                } else {
+                    treble_midi
+                };
                 let cx = comp.sum_x as f32 / comp.points.len() as f32;
                 staff_hits.push((
                     cx,
@@ -143,6 +158,7 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
                         midi,
                         beats,
                         duration_type: dur_type.to_string(),
+                        staff_part: staff_part.to_string(),
                     },
                 ));
             }
