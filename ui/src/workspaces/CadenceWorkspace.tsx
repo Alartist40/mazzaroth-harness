@@ -20,7 +20,13 @@ const RotateCcw = ({ className = "w-4 h-4" }: { className?: string }) => <svg vi
 // ============================================================================
 
 export type StudioTab = 'hymnal' | 'keyboard' | 'metronome' | 'ear-training';
-export type InstrumentVoice = 'PIPE ORGAN' | 'GRAND PIANO' | 'CELESTA CHIME';
+export type InstrumentVoice =
+  | 'PIPE ORGAN'
+  | 'GRAND PIANO'
+  | 'HARPSICHORD'
+  | 'WARM STRINGS'
+  | 'CHOIR PAD'
+  | 'CELESTA CHIME';
 export type NoteDurationType =
   | 'whole'
   | 'dotted-half'
@@ -1021,12 +1027,46 @@ export default function HymnalApp() {
     }
   };
 
+  const masterBusRef = useRef<GainNode | null>(null);
+
   const getAudioContext = () => {
     if (!audioCtxRef.current) {
       const Ctx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      audioCtxRef.current = new Ctx();
+      const ctx = new Ctx();
+      audioCtxRef.current = ctx;
+
+      // Build warm Sanctuary Cathedral Reverb + Limiter bus once
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+
+      const dry = ctx.createGain();
+      dry.gain.value = 0.78;
+      dry.connect(comp);
+
+      const wet = ctx.createGain();
+      wet.gain.value = 0.28;
+      const irLen = Math.floor(ctx.sampleRate * 1.45);
+      const irBuf = ctx.createBuffer(2, irLen, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = irBuf.getChannelData(ch);
+        for (let i = 0; i < irLen; i++) {
+          const decay = Math.pow(1 - i / irLen, 2.6);
+          d[i] = (Math.random() * 2 - 1) * decay * (i < 180 ? 0.3 : 1.0);
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = irBuf;
+      conv.connect(wet);
+      wet.connect(comp);
+
+      const bus = ctx.createGain();
+      bus.connect(dry);
+      bus.connect(conv);
+      masterBusRef.current = bus;
     }
     if (audioCtxRef.current.state === 'suspended') {
       audioCtxRef.current.resume();
@@ -1036,16 +1076,17 @@ export default function HymnalApp() {
 
   const triggerTone = (midi: number, durationSec = 0.65, gainLevel = 0.12) => {
     const ctx = getAudioContext();
+    const bus = masterBusRef.current || ctx.destination;
     const now = ctx.currentTime;
     const freq = midiToFreq(midi, transpose);
 
-    // Multi-harmonic additive synthesis (no raw sawtooth buzzer)
     const partials: { mult: number; type: OscillatorType; amp: number; detune?: number }[] =
       instrument === 'PIPE ORGAN'
         ? [
-            { mult: 1.0, type: 'sine', amp: 0.68 },
+            { mult: 1.0, type: 'sine', amp: 0.65 },
             { mult: 2.0, type: 'sine', amp: 0.34 },
-            { mult: 4.0, type: 'sine', amp: 0.14 },
+            { mult: 3.0, type: 'sine', amp: 0.16 },
+            { mult: 4.0, type: 'sine', amp: 0.12 },
           ]
         : instrument === 'GRAND PIANO'
         ? [
@@ -1053,6 +1094,24 @@ export default function HymnalApp() {
             { mult: 1.0, type: 'sine', amp: 0.45, detune: 1.5 },
             { mult: 2.0, type: 'sine', amp: 0.28 },
             { mult: 3.0, type: 'sine', amp: 0.11 },
+          ]
+        : instrument === 'HARPSICHORD'
+        ? [
+            { mult: 1.0, type: 'sawtooth', amp: 0.42 },
+            { mult: 2.0, type: 'triangle', amp: 0.34 },
+            { mult: 3.0, type: 'sine', amp: 0.18 },
+          ]
+        : instrument === 'WARM STRINGS'
+        ? [
+            { mult: 1.0, type: 'sawtooth', amp: 0.36, detune: -6 },
+            { mult: 1.0, type: 'sawtooth', amp: 0.36, detune: 6 },
+            { mult: 2.0, type: 'sine', amp: 0.22 },
+          ]
+        : instrument === 'CHOIR PAD'
+        ? [
+            { mult: 1.0, type: 'sine', amp: 0.68, detune: -3 },
+            { mult: 1.0, type: 'triangle', amp: 0.38, detune: 3 },
+            { mult: 2.0, type: 'sine', amp: 0.24 },
           ]
         : [
             { mult: 1.0, type: 'sine', amp: 0.75 },
@@ -1062,22 +1121,32 @@ export default function HymnalApp() {
 
     const master = ctx.createGain();
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    if (instrument === 'GRAND PIANO') {
-      filter.frequency.setValueAtTime(2600, now);
+    filter.type = instrument === 'CHOIR PAD' ? 'bandpass' : 'lowpass';
+    if (instrument === 'GRAND PIANO' || instrument === 'HARPSICHORD') {
+      filter.frequency.setValueAtTime(instrument === 'HARPSICHORD' ? 3800 : 2600, now);
       filter.frequency.exponentialRampToValueAtTime(520, now + Math.max(0.18, durationSec));
+    } else if (instrument === 'CHOIR PAD') {
+      filter.frequency.setValueAtTime(Math.min(1400, Math.max(550, freq * 2.2)), now);
+      filter.Q.value = 1.4;
+    } else if (instrument === 'WARM STRINGS') {
+      filter.frequency.setValueAtTime(1450, now);
     } else {
       filter.frequency.setValueAtTime(instrument === 'PIPE ORGAN' ? 2200 : 3200, now);
     }
 
-    const attack = instrument === 'PIPE ORGAN' ? 0.035 : 0.008;
-    const tail = instrument === 'GRAND PIANO' ? durationSec * 1.15 : durationSec;
+    const attack =
+      instrument === 'WARM STRINGS' || instrument === 'CHOIR PAD'
+        ? Math.min(0.16, durationSec * 0.35)
+        : instrument === 'PIPE ORGAN'
+        ? 0.035
+        : 0.008;
+    const tail = instrument === 'GRAND PIANO' || instrument === 'WARM STRINGS' ? durationSec * 1.18 : durationSec;
     master.gain.setValueAtTime(0.0001, now);
     master.gain.exponentialRampToValueAtTime(gainLevel, now + attack);
     master.gain.exponentialRampToValueAtTime(0.0006, now + tail);
 
     filter.connect(master);
-    master.connect(ctx.destination);
+    master.connect(bus);
 
     for (const p of partials) {
       const osc = ctx.createOscillator();
@@ -1129,12 +1198,20 @@ export default function HymnalApp() {
     const dur = current.beats * secPerBeat;
 
     if (current.midi !== null) {
-      triggerTone(current.midi, Math.max(0.14, dur * 0.95), 0.13);
+      const noteDur = Math.max(0.14, dur * 0.95);
+      triggerTone(current.midi, noteDur, 0.13);
       if (harmonyMode) {
         const alto = selectedHymn.parts.A?.[idx]?.midi;
+        const tenor = selectedHymn.parts.T?.[idx]?.midi;
         const bass = selectedHymn.parts.B?.[idx]?.midi;
-        if (alto) triggerTone(alto, Math.max(0.14, dur * 0.95), 0.07);
-        if (bass) triggerTone(bass, Math.max(0.14, dur * 0.95), 0.09);
+        if (alto) triggerTone(alto, noteDur, 0.07);
+        if (tenor) triggerTone(tenor, noteDur, 0.065);
+        if (bass) triggerTone(bass, noteDur, 0.09);
+        if (!alto && !tenor && !bass) {
+          // Gentle consonant auto-voicing for single-line imported scores
+          triggerTone(Math.max(48, current.midi - 5), noteDur, 0.045);
+          triggerTone(Math.max(36, current.midi - 12), noteDur, 0.055);
+        }
       }
     }
 
@@ -1294,6 +1371,9 @@ export default function HymnalApp() {
           >
             <option value="PIPE ORGAN">PIPE ORGAN</option>
             <option value="GRAND PIANO">GRAND PIANO</option>
+            <option value="HARPSICHORD">HARPSICHORD</option>
+            <option value="WARM STRINGS">WARM STRINGS</option>
+            <option value="CHOIR PAD">CHOIR PAD</option>
             <option value="CELESTA CHIME">CELESTA CHIME</option>
           </select>
 

@@ -221,9 +221,11 @@ export async function transcribeSheetImageViaRustOmr(file: File, nextNumber: num
     beats: n.beats,
     durationType: mapDurationType(n.beats, n.duration_type),
   });
-  const trebleNotes = data.notes.filter((n) => n.staff_part !== 'B').slice(0, 128).map(toEvent);
-  const bassNotes = data.notes.filter((n) => n.staff_part === 'B').slice(0, 128).map(toEvent);
-  const sNotes = trebleNotes.length ? trebleNotes : data.notes.slice(0, 128).map(toEvent);
+  const sNotes = data.notes.filter((n) => !n.staff_part || n.staff_part === 'S').slice(0, 128).map(toEvent);
+  const aNotes = data.notes.filter((n) => n.staff_part === 'A').slice(0, 128).map(toEvent);
+  const tNotes = data.notes.filter((n) => n.staff_part === 'T').slice(0, 128).map(toEvent);
+  const bNotes = data.notes.filter((n) => n.staff_part === 'B').slice(0, 128).map(toEvent);
+  const primary = sNotes.length ? sNotes : data.notes.slice(0, 128).map(toEvent);
   return {
     ms: data.ms,
     staves: data.staves_detected,
@@ -237,8 +239,10 @@ export async function transcribeSheetImageViaRustOmr(file: File, nextNumber: num
       authorMeta: `Pure-Rust OMR (${data.staves_detected} staves · ${data.ms}ms)`,
       chordPads: ['C', 'F', 'G', 'Am'],
       parts: {
-        S: sNotes.length ? sNotes : [{ midi: 60, beats: 1, durationType: 'quarter' }],
-        ...(bassNotes.length ? { B: bassNotes } : {}),
+        S: primary.length ? primary : [{ midi: 60, beats: 1, durationType: 'quarter' }],
+        ...(aNotes.length ? { A: aNotes } : {}),
+        ...(tNotes.length ? { T: tNotes } : {}),
+        ...(bNotes.length ? { B: bNotes } : {}),
       },
       verses: [[`Scanned via Mazzaroth Pure-Rust OMR (${data.notes.length} notes detected in ${data.ms}ms).`]],
     },

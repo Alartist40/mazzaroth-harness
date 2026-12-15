@@ -82,6 +82,42 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
         }
     }
 
+    // 3b. Horizontal run-length stem stripping (separates SATB chord noteheads sharing a stem)
+    let max_stem_w = (avg_space * 0.24).floor().max(1.0) as usize;
+    let min_stem_h = (avg_space * 1.35).ceil().max(6.0) as usize;
+    let orig_ink = ink.clone();
+    for y in 1..height.saturating_sub(1) {
+        let mut x = 0usize;
+        while x < width {
+            if !orig_ink[y * width + x] {
+                x += 1;
+                continue;
+            }
+            let x0 = x;
+            while x < width && orig_ink[y * width + x] {
+                x += 1;
+            }
+            let run_w = x - x0;
+            if run_w <= max_stem_w {
+                // Only strip if it belongs to a tall vertical stem (>= 1.35 staff spaces)
+                let mid = (x0 + x - 1) / 2;
+                let mut vy_top = y;
+                while vy_top > 0 && orig_ink[(vy_top - 1) * width + mid] {
+                    vy_top -= 1;
+                }
+                let mut vy_bot = y;
+                while vy_bot + 1 < height && orig_ink[(vy_bot + 1) * width + mid] {
+                    vy_bot += 1;
+                }
+                if vy_bot - vy_top + 1 >= min_stem_h {
+                    for sx in x0..x {
+                        ink[y * width + sx] = false;
+                    }
+                }
+            }
+        }
+    }
+
     // 4. Connected-component notehead detection per staff
     let mut all_notes: Vec<OmrNoteEvent> = Vec::new();
     let mut visited = vec![false; width * height];
@@ -91,12 +127,11 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
 
     for (staff_idx, staff) in staves.iter().enumerate() {
         let is_bass = is_grand_staff && (staff_idx % 2 == 1);
-        let staff_part = if is_bass { "B" } else { "S" };
         // Keep vertical search tight (~1.15 staff spaces) so inter-staff lyrics are excluded.
         let pad = (staff.space * 1.15).max(3.0) as usize;
         let y_min = staff.lines[0].saturating_sub(pad);
         let y_max = (staff.lines[4] + pad).min(height - 1);
-        let mut staff_hits: Vec<(f32, OmrNoteEvent)> = Vec::new();
+        let mut raw_hits: Vec<(f32, u8, f32, &'static str)> = Vec::new();
 
         for y in y_min..=y_max {
             for x in left_margin..width {
@@ -111,35 +146,20 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
                 let bw = (comp.max_x - comp.min_x + 1) as f32;
                 let bh = (comp.max_y - comp.min_y + 1) as f32;
 
-                // Filter for notehead / stemmed-notehead bounding boxes (excludes barlines & text)
+                // Compact oval notehead filter (stems already stripped)
                 if bw < staff.space * 0.55 || bw > staff.space * 2.1 {
                     continue;
                 }
-                if bh < staff.space * 0.55 || bh > staff.space * 4.5 {
+                if bh < staff.space * 0.55 || bh > staff.space * 2.2 {
                     continue;
                 }
 
-                // If tall (includes stem), find the denser notehead vertical half
-                let (head_cy, has_stem) = if bh > staff.space * 1.75 {
-                    let mid_y = (comp.min_y + comp.max_y) / 2;
-                    let top_dark = comp.points.iter().filter(|&&(_, py)| py <= mid_y).count();
-                    let bot_dark = comp.points.len() - top_dark;
-                    let cy = if bot_dark >= top_dark {
-                        comp.max_y as f32 - staff.space * 0.48
-                    } else {
-                        comp.min_y as f32 + staff.space * 0.48
-                    };
-                    (cy, true)
-                } else {
-                    (comp.sum_y as f32 / comp.points.len() as f32, false)
-                };
-
-                // Classify filled (quarter) vs hollow (half/whole)
+                let head_cy = comp.sum_y as f32 / comp.points.len() as f32;
                 let box_area = (bw * bh).max(1.0);
                 let fill_ratio = comp.points.len() as f32 / box_area;
-                let (beats, dur_type) = if !has_stem && bw > staff.space * 0.9 && fill_ratio < 0.52 {
+                let (beats, dur_type) = if bw > staff.space * 0.95 && fill_ratio < 0.48 {
                     (4.0, "whole")
-                } else if fill_ratio < 0.46 {
+                } else if fill_ratio < 0.45 {
                     (2.0, "half")
                 } else {
                     (1.0, "quarter")
@@ -152,21 +172,40 @@ pub fn transcribe_sheet_luma(luma: &[u8], width: usize, height: usize, title: &s
                     treble_midi
                 };
                 let cx = comp.sum_x as f32 / comp.points.len() as f32;
-                staff_hits.push((
-                    cx,
-                    OmrNoteEvent {
-                        midi,
-                        beats,
-                        duration_type: dur_type.to_string(),
-                        staff_part: staff_part.to_string(),
-                    },
-                ));
+                raw_hits.push((cx, midi, beats, dur_type));
             }
         }
 
-        staff_hits.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-        for (_, ev) in staff_hits {
-            all_notes.push(ev);
+        // Sort left-to-right, then assign S/A (treble) or T/B (bass) per X-column
+        raw_hits.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let col_tol = staff.space * 0.85;
+        let mut i = 0;
+        while i < raw_hits.len() {
+            let col_x = raw_hits[i].0;
+            let mut j = i + 1;
+            while j < raw_hits.len() && (raw_hits[j].0 - col_x).abs() <= col_tol {
+                j += 1;
+            }
+            // Highest pitch first in column
+            raw_hits[i..j].sort_by(|a, b| b.1.cmp(&a.1));
+            for (k, &(_, midi, beats, dur_type)) in raw_hits[i..j].iter().enumerate() {
+                if k >= 2 {
+                    break;
+                }
+                let staff_part = match (is_bass, k) {
+                    (false, 0) => "S",
+                    (false, _) => "A",
+                    (true, 0) => "T",
+                    (true, _) => "B",
+                };
+                all_notes.push(OmrNoteEvent {
+                    midi,
+                    beats,
+                    duration_type: dur_type.to_string(),
+                    staff_part: staff_part.to_string(),
+                });
+            }
+            i = j;
         }
     }
 
