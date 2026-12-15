@@ -76,7 +76,7 @@ export function parseMusicXmlToHymn(xmlText: string, fallbackTitle: string, numb
     defaultTempo: 96,
     authorMeta: composer,
     chordPads: ['C', 'F', 'G', 'Am'],
-    parts: { S: notes.slice(0, 128) },
+    parts: { S: notes.length ? notes.slice(0, 128) : [{ midi: 60, beats: 1, durationType: 'quarter' }] },
     verses: lyrics.length ? [[lyrics.join(' ')]] : [['Imported MusicXML digital score.']],
   };
 }

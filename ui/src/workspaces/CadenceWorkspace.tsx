@@ -901,6 +901,7 @@ export default function HymnalApp() {
   const [esp32Connected, setEsp32Connected] = useState(false);
   const [customHymns, setCustomHymns] = usePersistedState<HymnEntry[]>('mazzaroth_cadence_custom_hymns_v1', []);
   const [importStatus, setImportStatus] = useState<string>('');
+  const [isDragOver, setIsDragOver] = useState(false);
   const scoreInputRef = useRef<HTMLInputElement | null>(null);
 
   const catalog = useMemo(() => [...HYMNAL_CATALOG, ...customHymns], [customHymns]);
@@ -920,7 +921,35 @@ export default function HymnalApp() {
         h.title.toLowerCase().includes(q) ||
         h.authorMeta.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [searchQuery, catalog]);
+
+  const importScoreFile = async (file: File) => {
+    const nextNum = (catalog.reduce((m, h) => Math.max(m, h.number), 0) || 100) + 1;
+    const lower = file.name.toLowerCase();
+    try {
+      setImportStatus(`Transcribing ${file.name} in Pure Rust...`);
+      let imported: HymnEntry;
+      if (lower.endsWith('.musicxml') || lower.endsWith('.xml')) {
+        imported = parseMusicXmlToHymn(await file.text(), file.name.replace(/\.[^.]+$/, ''), nextNum);
+        setImportStatus(`✓ Imported MusicXML (${imported.parts.S.length} notes)`);
+      } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        imported = parseMidiToHymn(buf, file.name.replace(/\.[^.]+$/, ''), nextNum);
+        setImportStatus(`✓ Imported MIDI (${imported.parts.S.length} notes)`);
+      } else {
+        const res = await transcribeSheetImageViaRustOmr(file, nextNum);
+        imported = res.hymn;
+        setImportStatus(`✓ Rust OMR: ${res.staves} staff(s), ${imported.parts.S.length} notes in ${res.ms}ms`);
+      }
+      setCustomHymns((prev) => [...prev, imported]);
+      setSelectedNumber(imported.number);
+      setEditableNotes(imported.parts.S);
+      setBpm(imported.defaultTempo);
+      awardHabitsXp(15, 5, `Digitized Score: ${imported.title}`);
+    } catch (err: any) {
+      setImportStatus(`Import error: ${err?.message || 'Unsupported score'}`);
+    }
+  };
 
   const getAudioContext = () => {
     if (!audioCtxRef.current) {
@@ -1232,7 +1261,23 @@ export default function HymnalApp() {
         {/* 01 · HYMNAL & STAFF */}
         {activeTab === 'hymnal' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <ArchitecturalFrame className="lg:col-span-4 p-4 space-y-3">
+            <ArchitecturalFrame
+              className={`lg:col-span-4 p-4 space-y-3 transition-colors ${isDragOver ? 'ring-1 ring-[#F3C64F] bg-[#1D1A16]/70' : ''}`}
+            >
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!isDragOver) setIsDragOver(true);
+                }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  setIsDragOver(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) await importScoreFile(file);
+                }}
+                className="space-y-3"
+              >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#8E8894]">
                   HYMNAL INDEX ({filteredHymns.length})
@@ -1244,34 +1289,8 @@ export default function HymnalApp() {
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    const nextNum = (catalog.reduce((m, h) => Math.max(m, h.number), 0) || 100) + 1;
-                    const lower = file.name.toLowerCase();
-                    try {
-                      setImportStatus(`Transcribing ${file.name} in Pure Rust...`);
-                      let imported: HymnEntry;
-                      if (lower.endsWith('.musicxml') || lower.endsWith('.xml')) {
-                        imported = parseMusicXmlToHymn(await file.text(), file.name.replace(/\.[^.]+$/, ''), nextNum);
-                        setImportStatus(`✓ Imported MusicXML (${imported.parts.S.length} notes)`);
-                      } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
-                        const buf = new Uint8Array(await file.arrayBuffer());
-                        imported = parseMidiToHymn(buf, file.name.replace(/\.[^.]+$/, ''), nextNum);
-                        setImportStatus(`✓ Imported MIDI (${imported.parts.S.length} notes)`);
-                      } else {
-                        const res = await transcribeSheetImageViaRustOmr(file, nextNum);
-                        imported = res.hymn;
-                        setImportStatus(`✓ Rust OMR: ${res.staves} staff(s), ${imported.parts.S.length} notes in ${res.ms}ms`);
-                      }
-                      setCustomHymns((prev) => [...prev, imported]);
-                      setSelectedNumber(imported.number);
-                      setEditableNotes(imported.parts.S);
-                      setBpm(imported.defaultTempo);
-                      awardHabitsXp(15, 5, `Digitized Score: ${imported.title}`);
-                    } catch (err: any) {
-                      setImportStatus(`Import error: ${err?.message || 'Unsupported score'}`);
-                    } finally {
-                      e.target.value = '';
-                    }
+                    if (file) await importScoreFile(file);
+                    e.target.value = '';
                   }}
                 />
                 <button
@@ -1294,7 +1313,7 @@ export default function HymnalApp() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search hymn # or title..."
+                  placeholder="Search hymn # or title, or drop .png/.musicxml/.mid..."
                   className="w-full pl-9 pr-3 py-2 bg-[#110F12] border border-[#28242A] text-xs font-mono text-[#E6E1E8] placeholder:text-[#5E5863] focus:outline-none focus:border-[#F3C64F]"
                 />
               </div>
@@ -1302,8 +1321,9 @@ export default function HymnalApp() {
               <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-0.5">
                 {filteredHymns.map((hymn) => {
                   const isSelected = hymn.number === selectedHymn.number;
+                  const isCustom = customHymns.some((c) => c.number === hymn.number);
                   return (
-                    <button
+                    <div
                       key={hymn.number}
                       onClick={() => {
                         stopHymn();
@@ -1311,7 +1331,7 @@ export default function HymnalApp() {
                         setEditableNotes(hymn.parts.S);
                         setBpm(hymn.defaultTempo);
                       }}
-                      className={`w-full text-left px-3.5 py-3 border transition-colors ${
+                      className={`w-full text-left px-3.5 py-3 border transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-[#1D1A16] border-[#F3C64F]'
                           : 'bg-[#141216] border-[#242026] hover:border-[#3E3942]'
@@ -1325,13 +1345,31 @@ export default function HymnalApp() {
                         >
                           {String(hymn.number).padStart(3, '0')} · {hymn.title}
                         </span>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setCustomHymns((prev) => prev.filter((c) => c.number !== hymn.number));
+                              if (selectedNumber === hymn.number) {
+                                setSelectedNumber(HYMNAL_CATALOG[0].number);
+                                setEditableNotes(HYMNAL_CATALOG[0].parts.S);
+                              }
+                            }}
+                            className="px-1.5 py-0.5 text-[10px] font-mono text-[#8E8894] hover:text-rose-400"
+                            title="Remove imported score"
+                          >
+                            ✕
+                          </button>
+                        )}
                       </div>
                       <p className="text-[11px] font-mono text-[#76707C] mt-0.5">
                         {hymn.keySignature} · {hymn.authorMeta}
                       </p>
-                    </button>
+                    </div>
                   );
                 })}
+              </div>
               </div>
             </ArchitecturalFrame>
 
