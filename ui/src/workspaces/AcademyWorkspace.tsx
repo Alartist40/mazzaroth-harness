@@ -48,24 +48,49 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
   const [addedSources, setAddedSources] = useState<{ id: string; title: string; selected: boolean }[]>([
     { id: 'star-navigation-handbook', title: 'Star Navigation Handbook', selected: true }
   ]);
-  const [artifacts, setArtifacts] = useState([
-    {
-      id: 'a1',
-      type: 'QUIZ',
-      title: 'Polaris & Latitude Mastery Check',
-      content: 'Q1: How does Polaris altitude correspond to observer latitude? A: Altitude in degrees equals Northern latitude.'
-    },
-    {
-      id: 'a2',
-      type: 'FLASHCARDS',
-      title: 'High-Altitude Boiling Deck',
-      content: 'Card 1: Boiling time above 2,000m → At least 3 full minutes (FM 21-76).'
-    }
-  ]);
+  const [artifacts, setArtifacts] = useState<{ id: string; type: string; title: string; content: string }[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mazzaroth_academy_artifacts') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return [
+      {
+        id: 'a1',
+        type: 'QUIZ',
+        title: 'Polaris & Latitude Mastery Check',
+        content: 'Q1: How does Polaris altitude correspond to observer latitude? A: Altitude in degrees equals Northern latitude.\nQ2: Which star marks true North in the Northern Hemisphere? A: Polaris.'
+      },
+      {
+        id: 'a2',
+        type: 'FLASHCARDS',
+        title: 'High-Altitude Boiling Deck',
+        content: 'Card 1: Boiling time above 2,000m → At least 3 full minutes (FM 21-76).\nCard 2: Knot joining two equal-thickness ropes → Square knot.'
+      },
+      {
+        id: 'k1',
+        type: 'QUIZ',
+        title: 'Solar System & Constellations (Kids Pack)',
+        content: 'Q1: Which planet is known as the Red Planet? A: Mars.\nQ2: Which constellation contains the Big Dipper asterism? A: Ursa Major.\nQ3: What is the closest star to Earth? A: The Sun.'
+      },
+      {
+        id: 'k2',
+        type: 'FLASHCARDS',
+        title: 'Wilderness First-Aid & Knots (Kids Pack)',
+        content: 'Card 1: Broadleaf Plantain use → Sting and bite poultice.\nCard 2: Bowline knot use → Fixed non-slip rescue loop.\nCard 3: Universal whistle distress signal → Three sharp blasts.'
+      }
+    ];
+  });
   const [activeArtifactId, setActiveArtifactId] = useState('a1');
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
+  const [quizCorrect, setQuizCorrect] = useState(0);
+  const [quizDone, setQuizDone] = useState(false);
+  const [dueOnly, setDueOnly] = useState(false);
+  const [mistakesOnly, setMistakesOnly] = useState(false);
+  const [eyesFree, setEyesFree] = useState(false);
+  const [readerDoc, setReaderDoc] = useState<{ title: string; content: string } | null>(null);
+  const mzpackImportRef = useRef<HTMLInputElement | null>(null);
   const [mistakeCards, setMistakeCards] = useState<string[]>([]);
   const [sm2Store, setSm2Store] = useState<Record<string, { dueTs: number; intervalDays: number }>>(() => {
     try { return JSON.parse(localStorage.getItem('mazzaroth_academy_sm2') || '{}'); } catch { return {}; }
@@ -81,6 +106,43 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
   const [feynmanText, setFeynmanText] = useState('');
   const [feynmanFeedback, setFeynmanFeedback] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState('');
+  const [notes, setNotes] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mazzaroth_academy_notes') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return [
+      'Connected to Mazzaroth SQLite Vault & Ecliptic-2B. Pick a source and generate grounded quizzes, flashcards, or briefings.'
+    ];
+  });
+  const dbHydratedRef = useRef(false);
+
+  // Restore from mazzaroth.db on mount (survives browser cache clears!)
+  useEffect(() => {
+    api.getAcademyPack('academy_workspace_state').then((res) => {
+      const p = res?.pack || res;
+      if (p && typeof p === 'object') {
+        if (Array.isArray(p.artifacts) && p.artifacts.length) setArtifacts(p.artifacts);
+        if (Array.isArray(p.notes) && p.notes.length) setNotes(p.notes);
+        if (p.sm2Store && typeof p.sm2Store === 'object') setSm2Store(p.sm2Store);
+        if (p.completedSources && typeof p.completedSources === 'object') setCompletedSources(p.completedSources);
+      }
+      dbHydratedRef.current = true;
+    }).catch(() => { dbHydratedRef.current = true; });
+  }, []);
+
+  // Persist to localStorage + mazzaroth.db (debounced)
+  useEffect(() => {
+    try {
+      localStorage.setItem('mazzaroth_academy_artifacts', JSON.stringify(artifacts));
+      localStorage.setItem('mazzaroth_academy_notes', JSON.stringify(notes));
+    } catch {}
+    if (!dbHydratedRef.current) return;
+    const tid = window.setTimeout(() => {
+      api.saveAcademyPack('academy_workspace_state', { artifacts, notes, sm2Store, completedSources }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(tid);
+  }, [artifacts, notes, sm2Store, completedSources]);
 
   useEffect(() => {
     if (!pomoRunning) return;
@@ -94,9 +156,6 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
     const id = window.setTimeout(() => setPomoSec((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [pomoRunning, pomoSec]);
-  const [notes, setNotes] = useState([
-    'Connected to Mazzaroth SQLite Vault & Ecliptic-2B. Pick a source and generate grounded quizzes, flashcards, or briefings.'
-  ]);
 
   useEffect(() => {
     api.getAcademySources().then((res) => {
@@ -127,6 +186,27 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
 
   const activeArtifact = artifacts.find((a) => a.id === activeArtifactId) || artifacts[0];
   const studyCards = useMemo(() => parseStudyCards(activeArtifact.content, activeArtifact.title), [activeArtifact]);
+  const filteredCards = useMemo(() => {
+    const now = Date.now();
+    if (dueOnly && activeArtifact.type === 'FLASHCARDS') {
+      const due = studyCards.filter((c) => !sm2Store[`${activeArtifact.id}:${c.id}`] || sm2Store[`${activeArtifact.id}:${c.id}`].dueTs <= now);
+      if (due.length) return due;
+    }
+    if (mistakesOnly && activeArtifact.type === 'QUIZ') {
+      const m = studyCards.filter((c) => mistakeCards.includes(c.id));
+      if (m.length) return m;
+    }
+    return studyCards;
+  }, [studyCards, dueOnly, mistakesOnly, sm2Store, mistakeCards, activeArtifact.id, activeArtifact.type]);
+
+  useEffect(() => {
+    if (!eyesFree || filteredCards.length === 0) return;
+    const c = filteredCards[cardIdx % filteredCards.length];
+    speakOffline(c.front, getSelectedVoice(), lang);
+    const t1 = window.setTimeout(() => speakOffline(c.back, getSelectedVoice(), lang), 4200);
+    const t2 = window.setTimeout(() => setCardIdx((i) => (i + 1) % filteredCards.length), 8500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [eyesFree, cardIdx, filteredCards, lang]);
   const dueCount = useMemo(() => {
     const now = Date.now();
     return studyCards.filter((c) => {
@@ -264,6 +344,21 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                   </label>
                   <button
                     type="button"
+                    onClick={async () => {
+                      try {
+                        const doc = await api.getDocument(s.id);
+                        setReaderDoc({ title: doc?.title || s.title, content: String(doc?.content || doc?.text || 'No body text available in vault for this item.') });
+                      } catch {
+                        setReaderDoc({ title: s.title, content: 'Offline source loaded. Ask a study question or generate flashcards/quizzes from this unit.' });
+                      }
+                    }}
+                    className="px-1.5 py-0.5 border border-current/25 font-mono text-[0.55rem] hover:border-[#80C6F2]"
+                    title="Read source chapter inline"
+                  >
+                    READ
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setCompletedSources((prev) => {
                         const next = { ...prev, [s.id]: !prev[s.id] };
@@ -309,6 +404,23 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                 >
                   PRINT SHEET
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = URL.createObjectURL(new Blob([JSON.stringify(activeArtifact, null, 2)], { type: 'application/json' }));
+                    const a = document.createElement('a'); a.href = url; a.download = `${activeArtifact.title.replace(/\W+/g, '_')}.mzpack`; a.click(); URL.revokeObjectURL(url);
+                  }}
+                  className="px-2 py-1 border border-current/25 font-mono text-[10px] uppercase hover:border-[#6FE0A4]"
+                >
+                  .MZPACK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEyesFree((e) => !e)}
+                  className={`px-2 py-1 border font-mono text-[10px] uppercase ${eyesFree ? 'border-[#F0CC66] bg-[#F0CC66]/20 text-[#F0CC66]' : 'border-current/25 opacity-75'}`}
+                >
+                  EYES-FREE
+                </button>
                 <VoicePicker />
                 <TtsReadButton text={`${activeArtifact.title}. ${activeArtifact.content}`} label="READ" lang={lang} />
                 <button
@@ -322,10 +434,30 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                 </button>
               </div>
             </div>
-            <div className="text-sm font-bold">{activeArtifact.title}</div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-bold">{activeArtifact.title}</div>
+              {activeArtifact.type === 'FLASHCARDS' && (
+                <button
+                  type="button"
+                  onClick={() => { setDueOnly((d) => !d); setCardIdx(0); setFlipped(false); }}
+                  className={`px-2 py-0.5 border font-mono text-[9px] uppercase ${dueOnly ? 'border-[#6FE0A4] bg-[#6FE0A4]/20 text-[#6FE0A4]' : 'border-current/25 opacity-75'}`}
+                >
+                  {dueOnly ? `DUE ONLY (${filteredCards.length})` : `ALL CARDS (${studyCards.length})`}
+                </button>
+              )}
+              {activeArtifact.type === 'QUIZ' && mistakeCards.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setMistakesOnly((m) => !m); setCardIdx(0); setQuizPicked(null); setQuizDone(false); }}
+                  className={`px-2 py-0.5 border font-mono text-[9px] uppercase ${mistakesOnly ? 'border-rose-400 bg-rose-400/20 text-rose-300' : 'border-current/25 opacity-75'}`}
+                >
+                  {mistakesOnly ? 'RETRYING MISTAKES' : `MISTAKES (${mistakeCards.length})`}
+                </button>
+              )}
+            </div>
 
-            {activeArtifact.type === 'FLASHCARDS' && studyCards.length > 0 ? (() => {
-              const card = studyCards[cardIdx % studyCards.length];
+            {activeArtifact.type === 'FLASHCARDS' && filteredCards.length > 0 ? (() => {
+              const card = filteredCards[cardIdx % filteredCards.length];
               const smKey = `${activeArtifact.id}:${card.id}`;
               const rate = (r: 'again' | 'hard' | 'good' | 'easy') => {
                 const res = sm2NextDue(r, sm2Store[smKey]?.intervalDays);
@@ -334,7 +466,7 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                 try { localStorage.setItem('mazzaroth_academy_sm2', JSON.stringify(nextStore)); } catch {}
                 if (r === 'good' || r === 'easy') awardHabitsXp(10, 5, 'SM-2 Flashcard Recall');
                 setFlipped(false);
-                setCardIdx((i) => (i + 1) % studyCards.length);
+                setCardIdx((i) => (i + 1) % filteredCards.length);
               };
               return (
                 <div className="space-y-2">
@@ -356,8 +488,31 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                   )}
                 </div>
               );
-            })() : activeArtifact.type === 'QUIZ' && studyCards.length > 0 ? (() => {
-              const qCard = studyCards[cardIdx % studyCards.length];
+            })() : activeArtifact.type === 'QUIZ' && filteredCards.length > 0 ? (
+              quizDone ? (
+                <div className="p-3 border border-[#6FE0A4]/60 bg-[#6FE0A4]/10 space-y-2 font-mono text-xs">
+                  <div className="font-bold text-[#6FE0A4]">
+                    QUIZ COMPLETE: {quizCorrect} / {filteredCards.length} ({Math.round((quizCorrect / filteredCards.length) * 100)}%)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => { setQuizDone(false); setQuizCorrect(0); setCardIdx(0); setQuizPicked(null); }}
+                      className="px-2.5 py-1 border border-[#F0CC66] text-[#F0CC66] text-[10px] uppercase"
+                    >
+                      RESTART QUIZ
+                    </button>
+                    {mistakeCards.length > 0 && (
+                      <button
+                        onClick={() => { setMistakesOnly(true); setQuizDone(false); setQuizCorrect(0); setCardIdx(0); setQuizPicked(null); }}
+                        className="px-2.5 py-1 border border-rose-400 text-rose-300 text-[10px] uppercase"
+                      >
+                        RETRY MISTAKES ({mistakeCards.length})
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (() => {
+              const qCard = filteredCards[cardIdx % filteredCards.length];
               return (
                 <div className="space-y-2">
                   <div className="text-xs font-semibold">{qCard.front}</div>
@@ -374,8 +529,12 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                           disabled={Boolean(quizPicked)}
                           onClick={() => {
                             setQuizPicked(ch);
-                            if (isRight) awardHabitsXp(15, 5, 'Academy Quiz Correct');
-                            else setMistakeCards((m) => (m.includes(qCard.id) ? m : [...m, qCard.id]));
+                            if (isRight) {
+                              setQuizCorrect((c) => c + 1);
+                              awardHabitsXp(15, 5, 'Academy Quiz Correct');
+                            } else {
+                              setMistakeCards((m) => (m.includes(qCard.id) ? m : [...m, qCard.id]));
+                            }
                           }}
                           className={`p-2 border text-left text-xs transition-colors ${cls}`}
                         >
@@ -387,20 +546,37 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
                   <div className="flex items-center justify-between font-mono text-[10px]">
                     <span className="opacity-70">{mistakeCards.length > 0 ? `Mistakes to review: ${mistakeCards.length}` : 'Active Quiz'}</span>
                     <button
-                      onClick={() => { setQuizPicked(null); setCardIdx((i) => (i + 1) % studyCards.length); }}
+                      onClick={() => {
+                        setQuizPicked(null);
+                        if (cardIdx + 1 >= filteredCards.length) {
+                          setQuizDone(true);
+                          recordMasterySeal('solstice', activeArtifact.id, activeArtifact.title);
+                        } else {
+                          setCardIdx((i) => i + 1);
+                        }
+                      }}
                       className="px-2 py-0.5 border border-[#F0CC66] text-[#F0CC66] uppercase"
                     >
-                      NEXT QUESTION →
+                      {cardIdx + 1 >= filteredCards.length ? 'FINISH QUIZ ✓' : 'NEXT QUESTION →'}
                     </button>
                   </div>
                 </div>
               );
-            })() : (
+            })()) : (
               <p className="text-xs opacity-85 leading-relaxed">{activeArtifact.content}</p>
             )}
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-0">
+            {readerDoc && (
+              <div className={`p-3 border space-y-2 ${isCream ? 'border-[#2B241C]/50 bg-[#F3E5C8]' : 'border-[#80C6F2]/50 bg-[#18161E]'}`}>
+                <div className="flex items-center justify-between font-mono text-[10px] text-[#80C6F2] font-bold">
+                  <span>SOURCE READER: {readerDoc.title}</span>
+                  <button onClick={() => setReaderDoc(null)} className="px-1.5 border border-current/25">✕</button>
+                </div>
+                <div className="max-h-40 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap opacity-90">{readerDoc.content}</div>
+              </div>
+            )}
             <MazzpackPlayer initialPackId={initialPackId} />
             {/* Feynman Explain-It-Back Self-Check */}
             <div className={`p-3 border space-y-1.5 ${isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]' : 'border-[#4ECDC4]/30 bg-[#18161E]/90'}`}>
@@ -710,14 +886,40 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
 
           {/* Bottom Half: Already Created Materials */}
           <div className="flex-1 p-3.5 flex flex-col gap-2 min-h-0 overflow-hidden">
-            <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>
-              {tr('createdMaterials')} ({artifacts.length})
+            <div className={`flex items-center justify-between font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#221C16]' : 'text-[#80C6F2]'}`}>
+              <span>{tr('createdMaterials')} ({artifacts.length})</span>
+              <input
+                ref={mzpackImportRef}
+                type="file"
+                accept=".mzpack,.json"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const rd = new FileReader();
+                  rd.onload = () => {
+                    try {
+                      const p = JSON.parse(String(rd.result || '{}'));
+                      if (p.title && p.content) {
+                        const id = `imp-${Date.now()}`;
+                        setArtifacts((prev) => [{ id, type: p.type || 'FLASHCARDS', title: p.title, content: p.content }, ...prev]);
+                        setActiveArtifactId(id);
+                      }
+                    } catch {}
+                  };
+                  rd.readAsText(f);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+              <button onClick={() => mzpackImportRef.current?.click()} className="px-1.5 py-0.5 border border-current/30 text-[9px] hover:border-[#6FE0A4]">
+                + .MZPACK
+              </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
               {artifacts.map((art) => (
                 <button
                   key={art.id}
-                  onClick={() => setActiveArtifactId(art.id)}
+                  onClick={() => { setActiveArtifactId(art.id); setCardIdx(0); setFlipped(false); setQuizPicked(null); setQuizDone(false); setQuizCorrect(0); }}
                   className={`w-full text-left p-2.5 border text-xs transition-colors ${
                     art.id === activeArtifactId
                       ? isCream ? 'border-[#2B241C]/65 bg-[#E4D1AD]' : 'border-[#80C6F2] bg-[#22202B]'
