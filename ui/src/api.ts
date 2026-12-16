@@ -182,10 +182,85 @@ export const getCommunityStatus = () =>
   fetchJson<CommunityStatusResponse>('/api/community/status');
 export const syncGodsEye = () =>
   fetchJson<{ ok: boolean; started?: boolean; sha?: string; message?: string }>('/api/community/gods-eye/sync', { method: 'POST' });
+export const cancelGodsEye = () =>
+  fetchJson<{ ok: boolean; cancelled: boolean }>('/api/community/gods-eye/cancel', { method: 'POST' });
 export const launchGodsEye = () =>
   fetchJson<{ ok: boolean; url: string }>('/api/community/gods-eye/launch', { method: 'POST' });
 export const stopGodsEye = () =>
   fetchJson<{ ok: boolean; stopped: boolean }>('/api/community/gods-eye/stop', { method: 'POST' });
+
+export interface CommunityDirEntry {
+  id: string;
+  name: string;
+  author: string;
+  license: string;
+  tagline: string;
+  description: string;
+  url: string;
+  repo_url: string;
+  badge: string;
+  mode: 'external' | 'managed';
+}
+export const getCommunityDirectory = () =>
+  fetchJson<CommunityDirEntry[]>('/api/community/directory');
+
+export interface UpdateProgressResponse {
+  active: boolean;
+  target_id: string;
+  stage: string;
+  downloaded_bytes: number;
+  total_bytes: number;
+  pct: number;
+  sha256_verified: boolean;
+  error?: string | null;
+}
+export const getUpdateProgress = () =>
+  fetchJson<UpdateProgressResponse>('/api/updates/progress');
+export const cancelUpdate = () =>
+  fetchJson<{ ok: boolean }>('/api/updates/cancel', { method: 'POST' });
+export const selfReplaceBinary = (pkg_path: string, sha256: string) =>
+  fetchJson<{ ok: boolean; replaced: string; restart_required: boolean }>('/api/updates/self-replace', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pkg_path, sha256 }),
+  });
+export const exportUpdateBundle = () =>
+  fetchJson<any>('/api/updates/export-bundle');
+export const importUpdateBundle = (bundle: any) =>
+  fetchJson<{ ok: boolean; imported: number }>('/api/updates/import-bundle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bundle),
+  });
+
+export interface InstalledAppState {
+  installed: boolean;
+  version: string;
+  sha256: string;
+  size_mb: number;
+}
+export const getAppsStatus = () =>
+  fetchJson<Record<string, InstalledAppState>>('/api/apps/status');
+export const installAppModule = (app_id: string) =>
+  fetchJson<{ ok: boolean; app_id: string; installed: boolean }>('/api/apps/install', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ app_id }),
+  });
+export const uninstallAppModule = (app_id: string) =>
+  fetchJson<{ ok: boolean; app_id: string; installed: boolean }>('/api/apps/uninstall', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ app_id }),
+  });
+export const verifyAppModule = (app_id: string) =>
+  fetchJson<{ ok: boolean; app_id: string; sha256: string; status: string }>('/api/apps/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ app_id }),
+  });
+export const getLanCatalog = () =>
+  fetchJson<any>('/api/lan/catalog');
 
 // Academy (SourceBook-Lite)
 export const createMemoryNode = (label: string, content: string, tags: string[] = ['research']) =>

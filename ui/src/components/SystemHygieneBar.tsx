@@ -3,6 +3,8 @@ import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
 import { loadProfileFromDb, saveProfileToDb } from '../utils/profileSync';
 import { playClick, playSuccess } from '../utils/sfx';
 
+import * as api from '../api';
+
 const fmtBytes = (n: number) =>
   n >= 1024 * 1024 * 1024
     ? `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`
@@ -10,10 +12,17 @@ const fmtBytes = (n: number) =>
       ? `${(n / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.round(n / 1024)} KB`;
 
-export const SystemHygieneBar: React.FC<{ isCream: boolean; onOpenWizard?: () => void }> = ({ isCream, onOpenWizard }) => {
+export const SystemHygieneBar: React.FC<{
+  isCream: boolean;
+  onOpenWizard?: () => void;
+  logs?: string[];
+  onLog?: (msg: string) => void;
+}> = ({ isCream, onOpenWizard, logs = [], onLog }) => {
   const [storage, setStorage] = useState<any>(null);
   const [packsInfo, setPacksInfo] = useState<any>(null);
   const [notice, setNotice] = useState('');
+  const [lanPeerUrl, setLanPeerUrl] = useState('');
+  const [logOpen, setLogOpen] = useState(false);
   const [perfMode, setPerfMode] = useState<'ultra' | 'balanced' | 'eco'>(() => {
     try { return (localStorage.getItem('mazzaroth_perf_mode') as any) || 'balanced'; } catch { return 'balanced'; }
   });
@@ -99,21 +108,46 @@ export const SystemHygieneBar: React.FC<{ isCream: boolean; onOpenWizard?: () =>
             </div>
           </div>
           {storage ? (
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 font-mono text-[10px]">
-              {[
-                ['DB', storage.db_bytes],
-                ['MAPS', storage.maps_bytes],
-                ['MODELS', storage.models_bytes],
-                ['TTS TMP', storage.tts_cache_bytes],
-                ['PACKS', storage.packs_bytes],
-                ['ASSETS', storage.resources_bytes],
-              ].map(([lbl, b]) => (
-                <div key={String(lbl)} className="p-2 border border-current/15">
-                  <div className="opacity-60">{lbl}</div>
-                  <div className="font-bold">{fmtBytes(Number(b || 0))}</div>
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 font-mono text-[10px]">
+                {[
+                  ['DB', storage.db_bytes],
+                  ['MAPS', storage.maps_bytes],
+                  ['MODELS', storage.models_bytes],
+                  ['TTS TMP', storage.tts_cache_bytes],
+                  ['PACKS', storage.packs_bytes],
+                  ['ASSETS', storage.resources_bytes],
+                ].map(([lbl, b]) => (
+                  <div key={String(lbl)} className="p-2 border border-current/15">
+                    <div className="opacity-60">{lbl}</div>
+                    <div className="font-bold">{fmtBytes(Number(b || 0))}</div>
+                  </div>
+                ))}
+              </div>
+              {(() => {
+                const totalUsed =
+                  Number(storage.db_bytes || 0) +
+                  Number(storage.maps_bytes || 0) +
+                  Number(storage.models_bytes || 0) +
+                  Number(storage.tts_cache_bytes || 0) +
+                  Number(storage.packs_bytes || 0) +
+                  Number(storage.resources_bytes || 0);
+                const freeBytes = Number(storage.free_bytes || 0);
+                const denom = totalUsed + (freeBytes > 0 ? freeBytes : 10 * 1024 * 1024 * 1024);
+                const usedPct = Math.min(100, Math.max(2, Math.round((totalUsed / denom) * 100)));
+                return (
+                  <div className="space-y-1 pt-1">
+                    <div className="flex justify-between font-mono text-[9.5px] opacity-75">
+                      <span>SMART STORAGE BUDGET: {fmtBytes(totalUsed)} USED</span>
+                      <span>{freeBytes > 0 ? `${fmtBytes(freeBytes)} FREE` : `${usedPct}% OF 10 GB CAP`}</span>
+                    </div>
+                    <div className="h-1.5 bg-current/15 overflow-hidden">
+                      <div className="h-full bg-[#4ECDC4] transition-all" style={{ width: `${usedPct}%` }} />
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
           ) : (
             <div className="font-mono text-[11px] opacity-65">Reading local storage metrics…</div>
           )}
@@ -152,7 +186,106 @@ export const SystemHygieneBar: React.FC<{ isCream: boolean; onOpenWizard?: () =>
               ))}
             </div>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] pt-1 border-t border-current/15">
+            <span className="opacity-70">USB .MZBUNDLE:</span>
+            <div className="flex gap-1.5">
+              <button
+                onClick={async () => {
+                  try {
+                    const bundle = await api.exportUpdateBundle();
+                    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+                    const u = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = u;
+                    a.download = `mazzaroth-update-${bundle.launcher_version || 'v1'}.mzbundle`;
+                    a.click();
+                    URL.revokeObjectURL(u);
+                    playSuccess();
+                    setNotice('✓ Exported offline .mzbundle for USB transfer.');
+                    onLog?.('Exported offline .mzbundle manifest');
+                  } catch {
+                    setNotice('Failed to export .mzbundle');
+                  }
+                }}
+                className={`px-2 py-1 border font-bold ${btnCls}`}
+              >
+                EXPORT USB
+              </button>
+              <label className={`px-2 py-1 border font-bold cursor-pointer ${btnCls}`}>
+                IMPORT USB
+                <input
+                  type="file"
+                  accept=".mzbundle,.json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const parsed = JSON.parse(await file.text());
+                      const res = await api.importUpdateBundle(parsed);
+                      playSuccess();
+                      setNotice(`✓ Imported .mzbundle (${res.imported} items synced).`);
+                      onLog?.(`Imported USB .mzbundle (${res.imported} items)`);
+                    } catch {
+                      setNotice('Invalid .mzbundle file.');
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+            <input
+              type="text"
+              value={lanPeerUrl}
+              onChange={(e) => setLanPeerUrl(e.target.value)}
+              placeholder="LAN Peer e.g. http://192.168.1.50:8080"
+              className="flex-1 min-w-[160px] px-2 py-1 border border-current/25 bg-transparent focus:outline-none"
+            />
+            <button
+              onClick={async () => {
+                const base = lanPeerUrl.trim().replace(/\/$/, '');
+                if (!base) return;
+                try {
+                  const res = await fetch(`${base}/api/lan/catalog`);
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  const cat = await res.json();
+                  if (cat?.apps) {
+                    await api.importUpdateBundle({ installed_apps: cat.apps });
+                  }
+                  playSuccess();
+                  setNotice(`✓ Synced catalog from LAN peer (v${cat.node_version || '?'}, ${cat.packs?.length || 0} packs).`);
+                  onLog?.(`Synced catalog from LAN peer ${base}`);
+                } catch {
+                  setNotice('LAN peer unreachable. Verify IP & port 8080.');
+                }
+              }}
+              className="px-2.5 py-1 border border-[#4ECDC4] text-[#4ECDC4] font-bold"
+            >
+              LAN MIRROR
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* Collapsible Terminal-Free Activity Log Drawer */}
+      <div className={cardCls}>
+        <button
+          onClick={() => setLogOpen((o) => !o)}
+          className="w-full flex items-center justify-between font-mono text-[10px] uppercase tracking-wider"
+        >
+          <span className="text-[#F0CC66] font-bold">Activity Log ({logs.length})</span>
+          <span className="opacity-70">{logOpen ? 'HIDE ▲' : 'SHOW ▼'}</span>
+        </button>
+        {logOpen && (
+          <div className="font-mono text-[10px] space-y-1 max-h-24 overflow-y-auto opacity-85 border-t border-current/15 pt-2">
+            {logs.length ? (
+              logs.slice(-6).reverse().map((line, i) => <div key={i}>{line}</div>)
+            ) : (
+              <div className="opacity-60">No recent update, verification, or community actions yet.</div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Modular .mzpack Drop-In Slots */}

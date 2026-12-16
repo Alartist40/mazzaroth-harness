@@ -6,10 +6,31 @@ use serde::Serialize;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 static GODS_EYE_CHILD: OnceLock<Mutex<Option<Child>>> = OnceLock::new();
 static GODS_EYE_PROGRESS: OnceLock<Mutex<GodsEyeProgress>> = OnceLock::new();
+static GODS_EYE_SYNC_PID: OnceLock<Mutex<Option<u32>>> = OnceLock::new();
+static GODS_EYE_CANCEL: AtomicBool = AtomicBool::new(false);
+
+fn sync_pid_slot() -> &'static Mutex<Option<u32>> {
+    GODS_EYE_SYNC_PID.get_or_init(|| Mutex::new(None))
+}
+
+fn kill_pid_tree(pid: u32) {
+    #[cfg(unix)]
+    {
+        // Kill process group first, then direct PID as fallback
+        let _ = Command::new("kill").args(["-TERM", &format!("-{pid}")]).output();
+        let _ = Command::new("pkill").args(["-TERM", "-P", &pid.to_string()]).output();
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).output();
+    }
+    #[cfg(windows)]
+    {
+        let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output();
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 struct GodsEyeProgress {
@@ -144,24 +165,65 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
     if let Some(p) = dir.parent() {
         let _ = std::fs::create_dir_all(p);
     }
-    set_progress(true, "Preparing GitHub sync...", 3, dir_size_mb(&dir), None);
+    GODS_EYE_CANCEL.store(false, Ordering::SeqCst);
+    let initial_mb = if dir.exists() { 706.0 } else { 0.0 };
+    set_progress(true, "Preparing GitHub sync...", 5, initial_mb, None);
 
     tokio::task::spawn_blocking(move || {
         let repo_url = "https://github.com/bilawalsidhu/gods-eye-view.git";
         if dir.join(".git").exists() {
-            set_progress(true, "Pulling updates from GitHub...", 20, dir_size_mb(&dir), None);
-            match Command::new("git").args(["pull", "--ff-only"]).current_dir(&dir).output() {
-                Ok(out) if out.status.success() => {
-                    set_progress(true, "Repository updated.", 45, dir_size_mb(&dir), None);
-                }
-                Ok(out) => {
-                    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-                    set_progress(false, "Update failed", 0, dir_size_mb(&dir), Some(err));
-                    return;
-                }
+            set_progress(true, "Pulling updates from GitHub...", 25, initial_mb, None);
+            let mut pull_child = match Command::new("git")
+                .args(["pull", "--ff-only", "--progress"])
+                .current_dir(&dir)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+            {
+                Ok(c) => c,
                 Err(e) => {
-                    set_progress(false, "Update failed", 0, dir_size_mb(&dir), Some(format!("git pull failed: {e}")));
+                    set_progress(false, "Update failed", 0, initial_mb, Some(format!("git pull failed: {e}")));
                     return;
+                }
+            };
+            if let Ok(mut slot) = sync_pid_slot().lock() {
+                *slot = Some(pull_child.id());
+            }
+            let mut tick = 0u8;
+            loop {
+                if GODS_EYE_CANCEL.load(Ordering::SeqCst) {
+                    kill_pid_tree(pull_child.id());
+                    let _ = pull_child.wait();
+                    if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                    set_progress(false, "Cancelled", 0, initial_mb, Some("Sync cancelled by user.".into()));
+                    return;
+                }
+                match pull_child.try_wait() {
+                    Ok(Some(st)) => {
+                        if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                        if !st.success() {
+                            let mut err = String::new();
+                            if let Some(mut se) = pull_child.stderr.take() {
+                                use std::io::Read;
+                                let _ = se.read_to_string(&mut err);
+                            }
+                            set_progress(false, "Update failed", 0, initial_mb, Some(err.trim().to_string()));
+                            return;
+                        }
+                        set_progress(true, "Repository up to date.", 85, initial_mb, None);
+                        break;
+                    }
+                    Ok(None) => {
+                        tick = tick.saturating_add(3);
+                        let pct = (25 + tick).min(82);
+                        set_progress(true, "Pulling updates from GitHub...", pct, initial_mb, None);
+                        std::thread::sleep(std::time::Duration::from_millis(350));
+                    }
+                    Err(e) => {
+                        if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                        set_progress(false, "Update failed", 0, initial_mb, Some(e.to_string()));
+                        return;
+                    }
                 }
             }
         } else {
@@ -178,10 +240,17 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
                     return;
                 }
             };
+            if let Ok(mut slot) = sync_pid_slot().lock() {
+                *slot = Some(child.id());
+            }
             let mut last_err = String::new();
             if let Some(stderr) = child.stderr.take() {
                 let reader = BufReader::new(stderr);
-                for line in reader.split(b'\r').chain(std::iter::empty()) {
+                for line in reader.split(b'\r') {
+                    if GODS_EYE_CANCEL.load(Ordering::SeqCst) {
+                        kill_pid_tree(child.id());
+                        break;
+                    }
                     if let Ok(bytes) = line {
                         let s = String::from_utf8_lossy(&bytes).trim().to_string();
                         if s.is_empty() { continue; }
@@ -193,29 +262,38 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
                             } else {
                                 "Downloading repository..."
                             };
-                            set_progress(true, stage, scaled.min(45), dir_size_mb(&dir), None);
+                            set_progress(true, stage, scaled.min(45), 12.0, None);
                         }
                     }
                 }
             }
             match child.wait() {
                 Ok(st) if st.success() => {
-                    set_progress(true, "Repository cloned.", 45, dir_size_mb(&dir), None);
+                    if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                    set_progress(true, "Repository cloned.", 45, 18.0, None);
                 }
                 Ok(_) => {
-                    let err_msg = if last_err.is_empty() { "git clone exited with error".to_string() } else { last_err };
-                    set_progress(false, "Clone failed", 0, dir_size_mb(&dir), Some(err_msg));
+                    if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                    let err_msg = if GODS_EYE_CANCEL.load(Ordering::SeqCst) {
+                        "Install cancelled by user.".to_string()
+                    } else if last_err.is_empty() {
+                        "git clone exited with error".to_string()
+                    } else {
+                        last_err
+                    };
+                    set_progress(false, "Clone failed", 0, 0.0, Some(err_msg));
                     return;
                 }
                 Err(e) => {
-                    set_progress(false, "Clone failed", 0, dir_size_mb(&dir), Some(format!("git wait failed: {e}")));
+                    if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                    set_progress(false, "Clone failed", 0, 0.0, Some(format!("git wait failed: {e}")));
                     return;
                 }
             }
         }
 
         if !dir.join("node_modules").exists() {
-            set_progress(true, "Installing dependencies (npm ci)...", 48, dir_size_mb(&dir), None);
+            set_progress(true, "Installing dependencies (npm ci)...", 48, 20.0, None);
             let mut npm_child = match Command::new("npm")
                 .arg("ci")
                 .current_dir(&dir)
@@ -225,35 +303,46 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
             {
                 Ok(c) => c,
                 Err(e) => {
-                    set_progress(false, "npm ci failed", 48, dir_size_mb(&dir), Some(format!("npm ci failed: {e}")));
+                    set_progress(false, "npm ci failed", 48, 20.0, Some(format!("npm ci failed: {e}")));
                     return;
                 }
             };
+            if let Ok(mut slot) = sync_pid_slot().lock() {
+                *slot = Some(npm_child.id());
+            }
             let mut tick = 0u32;
             loop {
+                if GODS_EYE_CANCEL.load(Ordering::SeqCst) {
+                    kill_pid_tree(npm_child.id());
+                    let _ = npm_child.wait();
+                    if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                    set_progress(false, "Cancelled", 0, 20.0, Some("Install cancelled by user.".into()));
+                    return;
+                }
                 match npm_child.try_wait() {
                     Ok(Some(st)) => {
+                        if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
                         if !st.success() {
                             let mut err = String::new();
                             if let Some(mut se) = npm_child.stderr.take() {
                                 use std::io::Read;
                                 let _ = se.read_to_string(&mut err);
                             }
-                            set_progress(false, "npm ci failed", 48, dir_size_mb(&dir), Some(err.trim().to_string()));
+                            set_progress(false, "npm ci failed", 48, 20.0, Some(err.trim().to_string()));
                             return;
                         }
                         break;
                     }
                     Ok(None) => {
                         tick += 1;
-                        let mb = dir_size_mb(&dir);
-                        let est = 48 + ((mb / 220.0).min(1.0) * 44.0) as u8;
-                        let pct = est.max(48 + (tick.min(44) as u8)).min(94);
-                        set_progress(true, "Installing dependencies (npm ci)...", pct, mb, None);
+                        let pct = (48 + (tick.min(44) as u8)).min(94);
+                        let est_mb = 20.0 + (tick as f32 * 4.5).min(680.0);
+                        set_progress(true, "Installing dependencies (npm ci)...", pct, est_mb, None);
                         std::thread::sleep(std::time::Duration::from_millis(450));
                     }
                     Err(e) => {
-                        set_progress(false, "npm ci failed", 48, dir_size_mb(&dir), Some(e.to_string()));
+                        if let Ok(mut slot) = sync_pid_slot().lock() { *slot = None; }
+                        set_progress(false, "npm ci failed", 48, 20.0, Some(e.to_string()));
                         return;
                     }
                 }
@@ -274,17 +363,34 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
     Ok(Json(serde_json::json!({ "ok": true, "started": true })))
 }
 
+pub async fn handle_gods_eye_cancel() -> Json<serde_json::Value> {
+    GODS_EYE_CANCEL.store(true, Ordering::SeqCst);
+    if let Ok(mut slot) = sync_pid_slot().lock() {
+        if let Some(pid) = slot.take() {
+            kill_pid_tree(pid);
+        }
+    }
+    set_progress(false, "Cancelled", 0, 0.0, Some("Cancelled by user.".into()));
+    Json(serde_json::json!({ "ok": true, "cancelled": true }))
+}
+
 pub async fn handle_gods_eye_launch(State(state): State<ServerState>) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     let dir = gods_eye_dir(&state);
     if !dir.join("package.json").exists() {
-        return Err((StatusCode::NOT_FOUND, "God's Eye View is not installed yet. Click Install / Update first.".into()));
+        return Err((StatusCode::NOT_FOUND, "God's Eye View is not installed yet. Click Install first.".into()));
     }
     if !is_gods_eye_running() {
-        let child = Command::new("npm")
-            .args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"])
+        let mut cmd = Command::new("npm");
+        cmd.args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"])
             .current_dir(&dir)
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
+        }
+        let child = cmd
             .spawn()
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("launch failed: {e}")))?;
         if let Ok(mut guard) = gods_eye_child().lock() {
@@ -298,10 +404,100 @@ pub async fn handle_gods_eye_stop() -> Json<serde_json::Value> {
     let mut stopped = false;
     if let Ok(mut guard) = gods_eye_child().lock() {
         if let Some(mut child) = guard.take() {
+            let pid = child.id();
+            kill_pid_tree(pid);
             let _ = child.kill();
             let _ = child.wait();
             stopped = true;
         }
     }
+    #[cfg(unix)]
+    {
+        let _ = Command::new("pkill").args(["-f", "gods-eye-view.*5179"]).output();
+    }
     Json(serde_json::json!({ "ok": true, "stopped": stopped }))
+}
+
+#[derive(Debug, Serialize, serde::Deserialize)]
+pub struct CommunityDirEntry {
+    pub id: String,
+    pub name: String,
+    pub author: String,
+    pub license: String,
+    pub tagline: String,
+    pub description: String,
+    pub url: String,
+    pub repo_url: String,
+    pub badge: String,
+    pub mode: String, // "external" | "managed"
+}
+
+pub async fn handle_community_directory() -> Json<Vec<CommunityDirEntry>> {
+    if let Ok(raw) = std::fs::read_to_string("data/community-directory.json") {
+        if let Ok(parsed) = serde_json::from_str::<Vec<CommunityDirEntry>>(&raw) {
+            return Json(parsed);
+        }
+    }
+    Json(vec![
+        CommunityDirEntry {
+            id: "artcraft".into(),
+            name: "ArtCraft".into(),
+            author: "STORYTOLD".into(),
+            license: "APACHE-2.0".into(),
+            tagline: "PhotoCraft · LightCraft · FilmCraft · GridCraft".into(),
+            description: "Modular Rust creative suite with its own Craft Launcher & updater. Independent open-source project provided without warranty.".into(),
+            url: "https://getartcraft.com/apps".into(),
+            repo_url: "https://github.com/storytold/artcraft".into(),
+            badge: "AC".into(),
+            mode: "external".into(),
+        },
+        CommunityDirEntry {
+            id: "gods-eye".into(),
+            name: "God's Eye View".into(),
+            author: "BILAWAL SIDHU".into(),
+            license: "MIT (CODE)".into(),
+            tagline: "3D Spatial Globe · Flights · Satellites · Quakes".into(),
+            description: "Interactive 3D spatial intelligence simulator. Syncs directly from official GitHub; third-party dataset terms apply.".into(),
+            url: "http://127.0.0.1:5179".into(),
+            repo_url: "https://github.com/bilawalsidhu/gods-eye-view".into(),
+            badge: "GE".into(),
+            mode: "managed".into(),
+        },
+        CommunityDirEntry {
+            id: "kiwix".into(),
+            name: "Kiwix Offline".into(),
+            author: "KIWIX ORG".into(),
+            license: "GPL-3.0".into(),
+            tagline: "Offline Wikipedia · Medical · Gutenberg ZIMs".into(),
+            description: "Read Wikipedia, WikiMed, and educational archives completely offline via portable .zim knowledge bundles.".into(),
+            url: "https://kiwix.org/en/applications/".into(),
+            repo_url: "https://github.com/kiwix/kiwix-tools".into(),
+            badge: "KX".into(),
+            mode: "external".into(),
+        },
+        CommunityDirEntry {
+            id: "organic-maps".into(),
+            name: "Organic Maps".into(),
+            author: "ORGANIC MAPS".into(),
+            license: "APACHE-2.0".into(),
+            tagline: "Offline Hiking · Cycling · Turn-by-Turn OSM".into(),
+            description: "Fast privacy-focused offline maps for travelers, hikers, and cyclists with zero telemetry.".into(),
+            url: "https://organicmaps.app/".into(),
+            repo_url: "https://github.com/organicmaps/organicmaps".into(),
+            badge: "OM".into(),
+            mode: "external".into(),
+        },
+        CommunityDirEntry {
+            id: "stellarium".into(),
+            name: "Stellarium Web".into(),
+            author: "STELLARIUM".into(),
+            license: "GPL-2.0".into(),
+            tagline: "Real-Time Planetarium · Deep Sky · Ephemeris".into(),
+            description: "Open-source planetarium showing realistic sky views, constellations, and deep-sky catalogs.".into(),
+            url: "https://stellarium-web.org/".into(),
+            repo_url: "https://github.com/Stellarium/stellarium".into(),
+            badge: "ST".into(),
+            mode: "external".into(),
+        },
+    ])
 }

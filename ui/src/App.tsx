@@ -8,6 +8,7 @@ import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
 import { SystemHygieneBar } from './components/SystemHygieneBar';
 import { CommunityLauncherCards } from './components/CommunityVaultModal';
+import { ProgressStrip, StatusDot, playInstallCompleteChime } from './components/ProgressStrip';
 import { FirstRunWizard } from './components/FirstRunWizard';
 import { pruneMazzarothStorage } from './utils/storageLru';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
@@ -881,7 +882,7 @@ const SlidePreviewSvg: React.FC<{ mod: MazzarothModule; slideIdx: number }> = ({
 export default function App() {
   const [lang, setLang] = usePersistedState<LangCode>('mazzaroth_lang', 'en');
   const [activeTab, setActiveTab] = useState<'apps' | 'packs' | 'system'>('apps');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'compact'>('grid');
   const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent' | 'cat:reading' | 'cat:sky' | 'cat:kids' | 'cat:field' | 'cat:pro' | 'cat:community'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
   const [fontScale, setFontScale] = useState(100);
@@ -941,6 +942,25 @@ export default function App() {
   const [sfxProfile, setSfxProfile] = useState<SoundProfile>(getSoundProfile());
   const [userTier, setUserTier] = usePersistedState<UserTier>('mazzaroth_user_tier', 'pro');
   const [installedModules, setInstalledModules] = usePersistedState<Record<string, boolean>>('mazzaroth_installed_modules', {});
+  const [activityLogs, setActivityLogs] = useState<string[]>([]);
+  const [appVerifyStatus, setAppVerifyStatus] = useState<Record<string, string>>({});
+  const pushActivityLog = (msg: string) => {
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setActivityLogs((prev) => [...prev.slice(-24), `[${hhmm}] ${msg}`]);
+  };
+  useEffect(() => {
+    api.getAppsStatus().then((apps) => {
+      if (!apps) return;
+      setInstalledModules((prev) => {
+        const next = { ...prev };
+        for (const [id, st] of Object.entries(apps)) {
+          if (prev[id] === undefined) next[id] = st.installed;
+        }
+        return next;
+      });
+    }).catch(() => {});
+  }, []);
   const [showUninstalled, setShowUninstalled] = useState(true);
   const [parentPin, setParentPin] = usePersistedState<{ pin: string; hint: string; recoveryKey: string } | null>('mazzaroth_parent_pin', null);
   const [pinModalMode, setPinModalMode] = useState<'setup' | 'unlock' | null>(null);
@@ -1081,6 +1101,8 @@ export default function App() {
           if (!m.updating) return m;
           const nextMb = m.downloadedMb + 4;
           if (nextMb >= m.totalMb) {
+            playInstallCompleteChime(sfxProfile === 'muted');
+            pushActivityLog(`${m.name} ready (v${m.nextVersion || m.version})`);
             return {
               ...m,
               updating: false,
@@ -1712,7 +1734,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`w-8 h-8 flex items-center justify-center ${
+                  className={`w-8 h-8 flex items-center justify-center border-r ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/20'} ${
                     viewMode === 'list'
                       ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
                       : 'opacity-65 hover:opacity-100'
@@ -1725,19 +1747,86 @@ export default function App() {
                     <rect x="2" y="11" width="12" height="2" />
                   </svg>
                 </button>
+                <button
+                  onClick={() => setViewMode('compact')}
+                  className={`w-8 h-8 flex items-center justify-center ${
+                    viewMode === 'compact'
+                      ? isCream ? 'bg-[#D7C094]/85 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+                      : 'opacity-65 hover:opacity-100'
+                  }`}
+                  title="Compact Minimalist Launcher"
+                >
+                  <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="currentColor">
+                    <rect x="2" y="2" width="3" height="3" />
+                    <rect x="6.5" y="2" width="3" height="3" />
+                    <rect x="11" y="2" width="3" height="3" />
+                    <rect x="2" y="7" width="3" height="3" />
+                    <rect x="6.5" y="7" width="3" height="3" />
+                    <rect x="11" y="7" width="3" height="3" />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
 
           {/* LAUNCHER CATALOG (5-Column Compact Uniform Cards) */}
           {activeTab === 'apps' ? (
-            viewMode === 'grid' ? (
+            viewMode === 'grid' || viewMode === 'compact' ? (
               <main className="relative z-10 flex-1 px-4 sm:px-6 pt-3 pb-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
+                <div className={viewMode === 'compact'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-stretch'
+                  : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch'}>
                 {filteredModules.map((mod) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
                   const pastel = PILLAR_PASTELS[mod.id];
                   const isDark = !isCream;
+                  const modInstalled = isModInstalled(mod.id);
+                  const dotTone: 'ready' | 'active' | 'uninstalled' | 'error' = mod.updating
+                    ? 'active'
+                    : appVerifyStatus[mod.id] === 'REPAIR_NEEDED'
+                    ? 'error'
+                    : modInstalled
+                    ? 'ready'
+                    : 'uninstalled';
+                  if (viewMode === 'compact') {
+                    return (
+                      <SketchedCard
+                        key={mod.id}
+                        isDark={isDark}
+                        pastel={pastel}
+                        onClick={() => {
+                          playOpen();
+                          setActiveModuleId(mod.id);
+                        }}
+                        className="group p-3 flex items-center justify-between gap-2.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EngravedAppIcon id={mod.id} isDark={isDark} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <StatusDot tone={dotTone} />
+                              <span className="font-bold text-xs truncate">{mod.name}</span>
+                            </div>
+                            <div className="text-[9.5px] font-mono opacity-60 truncate">V{mod.version}</div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playOpen();
+                            setActiveModuleId(mod.id);
+                          }}
+                          className={`px-2.5 py-1 border text-[9.5px] font-mono uppercase shrink-0 ${
+                            isDark
+                              ? 'border-[#EBE4D6]/40 bg-[#231F2C]/80 text-[#F2ECE1] hover:bg-[#F2ECE1] hover:text-[#141218]'
+                              : 'border-[#2B241C]/60 bg-[#F4E6C9]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
+                          }`}
+                        >
+                          {modInstalled ? t.openBtn : 'GET'}
+                        </button>
+                      </SketchedCard>
+                    );
+                  }
                   return (
                     <SketchedCard
                       key={mod.id}
@@ -1753,6 +1842,7 @@ export default function App() {
                         {/* Top Version & GitHub Strip */}
                         <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
                           <div className="flex items-center gap-1.5">
+                            <StatusDot tone={dotTone} title={modInstalled ? 'Ready' : 'Not installed'} />
                             <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
                               {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
                             </span>
@@ -1794,15 +1884,49 @@ export default function App() {
                       {/* Bottom Action Row: OPEN + Bookmark + Menu */}
                       <div className="pt-1" onClick={(e) => e.stopPropagation()}>
                         {mod.updating ? (
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between font-mono text-[0.6rem] opacity-80">
-                              <span>
-                                Downloading {mod.downloadedMb} MB of {mod.totalMb} MB · {pct}%
-                              </span>
-                            </div>
-                            <div className="h-1 bg-current/15 overflow-hidden">
-                              <div className="h-full transition-all" style={{ width: `${pct}%`, backgroundColor: pastel.hex }} />
-                            </div>
+                          <ProgressStrip
+                            stage="DOWNLOADING"
+                            pct={pct}
+                            downloadedMb={mod.downloadedMb}
+                            totalMb={mod.totalMb}
+                            colorHex={pastel.hex}
+                            onCancel={() => {
+                              setModules((prev) =>
+                                prev.map((x) => (x.id === mod.id ? { ...x, updating: false } : x))
+                              );
+                              pushActivityLog(`Cancelled download for ${mod.name}`);
+                            }}
+                          />
+                        ) : !modInstalled ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => {
+                                playToggle();
+                                setModules((prev) =>
+                                  prev.map((x) => (x.id === mod.id ? { ...x, updating: true, downloadedMb: 0 } : x))
+                                );
+                                setInstalledModules((p) => ({ ...p, [mod.id]: true }));
+                                api.installAppModule(mod.id).catch(() => {});
+                                pushActivityLog(`Installing ${mod.name} (${mod.bundleSize})`);
+                              }}
+                              className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.16em] uppercase transition-all ${
+                                isDark
+                                  ? 'border-[#4ECDC4]/60 bg-[#4ECDC4]/10 text-[#4ECDC4] hover:bg-[#4ECDC4] hover:text-[#141218]'
+                                  : 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#221C16] hover:bg-[#2F6F4E] hover:text-white'
+                              }`}
+                            >
+                              INSTALL · {mod.bundleSize}
+                            </button>
+                            <button
+                              onClick={() => {
+                                setModalModuleId(mod.id);
+                                setModalSlideIdx(0);
+                              }}
+                              className={`p-1.5 border font-mono text-xs leading-none flex items-center justify-center ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}
+                              title="App Details"
+                            >
+                              ···
+                            </button>
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5">
@@ -1854,7 +1978,14 @@ export default function App() {
                   );
                 })}
                 {(sortBy === 'suite' || sortBy === 'az' || sortBy === 'recent' || sortBy === 'cat:community') && (
-                  <CommunityLauncherCards isDark={!isCream} isCream={isCream} query={searchQuery} />
+                  <CommunityLauncherCards
+                    isDark={!isCream}
+                    isCream={isCream}
+                    query={searchQuery}
+                    compact={viewMode === 'compact'}
+                    sfxMuted={sfxProfile === 'muted'}
+                    onLog={pushActivityLog}
+                  />
                 )}
                 </div>
               </main>
@@ -1905,7 +2036,12 @@ export default function App() {
             )
           ) : activeTab === 'system' ? (
             <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
-              <SystemHygieneBar isCream={isCream} onOpenWizard={() => setWizardOpen(true)} />
+              <SystemHygieneBar
+                isCream={isCream}
+                onOpenWizard={() => setWizardOpen(true)}
+                logs={activityLogs}
+                onLog={pushActivityLog}
+              />
             </div>
           ) : (
             <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
@@ -2126,13 +2262,36 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-1 border border-[#3A8F62]/60 bg-[#3A8F62]/15 text-[#3A8F62] font-mono text-[9.5px] font-bold uppercase">
+                    100% OFFLINE
+                  </span>
+                  <button
+                    onClick={async () => {
+                      const res = await api.verifyAppModule(modalModule.id).catch(() => null);
+                      if (res) {
+                        setAppVerifyStatus((p) => ({ ...p, [modalModule.id]: res.status }));
+                        pushActivityLog(`${modalModule.name} integrity: ${res.status} (${res.sha256})`);
+                        if (res.status === 'VERIFIED') playSuccess();
+                      }
+                    }}
+                    className="px-3 h-9 border border-[#F0CC66]/50 text-[#F0CC66] hover:bg-[#F0CC66]/10 font-mono text-[10px] font-bold uppercase"
+                  >
+                    {appVerifyStatus[modalModule.id] ? `SHA: ${appVerifyStatus[modalModule.id]}` : 'VERIFY INTEGRITY'}
+                  </button>
                   <button
                     onClick={() => {
                       const id = modalModule.id;
                       const currentlyInstalled = isModInstalled(id);
                       playToggle();
                       setInstalledModules((p) => ({ ...p, [id]: !currentlyInstalled }));
+                      if (currentlyInstalled) {
+                        api.uninstallAppModule(id).catch(() => {});
+                        pushActivityLog(`Uninstalled ${modalModule.name}`);
+                      } else {
+                        api.installAppModule(id).catch(() => {});
+                        pushActivityLog(`Installed ${modalModule.name}`);
+                      }
                     }}
                     className={`px-4 h-9 border font-mono text-[10px] font-bold uppercase ${
                       isModInstalled(modalModule.id)
@@ -2140,7 +2299,7 @@ export default function App() {
                         : 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4]'
                     }`}
                   >
-                    {isModInstalled(modalModule.id) ? 'UNINSTALL' : 'INSTALL'}
+                    {isModInstalled(modalModule.id) ? 'UNINSTALL' : `INSTALL (${modalModule.bundleSize})`}
                   </button>
                   <button
                     onClick={() => {
