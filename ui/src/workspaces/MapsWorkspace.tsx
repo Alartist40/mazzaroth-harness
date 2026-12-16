@@ -643,8 +643,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               .addTo(map);
           } catch {}
         }
-        // Interactive Biblical Landmark teardrop pins
-        if (typeof ml.Marker === 'function') {
+        // Interactive Biblical Landmark teardrop pins (only in Biblical Atlas mode)
+        if (showBibleAtlas && typeof ml.Marker === 'function') {
           BIBLICAL_LANDMARKS.forEach((lm) => {
             try {
               const el = document.createElement('button');
@@ -715,7 +715,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       if (map) map.remove();
       mapInstanceRef.current = null;
     };
-  }, [mapMode, streetHue, activePmtiles, activeJourneyId, directorPts]);
+  }, [mapMode, streetHue, activePmtiles, activeJourneyId, directorPts, showBibleAtlas]);
+
+  const [bottomMenu, setBottomMenu] = useState<'none' | 'tools' | 'pins'>('none');
 
   return (
     <div className="flex-1 relative min-h-0 overflow-hidden bg-[#060812] text-[#f6f3ff]">
@@ -947,166 +949,47 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         })()}
       </div>
 
-      {/* Bottom-Center Multi-Stop Geodesic Route Bar + GPX/GeoJSON Tools */}
-      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3.5 py-2 flex flex-wrap items-center gap-2.5 font-mono text-[0.62rem] shadow-xl max-w-[92vw] ${
+      {/* Minimal Single-Line Bottom Navigation Bar + Popover Drawers */}
+      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3 py-1.5 flex items-center gap-2.5 font-mono text-[0.6rem] shadow-xl max-w-[94vw] ${
         isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/35 text-[#F2ECE1]'
       }`}>
         <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {pins.map((p, idx) => (
-            <React.Fragment key={`${p.id}-${idx}`}>
-              {idx > 0 && <span className="opacity-50">→</span>}
-              <span className={`font-bold ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>{p.name}</span>
-            </React.Fragment>
-          ))}
+        <input
+          ref={gpxInputRef}
+          type="file"
+          accept=".gpx,.geojson,.json"
+          onChange={handleImportWaypoints}
+          className="hidden"
+        />
+
+        {/* Compact Route Summary */}
+        <div className="flex items-center gap-1.5 truncate max-w-[260px]">
+          <span className={`font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+            {pins.map((p) => p.name).join(' → ')}
+          </span>
+          <span className="opacity-70 shrink-0">· {distanceKm.toLocaleString()}km · {hikeHours}h</span>
         </div>
-        <span className={`border-l pl-3 font-bold inline-flex items-center gap-1.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          <span>{distanceKm.toLocaleString()} KM · BRG {bearingDeg}° · ~{hikeHours}H HIKE ({pins.length} PINS)</span>
-          <input
-            type="number"
-            min={0}
-            max={9000}
-            step={50}
-            value={climbMeters || ''}
-            onChange={(e) => setClimbMeters(Math.max(0, Number(e.target.value) || 0))}
-            placeholder="+0m"
-            title="Manual elevation climb (meters) for Naismith's Rule"
-            className="w-12 px-1 py-0.5 border border-current/25 bg-transparent text-[0.55rem] font-mono text-center"
-          />
-          {(() => {
-            const now = new Date();
-            const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
-            const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (dayOfYear - 81)) * (Math.PI / 180);
-            const latR = (selectedPlace.lat * Math.PI) / 180;
-            const cosH = Math.max(-1, Math.min(1, -Math.tan(latR) * Math.tan(decl)));
-            const halfDayH = (Math.acos(cosH) * 180) / Math.PI / 15;
-            const sunsetH = 12 + halfDayH;
-            const finishH = now.getHours() + now.getMinutes() / 60 + Number(hikeHours);
-            const fmt = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
-            return finishH > sunsetH
-              ? <span className="ml-2 text-amber-400">⚠ FINISHES AFTER SUNSET ({fmt(sunsetH)})</span>
-              : <span className="ml-2 opacity-70">· SUNSET {fmt(sunsetH)}</span>;
-          })()}
-        </span>
-        <div className={`flex items-center gap-1 border-l pl-2.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          <input
-            ref={gpxInputRef}
-            type="file"
-            accept=".gpx,.geojson,.json"
-            onChange={handleImportWaypoints}
-            className="hidden"
-          />
-          <button
-            onClick={() => gpxInputRef.current?.click()}
-            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
-              isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 hover:border-[#80C6F2] text-[#80C6F2]'
-            }`}
-          >
-            {tr('importGpx')}
-          </button>
-          <button
-            onClick={exportGeoJson}
-            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
-              isCream ? 'border-[#2F6F4E]/50 bg-[#2F6F4E]/15 text-[#2F6F4E] hover:bg-[#2F6F4E]/25' : 'border-[#EBE4D6]/25 hover:border-[#6FE0A4] text-[#6FE0A4]'
-            }`}
-          >
-            {tr('exportGeojson')}
-          </button>
-          <button
-            onClick={() => {
-              const esc = (s: string) => s.replace(/[<>&"]/g, '');
-              const wpts = [...pins, ...fieldPins.map((f) => ({ name: `${f.tag}: ${f.name}`, lat: f.lat, lon: f.lon }))];
-              const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mazzaroth Terra">\n${wpts
-                .map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`)
-                .join('\n')}\n</gpx>`;
-              const url = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `terra-waypoints-${Date.now()}.gpx`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
-              isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] text-[#F0CC66]'
-            }`}
-          >
-            EXPORT .GPX
-          </button>
-          <button
-            onClick={() => {
-              const pkt = `SOS ${selectedPlace.lat.toFixed(4)},${selectedPlace.lon.toFixed(4)} (${selectedPlace.name})`;
-              navigator.clipboard?.writeText(pkt).catch(() => {});
-            }}
-            title="Copy compact emergency GPS packet for LoRa/SMS"
-            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
-              isCream ? 'border-[#8C2D19]/50 bg-[#8C2D19]/10 text-[#8C2D19]' : 'border-rose-400/40 text-rose-300 hover:bg-rose-400/10'
-            }`}
-          >
-            COPY SOS
-          </button>
-          {pins.length > 2 && (
-            <button
-              onClick={() => setPins((prev) => prev.slice(-2))}
-              className="px-2 py-0.5 border border-[#c2410c]/50 hover:border-[#c2410c] text-[#c2410c] text-[0.55rem] uppercase"
-            >
-              {tr('reset')}
-            </button>
-          )}
-        </div>
-        <div className={`flex items-center gap-1 border-l pl-2.5 flex-wrap ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          {(['CAMP', 'WATER', 'LOOKOUT', 'STAR'] as const).map((tag) => (
-            <button
-              key={tag}
-              onClick={() => stampFieldPin(tag)}
-              className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase transition-colors ${
-                isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 text-[#F0CC66] hover:border-[#F0CC66]'
-              }`}
-              title={`Drop ${tag} pin at ${selectedPlace.name}`}
-            >
-              +{tag}
-            </button>
-          ))}
-          {fieldPins.slice(-4).map((fp) => (
-            <button
-              key={fp.id}
-              onClick={() => {
-                playClick();
-                setSelectedPlace({ id: fp.id, name: fp.name, country: `Field · ${fp.tag}`, lat: fp.lat, lon: fp.lon, kind: 'city' });
-              }}
-              className={`px-1.5 py-0.5 border text-[0.52rem] uppercase ${
-                isCream ? 'border-[#2F6F4E]/50 bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#4ECDC4]/50 bg-[#4ECDC4]/15 text-[#4ECDC4]'
-              }`}
-            >
-              [{fp.tag}] {fp.name}
-            </button>
-          ))}
-          <button
-            onClick={() => setShowWeather((w) => !w)}
-            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              showWeather ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
-            }`}
-          >
-            BAROMETER
-          </button>
-          <button
-            onClick={() => {
-              playClick();
-              setShowBibleAtlas((b) => {
-                if (b) {
-                  setActiveJourneyId('');
-                  setPlayingJourney(false);
-                }
-                return !b;
-              });
-            }}
-            className={`px-2 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
-            }`}
-            title="Switch between clean Offline Map mode and Biblical Atlas / Journey Trails"
-          >
-            {showBibleAtlas ? 'MODE: BIBLICAL ATLAS' : 'MODE: OFFLINE MAP'}
-          </button>
-          {showBibleAtlas && (
+
+        {/* Mode Toggle: Clean Offline Map vs Biblical Atlas */}
+        <button
+          onClick={() => {
+            playClick();
+            setShowBibleAtlas((b) => {
+              if (b) {
+                setActiveJourneyId('');
+                setPlayingJourney(false);
+              }
+              return !b;
+            });
+          }}
+          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
+            showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
+          }`}
+        >
+          {showBibleAtlas ? 'BIBLICAL ATLAS' : 'OFFLINE MAP'}
+        </button>
+
+        {showBibleAtlas && (
           <select
             value={activeJourneyId}
             onChange={(e) => {
@@ -1123,15 +1006,160 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 mapInstanceRef.current?.flyTo?.({ center: [s0.lon, s0.lat], zoom: 5.8, duration: 900 });
               }
             }}
-            className="h-5 px-1 border border-current/30 bg-transparent text-[0.52rem] uppercase"
-            title="Follow Historical Biblical Journey Routes"
+            className="h-5 px-1 border border-current/30 bg-transparent text-[0.55rem] uppercase shrink-0"
           >
             <option value="" className="bg-[#18161E]">JOURNEYS: OFF</option>
             {BIBLICAL_JOURNEYS.map((j) => (
               <option key={j.id} value={j.id} className="bg-[#18161E]">{j.name}</option>
             ))}
           </select>
-          )}
+        )}
+
+        {/* Popover Toggle: TOOLS */}
+        <button
+          onClick={() => { playClick(); setBottomMenu((m) => (m === 'tools' ? 'none' : 'tools')); }}
+          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
+            bottomMenu === 'tools' ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
+          }`}
+        >
+          TOOLS ▾
+        </button>
+
+        {/* Popover Toggle: PINS */}
+        <button
+          onClick={() => { playClick(); setBottomMenu((m) => (m === 'pins' ? 'none' : 'pins')); }}
+          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
+            bottomMenu === 'pins' ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
+          }`}
+        >
+          PINS ({fieldPins.length}) ▾
+        </button>
+
+        <button
+          onClick={() => { playClick(); setSosOpen(true); }}
+          className="px-2 py-0.5 bg-[#dc2626] text-white text-[0.55rem] font-bold uppercase hover:bg-[#b91c1c] shrink-0"
+        >
+          SOS
+        </button>
+
+        {/* TOOLS Popover */}
+        {bottomMenu === 'tools' && (
+          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(92vw,520px)] border p-3 shadow-2xl space-y-2.5 ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
+          }`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[0.58rem]">
+              <span>BRG {bearingDeg}° · HIKE {hikeHours}H · CLIMB +</span>
+              <input
+                type="number"
+                min={0}
+                max={9000}
+                step={50}
+                value={climbMeters || ''}
+                onChange={(e) => setClimbMeters(Math.max(0, Number(e.target.value) || 0))}
+                placeholder="0m"
+                className="w-14 px-1 py-0.5 border border-current/25 bg-transparent text-center"
+              />
+              {(() => {
+                const now = new Date();
+                const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
+                const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (dayOfYear - 81)) * (Math.PI / 180);
+                const latR = (selectedPlace.lat * Math.PI) / 180;
+                const cosH = Math.max(-1, Math.min(1, -Math.tan(latR) * Math.tan(decl)));
+                const sunsetH = 12 + (Math.acos(cosH) * 180) / Math.PI / 15;
+                const finishH = now.getHours() + now.getMinutes() / 60 + Number(hikeHours);
+                const fmt = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+                return finishH > sunsetH
+                  ? <span className="text-amber-400">⚠ AFTER SUNSET ({fmt(sunsetH)})</span>
+                  : <span className="opacity-70">SUNSET {fmt(sunsetH)}</span>;
+              })()}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => gpxInputRef.current?.click()} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#80C6F2]">
+                {tr('importGpx')}
+              </button>
+              <button onClick={exportGeoJson} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#6FE0A4]">
+                {tr('exportGeojson')}
+              </button>
+              <button
+                onClick={() => {
+                  const esc = (s: string) => s.replace(/[<>&"]/g, '');
+                  const wpts = [...pins, ...fieldPins.map((f) => ({ name: `${f.tag}: ${f.name}`, lat: f.lat, lon: f.lon }))];
+                  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mazzaroth Terra">\n${wpts
+                    .map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`)
+                    .join('\n')}\n</gpx>`;
+                  const url = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
+                  const a = document.createElement('a'); a.href = url; a.download = `terra-waypoints-${Date.now()}.gpx`; a.click(); URL.revokeObjectURL(url);
+                }}
+                className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#F0CC66]"
+              >
+                EXPORT .GPX
+              </button>
+              <button onClick={() => setShowWeather((w) => !w)} className={`px-2 py-1 border text-[0.55rem] uppercase ${showWeather ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}>
+                BAROMETER
+              </button>
+              <button onClick={() => setDirectorMode((d) => !d)} className={`px-2 py-1 border text-[0.55rem] uppercase ${directorMode ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}>
+                {directorMode ? `DIRECTOR (${directorPts.length})` : 'DIRECTOR'}
+              </button>
+              <button onClick={() => { setShowSilvaeLayer((v) => !v); setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#4ade80]">
+                SILVAE
+              </button>
+              <button onClick={() => { setShowLedgerLayer((v) => !v); setTerraDrawer((d) => (d === 'ledger' ? 'closed' : 'ledger')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#fbbf24]">
+                LEDGER
+              </button>
+              {pins.length > 2 && (
+                <button onClick={() => setPins((prev) => prev.slice(-2))} className="px-2 py-1 border border-[#c2410c]/60 text-[#c2410c] text-[0.55rem] uppercase">
+                  {tr('reset')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* PINS Popover */}
+        {bottomMenu === 'pins' && (
+          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(92vw,460px)] border p-3 shadow-2xl space-y-2.5 ${
+            isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
+          }`}>
+            <div className="flex flex-wrap gap-1.5">
+              {(['CAMP', 'WATER', 'LOOKOUT', 'STAR'] as const).map((tag) => (
+                <button
+                  key={tag}
+                  onClick={() => stampFieldPin(tag)}
+                  className="px-2 py-1 border border-current/30 text-[0.55rem] font-bold uppercase text-[#F0CC66] hover:border-[#F0CC66]"
+                >
+                  +{tag}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  const pkt = `SOS ${selectedPlace.lat.toFixed(4)},${selectedPlace.lon.toFixed(4)} (${selectedPlace.name})`;
+                  navigator.clipboard?.writeText(pkt).catch(() => {});
+                }}
+                className="px-2 py-1 border border-rose-400/50 text-rose-300 text-[0.55rem] uppercase"
+              >
+                COPY SOS COORDS
+              </button>
+            </div>
+            {fieldPins.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-current/15">
+                {fieldPins.map((fp) => (
+                  <button
+                    key={fp.id}
+                    onClick={() => {
+                      playClick();
+                      setSelectedPlace({ id: fp.id, name: fp.name, country: `Field · ${fp.tag}`, lat: fp.lat, lon: fp.lon, kind: 'city' });
+                    }}
+                    className="px-2 py-0.5 border border-[#4ECDC4]/50 bg-[#4ECDC4]/10 text-[#4ECDC4] text-[0.52rem] uppercase"
+                  >
+                    [{fp.tag}] {fp.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center gap-1">
           {activeJourney && (
             <button
               onClick={() => setPlayingJourney((p) => !p)}
@@ -1139,54 +1167,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 playingJourney ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-[#4ECDC4] text-[#4ECDC4]'
               }`}
             >
-              {playingJourney ? `■ STOP (${journeyStopIdx + 1}/${activeJourney.stops.length})` : '▶ PLAY ROUTE'}
+              {playingJourney ? `■ STOP` : '▶ PLAY'}
             </button>
           )}
-          <button
-            onClick={() => { playClick(); setDirectorMode((d) => !d); }}
-            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              directorMode ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
-            }`}
-            title="Director Mode: click map to sketch custom route & export GeoJSON"
-          >
-            {directorMode ? `DIRECTOR (${directorPts.length})` : 'DIRECTOR'}
-          </button>
-          <button
-            onClick={() => {
-              playClick();
-              setShowSilvaeLayer((v) => !v);
-              setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae'));
-            }}
-            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              terraDrawer === 'silvae' || showSilvaeLayer ? 'border-[#4ade80] bg-[#4ade80]/20 text-[#4ade80]' : 'border-current/30 opacity-80 hover:opacity-100'
-            }`}
-            title="Toggle Silvae Flora Layer & Slide-Up Lookup Drawer"
-          >
-            SILVAE
-          </button>
-          <button
-            onClick={() => {
-              playClick();
-              setShowLedgerLayer((v) => !v);
-              setTerraDrawer((d) => (d === 'ledger' ? 'closed' : 'ledger'));
-            }}
-            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              terraDrawer === 'ledger' || showLedgerLayer ? 'border-[#fbbf24] bg-[#fbbf24]/20 text-[#fbbf24]' : 'border-current/30 opacity-80 hover:opacity-100'
-            }`}
-            title="Toggle Ledger Supply Cache Layer & Slide-Up Pantry Drawer"
-          >
-            LEDGER
-          </button>
-          <button
-            onClick={() => {
-              playClick();
-              setSosOpen(true);
-            }}
-            className="px-1.5 py-0.5 bg-[#dc2626] text-white text-[0.52rem] font-bold uppercase hover:bg-[#b91c1c]"
-            title="1-Tap SOS Field Card (CPR, Water Purification, Morse Distress)"
-          >
-            SOS
-          </button>
           {directorPts.length >= 2 && (
             <button
               onClick={() => {
