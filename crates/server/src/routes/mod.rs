@@ -1,5 +1,6 @@
 pub mod ask;
 pub mod classroom;
+pub mod community;
 pub mod constellation;
 pub mod galaxy;
 pub mod kids;

@@ -83,6 +83,9 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/maps", get(routes::maps::handle_list_maps))
         .route("/maps/search", get(routes::maps::handle_maps_search))
         .route("/maps/route", post(routes::maps::handle_maps_route))
+        .route("/community/status", get(routes::community::handle_community_status))
+        .route("/community/gods-eye/sync", post(routes::community::handle_gods_eye_sync))
+        .route("/community/gods-eye/launch", post(routes::community::handle_gods_eye_launch))
         .route(
             "/maps/fetch",
             get(routes::maps::handle_fetch_status).post(routes::maps::handle_fetch_start),
