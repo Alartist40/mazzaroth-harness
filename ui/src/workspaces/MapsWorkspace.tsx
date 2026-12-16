@@ -571,7 +571,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     }
 
     const inJapan = selectedPlace.lat >= 24 && selectedPlace.lat <= 46 && selectedPlace.lon >= 122 && selectedPlace.lon <= 148;
-    const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId) || selectedPlace.id.startsWith('lm-') || selectedPlace.id.startsWith('fly-');
+    const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId);
     const forceWorld = isBiblicalView && !inJapan;
     const file = forceWorld
       ? 'world.pmtiles'
@@ -1091,14 +1091,22 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           <button
             onClick={() => {
               playClick();
-              setShowBibleAtlas((b) => !b);
+              setShowBibleAtlas((b) => {
+                if (b) {
+                  setActiveJourneyId('');
+                  setPlayingJourney(false);
+                }
+                return !b;
+              });
             }}
-            className={`px-1.5 py-0.5 border text-[0.52rem] font-bold uppercase ${
-              showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-80 hover:opacity-100'
+            className={`px-2 py-0.5 border text-[0.52rem] font-bold uppercase ${
+              showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
             }`}
+            title="Switch between clean Offline Map mode and Biblical Atlas / Journey Trails"
           >
-            BIBLICAL ATLAS
+            {showBibleAtlas ? 'MODE: BIBLICAL ATLAS' : 'MODE: OFFLINE MAP'}
           </button>
+          {showBibleAtlas && (
           <select
             value={activeJourneyId}
             onChange={(e) => {
@@ -1123,6 +1131,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               <option key={j.id} value={j.id} className="bg-[#18161E]">{j.name}</option>
             ))}
           </select>
+          )}
           {activeJourney && (
             <button
               onClick={() => setPlayingJourney((p) => !p)}

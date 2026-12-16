@@ -178,7 +178,6 @@ export const LibraryWorkspace: React.FC = () => {
   const allBooks = useMemo<LibraryBook[]>(() => {
     const vaultMapped: LibraryBook[] = vaultDocs
       .filter((d) => !EXCLUDED_CATS.has((d.category || '').toLowerCase()))
-      .slice(0, 48)
       .map((d, idx) => {
         const pal = SPINE_PALETTES[idx % SPINE_PALETTES.length];
         const mapped = mapCategoryToAisleAndCat(d.category || '');
@@ -261,9 +260,10 @@ export const LibraryWorkspace: React.FC = () => {
       try {
         const doc = await api.getDocument(book.id);
         const sections = (doc?.structure || []).flatMap((ch: any) =>
-          (ch.sections || []).map((s: any) => `${ch.title ? `${ch.title}\n\n` : ''}${s.title ? `${s.title}\n` : ''}${s.text || ''}`)
+          (ch.sections || []).map((s: any) => (s.text || '').trim()).filter(Boolean)
         );
-        const pages = sections.length ? sections.flatMap((s: string) => paginateText(s, 780)) : ['No text indexed for this volume yet.'];
+        const fullText = sections.join('\n\n');
+        const pages = fullText ? paginateText(fullText, 850) : ['No text indexed for this volume yet.'];
         const hydrated = { ...book, pages };
         const totalSpreads = Math.max(1, Math.ceil(pages.length / 2));
         const saved = bookProgress[book.id] ?? Math.floor((bookmarks[book.id] || 0) / 2);
