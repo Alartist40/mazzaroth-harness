@@ -7,7 +7,7 @@ import { parseMazzarothUri } from './utils/deepLinks';
 import { TutorialModal } from './components/TutorialModal';
 import { CounselorWidget } from './components/CounselorWidget';
 import { SystemHygieneBar } from './components/SystemHygieneBar';
-import { CommunityVaultModal } from './components/CommunityVaultModal';
+import { CommunityLauncherCards } from './components/CommunityVaultModal';
 import { FirstRunWizard } from './components/FirstRunWizard';
 import { pruneMazzarothStorage } from './utils/storageLru';
 import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
@@ -882,8 +882,7 @@ export default function App() {
   const [lang, setLang] = usePersistedState<LangCode>('mazzaroth_lang', 'en');
   const [activeTab, setActiveTab] = useState<'apps' | 'packs' | 'system'>('apps');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent' | 'cat:reading' | 'cat:sky' | 'cat:kids' | 'cat:field' | 'cat:pro'>('suite');
-  const [showCommunityVault, setShowCommunityVault] = useState(false);
+  const [sortBy, setSortBy] = useState<'suite' | 'az' | 'recent' | 'cat:reading' | 'cat:sky' | 'cat:kids' | 'cat:field' | 'cat:pro' | 'cat:community'>('suite');
   const [searchQuery, setSearchQuery] = useState('');
   const [fontScale, setFontScale] = useState(100);
   const [bookmarked, setBookmarked] = usePersistedState<Record<string, boolean>>('mazzaroth_bookmarks', {});
@@ -1137,6 +1136,7 @@ export default function App() {
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const allowed = TIER_ALLOWED[userTier];
+    if (sortBy === 'cat:community') return [];
     const catKey = sortBy.startsWith('cat:') ? (sortBy.slice(4) as keyof typeof CATEGORY_MAP) : null;
     const catSet = catKey ? CATEGORY_MAP[catKey] : null;
     const list = localizedModules.filter(
@@ -1660,15 +1660,6 @@ export default function App() {
                 >
                   {showUninstalled ? 'STORE: ALL' : 'INSTALLED'}
                 </button>
-                <button
-                  onClick={() => { playClick(); setShowCommunityVault(true); }}
-                  className={`h-8 px-2.5 border font-mono text-[10px] uppercase tracking-wider font-bold transition-colors ${
-                    isCream ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16] hover:border-[#221C16]' : 'bg-[#1C1922] border-[#4ECDC4]/45 text-[#4ECDC4] hover:border-[#4ECDC4]'
-                  }`}
-                  title="Explore curated open-source community tools (ArtCraft & God's Eye View)"
-                >
-                  COMMUNITY
-                </button>
                 <span className="font-mono text-[10px] tracking-widest opacity-65 uppercase hidden sm:inline">{t.sortLabel}</span>
                 <ThemedSelect
                   value={sortBy}
@@ -1682,6 +1673,7 @@ export default function App() {
                     { value: 'cat:kids', label: lang === 'ja' ? '分類: 学習＆子ども' : lang === 'es' ? 'Cat: Cursos y Niños' : lang === 'fr' ? 'Cat: Cours & Enfants' : lang === 'pt' ? 'Cat: Cursos e Kids' : 'Category: Kids & Courses' },
                     { value: 'cat:field', label: lang === 'ja' ? '分類: 野外＆通信' : lang === 'es' ? 'Cat: Campo y Superv.' : lang === 'fr' ? 'Cat: Terrain & Survie' : lang === 'pt' ? 'Cat: Campo e Sobrev.' : 'Category: Field & Survival' },
                     { value: 'cat:pro', label: lang === 'ja' ? '分類: 制作＆プロ' : lang === 'es' ? 'Cat: Crear y Pro' : lang === 'fr' ? 'Cat: Créer & Pro' : lang === 'pt' ? 'Cat: Criar e Pro' : 'Category: Create & Pro' },
+                    { value: 'cat:community', label: lang === 'ja' ? '分類: オープンツール' : 'Category: Community Tools' },
                   ]}
                   btnClass={`h-8 px-2.5 border text-xs ${isCream ? 'bg-[#EFE0BF]/75 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1]'}`}
                   menuClass={isCream ? 'bg-[#EFE1C6] border border-[#2B241C]/50 text-[#221C16] text-xs' : 'bg-[#1C1922] border border-[#EBE4D6]/25 text-[#F2ECE1] text-xs'}
@@ -1861,6 +1853,9 @@ export default function App() {
                     </SketchedCard>
                   );
                 })}
+                {(sortBy === 'suite' || sortBy === 'az' || sortBy === 'recent' || sortBy === 'cat:community') && (
+                  <CommunityLauncherCards isDark={!isCream} isCream={isCream} query={searchQuery} />
+                )}
                 </div>
               </main>
             ) : (
@@ -2292,8 +2287,6 @@ export default function App() {
         }}
         onJumpModule={(id) => setActiveModuleId(id as ModuleId | null)}
       />
-
-      <CommunityVaultModal open={showCommunityVault} onClose={() => setShowCommunityVault(false)} isCream={isCream} />
 
       {pinModalMode && (
         <div className="fixed inset-0 z-[106] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPinModalMode(null)}>

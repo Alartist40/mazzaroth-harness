@@ -166,11 +166,13 @@ export const routeMaps = (points: [number, number][], online = false, mode: 'foo
     body: JSON.stringify({ points, online, mode }),
   });
 export const getCommunityStatus = () =>
-  fetchJson<{ gods_eye_installed: boolean; gods_eye_sha: string; git_available: boolean; npm_available: boolean }>('/api/community/status');
+  fetchJson<{ gods_eye_installed: boolean; gods_eye_running: boolean; gods_eye_sha: string; git_available: boolean; npm_available: boolean }>('/api/community/status');
 export const syncGodsEye = () =>
   fetchJson<{ ok: boolean; sha: string; message: string }>('/api/community/gods-eye/sync', { method: 'POST' });
 export const launchGodsEye = () =>
   fetchJson<{ ok: boolean; url: string }>('/api/community/gods-eye/launch', { method: 'POST' });
+export const stopGodsEye = () =>
+  fetchJson<{ ok: boolean; stopped: boolean }>('/api/community/gods-eye/stop', { method: 'POST' });
 
 // Academy (SourceBook-Lite)
 export const createMemoryNode = (label: string, content: string, tags: string[] = ['research']) =>

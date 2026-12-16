@@ -4,7 +4,26 @@ use axum::http::StatusCode;
 use axum::response::Json;
 use serde::Serialize;
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Child, Command};
+use std::sync::{Mutex, OnceLock};
+
+static GODS_EYE_CHILD: OnceLock<Mutex<Option<Child>>> = OnceLock::new();
+
+fn gods_eye_child() -> &'static Mutex<Option<Child>> {
+    GODS_EYE_CHILD.get_or_init(|| Mutex::new(None))
+}
+
+fn is_gods_eye_running() -> bool {
+    if let Ok(mut guard) = gods_eye_child().lock() {
+        if let Some(child) = guard.as_mut() {
+            match child.try_wait() {
+                Ok(None) => return true,
+                _ => { *guard = None; }
+            }
+        }
+    }
+    false
+}
 
 fn gods_eye_dir(state: &ServerState) -> PathBuf {
     state
@@ -19,6 +38,7 @@ fn gods_eye_dir(state: &ServerState) -> PathBuf {
 #[derive(Debug, Serialize)]
 pub struct CommunityStatus {
     pub gods_eye_installed: bool,
+    pub gods_eye_running: bool,
     pub gods_eye_sha: String,
     pub git_available: bool,
     pub npm_available: bool,
@@ -43,6 +63,7 @@ pub async fn handle_community_status(State(state): State<ServerState>) -> Json<C
     let npm_ok = Command::new("npm").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
     Json(CommunityStatus {
         gods_eye_installed: installed,
+        gods_eye_running: is_gods_eye_running(),
         gods_eye_sha: sha,
         git_available: git_ok,
         npm_available: npm_ok,
@@ -102,13 +123,29 @@ pub async fn handle_gods_eye_launch(State(state): State<ServerState>) -> Result<
     if !dir.join("package.json").exists() {
         return Err((StatusCode::NOT_FOUND, "God's Eye View is not installed yet. Click Install / Update first.".into()));
     }
-    Command::new("npm")
-        .args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"])
-        .current_dir(&dir)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("launch failed: {e}")))?;
-
+    if !is_gods_eye_running() {
+        let child = Command::new("npm")
+            .args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"])
+            .current_dir(&dir)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("launch failed: {e}")))?;
+        if let Ok(mut guard) = gods_eye_child().lock() {
+            *guard = Some(child);
+        }
+    }
     Ok(Json(serde_json::json!({ "ok": true, "url": "http://127.0.0.1:5179" })))
+}
+
+pub async fn handle_gods_eye_stop() -> Json<serde_json::Value> {
+    let mut stopped = false;
+    if let Ok(mut guard) = gods_eye_child().lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+            stopped = true;
+        }
+    }
+    Json(serde_json::json!({ "ok": true, "stopped": stopped }))
 }
