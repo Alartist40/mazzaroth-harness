@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArchitecturalCrosshairs } from './ArchitecturalFrame';
 import { LanClassroomPanel } from './LanClassroomPanel';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { playClick, playSuccess } from '../utils/sfx';
+import {
+  MORSE_DRILLS_EXT as MORSE_DRILLS,
+  BOTANY_TRIAGE_EXT as BOTANY_TRIAGE,
+  TIMELINE_EVENTS_EXT as TIMELINE_EVENTS,
+  FAMILY_QUIZ_EXT as FAMILY_QUIZ,
+} from '../utils/orionData';
 
 interface Props {
   isCream: boolean;
@@ -10,38 +16,9 @@ interface Props {
 }
 
 const DAILY_QUESTS = [
-  { id: 'q_vesper', title: 'Read 1 Chapter in Vesper', reward: '+20 XP · Rare Card', subject: 'bible' as const },
-  { id: 'q_astro', title: 'Spot 1 Constellation in Astro Almanac', reward: '+20 XP · Star Card', subject: 'astronomy' as const },
-  { id: 'q_orion', title: 'Clear 1 Puzzle or Arcade Drill in Orion', reward: '+25 XP · Chest Bonus', subject: 'jym' as const },
-];
-
-const MORSE_DRILLS = [
-  { code: '... --- ...', ans: 'SOS', hint: 'International distress signal' },
-  { code: '.-. ..- - ....', ans: 'RUTH', hint: 'Book of loyalty in the Old Testament' },
-  { code: '--- .-. .. --- -.', ans: 'ORION', hint: 'Winter constellation in Job 38:31' },
-  { code: '-.-. .- -- .--.', ans: 'CAMP', hint: 'Pathfinder outdoor base' },
-];
-
-const BOTANY_TRIAGE = [
-  { plant: 'Broadleaf Plantain (Plantago major)', kind: 'Medicinal' as const, clue: 'Parallel veins; draws out bee stings & blisters.' },
-  { plant: 'Poison Hemlock (Conium maculatum)', kind: 'Toxic' as const, clue: 'Smooth hollow stem with purple blotches & musty odor.' },
-  { plant: 'White Pine Needles (Pinus strobus)', kind: 'Edible' as const, clue: 'Soft bundles of 5 needles; rich Vitamin C winter tea.' },
-  { plant: 'Foxglove (Digitalis purpurea)', kind: 'Toxic' as const, clue: 'Tall purple bell spikes containing cardiac glycosides.' },
-  { plant: 'Yarrow (Achillea millefolium)', kind: 'Medicinal' as const, clue: 'Feathery leaves used as a rapid field hemostatic.' },
-];
-
-const TIMELINE_EVENTS = [
-  { id: 'e1', year: -4004, label: 'Creation & Eden (Gen 1)' },
-  { id: 'e2', year: -1446, label: 'Exodus & Mount Sinai (Exod 20)' },
-  { id: 'e3', year: -1000, label: 'King David & Jerusalem (2 Sam 5)' },
-  { id: 'e4', year: 31, label: 'Resurrection & Pentecost (Acts 2)' },
-];
-
-const FAMILY_QUIZ = [
-  { q: 'Which star lies within 1° of Earth’s north rotational pole?', opts: ['Vega', 'Polaris', 'Sirius', 'Betelgeuse'], ans: 1, sub: 'astronomy' as const },
-  { q: 'Which knot forms a non-slipping rescue loop that unties easily after heavy load?', opts: ['Granny Knot', 'Bowline', 'Overhand', 'Slip Knot'], ans: 1, sub: 'jym' as const },
-  { q: 'How long should backcountry water be at a rolling boil to disinfect?', opts: ['10 sec', '1 min (3 min high alt)', '15 min', 'No boil needed'], ans: 1, sub: 'botany' as const },
-  { q: 'Which prophet interpreted Nebuchadnezzar’s metallic statue dream?', opts: ['Jonah', 'Daniel', 'Amos', 'Hosea'], ans: 1, sub: 'bible' as const },
+  { id: 'q_vesper', title: 'Read 1 Chapter in Vesper', reward: '+20 XP · Rare Card', subject: 'bible' as const, checkKey: 'mazzaroth_vesper_last_read' },
+  { id: 'q_astro', title: 'Spot 1 Constellation in Astro Almanac', reward: '+20 XP · Star Card', subject: 'astronomy' as const, checkKey: 'mazzaroth_sky_last_spot' },
+  { id: 'q_orion', title: 'Clear 1 Puzzle or Arcade Drill in Orion', reward: '+25 XP · Chest Bonus', subject: 'jym' as const, checkKey: 'mazzaroth_orion_last_win' },
 ];
 
 export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
@@ -58,14 +35,20 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
   const [botMsg, setBotMsg] = useState('');
 
   // Timeline Sorter
-  const [tlOrder, setTlOrder] = useState([TIMELINE_EVENTS[2], TIMELINE_EVENTS[0], TIMELINE_EVENTS[3], TIMELINE_EVENTS[1]]);
+  const [tlOrder, setTlOrder] = useState([TIMELINE_EVENTS[3], TIMELINE_EVENTS[0], TIMELINE_EVENTS[5], TIMELINE_EVENTS[1], TIMELINE_EVENTS[6]]);
   const [tlMsg, setTlMsg] = useState('');
 
-  // Co-op Family Quiz (2–4 players)
+  // Co-op Family Quiz (2–4 players + 15s buzzer timer)
   const [quizIdx, setQuizIdx] = useState(0);
   const [activePlayer, setActivePlayer] = useState(0);
   const [scores, setScores] = useState([0, 0, 0, 0]);
-  const [quizMsg, setQuizMsg] = useState('Player 1 — pick an answer!');
+  const [quizSec, setQuizSec] = useState(15);
+  const [quizMsg, setQuizMsg] = useState('Player 1 — buzz in & answer!');
+  useEffect(() => {
+    if (quizSec <= 0) return;
+    const t = window.setTimeout(() => setQuizSec((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [quizSec, quizIdx]);
 
   const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[var(--mz-border)] hover:bg-white/10';
@@ -240,17 +223,20 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
       <div className={`border p-4 space-y-3 ${cardCls}`}>
         <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Co-op Family Trivia Night (4-Player Pass-and-Play)</span>
+          <span className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Co-op Family Trivia Buzzer ({quizSec}s)</span>
           <div className="flex gap-1.5 font-mono text-[10px]">
-            {scores.map((sc, p) => (
-              <button
-                key={p}
-                onClick={() => setActivePlayer(p)}
-                className={`px-2 py-0.5 border font-bold ${activePlayer === p ? 'border-[#F0CC66] bg-[#F0CC66]/20 text-[#F0CC66]' : 'border-current/25 opacity-75'}`}
-              >
-                P{p + 1}: {sc}
-              </button>
-            ))}
+            {scores.map((sc, p) => {
+              const pColors = ['border-[#F0CC66] text-[#F0CC66]', 'border-[#4ECDC4] text-[#4ECDC4]', 'border-[#c084fc] text-[#c084fc]', 'border-[#6FE0A4] text-[#6FE0A4]'];
+              return (
+                <button
+                  key={p}
+                  onClick={() => { setActivePlayer(p); playClick(); setQuizSec(15); }}
+                  className={`px-2.5 py-1 border font-bold ${activePlayer === p ? `${pColors[p]} bg-white/10 scale-105` : 'border-current/25 opacity-75'}`}
+                >
+                  P{p + 1} BUZZ ({sc})
+                </button>
+              );
+            })}
           </div>
         </div>
         <div className="text-sm font-bold">{activeQuiz.q}</div>

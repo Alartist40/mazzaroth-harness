@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { OrionArcadePack } from '../components/OrionArcadePack';
@@ -6,6 +7,7 @@ import { WorkspaceHeader } from '../components/WorkspaceHeader';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
+import { EXPANDED_STUDY_CARDS as STUDY_CARDS, getRankForXp, playBeatPulse } from '../utils/orionData';
 
 const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
 
@@ -35,31 +37,6 @@ const BOSS_BY_DIFFICULTY: Record<Difficulty, { name: string; maxHp: number; atk:
   hard: { name: 'Iron Sentinel', maxHp: 150, atk: 16, color: '#38bdf8' },
   extreme: { name: 'Leviathan Wyrm', maxHp: 220, atk: 22, color: '#f43f5e' },
 };
-
-interface StudyCard {
-  id: string;
-  num: string;
-  title: string;
-  subject: Subject;
-  rarity: 'Common' | 'Rare' | 'Gold' | 'Celestial';
-  ref: string;
-  fact: string;
-}
-
-const STUDY_CARDS: StudyCard[] = [
-  { id: 'c01', num: '#001', title: 'Shepherd’s Harp', subject: 'bible', rarity: 'Common', ref: 'Psalms 23:1', fact: 'The Lord is my shepherd; I shall not want.' },
-  { id: 'c02', num: '#002', title: 'Fiery Furnace', subject: 'bible', rarity: 'Rare', ref: 'Daniel 3:25', fact: 'Four men loosed, walking in the midst of the fire.' },
-  { id: 'c03', num: '#003', title: 'New Jerusalem', subject: 'bible', rarity: 'Celestial', ref: 'Revelation 21:1', fact: 'Twelve gates of pearl and foundations of precious stone.' },
-  { id: 'c04', num: '#004', title: 'Olive Branch', subject: 'egw', rarity: 'Common', ref: 'Steps to Christ', fact: 'Nature and revelation alike testify of God’s love.' },
-  { id: 'c05', num: '#005', title: 'Galilean Calm', subject: 'egw', rarity: 'Gold', ref: 'Desire of Ages', fact: 'Peace, be still — the tempestuous sea obeyed.' },
-  { id: 'c06', num: '#006', title: 'Bowline Loop', subject: 'jym', rarity: 'Common', ref: 'Pioneering', fact: 'Non-slipping rescue loop that unties cleanly under load.' },
-  { id: 'c07', num: '#007', title: 'Compass Bearing', subject: 'jym', rarity: 'Rare', ref: 'Navigation', fact: 'Align orienting arrow with north needle away from metal.' },
-  { id: 'c08', num: '#008', title: 'Yarrow Poultice', subject: 'botany', rarity: 'Common', ref: 'Achillea millefolium', fact: 'Feathery-leaved field hemostatic for minor cuts.' },
-  { id: 'c09', num: '#009', title: 'Hemlock Warning', subject: 'botany', rarity: 'Gold', ref: 'Conium maculatum', fact: 'Purple-spotted hollow hairless stem — toxic look-alike.' },
-  { id: 'c10', num: '#010', title: 'Orion’s Belt', subject: 'astronomy', rarity: 'Rare', ref: 'Job 38:31', fact: 'Alnitak, Alnilam, and Mintaka span the celestial equator.' },
-  { id: 'c11', num: '#011', title: 'Polaris Beacon', subject: 'astronomy', rarity: 'Gold', ref: 'Ursa Minor', fact: 'Aligns within 1° of Earth’s north rotational pole.' },
-  { id: 'c12', num: '#012', title: 'Vega Zenith', subject: 'astronomy', rarity: 'Celestial', ref: 'Lyra · α Lyr', fact: 'Zero-magnitude summer triangle anchor star 25 ly away.' },
-];
 
 interface WordClue { word: string; clue: string }
 
@@ -304,6 +281,8 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
     awardHabitsXp(pts, Math.ceil(pts / 2), reason);
     setSubjectScores((prev) => ({ ...prev, [sub]: (prev[sub] || 0) + pts }));
     setXpBalance((x) => x + pts);
+    setRaidHp((h) => Math.max(0, h - pts));
+    try { localStorage.setItem('mazzaroth_orion_last_win', new Date().toISOString().slice(0, 10)); } catch {}
   };
 
   // Turn-based Battle State
@@ -381,16 +360,26 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
 
   // Speak to the Beat
   const [beatActive, setBeatActive] = useState(false);
+  const [beatBpm, setBeatBpm] = useState<80 | 100 | 120>(100);
   const [beatStep, setBeatStep] = useState(0);
   const [beatScore, setBeatScore] = useState(0);
   const [beatCue, setBeatCue] = useState('PRESS PLAY & SPEAK / TAP ON BEAT 4!');
   const BEAT_WORDS = ['FAITH', 'HOPE', 'LOVE', 'PEACE', 'LIGHT', 'STAR', 'TRUTH', 'JOY'];
+  const [muted, setMuted] = useState(false);
+  const [raidHp, setRaidHp] = usePersistedState<number>('mazzaroth_orion_raid_hp', 500);
 
   useEffect(() => {
     if (!beatActive) return;
-    const id = window.setInterval(() => setBeatStep((s) => (s + 1) % 4), 550);
+    const ms = Math.round(60000 / beatBpm);
+    const id = window.setInterval(() => {
+      setBeatStep((s) => {
+        const next = (s + 1) % 4;
+        if (!muted) playBeatPulse(next === 3);
+        return next;
+      });
+    }, ms);
     return () => clearInterval(id);
-  }, [beatActive]);
+  }, [beatActive, beatBpm, muted]);
 
   // Armory
   const [ownedGear, setOwnedGear] = usePersistedState<string[]>('mazzaroth_orion_owned_gear', []);
@@ -398,6 +387,31 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   const [xpBalance, setXpBalance] = useState<number>(() => {
     try { return Number(localStorage.getItem('mazzaroth_xp') || '120'); } catch { return 120; }
   });
+  const orionHydratedRef = useRef(false);
+
+  // Cache-clear-proof mazzaroth.db sync for Orion RPG state
+  useEffect(() => {
+    api.getAcademyPack('orion_rpg_state').then((res) => {
+      const p = res?.pack || res;
+      if (p && typeof p === 'object') {
+        if (typeof p.xpBalance === 'number') setXpBalance(p.xpBalance);
+        if (Array.isArray(p.ownedGear)) setOwnedGear(p.ownedGear);
+        if (p.equippedGear && typeof p.equippedGear === 'object') setEquippedGear(p.equippedGear);
+        if (Array.isArray(p.cardAlbum)) setCardAlbum(p.cardAlbum);
+        if (p.subjectScores && typeof p.subjectScores === 'object') setSubjectScores(p.subjectScores);
+        if (typeof p.raidHp === 'number') setRaidHp(p.raidHp);
+      }
+      orionHydratedRef.current = true;
+    }).catch(() => { orionHydratedRef.current = true; });
+  }, []);
+
+  useEffect(() => {
+    if (!orionHydratedRef.current) return;
+    const tid = window.setTimeout(() => {
+      api.saveAcademyPack('orion_rpg_state', { xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp }).catch(() => {});
+    }, 700);
+    return () => clearTimeout(tid);
+  }, [xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp]);
 
   const gearAtk = Object.values(equippedGear).reduce((sum, gid) => {
     const g = ARMORY_GEAR.find((x) => x.id === gid);
@@ -549,7 +563,12 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
             <select value={subject} onChange={(e) => { setSubject(e.target.value as Subject); setCwGrid({}); setCwSolved(false); setPassageIdx(0); }} className="px-2 py-1 border border-current/25 bg-transparent uppercase">
               {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label.toUpperCase()}</option>)}
             </select>
-            <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">XP: {xpBalance}</span>
+            <span className="font-bold px-2.5 py-1 border border-[#F0CC66]/50 text-[#F0CC66]">
+              {getRankForXp(xpBalance).cur.badge} · {getRankForXp(xpBalance).cur.name} · {xpBalance} XP
+            </span>
+            <button onClick={() => setMuted((m) => !m)} className="px-2 py-1 border border-current/25 uppercase" title="Toggle Game Sound">
+              {muted ? 'MUTED' : 'SFX ON'}
+            </button>
           </div>
         }
       />
@@ -705,9 +724,14 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
               ))}
             </div>
             <div className="text-3xl font-extrabold tracking-wider">"{BEAT_WORDS[beatScore % BEAT_WORDS.length]}"</div>
-            <div className="flex justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-2 items-center">
+              {([80, 100, 120] as const).map((b) => (
+                <button key={b} onClick={() => setBeatBpm(b)} className={`px-2 py-1 border font-mono text-[10px] ${beatBpm === b ? 'border-[#4ECDC4] text-[#4ECDC4] font-bold' : 'border-current/25 opacity-70'}`}>
+                  {b} BPM
+                </button>
+              ))}
               <button onClick={() => setBeatActive((a) => !a)} className={`px-4 py-2 border font-mono text-xs font-bold ${btnCls}`}>{beatActive ? '■ STOP METRONOME' : '▶ START BEAT'}</button>
-              <button onClick={() => { if (beatActive && beatStep >= 2) { playSuccess(); setBeatScore((s) => s + 1); setBeatCue('★ ON BEAT! +5 XP'); recordSubjectXp(subject, 5, 'Speak to Beat'); } else { playClick(); setBeatCue('WAIT FOR BEAT 4 (GOLD)!'); } }} className={`px-5 py-2 border font-mono text-xs font-bold ${btnCls}`}>TAP / SPEAK HIT ({beatScore})</button>
+              <button onClick={() => { if (beatActive && beatStep >= 2) { if (!muted) playSuccess(); setBeatScore((s) => s + 1); setBeatCue('★ ON BEAT! +5 XP'); recordSubjectXp(subject, 5, 'Speak to Beat'); } else { if (!muted) playClick(); setBeatCue('WAIT FOR BEAT 4 (GOLD)!'); } }} className={`px-5 py-2 border font-mono text-xs font-bold ${btnCls}`}>TAP / SPEAK HIT ({beatScore})</button>
             </div>
           </div>
         )}
@@ -726,6 +750,35 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                 {equippedLantern && <circle cx="94" cy="74" r="9" fill={equippedLantern} />}
               </svg>
               <div className="text-xs font-mono opacity-75">Equipped gear boosts Turn-Based Battle Attack!</div>
+              {/* Rank Ladder + Co-Op Raid + Parent Subject Growth */}
+              <div className="w-full pt-3 border-t border-current/20 space-y-2 text-left font-mono text-[10px]">
+                <div className="flex justify-between font-bold text-[#F0CC66]">
+                  <span>RANK: {getRankForXp(xpBalance).cur.name}</span>
+                  <span>{getRankForXp(xpBalance).next ? `NEXT: ${getRankForXp(xpBalance).next!.minXp} XP` : 'MAX'}</span>
+                </div>
+                <div className="flex justify-between text-rose-400 font-bold">
+                  <span>CO-OP RAID: LEVIATHAN</span>
+                  <span>{raidHp}/500 HP</span>
+                </div>
+                <div className="h-1.5 w-full bg-black/30 overflow-hidden"><div className="h-full bg-rose-400" style={{ width: `${(raidHp / 500) * 100}%` }} /></div>
+                {raidHp === 0 && (
+                  <button onClick={() => setRaidHp(500)} className="w-full py-1 border border-[#6FE0A4] text-[#6FE0A4] uppercase font-bold">
+                    BOSS DEFEATED! RESPAWN RAID ↻
+                  </button>
+                )}
+                <div className="pt-1 font-bold opacity-75 uppercase">Subject Mastery (Parent View)</div>
+                {SUBJECTS.map((s) => {
+                  const sc = subjectScores[s.id] || 0;
+                  const pct = Math.min(100, Math.round((sc / 150) * 100));
+                  return (
+                    <div key={s.id} className="flex items-center gap-2">
+                      <span className="w-16 truncate">{s.label}</span>
+                      <div className="flex-1 h-1.5 bg-black/25"><div className="h-full bg-[#4ECDC4]" style={{ width: `${pct}%` }} /></div>
+                      <span className="w-10 text-right">{sc} XP</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {ARMORY_GEAR.map((g) => {
