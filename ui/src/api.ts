@@ -155,6 +155,16 @@ export const deleteMapRegion = async (filename: string) => {
   const res = await fetch(`/api/maps/${encodeURIComponent(filename)}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`deleteMapRegion -> ${res.status}`);
 };
+export const searchMaps = (q: string, online = false) =>
+  fetchJson<{ name: string; region: string; lat: number; lon: number; source: string }[]>(
+    `/api/maps/search?q=${encodeURIComponent(q)}&online=${online ? 'true' : 'false'}`
+  );
+export const routeMaps = (points: [number, number][], online = false, mode: 'foot' | 'driving' = 'foot') =>
+  fetchJson<{ coordinates: [number, number][]; steps: string[]; distance_km: number; source: string }>('/api/maps/route', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ points, online, mode }),
+  });
 
 // Academy (SourceBook-Lite)
 export const createMemoryNode = (label: string, content: string, tags: string[] = ['research']) =>

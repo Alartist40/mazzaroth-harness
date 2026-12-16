@@ -1,11 +1,11 @@
 use crate::fetch::{self, FetchRequest, FetchStatus};
 use crate::state::ServerState;
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::header::{ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, RANGE};
 use axum::http::{HeaderMap, Response, StatusCode};
 use axum::response::Json;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, SeekFrom};
 use tokio_util::io::ReaderStream;
@@ -292,4 +292,151 @@ pub async fn handle_delete_map(
     }
     std::fs::remove_file(&path).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MapSearchQuery {
+    pub q: String,
+    #[serde(default)]
+    pub online: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MapSearchHit {
+    pub name: String,
+    pub region: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub source: String,
+}
+
+pub async fn handle_maps_search(
+    State(state): State<ServerState>,
+    Query(params): Query<MapSearchQuery>,
+) -> Json<Vec<MapSearchHit>> {
+    let q = params.q.trim().to_string();
+    if q.is_empty() {
+        return Json(Vec::new());
+    }
+    let ql = q.to_lowercase();
+    let cache_path = state.config.maps_dir.join("poi_cache.json");
+    let mut cached: Vec<MapSearchHit> = std::fs::read_to_string(&cache_path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let mut hits: Vec<MapSearchHit> = cached
+        .iter()
+        .filter(|h| h.name.to_lowercase().contains(&ql) || h.region.to_lowercase().contains(&ql))
+        .take(12)
+        .cloned()
+        .collect();
+
+    // Online Nominatim search + auto-cache into maps/poi_cache.json
+    if params.online {
+        if let Ok(client) = reqwest::Client::builder().user_agent("Mazzaroth-Terra/1.0").timeout(std::time::Duration::from_secs(5)).build() {
+            if let Ok(resp) = client.get("https://nominatim.openstreetmap.org/search").query(&[("format", "jsonv2"), ("limit", "6"), ("q", q.as_str())]).send().await {
+                if let Ok(items) = resp.json::<Vec<serde_json::Value>>().await {
+                    let mut changed = false;
+                    for it in items {
+                        let disp = it.get("display_name").and_then(|v| v.as_str()).unwrap_or("");
+                        let name = disp.split(',').next().unwrap_or(q.as_str()).trim().to_string();
+                        let region = disp.split(',').skip(1).take(2).collect::<Vec<_>>().join(", ").trim().to_string();
+                        let lat = it.get("lat").and_then(|v| v.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+                        let lon = it.get("lon").and_then(|v| v.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+                        if !name.is_empty() && (lat != 0.0 || lon != 0.0) {
+                            if !cached.iter().any(|h| (h.lat - lat).abs() < 0.002 && (h.lon - lon).abs() < 0.002) {
+                                cached.push(MapSearchHit { name: name.clone(), region: region.clone(), lat, lon, source: "cached-poi".into() });
+                                changed = true;
+                            }
+                            if !hits.iter().any(|h| (h.lat - lat).abs() < 0.005 && (h.lon - lon).abs() < 0.005) {
+                                hits.push(MapSearchHit { name, region, lat, lon, source: "online-osm".into() });
+                            }
+                        }
+                    }
+                    if changed {
+                        let _ = std::fs::create_dir_all(&state.config.maps_dir);
+                        if cached.len() > 1500 { cached.drain(..cached.len() - 1500); }
+                        if let Ok(json) = serde_json::to_string(&cached) {
+                            let _ = std::fs::write(&cache_path, json);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Json(hits)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MapRouteRequest {
+    pub points: Vec<[f64; 2]>,
+    #[serde(default = "default_mode")]
+    pub mode: String,
+    #[serde(default)]
+    pub online: bool,
+}
+fn default_mode() -> String { "foot".into() }
+
+#[derive(Debug, Serialize)]
+pub struct MapRouteResponse {
+    pub coordinates: Vec<[f64; 2]>,
+    pub steps: Vec<String>,
+    pub distance_km: f64,
+    pub source: String,
+}
+
+pub async fn handle_maps_route(Json(req): Json<MapRouteRequest>) -> Json<MapRouteResponse> {
+    if req.points.len() < 2 {
+        return Json(MapRouteResponse { coordinates: req.points, steps: vec![], distance_km: 0.0, source: "none".into() });
+    }
+    if req.online {
+        let coords_str = req.points.iter().map(|p| format!("{:.5},{:.5}", p[0], p[1])).collect::<Vec<_>>().join(";");
+        let profile = if req.mode == "driving" { "driving" } else { "foot" };
+        let url = format!("https://router.project-osrm.org/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson&steps=true");
+        if let Ok(client) = reqwest::Client::builder().user_agent("Mazzaroth-Terra/1.0").timeout(std::time::Duration::from_secs(6)).build() {
+            if let Ok(resp) = client.get(&url).send().await {
+                if let Ok(v) = resp.json::<serde_json::Value>().await {
+                    if let Some(route) = v.get("routes").and_then(|r| r.get(0)) {
+                        let coords: Vec<[f64; 2]> = route.pointer("/geometry/coordinates").and_then(|c| c.as_array()).map(|arr| {
+                            arr.iter().filter_map(|pt| Some([pt.get(0)?.as_f64()?, pt.get(1)?.as_f64()?])).collect()
+                        }).unwrap_or_default();
+                        let dist_km = route.get("distance").and_then(|d| d.as_f64()).unwrap_or(0.0) / 1000.0;
+                        let mut steps = Vec::new();
+                        if let Some(legs) = route.get("legs").and_then(|l| l.as_array()) {
+                            for leg in legs {
+                                if let Some(st_arr) = leg.get("steps").and_then(|s| s.as_array()) {
+                                    for s in st_arr.iter().take(12) {
+                                        let m = s.pointer("/maneuver/type").and_then(|x| x.as_str()).unwrap_or("continue");
+                                        let nm = s.get("name").and_then(|x| x.as_str()).unwrap_or("");
+                                        let d = s.get("distance").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                                        steps.push(format!("{m}{} ({:.0}m)", if nm.is_empty() { "".into() } else { format!(" onto {nm}") }, d));
+                                    }
+                                }
+                            }
+                        }
+                        if coords.len() >= 2 {
+                            return Json(MapRouteResponse { coordinates: coords, steps, distance_km: (dist_km * 10.0).round() / 10.0, source: "online-osrm".into() });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Offline fallback: compass-bearing leg breakdown
+    let mut total = 0.0;
+    let mut steps = Vec::new();
+    for i in 0..req.points.len() - 1 {
+        let (lon1, lat1) = (req.points[i][0], req.points[i][1]);
+        let (lon2, lat2) = (req.points[i + 1][0], req.points[i + 1][1]);
+        let d_lat = (lat2 - lat1).to_radians();
+        let d_lon = (lon2 - lon1).to_radians();
+        let h = (d_lat / 2.0).sin().powi(2) + lat1.to_radians().cos() * lat2.to_radians().cos() * (d_lon / 2.0).sin().powi(2);
+        let km = 6371.0 * 2.0 * h.sqrt().atan2((1.0 - h).sqrt());
+        total += km;
+        let y = d_lon.sin() * lat2.to_radians().cos();
+        let x = lat1.to_radians().cos() * lat2.to_radians().sin() - lat1.to_radians().sin() * lat2.to_radians().cos() * d_lon.cos();
+        let brg = (y.atan2(x).to_degrees() + 360.0) % 360.0;
+        steps.push(format!("Leg {}: Head {:.0}° for {:.2} km", i + 1, brg, km));
+    }
+    Json(MapRouteResponse { coordinates: req.points, steps, distance_km: (total * 10.0).round() / 10.0, source: "offline-bearing".into() })
 }

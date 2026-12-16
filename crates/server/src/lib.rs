@@ -81,6 +81,8 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/lora/status", get(routes::lora::handle_lora_status))
         .route("/lora/send", post(routes::lora::handle_lora_send))
         .route("/maps", get(routes::maps::handle_list_maps))
+        .route("/maps/search", get(routes::maps::handle_maps_search))
+        .route("/maps/route", post(routes::maps::handle_maps_route))
         .route(
             "/maps/fetch",
             get(routes::maps::handle_fetch_status).post(routes::maps::handle_fetch_start),
