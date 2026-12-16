@@ -233,6 +233,8 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
   },
 };
 
+const TRIAL_MODULE_IDS = new Set(['astrolabe', 'spectra', 'solstice', 'nova', 'field', 'orion']);
+
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
     id: 'nebula',
@@ -1466,6 +1468,11 @@ export default function App() {
               </button>
               <span className={`text-sm font-bold ${isCream ? 'text-[#221C16]' : 'text-[#F0CC66]'}`}>{activeModule.name}</span>
               <span className={`font-mono text-[0.65rem] opacity-65`}>V{activeModule.version}</span>
+              {TRIAL_MODULE_IDS.has(activeModule.id) && (
+                <span className={`px-1.5 py-[1px] border font-mono text-[9px] tracking-widest uppercase ${isCream ? 'border-[#9A5B13]/60 bg-[#F59E0B]/15 text-[#78350F]' : 'border-amber-400/50 bg-amber-400/10 text-amber-300'}`}>
+                  TRIAL
+                </span>
+              )}
             </div>
             <span className={`font-mono text-[0.6rem] tracking-widest hidden sm:inline ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>
               ● {lang === 'ja' ? 'オフラインノード稼働中' : 'OFFLINE NODE ACTIVE'}
@@ -1742,9 +1749,16 @@ export default function App() {
                       <div data-tour={`app-${mod.id}`}>
                         {/* Top Version & GitHub Strip */}
                         <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
-                          <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
-                            {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold tracking-wider" style={{ color: isDark ? pastel.versionDark : pastel.versionLight }}>
+                              {mod.updating ? `${mod.version} → ${mod.nextVersion}` : `V${mod.version}`}
+                            </span>
+                            {TRIAL_MODULE_IDS.has(mod.id) && (
+                              <span className={`px-1.5 py-[1px] border text-[8px] font-mono tracking-widest uppercase ${isDark ? 'border-amber-400/50 bg-amber-400/10 text-amber-300' : 'border-[#9A5B13]/60 bg-[#F59E0B]/15 text-[#78350F]'}`}>
+                                TRIAL
+                              </span>
+                            )}
+                          </div>
                           <a
                             href={`https://github.com/Alartist40/${mod.id}`}
                             target="_blank"

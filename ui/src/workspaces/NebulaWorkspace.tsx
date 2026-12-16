@@ -76,13 +76,18 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
             <button
               key={k}
               onClick={() => setSub(k)}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors inline-flex items-center gap-1.5 ${
                 sub === k
                   ? isCream ? 'bg-[#E6C25A]/55 text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              {lbl}
+              <span>{lbl}</span>
+              {(k === 'wiki' || k === 'library') && (
+                <span className={`px-1 py-[1px] text-[8px] border font-mono uppercase tracking-wider ${sub === k ? 'border-current/40 opacity-85' : 'border-amber-400/50 text-amber-300'}`}>
+                  TRIAL
+                </span>
+              )}
             </button>
           ))}
         </div>

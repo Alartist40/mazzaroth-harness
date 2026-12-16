@@ -25,6 +25,17 @@ Mode: **18-MODULE SOVEREIGN SUITE [HARDENED & LIVE]** — Rust backend (`crates/
   18. **Loom (`loom`)**: Offline Curriculum & `.mzpack` Studio (Multi-Deck Editor, Bulk `Q | A` Paste Importer, 3D Flip-Card Tester, Auto-Generated Multiple-Choice Exam Simulator, Printable Paper Flashcard Sheet, and `.mzpack.json` Import/Export).
 - **Security & Systems Hardening**: 10 concrete security patches applied & verified (Updater GitHub-origin SSRF allowlist + traversal sanitization; `attach_database_pack` & `/api/packs/mount` canonical `data/` containment blocking arbitrary host SQLite exfiltration; `query_readonly_sql` blocking writable `PRAGMA =` & `LOAD_EXTENSION`; `/maps/{filename}` strict `.pmtiles` + canonical check & `/api/maps/fetch` Protomaps HTTPS source allowlist; `/api/tts/clone` 15 MB cap + `RIFF` header check; `/api/wiki/ingest` & `/api/notes` size caps; LoRa freq sanitization; `nosniff` + `SAMEORIGIN` + 20 MB `DefaultBodyLimit`; DOM XSS HTML escaping in Printable Study Sheets).
 
+## Commercial-Ready Trial & Development Tracker (Tagged `TRIAL` in UI)
+- [ ] **Nebula → 04 · Drop-to-Wiki**: Untested end-to-end; needs practical `.pdf`/`.md`/`.txt` drag-drop preview, auto-tagging, and instant Galaxy node refresh.
+- [ ] **Nebula → 05 · Athenaeum Library**: Fix 2-page PDF/book pagination state & connect real corpus/book metadata cleanly.
+- [ ] **Terra (`astrolabe`)**: Full app in development (map-to-trail precision, offline region UX, Silvae/Ledger drawer polish).
+- [ ] **Sanctuary → 03 · Cadence Hymnal**: Expand real 4-part hymnal `.musicxml` catalog, key-signature OMR accuracy, and realistic SoundFont/instrument warmth.
+- [ ] **Spectra (`spectra`)**: Complete practical Data Science / Reactive Notebook workflows, SQLite/CSV import, and chart polish.
+- [ ] **Academy (`solstice`)**: Sort out Tiro/Loom/Logica class hierarchy & real database content; test Evaluation quiz/flashcard loop end-to-end.
+- [ ] **Studio (`nova`)**: Finish procedural 3D viewport UX, Blueprint templates, and Sprite Cropper polish.
+- [ ] **Pharos (`field`)**: Make Chronos/Hermes/Morse/LoRa/SOS practical and hardware-verified for real off-grid field use.
+- [ ] **Orion (`orion`)**: Complete kids mini-games, difficulty/subject filters, Habitica-style XP/Armory loop, and binder persistence.
+
 ---
 
 ## Historical Log (Clean-Room C0–C8)
