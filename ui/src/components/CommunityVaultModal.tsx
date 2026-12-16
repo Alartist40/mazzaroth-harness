@@ -6,22 +6,41 @@ export const CommunityLauncherCards: React.FC<{
   isDark: boolean;
   isCream: boolean;
   query: string;
-}> = ({ isDark, isCream, query }) => {
-  const [status, setStatus] = useState<{
-    gods_eye_installed: boolean;
-    gods_eye_running: boolean;
-    gods_eye_sha: string;
-  } | null>(null);
+}> = ({ isDark, isCream: _isCream, query }) => {
+  const [status, setStatus] = useState<api.CommunityStatusResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = () => {
-    api.getCommunityStatus().then(setStatus).catch(() => {});
+    api.getCommunityStatus().then((s) => {
+      setStatus(s);
+      if (s.gods_eye_installing) {
+        setBusy(true);
+      } else if (busy && !s.gods_eye_installing) {
+        setBusy(false);
+        if (s.gods_eye_error) {
+          setMsg(s.gods_eye_error);
+        } else if (s.gods_eye_installed) {
+          setMsg(`Installed (${s.gods_eye_sha || 'main'})`);
+        }
+      }
+    }).catch(() => {});
   };
 
   useEffect(() => {
     refresh();
   }, []);
+
+  useEffect(() => {
+    if (!busy && !status?.gods_eye_installing) return;
+    const timer = window.setInterval(refresh, 450);
+    return () => window.clearInterval(timer);
+  }, [busy, status?.gods_eye_installing]);
+
+  const isInstalling = busy || Boolean(status?.gods_eye_installing);
+  const pct = Math.max(0, Math.min(100, status?.gods_eye_progress_pct ?? (isInstalling ? 4 : 0)));
+  const downloadedMb = status?.gods_eye_downloaded_mb ?? 0;
+  const stageText = status?.gods_eye_stage || 'Preparing GitHub sync...';
 
   const q = query.trim().toLowerCase();
   const showArtcraft = !q || 'artcraft creative suite storytold apache'.includes(q);
@@ -150,9 +169,25 @@ export const CommunityLauncherCards: React.FC<{
             </div>
           </div>
 
-          <div className="pt-1 flex items-center gap-1.5">
-            {status?.gods_eye_installed ? (
-              <>
+          <div className="pt-1">
+            {isInstalling ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between font-mono text-[0.6rem] opacity-80 gap-2">
+                  <span className="truncate">{stageText}</span>
+                  <span className="shrink-0">
+                    {downloadedMb > 0 ? `${downloadedMb.toFixed(1)} MB · ` : ''}
+                    {pct}%
+                  </span>
+                </div>
+                <div className="h-1 bg-current/15 overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{ width: `${Math.max(4, pct)}%`, backgroundColor: PILLAR_PASTELS.astrolabe.hex }}
+                  />
+                </div>
+              </div>
+            ) : status?.gods_eye_installed ? (
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={async () => {
                     try {
@@ -182,46 +217,44 @@ export const CommunityLauncherCards: React.FC<{
                   </button>
                 )}
                 <button
-                  disabled={busy}
+                  disabled={isInstalling}
                   onClick={async () => {
                     setBusy(true);
                     setMsg('Updating from GitHub...');
                     try {
-                      const res = await api.syncGodsEye();
-                      setMsg(`Updated (${res.sha})`);
+                      await api.syncGodsEye();
                       refresh();
                     } catch (e: any) {
                       setMsg(e?.message || 'Update failed');
-                    } finally {
                       setBusy(false);
                     }
                   }}
                   className={`p-1.5 border font-mono text-xs leading-none flex items-center justify-center ${isDark ? 'border-[#EBE4D6]/25 hover:border-[#6FE0A4]' : 'border-[#2B241C]/45'}`}
                   title="Update from GitHub"
                 >
-                  {busy ? '…' : '↻'}
+                  ↻
                 </button>
-              </>
+              </div>
             ) : (
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setMsg('Installing from GitHub...');
-                  try {
-                    const res = await api.syncGodsEye();
-                    setMsg(`Installed (${res.sha})`);
-                    refresh();
-                  } catch (e: any) {
-                    setMsg(e?.message || 'Install failed (requires git & npm)');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-                className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all disabled:opacity-50 ${btnCls}`}
-              >
-                {busy ? 'INSTALLING...' : 'INSTALL'}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  disabled={isInstalling}
+                  onClick={async () => {
+                    setBusy(true);
+                    setMsg('Starting install...');
+                    try {
+                      await api.syncGodsEye();
+                      refresh();
+                    } catch (e: any) {
+                      setMsg(e?.message || 'Install failed (requires git & npm)');
+                      setBusy(false);
+                    }
+                  }}
+                  className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all disabled:opacity-50 ${btnCls}`}
+                >
+                  INSTALL
+                </button>
+              </div>
             )}
           </div>
         </SketchedCard>

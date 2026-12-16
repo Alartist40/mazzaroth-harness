@@ -165,10 +165,23 @@ export const routeMaps = (points: [number, number][], online = false, mode: 'foo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ points, online, mode }),
   });
+export interface CommunityStatusResponse {
+  gods_eye_installed: boolean;
+  gods_eye_running: boolean;
+  gods_eye_sha: string;
+  git_available: boolean;
+  npm_available: boolean;
+  gods_eye_installing: boolean;
+  gods_eye_stage: string;
+  gods_eye_progress_pct: number;
+  gods_eye_downloaded_mb: number;
+  gods_eye_error?: string | null;
+}
+
 export const getCommunityStatus = () =>
-  fetchJson<{ gods_eye_installed: boolean; gods_eye_running: boolean; gods_eye_sha: string; git_available: boolean; npm_available: boolean }>('/api/community/status');
+  fetchJson<CommunityStatusResponse>('/api/community/status');
 export const syncGodsEye = () =>
-  fetchJson<{ ok: boolean; sha: string; message: string }>('/api/community/gods-eye/sync', { method: 'POST' });
+  fetchJson<{ ok: boolean; started?: boolean; sha?: string; message?: string }>('/api/community/gods-eye/sync', { method: 'POST' });
 export const launchGodsEye = () =>
   fetchJson<{ ok: boolean; url: string }>('/api/community/gods-eye/launch', { method: 'POST' });
 export const stopGodsEye = () =>
