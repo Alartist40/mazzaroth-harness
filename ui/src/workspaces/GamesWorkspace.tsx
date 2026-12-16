@@ -9,6 +9,7 @@ import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 import { EXPANDED_STUDY_CARDS as STUDY_CARDS, getRankForXp, playBeatPulse } from '../utils/orionData';
 import { SpeakOnBeatGame } from '../components/SpeakOnBeatGame';
+import { HabiticaRpgBoard } from '../components/HabiticaRpgBoard';
 
 const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
 
@@ -1054,108 +1055,19 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
         )}
 
         {tab === 'habits' && (
-          <div className="space-y-4">
-            {/* Habitica 3-Column RPG Board (Habits +/- | Dailies | To-Dos) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
-              <div className={`border p-3 space-y-2 ${cardCls}`}>
-                <div className="font-bold text-[#F0CC66] uppercase">Habits (+ / −)</div>
-                {rpgHabits.map((h) => (
-                  <div key={h.id} className="flex items-center justify-between gap-2 border border-current/15 p-2">
-                    <span className="truncate text-[11px]">{h.label}</span>
-                    <div className="flex gap-1 shrink-0">
-                      <button
-                        onClick={() => {
-                          setRpgHabits((prev) => prev.map((x) => (x.id === h.id ? { ...x, plus: x.plus + 1 } : x)));
-                          recordSubjectXp(subject, 10, `Habit: ${h.label}`);
-                        }}
-                        className="px-2 py-0.5 border border-[#6FE0A4] text-[#6FE0A4] font-bold"
-                      >
-                        + ({h.plus})
-                      </button>
-                      <button
-                        onClick={() => {
-                          setRpgHabits((prev) => prev.map((x) => (x.id === h.id ? { ...x, minus: x.minus + 1 } : x)));
-                          setHeroHp((hp) => Math.max(0, hp - 10));
-                        }}
-                        className="px-2 py-0.5 border border-rose-400 text-rose-300 font-bold"
-                      >
-                        − ({h.minus})
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className={`border p-3 space-y-2 ${cardCls}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#4ECDC4] uppercase">Dailies</span>
-                  <button
-                    onClick={() => {
-                      const missed = rpgDailies.filter((d) => !d.done).length;
-                      if (missed > 0) {
-                        if (streakFreezes > 0) setStreakFreezes((f) => f - 1);
-                        else setHeroHp((hp) => Math.max(0, hp - missed * 10));
-                      }
-                      setRpgDailies((prev) => prev.map((d) => ({ ...d, done: false })));
-                    }}
-                    className="px-2 py-0.5 border border-current/25 text-[9px] uppercase"
-                  >
-                    NEW DAY ↻
-                  </button>
-                </div>
-                {rpgDailies.map((d) => (
-                  <label key={d.id} className="flex items-center gap-2 border border-current/15 p-2 cursor-pointer text-[11px]">
-                    <input
-                      type="checkbox"
-                      checked={d.done}
-                      onChange={() => {
-                        if (!d.done) recordSubjectXp(subject, 15, `Daily: ${d.label}`);
-                        setRpgDailies((prev) => prev.map((x) => (x.id === d.id ? { ...x, done: !x.done } : x)));
-                      }}
-                    />
-                    <span className={d.done ? 'line-through opacity-50' : ''}>{d.label}</span>
-                  </label>
-                ))}
-              </div>
-              <div className={`border p-3 space-y-2 ${cardCls}`}>
-                <div className="font-bold text-[#c084fc] uppercase">To-Dos</div>
-                <div className="flex gap-1">
-                  <input
-                    type="text"
-                    value={newTodoText}
-                    onChange={(e) => setNewTodoText(e.target.value)}
-                    placeholder="Add quest to-do..."
-                    className="flex-1 px-2 py-1 border border-current/25 bg-transparent text-[11px]"
-                  />
-                  <button
-                    onClick={() => {
-                      if (!newTodoText.trim()) return;
-                      setRpgTodos((prev) => [...prev, { id: `td-${Date.now()}`, label: newTodoText.trim(), done: false }]);
-                      setNewTodoText('');
-                    }}
-                    className="px-2 py-1 border border-[#c084fc] text-[#c084fc] font-bold"
-                  >
-                    +
-                  </button>
-                </div>
-                {rpgTodos.map((t) => (
-                  <label key={t.id} className="flex items-center gap-2 border border-current/15 p-2 cursor-pointer text-[11px]">
-                    <input
-                      type="checkbox"
-                      checked={t.done}
-                      onChange={() => {
-                        if (!t.done) recordSubjectXp(subject, 20, `To-Do: ${t.label}`);
-                        setRpgTodos((prev) => prev.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)));
-                      }}
-                    />
-                    <span className={t.done ? 'line-through opacity-50' : ''}>{t.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <Suspense fallback={<div className="p-6 font-mono text-xs opacity-70">Loading Habit Tracker &amp; Character...</div>}>
-              <HabitsWorkspace />
-            </Suspense>
-          </div>
+          <HabiticaRpgBoard
+            heroClass={heroClass}
+            xpBalance={xpBalance}
+            heroHp={heroHp}
+            setHeroHp={setHeroHp}
+            onEarnXp={(pts, reason) => recordSubjectXp(subject, pts, reason)}
+            cardCls={cardCls}
+            childrenHistory={
+              <Suspense fallback={<div className="p-6 font-mono text-xs opacity-70">Loading Habit Tracker &amp; Character...</div>}>
+                <HabitsWorkspace />
+              </Suspense>
+            }
+          />
         )}
       </div>
     </div>
