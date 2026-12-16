@@ -144,6 +144,7 @@ export const LibraryWorkspace: React.FC = () => {
   const [uploadedBooks, setUploadedBooks] = usePersistedState<LibraryBook[]>('mazzaroth_athenaeum_uploads_v2', []);
   const [favorites, setFavorites] = usePersistedState<Record<string, boolean>>('mazzaroth_athenaeum_favs', {});
   const [bookmarks, setBookmarks] = usePersistedState<Record<string, number>>('mazzaroth_athenaeum_bookmarks_v2', {});
+  const [bookProgress, setBookProgress] = usePersistedState<Record<string, number>>('mazzaroth_library_progress_v1', {});
 
   const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
   const [expandedBookId, setExpandedBookId] = useState<string | null>(null);
@@ -264,9 +265,10 @@ export const LibraryWorkspace: React.FC = () => {
         );
         const pages = sections.length ? sections.flatMap((s: string) => paginateText(s, 780)) : ['No text indexed for this volume yet.'];
         const hydrated = { ...book, pages };
+        const totalSpreads = Math.max(1, Math.ceil(pages.length / 2));
+        const saved = bookProgress[book.id] ?? Math.floor((bookmarks[book.id] || 0) / 2);
         setReadingBook(hydrated);
-        const bm = bookmarks[book.id] || 0;
-        setSpreadIndex(Math.floor(bm / 2));
+        setSpreadIndex(Math.max(0, Math.min(totalSpreads - 1, saved)));
       } catch {
         setReadingBook({ ...book, pages: ['Could not load vault volume.'] });
         setSpreadIndex(0);
@@ -276,8 +278,9 @@ export const LibraryWorkspace: React.FC = () => {
       return;
     }
     setReadingBook(book);
-    const bm = bookmarks[book.id] || 0;
-    setSpreadIndex(Math.floor(bm / 2));
+    const totalSpreads = Math.max(1, Math.ceil(book.pages.length / 2));
+    const saved = bookProgress[book.id] ?? Math.floor((bookmarks[book.id] || 0) / 2);
+    setSpreadIndex(Math.max(0, Math.min(totalSpreads - 1, saved)));
   };
 
   const handleBookClick = (e: React.MouseEvent, book: LibraryBook) => {
@@ -298,7 +301,11 @@ export const LibraryWorkspace: React.FC = () => {
     playClick();
     setIsFlipping(dir);
     setTimeout(() => {
-      setSpreadIndex((s) => (dir === 'next' ? s + 1 : s - 1));
+      setSpreadIndex((s) => {
+        const next = dir === 'next' ? s + 1 : s - 1;
+        setBookProgress((prev) => ({ ...prev, [readingBook.id]: next }));
+        return next;
+      });
       setIsFlipping(null);
     }, 150);
   };
@@ -372,6 +379,7 @@ export const LibraryWorkspace: React.FC = () => {
       const body = readingBook.pages.map((p, i) => `## Page ${i + 1}\n${p}`).join('\n\n');
       const res = await api.ingestWikiDoc(readingBook.title, body, 'library');
       playSuccess();
+      window.dispatchEvent(new CustomEvent('mazzaroth:galaxy-refresh'));
       setIndexNotice(`✓ Indexed ${res.chunks} chunks into mazzaroth.db`);
     } catch {
       setIndexNotice('Indexed locally');

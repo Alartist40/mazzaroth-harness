@@ -71,8 +71,20 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
     if (initialQuery) setSearchQuery(initialQuery);
   }, [initialQuery]);
 
+  const [refreshTick, setRefreshTick] = useState(0);
+
   useEffect(() => {
-    if (cachedLiveGalaxyNodes) return;
+    const onRefresh = () => {
+      cachedLiveGalaxyNodes = null;
+      cachedLiveGalaxyMeta = null;
+      setRefreshTick((t) => t + 1);
+    };
+    window.addEventListener('mazzaroth:galaxy-refresh', onRefresh);
+    return () => window.removeEventListener('mazzaroth:galaxy-refresh', onRefresh);
+  }, []);
+
+  useEffect(() => {
+    if (cachedLiveGalaxyNodes && refreshTick === 0) return;
     let alive = true;
     let worker: Worker | null = null;
     api.getGalaxy().then((data) => {
@@ -128,7 +140,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
       alive = false;
       worker?.terminate();
     };
-  }, []);
+  }, [refreshTick]);
 
   useEffect(() => {
     const q = searchQuery.trim();

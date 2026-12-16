@@ -41,7 +41,8 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
       playSuccess();
       recordMasterySeal('nebula', 'drop_wiki', 'Drop-to-Wiki Ingestor');
       awardHabitsXp(15, 5, `Drop-to-Wiki: ${res.title}`);
-      setWikiStatus(`✓ Indexed "${res.title}" (${res.chunks} chunks) as ${res.doc_id}`);
+      window.dispatchEvent(new CustomEvent('mazzaroth:galaxy-refresh'));
+      setWikiStatus(`✓ Indexed "${res.title}" (${res.chunks} chunks) as ${res.doc_id} — Galaxy updated`);
       setWikiTitle('');
       setWikiText('');
     } catch (err: any) {
@@ -168,8 +169,25 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                   }`}
                 />
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] opacity-60 uppercase mr-1">TAG:</span>
+                {['wiki', 'scripture', 'science', 'survival', 'medical', 'pathfinders'].map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setWikiCat(tag)}
+                    className={`px-2 py-0.5 border font-mono text-[10px] uppercase transition-colors ${
+                      wikiCat === tag
+                        ? isCream ? 'border-[#2B241C] bg-[#E6C25A]/55 text-[#221C16]' : 'border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66]'
+                        : isCream ? 'border-[#2B241C]/25 opacity-70 hover:opacity-100' : 'border-[#EBE4D6]/20 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
               <textarea
-                rows={12}
+                rows={10}
                 value={wikiText}
                 onChange={(e) => setWikiText(e.target.value)}
                 placeholder="# Section 1&#10;Paste document content here..."
@@ -179,6 +197,23 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                     : 'border-[#EBE4D6]/25 bg-[#141218] text-[#F2ECE1] placeholder-[#F2ECE1]/40 focus:border-[#F0CC66]'
                 }`}
               />
+              {wikiText.trim().length > 0 && (() => {
+                const words = wikiText.trim().split(/\s+/).length;
+                const headings = wikiText.split('\n').filter((l) => /^#{1,3}\s+/.test(l.trim())).length;
+                const estChunks = Math.max(1, headings || Math.ceil(wikiText.length / 1200));
+                const alpha = (wikiText.match(/[a-zA-Z\u3040-\u30ff\u4e00-\u9faf]/g) || []).length;
+                const clean = alpha / Math.max(1, wikiText.length) >= 0.22;
+                return (
+                  <div className={`px-3 py-1.5 border font-mono text-[10px] flex flex-wrap items-center justify-between gap-2 ${
+                    isCream ? 'border-[#2B241C]/30 bg-[#EFE1C6]/70 text-[#221C16]' : 'border-[#EBE4D6]/15 bg-[#141218] text-[#D8D0E4]'
+                  }`}>
+                    <span>PREVIEW: {words} WORDS · {headings} HEADINGS · ~{estChunks} GALAXY CHUNKS</span>
+                    <span className={clean ? 'text-emerald-400' : 'text-amber-400'}>
+                      {clean ? 'TEXT QUALITY: CLEAN ✓' : 'TEXT QUALITY: LOW ALPHA / GARBLED ⚠'}
+                    </span>
+                  </div>
+                );
+              })()}
               <div className="flex items-center justify-between gap-3">
                 <span className={`font-mono text-xs ${isCream ? 'text-[#2F6F4E]' : 'text-[#6FE0A4]'}`}>{wikiStatus || ''}</span>
                 <button

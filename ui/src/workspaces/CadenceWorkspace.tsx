@@ -319,6 +319,148 @@ const HYMNAL_CATALOG: HymnEntry[] = [
       ],
     ],
   },
+  {
+    number: 4,
+    title: 'Praise God, From Whom All Blessings Flow (Old 100th)',
+    keySignature: 'G Major',
+    keySharpsFlats: 1,
+    timeSignature: [4, 4],
+    defaultTempo: 88,
+    authorMeta: 'Louis Bourgeois (1551) · Public Domain',
+    chordPads: ['G', 'D7', 'Em', 'C', 'G'],
+    parts: {
+      S: [
+        { midi: 67, beats: 2, durationType: 'half', syllable: 'Praise', dynamic: 'mf' },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: 'God,' },
+        { midi: 66, beats: 1, durationType: 'quarter', syllable: 'from' },
+        { midi: 64, beats: 1, durationType: 'quarter', syllable: 'whom' },
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'all' },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: 'bless-' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: 'ings' },
+        { midi: 71, beats: 3, durationType: 'dotted-half', syllable: 'flow;', articulation: 'fermata' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'Praise' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'Him,' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'all' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: 'crea-' },
+        { midi: 67, beats: 1, durationType: 'quarter', syllable: 'tures' },
+        { midi: 72, beats: 1, durationType: 'quarter', syllable: 'here' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'be-' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: 'low;', dynamic: 'f' },
+      ],
+      A: [
+        { midi: 62, beats: 2 }, { midi: 62, beats: 1 }, { midi: 62, beats: 1 }, { midi: 60, beats: 1 },
+        { midi: 59, beats: 1 }, { midi: 62, beats: 1 }, { midi: 66, beats: 1 }, { midi: 67, beats: 3 },
+        { midi: 67, beats: 1 }, { midi: 67, beats: 1 }, { midi: 67, beats: 1 }, { midi: 66, beats: 1 },
+        { midi: 64, beats: 1 }, { midi: 67, beats: 1 }, { midi: 67, beats: 1 }, { midi: 66, beats: 2 },
+      ],
+      T: [
+        { midi: 59, beats: 2 }, { midi: 59, beats: 1 }, { midi: 57, beats: 1 }, { midi: 55, beats: 1 },
+        { midi: 55, beats: 1 }, { midi: 59, beats: 1 }, { midi: 62, beats: 1 }, { midi: 62, beats: 3 },
+        { midi: 62, beats: 1 }, { midi: 62, beats: 1 }, { midi: 62, beats: 1 }, { midi: 62, beats: 1 },
+        { midi: 59, beats: 1 }, { midi: 60, beats: 1 }, { midi: 62, beats: 1 }, { midi: 62, beats: 2 },
+      ],
+      B: [
+        { midi: 43, beats: 2 }, { midi: 43, beats: 1 }, { midi: 50, beats: 1 }, { midi: 48, beats: 1 },
+        { midi: 43, beats: 1 }, { midi: 43, beats: 1 }, { midi: 50, beats: 1 }, { midi: 43, beats: 3 },
+        { midi: 43, beats: 1 }, { midi: 47, beats: 1 }, { midi: 43, beats: 1 }, { midi: 50, beats: 1 },
+        { midi: 52, beats: 1 }, { midi: 48, beats: 1 }, { midi: 43, beats: 1 }, { midi: 50, beats: 2 },
+      ],
+    },
+    verses: [
+      [
+        'Praise God, from whom all blessings flow; Praise Him, all creatures here below;',
+        'Praise Him above, ye heavenly host; Praise Father, Son, and Holy Ghost. Amen.',
+      ],
+    ],
+  },
+  {
+    number: 5,
+    title: 'Holy, Holy, Holy! (Nicaea)',
+    keySignature: 'D Major',
+    keySharpsFlats: 2,
+    timeSignature: [4, 4],
+    defaultTempo: 92,
+    authorMeta: 'John B. Dykes (1861) · Public Domain',
+    chordPads: ['D', 'G', 'A', 'Bm', 'D'],
+    parts: {
+      S: [
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'Ho-', dynamic: 'mf' },
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'ly,' },
+        { midi: 66, beats: 1, durationType: 'quarter', syllable: 'ho-' },
+        { midi: 66, beats: 1, durationType: 'quarter', syllable: 'ly,' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: 'ho-' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: 'ly!' },
+        { midi: 71, beats: 1.5, durationType: 'dotted-quarter', syllable: 'Lord', dynamic: 'f' },
+        { midi: 71, beats: 0.5, durationType: 'eighth', syllable: 'God' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'Al-' },
+        { midi: 71, beats: 1, durationType: 'quarter', syllable: 'migh-' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: 'ty!' },
+        { midi: 69, beats: 2, durationType: 'half', syllable: 'Ear-' },
+      ],
+      A: [
+        { midi: 57, beats: 1 }, { midi: 57, beats: 1 }, { midi: 62, beats: 1 }, { midi: 62, beats: 1 },
+        { midi: 66, beats: 2 }, { midi: 64, beats: 2 }, { midi: 67, beats: 1.5 }, { midi: 67, beats: 0.5 },
+        { midi: 67, beats: 1 }, { midi: 67, beats: 1 }, { midi: 66, beats: 2 }, { midi: 62, beats: 2 },
+      ],
+      B: [
+        { midi: 50, beats: 1 }, { midi: 50, beats: 1 }, { midi: 50, beats: 1 }, { midi: 50, beats: 1 },
+        { midi: 50, beats: 2 }, { midi: 45, beats: 2 }, { midi: 43, beats: 1.5 }, { midi: 43, beats: 0.5 },
+        { midi: 43, beats: 1 }, { midi: 43, beats: 1 }, { midi: 50, beats: 2 }, { midi: 50, beats: 2 },
+      ],
+    },
+    verses: [
+      [
+        'Holy, holy, holy! Lord God Almighty! Early in the morning our song shall rise to Thee.',
+        'Holy, holy, holy! Merciful and mighty! God in three Persons, blessed Trinity!',
+      ],
+    ],
+  },
+  {
+    number: 6,
+    title: 'Amazing Grace (New Britain)',
+    keySignature: 'G Major',
+    keySharpsFlats: 1,
+    timeSignature: [3, 4],
+    defaultTempo: 80,
+    authorMeta: 'John Newton (1779) · Public Domain',
+    chordPads: ['G', 'C', 'G', 'D7', 'G'],
+    parts: {
+      S: [
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'A-', dynamic: 'mp' },
+        { midi: 67, beats: 2, durationType: 'half', syllable: 'maz-' },
+        { midi: 71, beats: 0.5, durationType: 'eighth', syllable: 'ing' },
+        { midi: 67, beats: 0.5, durationType: 'eighth', syllable: 'grace!' },
+        { midi: 71, beats: 2, durationType: 'half', syllable: 'How' },
+        { midi: 69, beats: 1, durationType: 'quarter', syllable: 'sweet' },
+        { midi: 67, beats: 2, durationType: 'half', syllable: 'the' },
+        { midi: 64, beats: 1, durationType: 'quarter', syllable: 'sound,' },
+        { midi: 62, beats: 2, durationType: 'half', syllable: 'That' },
+        { midi: 62, beats: 1, durationType: 'quarter', syllable: 'saved' },
+        { midi: 67, beats: 2, durationType: 'half', syllable: 'a' },
+        { midi: 71, beats: 0.5, durationType: 'eighth', syllable: 'wretch' },
+        { midi: 67, beats: 0.5, durationType: 'eighth', syllable: 'like' },
+        { midi: 71, beats: 2, durationType: 'half', syllable: 'me!', articulation: 'fermata' },
+      ],
+      A: [
+        { midi: 59, beats: 1 }, { midi: 62, beats: 2 }, { midi: 62, beats: 0.5 }, { midi: 62, beats: 0.5 },
+        { midi: 67, beats: 2 }, { midi: 66, beats: 1 }, { midi: 62, beats: 2 }, { midi: 60, beats: 1 },
+        { midi: 59, beats: 2 }, { midi: 59, beats: 1 }, { midi: 62, beats: 2 }, { midi: 62, beats: 0.5 },
+        { midi: 62, beats: 0.5 }, { midi: 67, beats: 2 },
+      ],
+      B: [
+        { midi: 43, beats: 1 }, { midi: 43, beats: 2 }, { midi: 43, beats: 0.5 }, { midi: 43, beats: 0.5 },
+        { midi: 43, beats: 2 }, { midi: 50, beats: 1 }, { midi: 47, beats: 2 }, { midi: 48, beats: 1 },
+        { midi: 43, beats: 2 }, { midi: 43, beats: 1 }, { midi: 43, beats: 2 }, { midi: 43, beats: 0.5 },
+        { midi: 43, beats: 0.5 }, { midi: 43, beats: 2 },
+      ],
+    },
+    verses: [
+      [
+        'Amazing grace! How sweet the sound, That saved a wretch like me!',
+        'I once was lost, but now am found; Was blind, but now I see.',
+      ],
+    ],
+  },
 ];
 
 // ============================================================================
@@ -1394,6 +1536,61 @@ export default function HymnalApp() {
               +
             </button>
           </div>
+
+          <select
+            value={selectedHymn.keySharpsFlats}
+            onChange={(e) => {
+              const sharpsFlats = Number(e.target.value);
+              const SHARP_ORDER = [5, 0, 7]; // F, C, G
+              const FLAT_ORDER = [11, 4, 9]; // B, E, A
+              const NAMES: Record<number, string> = {
+                [-2]: 'Bb Major',
+                [-1]: 'F Major',
+                0: 'C Major',
+                1: 'G Major',
+                2: 'D Major',
+              };
+              const snapMidi = (m: number | null) => {
+                if (m === null) return null;
+                const pc = ((m % 12) + 12) % 12;
+                const base = m - pc;
+                // Normalize back to white-key C major first if accidental came from prior key
+                let nat = pc;
+                if ([6, 1, 8].includes(pc)) nat = pc - 1;
+                if ([10, 3].includes(pc)) nat = pc + 1;
+                if (sharpsFlats > 0 && SHARP_ORDER.slice(0, sharpsFlats).includes(nat)) return base + nat + 1;
+                if (sharpsFlats < 0 && FLAT_ORDER.slice(0, Math.abs(sharpsFlats)).includes(nat)) return base + nat - 1;
+                return base + nat;
+              };
+              setEditableNotes((prev) => prev.map((n) => ({ ...n, midi: snapMidi(n.midi) })));
+              setCustomHymns((prev) =>
+                prev.map((h) =>
+                  h.number === selectedHymn.number
+                    ? {
+                        ...h,
+                        keySharpsFlats: sharpsFlats,
+                        keySignature: NAMES[sharpsFlats] || 'C Major',
+                        parts: {
+                          ...h.parts,
+                          S: h.parts.S.map((n) => ({ ...n, midi: snapMidi(n.midi) })),
+                          ...(h.parts.A ? { A: h.parts.A.map((n) => ({ ...n, midi: snapMidi(n.midi) })) } : {}),
+                          ...(h.parts.T ? { T: h.parts.T.map((n) => ({ ...n, midi: snapMidi(n.midi) })) } : {}),
+                          ...(h.parts.B ? { B: h.parts.B.map((n) => ({ ...n, midi: snapMidi(n.midi) })) } : {}),
+                        },
+                      }
+                    : h
+                )
+              );
+            }}
+            title="Set Key Signature (snaps F/C/B/E for OMR & imported scores)"
+            className="bg-[#171519] border border-[#2C282E] text-[10px] font-mono text-[#F3C64F] px-2.5 py-2 focus:outline-none focus:border-[#F3C64F]"
+          >
+            <option value={0}>C MAJ (0)</option>
+            <option value={1}>G MAJ (1♯)</option>
+            <option value={2}>D MAJ (2♯)</option>
+            <option value={-1}>F MAJ (1♭)</option>
+            <option value={-2}>Bb MAJ (2♭)</option>
+          </select>
 
           <button
             onClick={async () => {

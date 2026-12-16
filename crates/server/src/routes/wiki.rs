@@ -51,6 +51,15 @@ pub async fn handle_wiki_ingest(
     if title.len() > 512 || req.text.len() > 2 * 1024 * 1024 {
         return Err((StatusCode::PAYLOAD_TOO_LARGE, "wiki document exceeds 2 MB limit".into()));
     }
+    let total_chars = req.text.chars().count().max(1);
+    let alpha_chars = req.text.chars().filter(|c| c.is_alphabetic()).count();
+    let ctrl_chars = req.text.chars().filter(|&c| c == '\t' || c == '\r' || c == '\u{FFFD}' || c == '□').count();
+    if alpha_chars * 100 / total_chars < 22 || ctrl_chars * 100 / total_chars > 15 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Document text appears garbled or binary-encoded; please clean or use plain UTF-8 text.".into(),
+        ));
+    }
     let slug: String = title
         .to_lowercase()
         .chars()

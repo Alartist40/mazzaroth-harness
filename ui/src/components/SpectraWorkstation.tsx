@@ -444,26 +444,54 @@ export default function DataScienceWorkstation() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const text = String(ev.target?.result || '');
-      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-      if (lines.length < 2) {
-        notify('CSV REQUIRES HEADER + AT LEAST 1 ROW');
-        return;
-      }
-      const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''));
-      const parsedRows: DataRow[] = lines.slice(1).map((line, idx) => {
-        const cells = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
-        const row: DataRow = { id: idx + 1 };
-        headers.forEach((h, i) => {
-          const raw = cells[i] ?? '';
-          row[h] = raw !== '' && !isNaN(Number(raw)) ? Number(raw) : raw;
+      let headers: string[] = [];
+      let parsedRows: DataRow[] = [];
+      let kindBadge = 'CSV';
+
+      if (file.name.toLowerCase().endsWith('.json')) {
+        try {
+          const rawJson = JSON.parse(text);
+          const arr = Array.isArray(rawJson) ? rawJson : Array.isArray(rawJson?.rows) ? rawJson.rows : [];
+          if (!arr.length || typeof arr[0] !== 'object') {
+            notify('JSON MUST BE AN ARRAY OF OBJECTS');
+            return;
+          }
+          headers = Object.keys(arr[0]);
+          parsedRows = arr.slice(0, 5000).map((item: any, idx: number) => {
+            const row: DataRow = { id: idx + 1 };
+            headers.forEach((h) => {
+              const v = item[h];
+              row[h] = typeof v === 'number' ? v : v !== '' && !isNaN(Number(v)) && v !== null ? Number(v) : String(v ?? '');
+            });
+            return row;
+          });
+          kindBadge = 'JSON';
+        } catch {
+          notify('INVALID JSON FILE');
+          return;
+        }
+      } else {
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length < 2) {
+          notify('CSV REQUIRES HEADER + AT LEAST 1 ROW');
+          return;
+        }
+        headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''));
+        parsedRows = lines.slice(1).map((line, idx) => {
+          const cells = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+          const row: DataRow = { id: idx + 1 };
+          headers.forEach((h, i) => {
+            const raw = cells[i] ?? '';
+            row[h] = raw !== '' && !isNaN(Number(raw)) ? Number(raw) : raw;
+          });
+          return row;
         });
-        return row;
-      });
+      }
 
       const newDs: Dataset = {
         id: `ds-${Date.now()}`,
         name: file.name,
-        badge: `CSV // ${parsedRows.length} ROWS`,
+        badge: `${kindBadge} // ${parsedRows.length} ROWS`,
         description: `Local file (${headers.length} columns) ready for automated analysis.`,
         rows: parsedRows,
       };
@@ -590,7 +618,7 @@ export default function DataScienceWorkstation() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv"
+              accept=".csv,.json"
               onChange={handleCsvUpload}
               className="hidden"
             />
@@ -599,7 +627,24 @@ export default function DataScienceWorkstation() {
               className="px-3 py-2 bg-[#1A1526] hover:bg-[#231D33] text-[#E6E2F0] border border-[#38304D] hover:border-[#F3C64F] text-[11px] font-mono uppercase tracking-wider flex items-center gap-2 transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-[#F3C64F]" />
-              <span>Drop CSV / Excel</span>
+              <span>Drop CSV / JSON</span>
+            </button>
+            <button
+              onClick={() => {
+                if (!reactiveRows.length) return;
+                const cols = Object.keys(reactiveRows[0]).filter((c) => c !== 'id');
+                const csv = [cols.join(','), ...reactiveRows.map((r) => cols.map((c) => JSON.stringify(r[c] ?? '')).join(','))].join('\n');
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${activeDataset.name.replace(/\.[^.]+$/, '')}-slice.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                notify('EXPORTED CSV SLICE ✓');
+              }}
+              className="px-3 py-2 bg-[#1A1526] hover:bg-[#231D33] text-[#58C4B6] border border-[#38304D] hover:border-[#58C4B6] text-[11px] font-mono uppercase tracking-wider transition-colors"
+            >
+              Export CSV
             </button>
 
             <button

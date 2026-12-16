@@ -985,6 +985,26 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           >
             {tr('exportGeojson')}
           </button>
+          <button
+            onClick={() => {
+              const esc = (s: string) => s.replace(/[<>&"]/g, '');
+              const wpts = [...pins, ...fieldPins.map((f) => ({ name: `${f.tag}: ${f.name}`, lat: f.lat, lon: f.lon }))];
+              const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mazzaroth Terra">\n${wpts
+                .map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`)
+                .join('\n')}\n</gpx>`;
+              const url = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `terra-waypoints-${Date.now()}.gpx`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
+              isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8] text-[#221C16] hover:bg-[#D7C094]' : 'border-[#EBE4D6]/25 hover:border-[#F0CC66] text-[#F0CC66]'
+            }`}
+          >
+            EXPORT .GPX
+          </button>
           {pins.length > 2 && (
             <button
               onClick={() => setPins((prev) => prev.slice(-2))}

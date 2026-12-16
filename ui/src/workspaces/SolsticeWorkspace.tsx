@@ -41,23 +41,25 @@ const SolsticeWorkspace: React.FC<{
             <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
             <button
               onClick={() => { playClick(); setSub('learn'); }}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors inline-flex items-center gap-1.5 ${
                 sub === 'learn'
                   ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              {isJa ? '01 · 学習' : '01 · LEARN'}
+              <span>{isJa ? '01 · 学習' : '01 · LEARN'}</span>
+              <span className={`px-1 py-[1px] text-[8px] border font-mono uppercase ${sub === 'learn' ? 'border-current/40 opacity-85' : 'border-amber-400/50 text-amber-300'}`}>TRIAL</span>
             </button>
             <button
               onClick={() => { playClick(); setSub('evaluation'); }}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors inline-flex items-center gap-1.5 ${
                 sub === 'evaluation'
                   ? isCream ? 'bg-[#B093E8]/50 text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              {isJa ? '02 · 評価テスト' : '02 · EVALUATION'}
+              <span>{isJa ? '02 · 評価テスト' : '02 · EVALUATION'}</span>
+              <span className={`px-1 py-[1px] text-[8px] border font-mono uppercase ${sub === 'evaluation' ? 'border-current/40 opacity-85' : 'border-amber-400/50 text-amber-300'}`}>TRIAL</span>
             </button>
           </div>
 

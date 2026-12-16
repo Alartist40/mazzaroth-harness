@@ -190,7 +190,28 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className={`lg:col-span-5 border p-4 space-y-4 ${cardCls}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
-              <div className="font-mono text-xs font-bold uppercase tracking-wider">Expedition Ration & Almanac</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider">Expedition Ration & Almanac</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const raw = localStorage.getItem('mazzaroth_ledger_pantry_v1') || localStorage.getItem('mazzaroth_ledger_items');
+                      if (raw) {
+                        const items = JSON.parse(raw);
+                        const totalKcal = Array.isArray(items)
+                          ? items.reduce((s: number, it: any) => s + (Number(it.kcalPerUnit || 400) * Number(it.qty || 1)), 0)
+                          : 0;
+                        if (totalKcal > 0) setDays(Math.max(1, Math.min(90, Math.round(totalKcal / (crew * 2600)))));
+                      }
+                    } catch {}
+                    playSuccess();
+                  }}
+                  className="px-2 py-0.5 border border-[#4ECDC4]/50 text-[#4ECDC4] font-mono text-[9px] uppercase hover:bg-[#4ECDC4]/15"
+                >
+                  SYNC LEDGER PANTRY
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
                   <span className="font-mono text-[10px] opacity-70 block">CREW SIZE</span>

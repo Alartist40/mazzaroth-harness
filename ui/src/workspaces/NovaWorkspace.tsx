@@ -87,6 +87,32 @@ const NovaWorkspace: React.FC = () => {
   const meshMapRef = useRef<Map<string, THREE.Mesh>>(new Map());
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  const undoStackRef = useRef<MeshNode[][]>([]);
+  const sceneFileRef = useRef<HTMLInputElement | null>(null);
+
+  const commitScene = (updater: (prev: MeshNode[]) => MeshNode[]) => {
+    undoStackRef.current = [...undoStackRef.current.slice(-24), sceneRef.current];
+    setScene(updater);
+  };
+
+  const handleUndo = () => {
+    const prev = undoStackRef.current.pop();
+    if (!prev) return;
+    playClick();
+    setScene(prev);
+    setStatus('Undid last 3D edit');
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const selected = scene.find((m) => m.id === selectedId) || scene[0];
 
@@ -103,7 +129,7 @@ const NovaWorkspace: React.FC = () => {
       scale: 0.85,
       color: colors[scene.length % colors.length],
     };
-    setScene((prev) => [...prev, node]);
+    commitScene((prev) => [...prev, node]);
     setSelectedId(node.id);
     setStatus(`Added 3D ${label}`);
   };
@@ -496,6 +522,47 @@ const NovaWorkspace: React.FC = () => {
                 </button>
                 <button onClick={() => { sphRef.current = { theta: 0.65, phi: 1.12, radius: 5.4, dragging: false, lx: 0, ly: 0 }; }} className={`px-2 py-1 border font-bold ${panelCls}`}>
                   RESET CAM
+                </button>
+                <button onClick={handleUndo} className={`px-2 py-1 border font-bold ${panelCls}`} title="Undo (Ctrl+Z)">
+                  UNDO
+                </button>
+                <button
+                  onClick={() => {
+                    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: 'mzscene-v1', nodes: scene }, null, 2)], { type: 'application/json' }));
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `nova-scene-${Date.now()}.mzscene.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    setStatus('Saved .mzscene.json');
+                  }}
+                  className={`px-2 py-1 border font-bold ${panelCls}`}
+                >
+                  SAVE .MZSCENE
+                </button>
+                <input
+                  ref={sceneFileRef}
+                  type="file"
+                  accept=".json,.mzscene.json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      const data = JSON.parse(await f.text());
+                      if (Array.isArray(data?.nodes) && data.nodes.length) {
+                        commitScene(() => data.nodes);
+                        setSelectedId(data.nodes[0].id);
+                        setStatus(`Loaded ${f.name} (${data.nodes.length} parts)`);
+                      }
+                    } catch {
+                      setStatus('Invalid .mzscene.json file');
+                    }
+                    e.target.value = '';
+                  }}
+                />
+                <button onClick={() => sceneFileRef.current?.click()} className={`px-2 py-1 border font-bold ${panelCls}`}>
+                  LOAD .MZSCENE
                 </button>
               </div>
             </div>
