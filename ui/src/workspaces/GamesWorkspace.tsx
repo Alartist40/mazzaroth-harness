@@ -278,10 +278,17 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   };
 
   const recordSubjectXp = (sub: Subject, pts: number, reason: string) => {
-    awardHabitsXp(pts, Math.ceil(pts / 2), reason);
-    setSubjectScores((prev) => ({ ...prev, [sub]: (prev[sub] || 0) + pts }));
-    setXpBalance((x) => x + pts);
-    setRaidHp((h) => Math.max(0, h - pts));
+    const mult =
+      (heroClass === 'Scholar' && (sub === 'bible' || sub === 'egw')) ||
+      (heroClass === 'Explorer' && (sub === 'jym' || sub === 'astronomy'))
+        ? 1.2
+        : 1;
+    const finalPts = Math.round(pts * mult);
+    awardHabitsXp(finalPts, Math.ceil(finalPts / 2), reason);
+    setSubjectScores((prev) => ({ ...prev, [sub]: (prev[sub] || 0) + finalPts }));
+    setXpBalance((x) => x + finalPts);
+    setRaidHp((h) => Math.max(0, h - finalPts));
+    if (heroClass === 'Medic' && sub === 'botany') setHeroHp((hp) => Math.min(100, hp + 5));
     try { localStorage.setItem('mazzaroth_orion_last_win', new Date().toISOString().slice(0, 10)); } catch {}
   };
 
@@ -367,6 +374,23 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   const BEAT_WORDS = ['FAITH', 'HOPE', 'LOVE', 'PEACE', 'LIGHT', 'STAR', 'TRUTH', 'JOY'];
   const [muted, setMuted] = useState(false);
   const [raidHp, setRaidHp] = usePersistedState<number>('mazzaroth_orion_raid_hp', 500);
+  const [heroClass, setHeroClass] = usePersistedState<'Scholar' | 'Explorer' | 'Medic' | 'Guardian'>('mazzaroth_orion_class', 'Scholar');
+  const [ownedPets, setOwnedPets] = usePersistedState<string[]>('mazzaroth_orion_pets', ['owl']);
+  const [activePet, setActivePet] = usePersistedState<string>('mazzaroth_orion_active_pet', 'owl');
+  const [potions, setPotions] = usePersistedState<number>('mazzaroth_orion_potions', 1);
+  const [streakFreezes, setStreakFreezes] = usePersistedState<number>('mazzaroth_orion_freezes', 1);
+  const [rpgHabits, setRpgHabits] = usePersistedState<{ id: string; label: string; plus: number; minus: number }[]>('mazzaroth_rpg_habits', [
+    { id: 'h1', label: 'Morning Devotional / Reading', plus: 0, minus: 0 },
+    { id: 'h2', label: 'Outdoor Exercise / Knot Practice', plus: 0, minus: 0 },
+  ]);
+  const [rpgDailies, setRpgDailies] = usePersistedState<{ id: string; label: string; done: boolean }[]>('mazzaroth_rpg_dailies', [
+    { id: 'd1', label: '15m Bible or EGW Study', done: false },
+    { id: 'd2', label: 'Academy Flashcard Review', done: false },
+  ]);
+  const [rpgTodos, setRpgTodos] = usePersistedState<{ id: string; label: string; done: boolean }[]>('mazzaroth_rpg_todos', [
+    { id: 't1', label: 'Complete 1 Pathfinder Honor Module', done: false },
+  ]);
+  const [newTodoText, setNewTodoText] = useState('');
 
   useEffect(() => {
     if (!beatActive) return;
@@ -400,6 +424,14 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
         if (Array.isArray(p.cardAlbum)) setCardAlbum(p.cardAlbum);
         if (p.subjectScores && typeof p.subjectScores === 'object') setSubjectScores(p.subjectScores);
         if (typeof p.raidHp === 'number') setRaidHp(p.raidHp);
+        if (p.heroClass) setHeroClass(p.heroClass);
+        if (Array.isArray(p.ownedPets)) setOwnedPets(p.ownedPets);
+        if (p.activePet) setActivePet(p.activePet);
+        if (typeof p.potions === 'number') setPotions(p.potions);
+        if (typeof p.streakFreezes === 'number') setStreakFreezes(p.streakFreezes);
+        if (Array.isArray(p.rpgHabits)) setRpgHabits(p.rpgHabits);
+        if (Array.isArray(p.rpgDailies)) setRpgDailies(p.rpgDailies);
+        if (Array.isArray(p.rpgTodos)) setRpgTodos(p.rpgTodos);
       }
       orionHydratedRef.current = true;
     }).catch(() => { orionHydratedRef.current = true; });
@@ -408,10 +440,13 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   useEffect(() => {
     if (!orionHydratedRef.current) return;
     const tid = window.setTimeout(() => {
-      api.saveAcademyPack('orion_rpg_state', { xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp }).catch(() => {});
+      api.saveAcademyPack('orion_rpg_state', {
+        xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp,
+        heroClass, ownedPets, activePet, potions, streakFreezes, rpgHabits, rpgDailies, rpgTodos,
+      }).catch(() => {});
     }, 700);
     return () => clearTimeout(tid);
-  }, [xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp]);
+  }, [xpBalance, ownedGear, equippedGear, cardAlbum, subjectScores, raidHp, heroClass, ownedPets, activePet, potions, streakFreezes, rpgHabits, rpgDailies, rpgTodos]);
 
   const gearAtk = Object.values(equippedGear).reduce((sum, gid) => {
     const g = ARMORY_GEAR.find((x) => x.id === gid);
@@ -630,8 +665,18 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
               {/* Top-Right: Turn-Based RPG Battle */}
               <div className={`border p-4 space-y-3 ${cardCls}`}>
                 <div className="flex items-center justify-between font-mono text-[11px] font-bold uppercase">
-                  <span>⚔ TURN-BASED ARENA</span>
-                  <span className="opacity-70">HERO ATK: {heroAtk}</span>
+                  <span>⚔ TURN-BASED ARENA ({heroClass} + {activePet})</span>
+                  <div className="flex items-center gap-2">
+                    {potions > 0 && heroHp < 100 && (
+                      <button
+                        onClick={() => { setPotions((p) => p - 1); setHeroHp((h) => Math.min(100, h + 30)); playSuccess(); }}
+                        className="px-2 py-0.5 border border-[#6FE0A4] text-[#6FE0A4] text-[9px]"
+                      >
+                        POTION ({potions}) +30HP
+                      </button>
+                    )}
+                    <span className="opacity-70">HERO ATK: {heroAtk}</span>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4 items-center">
                   <div className="flex flex-col items-center gap-1.5">
@@ -681,6 +726,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                     </div>
                   ))}
                 </div>
+
               </div>
             </div>
           </div>
@@ -708,6 +754,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
               <div className="flex gap-2">
                 <button onClick={() => { setWordIdx(0); setRsvpRunning(false); }} className={`px-3 py-1.5 border font-mono text-xs ${btnCls}`}>RESET</button>
                 <button onClick={() => setRsvpRunning((r) => !r)} className={`px-4 py-1.5 border font-mono text-xs font-bold ${btnCls}`}>{rsvpRunning ? 'PAUSE' : '▶ START'}</button>
+
               </div>
             </div>
           </div>
@@ -778,6 +825,71 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                     </div>
                   );
                 })}
+                <div className="pt-2 border-t border-current/15 space-y-1.5">
+                  <div className="font-bold opacity-75 uppercase">RPG Class &amp; Companion Pet</div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {(['Scholar', 'Explorer', 'Medic', 'Guardian'] as const).map((cl) => (
+                      <button
+                        key={cl}
+                        onClick={() => setHeroClass(cl)}
+                        className={`py-1 border text-[9px] uppercase ${heroClass === cl ? 'border-[#F0CC66] bg-[#F0CC66]/15 text-[#F0CC66] font-bold' : 'border-current/20 opacity-70'}`}
+                      >
+                        {cl}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {([
+                      { id: 'owl', name: 'Orion Owl', cost: 0 },
+                      { id: 'ibex', name: 'Sinai Ibex', cost: 60 },
+                      { id: 'fox', name: 'Starlight Fox', cost: 90 },
+                      { id: 'dove', name: 'Olive Dove', cost: 120 },
+                    ]).map((pt) => {
+                      const own = ownedPets.includes(pt.id);
+                      return (
+                        <button
+                          key={pt.id}
+                          onClick={() => {
+                            if (own) { setActivePet(pt.id); return; }
+                            if (xpBalance < pt.cost) return;
+                            setXpBalance((x) => x - pt.cost);
+                            setOwnedPets((o) => [...o, pt.id]);
+                            setActivePet(pt.id);
+                          }}
+                          className={`px-2 py-0.5 border text-[9px] uppercase ${activePet === pt.id ? 'border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-bold' : 'border-current/20 opacity-75'}`}
+                        >
+                          {pt.name} {own ? '' : `(${pt.cost}XP)`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-1 pt-1">
+                    <button
+                      onClick={() => { if (xpBalance >= 25) { setXpBalance((x) => x - 25); setPotions((p) => p + 1); } }}
+                      className="flex-1 py-1 border border-[#6FE0A4]/50 text-[#6FE0A4] text-[9px] uppercase"
+                    >
+                      +POTION 25XP ({potions})
+                    </button>
+                    <button
+                      onClick={() => { if (xpBalance >= 40) { setXpBalance((x) => x - 40); setStreakFreezes((f) => f + 1); } }}
+                      className="flex-1 py-1 border border-[#38bdf8]/50 text-[#38bdf8] text-[9px] uppercase"
+                    >
+                      +FREEZE 40XP ({streakFreezes})
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const rk = getRankForXp(xpBalance).cur;
+                      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Mazzaroth Certificate</title><style>body{font-family:Georgia,serif;max-width:720px;margin:32px auto;padding:32px;border:6px double #222;text-align:center}h1{letter-spacing:3px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #333;padding:6px;font-family:monospace;font-size:12px}@media print{button{display:none}}</style></head><body><h1>MAZZAROTH ACHIEVEMENT CERTIFICATE</h1><p>Rank <strong>${rk.badge} · ${rk.name}</strong> (${heroClass}) · <strong>${xpBalance} XP</strong> · Cards: <strong>${cardAlbum.length}/${STUDY_CARDS.length}</strong></p><table><tr><th>Subject</th><th>Score</th></tr>${SUBJECTS.map((s) => `<tr><td>${s.label}</td><td>${subjectScores[s.id] || 0} XP</td></tr>`).join('')}</table><p><em>Presented to parent/teacher for real-life recognition &amp; encouragement.</em></p><button onclick="window.print()">PRINT CERTIFICATE</button></body></html>`;
+                      const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+                      window.open(u, '_blank', 'noopener,noreferrer');
+                      setTimeout(() => URL.revokeObjectURL(u), 15000);
+                    }}
+                    className="w-full py-1.5 border border-[#F0CC66] text-[#F0CC66] font-bold text-[10px] uppercase"
+                  >
+                    PRINT PARENT CERTIFICATE
+                  </button>
+                </div>
               </div>
             </div>
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -919,6 +1031,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                 {memMatched.length === memDeck.length && (
                   <div className="font-mono text-xs font-bold text-[#F0CC66]">★ CONSTELLATION BOARD CLEARED! +25 XP!</div>
                 )}
+
               </div>
             </div>
 
@@ -945,6 +1058,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                 <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">Card Binder Progress</div>
                 <div className="text-sm font-bold">{cardAlbum.length} / {STUDY_CARDS.length} Collectible Cards Unlocked</div>
                 <p className="text-xs opacity-80">Defeat enemies in Battle Crossword or clear Verse Scramble & Star-Hopper Memory to complete your binder!</p>
+
               </div>
             </div>
             <OrionArcadePack
@@ -958,9 +1072,108 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
         )}
 
         {tab === 'habits' && (
-          <Suspense fallback={<div className="p-6 font-mono text-xs opacity-70">Loading Habit Tracker &amp; Character...</div>}>
-            <HabitsWorkspace />
-          </Suspense>
+          <div className="space-y-4">
+            {/* Habitica 3-Column RPG Board (Habits +/- | Dailies | To-Dos) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+              <div className={`border p-3 space-y-2 ${cardCls}`}>
+                <div className="font-bold text-[#F0CC66] uppercase">Habits (+ / −)</div>
+                {rpgHabits.map((h) => (
+                  <div key={h.id} className="flex items-center justify-between gap-2 border border-current/15 p-2">
+                    <span className="truncate text-[11px]">{h.label}</span>
+                    <div className="flex gap-1 shrink-0">
+                      <button
+                        onClick={() => {
+                          setRpgHabits((prev) => prev.map((x) => (x.id === h.id ? { ...x, plus: x.plus + 1 } : x)));
+                          recordSubjectXp(subject, 10, `Habit: ${h.label}`);
+                        }}
+                        className="px-2 py-0.5 border border-[#6FE0A4] text-[#6FE0A4] font-bold"
+                      >
+                        + ({h.plus})
+                      </button>
+                      <button
+                        onClick={() => {
+                          setRpgHabits((prev) => prev.map((x) => (x.id === h.id ? { ...x, minus: x.minus + 1 } : x)));
+                          setHeroHp((hp) => Math.max(0, hp - 10));
+                        }}
+                        className="px-2 py-0.5 border border-rose-400 text-rose-300 font-bold"
+                      >
+                        − ({h.minus})
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className={`border p-3 space-y-2 ${cardCls}`}>
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#4ECDC4] uppercase">Dailies</span>
+                  <button
+                    onClick={() => {
+                      const missed = rpgDailies.filter((d) => !d.done).length;
+                      if (missed > 0) {
+                        if (streakFreezes > 0) setStreakFreezes((f) => f - 1);
+                        else setHeroHp((hp) => Math.max(0, hp - missed * 10));
+                      }
+                      setRpgDailies((prev) => prev.map((d) => ({ ...d, done: false })));
+                    }}
+                    className="px-2 py-0.5 border border-current/25 text-[9px] uppercase"
+                  >
+                    NEW DAY ↻
+                  </button>
+                </div>
+                {rpgDailies.map((d) => (
+                  <label key={d.id} className="flex items-center gap-2 border border-current/15 p-2 cursor-pointer text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={d.done}
+                      onChange={() => {
+                        if (!d.done) recordSubjectXp(subject, 15, `Daily: ${d.label}`);
+                        setRpgDailies((prev) => prev.map((x) => (x.id === d.id ? { ...x, done: !x.done } : x)));
+                      }}
+                    />
+                    <span className={d.done ? 'line-through opacity-50' : ''}>{d.label}</span>
+                  </label>
+                ))}
+              </div>
+              <div className={`border p-3 space-y-2 ${cardCls}`}>
+                <div className="font-bold text-[#c084fc] uppercase">To-Dos</div>
+                <div className="flex gap-1">
+                  <input
+                    type="text"
+                    value={newTodoText}
+                    onChange={(e) => setNewTodoText(e.target.value)}
+                    placeholder="Add quest to-do..."
+                    className="flex-1 px-2 py-1 border border-current/25 bg-transparent text-[11px]"
+                  />
+                  <button
+                    onClick={() => {
+                      if (!newTodoText.trim()) return;
+                      setRpgTodos((prev) => [...prev, { id: `td-${Date.now()}`, label: newTodoText.trim(), done: false }]);
+                      setNewTodoText('');
+                    }}
+                    className="px-2 py-1 border border-[#c084fc] text-[#c084fc] font-bold"
+                  >
+                    +
+                  </button>
+                </div>
+                {rpgTodos.map((t) => (
+                  <label key={t.id} className="flex items-center gap-2 border border-current/15 p-2 cursor-pointer text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={t.done}
+                      onChange={() => {
+                        if (!t.done) recordSubjectXp(subject, 20, `To-Do: ${t.label}`);
+                        setRpgTodos((prev) => prev.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)));
+                      }}
+                    />
+                    <span className={t.done ? 'line-through opacity-50' : ''}>{t.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <Suspense fallback={<div className="p-6 font-mono text-xs opacity-70">Loading Habit Tracker &amp; Character...</div>}>
+              <HabitsWorkspace />
+            </Suspense>
+          </div>
         )}
       </div>
     </div>
