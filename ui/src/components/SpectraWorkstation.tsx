@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import * as api from '../api';
+import { useSuite } from '../context/SuiteContext';
 import { TtsReadButton } from './VoiceControls';
 const _I: React.FC<{ className?: string; d?: string }> = ({ className = "w-4 h-4", d = "M4 12h16M12 4v16" }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -59,6 +60,9 @@ export type BlockKind =
   | 'radar'
   | 'pivot'
   | 'regression'
+  | 'stats'
+  | 'pareto'
+  | 'note'
   | 'sql'
   | 'python';
 
@@ -186,7 +190,7 @@ function generateDefaultPython(block: NotebookBlock, datasetName: string): strin
 // MAIN REACTIVE NOTEBOOK COMPONENT
 // ============================================================================
 
-function LiveSqlBlock() {
+function LiveSqlBlock({ onLoadAsDataset }: { onLoadAsDataset?: (name: string, columns: string[], rows: any[][]) => void }) {
   const [sql, setSql] = useState('SELECT folder, COUNT(*) AS nodes FROM nodes GROUP BY folder ORDER BY nodes DESC LIMIT 12;');
   const [res, setRes] = useState<{ columns: string[]; rows: any[][]; ms: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -235,6 +239,14 @@ function LiveSqlBlock() {
         >
           {running ? 'RUNNING...' : 'RUN SQL'}
         </button>
+        {res && res.rows.length > 0 && onLoadAsDataset && (
+          <button
+            onClick={() => onLoadAsDataset('vault_sql_slice.csv', res.columns, res.rows)}
+            className="px-3 h-9 bg-[#1A1526] border border-[#4ECDC4] text-[#4ECDC4] font-mono text-[10px] font-bold uppercase"
+          >
+            Load as Dataset
+          </button>
+        )}
       </div>
       {err && <div className="p-2 border border-[#E87A90]/50 text-[#E87A90] font-mono text-xs">{err}</div>}
       {res && (
@@ -264,14 +276,26 @@ function LiveSqlBlock() {
 }
 
 export default function DataScienceWorkstation() {
-  const [datasets, setDatasets] = useState<Dataset[]>(SAMPLE_DATASETS);
+  const { theme } = useSuite();
+  const isCream = theme === 'cream';
+  const [datasets, setDatasets] = useState<Dataset[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mazzaroth_spectra_datasets') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return SAMPLE_DATASETS;
+  });
   const [activeDatasetId, setActiveDatasetId] = useState<string>(SAMPLE_DATASETS[0].id);
   const [globalFilterCol, setGlobalFilterCol] = useState<string>('ALL');
   const [globalFilterVal, setGlobalFilterVal] = useState<string>('ALL');
+  const [sortCol, setSortCol] = useState<string>('NONE');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [showDataPreview, setShowDataPreview] = useState<boolean>(false);
+  const [showProfiler, setShowProfiler] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mznbInputRef = useRef<HTMLInputElement | null>(null);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -283,11 +307,18 @@ export default function DataScienceWorkstation() {
     [datasets, activeDatasetId]
   );
 
-  // Reactive Filtered Rows (Changing the top filter cascades to ALL blocks below)
+  // Reactive Filtered & Sorted Rows (Changing the top filter cascades to ALL blocks below)
   const reactiveRows = useMemo(() => {
-    if (globalFilterCol === 'ALL' || globalFilterVal === 'ALL') return activeDataset.rows;
-    return activeDataset.rows.filter((r) => String(r[globalFilterCol]) === globalFilterVal);
-  }, [activeDataset, globalFilterCol, globalFilterVal]);
+    const filtered = globalFilterCol === 'ALL' || globalFilterVal === 'ALL'
+      ? activeDataset.rows
+      : activeDataset.rows.filter((r) => String(r[globalFilterCol]) === globalFilterVal);
+    if (sortCol === 'NONE') return filtered;
+    return [...filtered].sort((a, b) => {
+      const av = a[sortCol], bv = b[sortCol];
+      if (typeof av === 'number' && typeof bv === 'number') return sortDir === 'asc' ? av - bv : bv - av;
+      return sortDir === 'asc' ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+    });
+  }, [activeDataset, globalFilterCol, globalFilterVal, sortCol, sortDir]);
 
   const { numCols, strCols, allCols } = useMemo(
     () => getColumnsByType(activeDataset.rows),
@@ -408,6 +439,18 @@ export default function DataScienceWorkstation() {
         title: customTitle || 'Live mazzaroth.db SQL Query',
         subtitle: 'Executes read-only SQL directly against your local SQLite vault.',
       },
+      stats: {
+        title: customTitle || 'Stats Lab (Outliers & t-Test)',
+        subtitle: 'Computes Z-score anomalies and 2-group Welch t-statistic & p-value estimate.',
+      },
+      pareto: {
+        title: customTitle || 'Pareto 80/20 Cumulative Share',
+        subtitle: 'Ranks categories by contribution alongside cumulative percentage curve.',
+      },
+      note: {
+        title: customTitle || 'Analyst Narrative Note',
+        subtitle: 'Document hypotheses, findings, and caveats right inside your notebook.',
+      },
       python: {
         title: customTitle || 'Custom Python / Pandas Cell',
         subtitle: 'Write and execute Python directly against the active reactive DataFrame.',
@@ -526,18 +569,79 @@ export default function DataScienceWorkstation() {
     reader.readAsText(file);
   };
 
-  // Simulated browser Pyodide execution for custom Python cells
+  // Real browser-native DataFrame / Python-Lite evaluator
   const handleRunPythonCell = (block: NotebookBlock) => {
-    const nums = reactiveRows
-      .map((r) => r[block.metricCol])
-      .filter((v): v is number => typeof v === 'number');
-    const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
-    const max = nums.length ? Math.max(...nums) : 0;
-    const min = nums.length ? Math.min(...nums) : 0;
+    const code = (block.customPython || generateDefaultPython(block, activeDataset.name)).trim();
+    const out: string[] = [`[Spectra DataFrame Engine // ${reactiveRows.length}×${allCols.length}]`];
+    let mutatedRows: DataRow[] | null = null;
 
-    const output = `[Pyodide CPython 3.12 // Executed in 18ms]\ndf.shape -> (${reactiveRows.length}, ${allCols.length})\nTarget Metric "${block.metricCol}": mean=${mean.toFixed(2)}, min=${min.toFixed(2)}, max=${max.toFixed(2)}\nStatus: 0 nulls detected in active slice.`;
-    updateBlock(block.id, { pythonOutput: output });
-    notify('PYTHON CELL EXECUTED ON ACTIVE DATAFRAME');
+    for (const rawLine of code.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#') || line.startsWith('import ') || line.startsWith('df =')) continue;
+
+      // Computed column: df['new'] = colA (+|-|*|/) colB
+      const compMatch = line.match(/^df\[['"]([^'"]+)['"]\]\s*=\s*(?:df\[['"]([^'"]+)['"]\]|([a-zA-Z0-9_]+))\s*([+\-*/])\s*(?:df\[['"]([^'"]+)['"]\]|([a-zA-Z0-9_.]+))/);
+      if (compMatch) {
+        const target = compMatch[1];
+        const aKey = compMatch[2] || compMatch[3];
+        const op = compMatch[4];
+        const bKey = compMatch[5] || compMatch[6];
+        const bNum = Number(bKey);
+        mutatedRows = (mutatedRows || activeDataset.rows).map((r) => {
+          const av = Number(r[aKey] ?? 0);
+          const bv = Number.isFinite(bNum) && !allCols.includes(bKey) ? bNum : Number(r[bKey] ?? 0);
+          const val = op === '+' ? av + bv : op === '-' ? av - bv : op === '*' ? av * bv : bv !== 0 ? av / bv : 0;
+          return { ...r, [target]: Math.round(val * 1000) / 1000 };
+        });
+        out.push(`+ Computed column "${target}" = ${aKey} ${op} ${bKey}`);
+        continue;
+      }
+
+      if (line.includes('df.shape')) out.push(`shape: (${reactiveRows.length}, ${allCols.length})`);
+      if (line.includes('df.columns')) out.push(`columns: [${allCols.join(', ')}]`);
+      if (line.includes('isnull')) {
+        const nulls = allCols.map((c) => `${c}: ${reactiveRows.filter((r) => r[c] === null || r[c] === '').length}`).join(', ');
+        out.push(`nulls -> ${nulls}`);
+      }
+      if (line.includes('.describe()')) {
+        numCols.slice(0, 5).forEach((c) => {
+          const vs = reactiveRows.map((r) => Number(r[c])).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+          const mean = vs.reduce((a, b) => a + b, 0) / Math.max(1, vs.length);
+          out.push(`${c}: count=${vs.length} mean=${mean.toFixed(2)} min=${(vs[0] ?? 0).toFixed(2)} max=${(vs[vs.length - 1] ?? 0).toFixed(2)}`);
+        });
+      }
+      if (line.includes('.corr()')) {
+        numCols.slice(0, 4).forEach((a, i) => {
+          const rowStr = numCols.slice(0, 4).map((b, j) => (i === j ? '1.00' : pearsonCorrelation(reactiveRows.map((r) => Number(r[a] ?? 0)), reactiveRows.map((r) => Number(r[b] ?? 0))).toFixed(2))).join(' | ');
+          out.push(`${a}: ${rowStr}`);
+        });
+      }
+      const grpMatch = line.match(/groupby\(["']([^"']+)["']\)\[["']([^"']+)["']\]\.(sum|mean)\(\)/);
+      if (grpMatch) {
+        const [, gCol, mCol, fn] = grpMatch;
+        const map = new Map<string, number[]>();
+        reactiveRows.forEach((r) => {
+          const k = String(r[gCol] ?? 'N/A');
+          const v = Number(r[mCol]);
+          if (Number.isFinite(v)) { if (!map.has(k)) map.set(k, []); map.get(k)!.push(v); }
+        });
+        Array.from(map.entries()).forEach(([k, vs]) => {
+          const s = vs.reduce((a, b) => a + b, 0);
+          out.push(`  ${k}: ${(fn === 'mean' ? s / vs.length : s).toFixed(2)}`);
+        });
+      }
+    }
+
+    if (mutatedRows) {
+      setDatasets((prev) => prev.map((d) => (d.id === activeDataset.id ? { ...d, rows: mutatedRows! } : d)));
+    }
+    if (out.length === 1) {
+      const nums = reactiveRows.map((r) => Number(r[block.metricCol])).filter((v) => Number.isFinite(v));
+      const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+      out.push(`Target "${block.metricCol}": mean=${mean.toFixed(2)}, min=${(nums.length ? Math.min(...nums) : 0).toFixed(2)}, max=${(nums.length ? Math.max(...nums) : 0).toFixed(2)}`);
+    }
+    updateBlock(block.id, { pythonOutput: out.join('\n') });
+    notify(mutatedRows ? 'DATAFRAME MUTATED & EXECUTED ✓' : 'PYTHON CELL EXECUTED ✓');
   };
 
   // One-click suggested questions tailored to the active dataset
@@ -596,7 +700,7 @@ export default function DataScienceWorkstation() {
   }, [activeDataset, globalFilterCol]);
 
   return (
-    <div style={{ backgroundColor: 'var(--mz-bg)', color: 'var(--mz-ink)' }} className="flex-1 min-h-0 overflow-y-auto font-sans antialiased selection:bg-[#F3C64F] selection:text-[#0D0A12]">
+    <div style={{ backgroundColor: 'var(--mz-bg)', color: 'var(--mz-ink)', filter: isCream ? 'invert(0.92) hue-rotate(180deg)' : undefined }} className="flex-1 min-h-0 overflow-y-auto font-sans antialiased selection:bg-[#F3C64F] selection:text-[#0D0A12]">
       {/* Architectural Grid Texture */}
       <div
         className="fixed inset-0 pointer-events-none opacity-[0.06]"
@@ -643,8 +747,29 @@ export default function DataScienceWorkstation() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,.json"
+              accept=".csv,.json,.tsv,.jsonl"
               onChange={handleCsvUpload}
+              className="hidden"
+            />
+            <input
+              ref={mznbInputRef}
+              type="file"
+              accept=".mznb,.json"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const rd = new FileReader();
+                rd.onload = () => {
+                  try {
+                    const nb = JSON.parse(String(rd.result || '{}'));
+                    if (Array.isArray(nb.blocks)) setBlocks(nb.blocks);
+                    if (Array.isArray(nb.datasets) && nb.datasets.length) setDatasets(nb.datasets);
+                    notify('LOADED .MZNB NOTEBOOK ✓');
+                  } catch { notify('INVALID .MZNB FILE'); }
+                };
+                rd.readAsText(f);
+                e.target.value = '';
+              }}
               className="hidden"
             />
             <button
@@ -652,7 +777,23 @@ export default function DataScienceWorkstation() {
               className="px-3 py-2 bg-[#1A1526] hover:bg-[#231D33] text-[#E6E2F0] border border-[#38304D] hover:border-[#F3C64F] text-[11px] font-mono uppercase tracking-wider flex items-center gap-2 transition-colors"
             >
               <Upload className="w-3.5 h-3.5 text-[#F3C64F]" />
-              <span>Drop CSV / JSON</span>
+              <span>Drop CSV/TSV/JSON</span>
+            </button>
+            <button
+              onClick={() => {
+                const url = URL.createObjectURL(new Blob([JSON.stringify({ blocks, datasets }, null, 2)], { type: 'application/json' }));
+                const a = document.createElement('a'); a.href = url; a.download = `spectra-notebook-${Date.now()}.mznb`; a.click(); URL.revokeObjectURL(url);
+                notify('SAVED .MZNB NOTEBOOK ✓');
+              }}
+              className="px-2.5 py-2 bg-[#1A1526] hover:bg-[#231D33] text-[#E6E2F0] border border-[#38304D] text-[10px] font-mono uppercase"
+            >
+              Save .mznb
+            </button>
+            <button
+              onClick={() => mznbInputRef.current?.click()}
+              className="px-2.5 py-2 bg-[#1A1526] hover:bg-[#231D33] text-[#E6E2F0] border border-[#38304D] text-[10px] font-mono uppercase"
+            >
+              Load .mznb
             </button>
             <button
               onClick={() => {
@@ -768,6 +909,44 @@ export default function DataScienceWorkstation() {
                 {showDataPreview ? 'Hide Table' : `Peek Table (${reactiveRows.length})`}
               </button>
               <button
+                onClick={() => setShowProfiler((v) => !v)}
+                className={`px-2.5 py-1 border text-[10px] font-mono uppercase ${showProfiler ? 'border-[#F3C64F] bg-[#F3C64F]/15 text-[#F3C64F]' : 'bg-[#1A1526] border-[#2D263E] text-[#C8C2D6]'}`}
+              >
+                Profile Cols
+              </button>
+              <select
+                value={sortCol}
+                onChange={(e) => setSortCol(e.target.value)}
+                className="bg-[#15111E] border border-[#2D263E] text-[10px] font-mono text-[#E6E2F0] px-1.5 py-1"
+              >
+                <option value="NONE">Sort: None</option>
+                {allCols.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              {sortCol !== 'NONE' && (
+                <button onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))} className="px-2 py-1 border border-[#2D263E] text-[10px] font-mono text-[#F3C64F]">
+                  {sortDir === 'asc' ? '↑' : '↓'}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  const means: Record<string, number> = {};
+                  numCols.forEach((c) => {
+                    const vs = activeDataset.rows.map((r) => r[c]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+                    means[c] = vs.length ? Math.round((vs.reduce((a, b) => a + b, 0) / vs.length) * 100) / 100 : 0;
+                  });
+                  const filled = activeDataset.rows.map((r) => {
+                    const n: DataRow = { ...r };
+                    numCols.forEach((c) => { if (n[c] === null || n[c] === '' || n[c] === undefined) n[c] = means[c]; });
+                    return n;
+                  });
+                  setDatasets((prev) => prev.map((d) => (d.id === activeDataset.id ? { ...d, rows: filled } : d)));
+                  notify('FILLED NUMERIC NULLS WITH COLUMN MEAN ✓');
+                }}
+                className="px-2.5 py-1 bg-[#1A1526] hover:bg-[#231D33] border border-[#2D263E] text-[10px] font-mono uppercase text-[#C8C2D6]"
+              >
+                Fill Nulls
+              </button>
+              <button
                 onClick={() => {
                   const seen = new Set<string>();
                   const cleaned: DataRow[] = [];
@@ -799,6 +978,32 @@ export default function DataScienceWorkstation() {
               </button>
             </div>
           </div>
+
+          {/* Column Profiler Drawer */}
+          {showProfiler && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 border border-[#262035] bg-[#0D0A12] font-mono text-[10px]">
+              {allCols.map((col) => {
+                const isNum = numCols.includes(col);
+                const vals = reactiveRows.map((r) => r[col]);
+                const nulls = vals.filter((v) => v === null || v === '' || v === undefined).length;
+                const uniq = new Set(vals.map(String)).size;
+                const nums = vals.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
+                const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+                return (
+                  <div key={col} className="p-2 border border-[#262035] bg-[#15111E] space-y-0.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-[#F3C64F] truncate">{col}</span>
+                      <span className="text-[9px] px-1 border border-[#2D263E] text-[#4ECDC4]">{isNum ? 'NUM' : 'STR'}</span>
+                    </div>
+                    <div className="text-[#8F87A3]">Nulls: {nulls} · Uniq: {uniq}</div>
+                    {isNum && nums.length > 0 && (
+                      <div className="text-[#C8C2D6]">μ={mean.toFixed(1)} · [{nums[0]}..{nums[nums.length - 1]}]</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Collapsible Raw Data Table Peek */}
           {showDataPreview && (
@@ -1559,7 +1764,24 @@ export default function DataScienceWorkstation() {
                       );
                     })()}
                     {/* 8. LIVE MAZZAROTH.DB SQL QUERY BLOCK */}
-                    {block.kind === 'sql' && <LiveSqlBlock />}
+                    {block.kind === 'sql' && (
+                      <LiveSqlBlock
+                        onLoadAsDataset={(name, columns, rows) => {
+                          const parsedRows: DataRow[] = rows.map((r, idx) => {
+                            const obj: DataRow = { id: idx + 1 };
+                            columns.forEach((c, ci) => {
+                              const v = r[ci];
+                              obj[c] = typeof v === 'number' ? v : v !== null && v !== '' && !isNaN(Number(v)) ? Number(v) : String(v ?? '');
+                            });
+                            return obj;
+                          });
+                          const ds: Dataset = { id: `sql-${Date.now()}`, name, badge: `SQL // ${parsedRows.length} ROWS`, description: 'Loaded from mazzaroth.db SQL query', rows: parsedRows };
+                          setDatasets((prev) => [ds, ...prev]);
+                          handleSwitchDataset(ds);
+                          notify('SQL RESULT LOADED AS ACTIVE DATASET ✓');
+                        }}
+                      />
+                    )}
                     {/* 9. VISUAL GROUP-BY PIVOT TABLE */}
                     {block.kind === 'pivot' && (() => {
                       const groups = new Map<string, number[]>();
@@ -1636,6 +1858,86 @@ export default function DataScienceWorkstation() {
                         </div>
                       );
                     })()}
+                    {/* 11. STATS LAB (Z-SCORE OUTLIERS & 2-GROUP WELCH T-TEST) */}
+                    {block.kind === 'stats' && (() => {
+                      const vals = reactiveRows.map((r) => ({ g: String(r[block.groupCol] ?? 'All'), v: Number(r[block.metricCol]) })).filter((x) => Number.isFinite(x.v));
+                      if (vals.length < 3) return <div className="text-xs font-mono text-[#8F87A3]">Need ≥ 3 numeric rows.</div>;
+                      const mean = vals.reduce((a, x) => a + x.v, 0) / vals.length;
+                      const std = Math.sqrt(vals.reduce((a, x) => a + (x.v - mean) ** 2, 0) / Math.max(1, vals.length - 1)) || 1;
+                      const outliers = vals.filter((x) => Math.abs((x.v - mean) / std) >= 1.8);
+                      const groups = Array.from(new Set(vals.map((x) => x.g)));
+                      let tStat = 0;
+                      if (groups.length >= 2) {
+                        const a = vals.filter((x) => x.g === groups[0]).map((x) => x.v);
+                        const b = vals.filter((x) => x.g === groups[1]).map((x) => x.v);
+                        const ma = a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
+                        const mb = b.reduce((s, v) => s + v, 0) / Math.max(1, b.length);
+                        const va = a.reduce((s, v) => s + (v - ma) ** 2, 0) / Math.max(1, a.length - 1);
+                        const vb = b.reduce((s, v) => s + (v - mb) ** 2, 0) / Math.max(1, b.length - 1);
+                        const se = Math.sqrt(va / Math.max(1, a.length) + vb / Math.max(1, b.length)) || 1;
+                        tStat = (ma - mb) / se;
+                      }
+                      return (
+                        <div className="space-y-2 font-mono text-xs">
+                          <div className="flex flex-wrap gap-2">
+                            <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#F3C64F]">μ = {mean.toFixed(2)} ± {std.toFixed(2)}</span>
+                            <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#4ECDC4]">Outliers (|z|≥1.8): {outliers.length}</span>
+                            {groups.length >= 2 && (
+                              <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#E87A90]">
+                                Welch t ({groups[0]} vs {groups[1]}): {tStat.toFixed(2)} {Math.abs(tStat) > 2 ? '(Significant p<0.05)' : '(Not sig.)'}
+                              </span>
+                            )}
+                          </div>
+                          {outliers.length > 0 && (
+                            <div className="text-[11px] text-[#C8C2D6]">Flagged: {outliers.slice(0, 5).map((o, i) => `${o.g}=${o.v}`).join(', ')}</div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {/* 12. PARETO 80/20 CUMULATIVE SHARE */}
+                    {block.kind === 'pareto' && (() => {
+                      const map = new Map<string, number>();
+                      reactiveRows.forEach((r) => {
+                        const k = String(r[block.groupCol] ?? 'Other');
+                        const v = Number(r[block.metricCol]);
+                        if (Number.isFinite(v)) map.set(k, (map.get(k) || 0) + Math.max(0, v));
+                      });
+                      const sorted = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+                      const total = sorted.reduce((s, [, v]) => s + v, 0) || 1;
+                      const maxV = sorted[0]?.[1] || 1;
+                      let cum = 0;
+                      const pts = sorted.map(([, v], i) => {
+                        cum += v;
+                        const x = 40 + i * 58 + 20;
+                        const y = 140 - (cum / total) * 115;
+                        return `${x},${y}`;
+                      }).join(' ');
+                      return (
+                        <svg viewBox="0 0 520 170" className="w-full h-44 bg-[#0D0A12] border border-[#262035]">
+                          {sorted.map(([k, v], i) => {
+                            const h = (v / maxV) * 115;
+                            const x = 40 + i * 58;
+                            return (
+                              <g key={k}>
+                                <rect x={x} y={140 - h} width={40} height={h} fill="#4ECDC4" fillOpacity="0.8" />
+                                <text x={x + 20} y={156} textAnchor="middle" fill="#C8C2D6" fontSize="9">{k.slice(0, 8)}</text>
+                              </g>
+                            );
+                          })}
+                          <polyline fill="none" stroke="#F3C64F" strokeWidth="2" points={pts} />
+                        </svg>
+                      );
+                    })()}
+                    {/* 13. ANALYST NARRATIVE NOTE CELL */}
+                    {block.kind === 'note' && (
+                      <textarea
+                        rows={3}
+                        value={block.customPython}
+                        onChange={(e) => updateBlock(block.id, { customPython: e.target.value })}
+                        placeholder="Write analysis notes, hypotheses, or takeaways..."
+                        className="w-full bg-[#0D0A12] border border-[#262035] p-3 text-xs font-mono text-[#E6E2F0] focus:outline-none focus:border-[#F3C64F]"
+                      />
+                    )}
                   </div>
                 )}
 
@@ -1706,6 +2008,9 @@ export default function DataScienceWorkstation() {
                 { kind: 'correlation', label: 'Correlation Matrix' },
                 { kind: 'pivot', label: 'Pivot Table' },
                 { kind: 'regression', label: 'Regression R²' },
+                { kind: 'stats', label: 'Stats Lab' },
+                { kind: 'pareto', label: 'Pareto 80/20' },
+                { kind: 'note', label: 'Note Cell' },
                 { kind: 'python', label: 'Python Script' },
               ] as const
             ).map((btn) => (

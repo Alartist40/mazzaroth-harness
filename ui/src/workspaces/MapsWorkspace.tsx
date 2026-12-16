@@ -440,13 +440,21 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     if (p.pack && installedPackKeys.has(p.pack)) {
       const packFile = `${p.pack}.pmtiles`;
       if (activePmtiles !== packFile) setActivePmtiles(packFile);
+      setMapMode('streets');
     } else if (p.kind === 'country' && activePmtiles !== 'world.pmtiles') {
       setActivePmtiles('world.pmtiles');
+    } else if (p.pack === 'online' || p.pack === 'cached' || p.pack === 'pmtiles') {
+      const match = packs.find((pk) => pk.downloaded && pk.id !== 'world' && Math.abs(pk.centerLat - p.lat) < 12 && Math.abs(pk.centerLon - p.lon) < 12);
+      if (match) {
+        setActivePmtiles(`${match.id}.pmtiles`);
+        setMapMode('streets');
+      }
     }
+    const targetZoom = p.pack === 'online' || p.pack === 'cached' || p.pack === 'pmtiles' || p.pack === 'pin' ? 15.2 : p.kind === 'city' ? 12.5 : 4.4;
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo({
         center: [p.lon, p.lat],
-        zoom: p.kind === 'city' ? 11 : 4.4,
+        zoom: targetZoom,
         duration: 900,
       });
     }
@@ -877,10 +885,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     let map: any = null;
     const initCenter: [number, number] = activeJourney?.stops?.[0]
       ? [activeJourney.stops[0].lon, activeJourney.stops[0].lat]
-      : isWorld || isBiblicalView
-      ? [selectedPlace.lon, selectedPlace.lat]
-      : [139.69, 35.68];
-    const initZoom = activeJourney ? 5.6 : isBiblicalView ? 5.2 : isWorld ? 2.1 : 10.5;
+      : [selectedPlace.lon, selectedPlace.lat];
+    const isLandmarkZoom = selectedPlace.pack === 'online' || selectedPlace.pack === 'cached' || selectedPlace.pack === 'pmtiles' || selectedPlace.pack === 'pin';
+    const initZoom = activeJourney ? 5.6 : isBiblicalView ? 5.2 : isLandmarkZoom ? 15.2 : isWorld ? 2.1 : 12.0;
     try {
       map = new ml.Map({
         container,
@@ -893,7 +900,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         if (mapMode === 'globe' && typeof map.setProjection === 'function') {
           try { map.setProjection({ type: 'globe' }); } catch {}
         }
-        if (selectedPlace.id.startsWith('fly-') && typeof ml.Marker === 'function') {
+        if ((selectedPlace.id.startsWith('fly-') || selectedPlace.pack === 'online' || selectedPlace.pack === 'cached' || selectedPlace.pack === 'pmtiles') && typeof ml.Marker === 'function') {
           try {
             new ml.Marker({ color: '#facc15' })
               .setLngLat([selectedPlace.lon, selectedPlace.lat])
