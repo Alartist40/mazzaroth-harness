@@ -11,11 +11,15 @@ import { playClick, playSuccess } from '../utils/sfx';
 import type { OfflineMapPack } from '../types';
 
 const SILVAE_TERRA_CARDS = [
-  { id: 'plantain', name: 'Broadleaf Plantain', latin: 'Plantago major', role: 'Poultice / Sting & Bite Relief', safety: 'SAFE · Parallel leaf veins, low rosette' },
-  { id: 'yarrow', name: 'Yarrow', latin: 'Achillea millefolium', role: 'Styptic / Minor Bleeding', safety: 'CAUTION · Do not confuse with Poison Hemlock (smooth purple-spotted stem)' },
-  { id: 'dandelion', name: 'Dandelion', latin: 'Taraxacum officinale', role: 'Edible Greens / Root', safety: 'SAFE · Hollow single-flower stem, milky sap' },
-  { id: 'pine', name: 'White Pine Needle', latin: 'Pinus strobus', role: 'Vitamin C Tea / Fire Tinder', safety: 'SAFE · Bundles of 5 soft needles' },
-];
+  { id: 'plantain', tag: 'FIRST-AID', name: 'Broadleaf Plantain', latin: 'Plantago major', role: 'Poultice / Sting & Bite Relief', safety: 'SAFE · Parallel leaf veins, low rosette' },
+  { id: 'yarrow', tag: 'FIRST-AID', name: 'Yarrow', latin: 'Achillea millefolium', role: 'Styptic / Minor Bleeding', safety: 'CAUTION · Do not confuse with Poison Hemlock (smooth purple-spotted stem)' },
+  { id: 'willow', tag: 'FIRST-AID', name: 'White Willow Bark', latin: 'Salix alba', role: 'Salicin Pain & Fever Tea', safety: 'SAFE · Narrow lance leaves near streams; inner bark simmered' },
+  { id: 'dandelion', tag: 'EDIBLE', name: 'Dandelion', latin: 'Taraxacum officinale', role: 'Edible Greens / Roasted Root', safety: 'SAFE · Hollow single-flower stem, milky sap' },
+  { id: 'nettle', tag: 'EDIBLE', name: 'Stinging Nettle', latin: 'Urtica dioica', role: 'High-Protein Boiled Greens / Cordage', safety: 'CAUTION · Wear gloves raw; boiling/drying neutralizes stingers' },
+  { id: 'cattail', tag: 'UTILITY', name: 'Cattail', latin: 'Typha latifolia', role: 'Starch Root / Flash Tinder / Weaving', safety: 'SAFE · Marsh edge; avoid polluted runoff water' },
+  { id: 'pine', tag: 'UTILITY', name: 'White Pine Needle', latin: 'Pinus strobus', role: 'Vitamin C Tea / Resin Tinder', safety: 'SAFE · Bundles of 5 soft needles' },
+  { id: 'hemlock', tag: 'CAUTION', name: 'Poison Hemlock', latin: 'Conium maculatum', role: 'DEADLY LOOKALIKE — DO NOT CONSUME', safety: 'TOXIC · Smooth hollow stem with purple blotches, musty odor' },
+] as const;
 
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
@@ -701,9 +705,24 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         }
       });
       map.on('click', (ev: any) => {
-        if (!directorModeRef.current || !ev?.lngLat) return;
+        if (!ev?.lngLat) return;
+        const lng = Number(ev.lngLat.lng.toFixed(4));
+        const lat = Number(ev.lngLat.lat.toFixed(4));
+        if (pinClickModeRef.current) {
+          playSuccess();
+          const newPin = { id: `fp-${Date.now()}`, tag: 'CAMP' as const, name: `${lat.toFixed(2)}, ${lng.toFixed(2)}`, lat, lon: lng };
+          setFieldPins((prev) => {
+            const next = [...prev, newPin];
+            try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
+            return next;
+          });
+          setSelectedPlace({ id: newPin.id, name: newPin.name, country: 'Dropped Pin', lat, lon: lng, kind: 'city' });
+          setPinClickMode(false);
+          return;
+        }
+        if (!directorModeRef.current) return;
         playClick();
-        setDirectorPts((prev) => [...prev, [Number(ev.lngLat.lng.toFixed(4)), Number(ev.lngLat.lat.toFixed(4))]]);
+        setDirectorPts((prev) => [...prev, [lng, lat]]);
       });
       map.on('error', () => {});
       mapInstanceRef.current = map;
@@ -718,6 +737,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   }, [mapMode, streetHue, activePmtiles, activeJourneyId, directorPts, showBibleAtlas]);
 
   const [bottomMenu, setBottomMenu] = useState<'none' | 'tools' | 'pins'>('none');
+  const [silvaeFilter, setSilvaeFilter] = useState<'ALL' | 'FIRST-AID' | 'EDIBLE' | 'UTILITY' | 'CAUTION'>('ALL');
+  const [pinClickMode, setPinClickMode] = useState(false);
+  const pinClickModeRef = useRef(false);
+  pinClickModeRef.current = pinClickMode;
 
   return (
     <div className="flex-1 relative min-h-0 overflow-hidden bg-[#060812] text-[#f6f3ff]">
@@ -1048,17 +1071,14 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
           }`}>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[0.58rem]">
-              <span>BRG {bearingDeg}° · HIKE {hikeHours}H · CLIMB +</span>
-              <input
-                type="number"
-                min={0}
-                max={9000}
-                step={50}
-                value={climbMeters || ''}
-                onChange={(e) => setClimbMeters(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="0m"
-                className="w-14 px-1 py-0.5 border border-current/25 bg-transparent text-center"
-              />
+              <div className="flex items-center gap-1.5">
+                <span>BRG {bearingDeg}° · HIKE {hikeHours}H · CLIMB</span>
+                <div className="inline-flex items-center border border-current/25">
+                  <button type="button" onClick={() => setClimbMeters((c) => Math.max(0, c - 50))} className="px-1.5 py-0.5 hover:text-[#F0CC66]">-</button>
+                  <span className="px-1.5 py-0.5 border-x border-current/20 text-[#F0CC66]">+{climbMeters}m</span>
+                  <button type="button" onClick={() => setClimbMeters((c) => Math.min(9000, c + 50))} className="px-1.5 py-0.5 hover:text-[#F0CC66]">+</button>
+                </div>
+              </div>
               {(() => {
                 const now = new Date();
                 const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
@@ -1097,9 +1117,20 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               <button onClick={() => setShowWeather((w) => !w)} className={`px-2 py-1 border text-[0.55rem] uppercase ${showWeather ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}>
                 BAROMETER
               </button>
-              <button onClick={() => setDirectorMode((d) => !d)} className={`px-2 py-1 border text-[0.55rem] uppercase ${directorMode ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}>
-                {directorMode ? `DIRECTOR (${directorPts.length})` : 'DIRECTOR'}
+              <button
+                onClick={() => { setDirectorMode((d) => !d); setBottomMenu('none'); }}
+                className={`px-2 py-1 border text-[0.55rem] uppercase ${directorMode ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}
+              >
+                {directorMode ? `PLOT ROUTE: ON (${directorPts.length})` : `DRAW ROUTE (${directorPts.length})`}
               </button>
+              {directorPts.length > 0 && (
+                <button
+                  onClick={() => { setDirectorPts([]); setDirectorMode(false); }}
+                  className="px-2 py-1 border border-rose-400/50 text-rose-300 text-[0.55rem] uppercase"
+                >
+                  CLEAR BLUE ROUTE
+                </button>
+              )}
               <button onClick={() => { setShowSilvaeLayer((v) => !v); setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#4ade80]">
                 SILVAE
               </button>
@@ -1117,10 +1148,22 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
 
         {/* PINS Popover */}
         {bottomMenu === 'pins' && (
-          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(92vw,460px)] border p-3 shadow-2xl space-y-2.5 ${
+          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(92vw,480px)] border p-3 shadow-2xl space-y-2.5 ${
             isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
           }`}>
             <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => { setPinClickMode(true); setBottomMenu('none'); }}
+                className="px-2 py-1 border border-[#4ECDC4]/60 bg-[#4ECDC4]/15 text-[#4ECDC4] text-[0.55rem] font-bold uppercase"
+              >
+                ⌖ DROP PIN ON MAP
+              </button>
+              <button
+                onClick={() => focusPlace(selectedPlace, true)}
+                className="px-2 py-1 border border-[#F0CC66]/50 text-[#F0CC66] text-[0.55rem] font-bold uppercase"
+              >
+                + ADD TO ROUTE
+              </button>
               {(['CAMP', 'WATER', 'LOOKOUT', 'STAR'] as const).map((tag) => (
                 <button
                   key={tag}
@@ -1137,22 +1180,35 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 }}
                 className="px-2 py-1 border border-rose-400/50 text-rose-300 text-[0.55rem] uppercase"
               >
-                COPY SOS COORDS
+                COPY SOS
               </button>
             </div>
             {fieldPins.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-2 border-t border-current/15">
                 {fieldPins.map((fp) => (
-                  <button
-                    key={fp.id}
-                    onClick={() => {
-                      playClick();
-                      setSelectedPlace({ id: fp.id, name: fp.name, country: `Field · ${fp.tag}`, lat: fp.lat, lon: fp.lon, kind: 'city' });
-                    }}
-                    className="px-2 py-0.5 border border-[#4ECDC4]/50 bg-[#4ECDC4]/10 text-[#4ECDC4] text-[0.52rem] uppercase"
-                  >
-                    [{fp.tag}] {fp.name}
-                  </button>
+                  <div key={fp.id} className="inline-flex items-center border border-[#4ECDC4]/50 bg-[#4ECDC4]/10 text-[#4ECDC4] text-[0.52rem] uppercase">
+                    <button
+                      onClick={() => {
+                        playClick();
+                        setSelectedPlace({ id: fp.id, name: fp.name, country: `Field · ${fp.tag}`, lat: fp.lat, lon: fp.lon, kind: 'city' });
+                        mapInstanceRef.current?.flyTo?.({ center: [fp.lon, fp.lat], zoom: 8.5, duration: 700 });
+                      }}
+                      className="px-2 py-0.5 hover:underline"
+                    >
+                      [{fp.tag}] {fp.name}
+                    </button>
+                    <button
+                      onClick={() => {
+                        const next = fieldPins.filter((x) => x.id !== fp.id);
+                        setFieldPins(next);
+                        try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
+                      }}
+                      className="px-1.5 py-0.5 border-l border-[#4ECDC4]/30 hover:text-rose-400"
+                      title="Delete pin"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -1170,17 +1226,33 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               {playingJourney ? `■ STOP` : '▶ PLAY'}
             </button>
           )}
-          {directorPts.length >= 2 && (
-            <button
-              onClick={() => {
-                const blob = new Blob([JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: directorPts }, properties: { name: 'Custom Mazzaroth Route' } }] }, null, 2)], { type: 'application/geo+json' });
-                const u = URL.createObjectURL(blob);
-                const a = document.createElement('a'); a.href = u; a.download = 'mazzaroth-director-route.geojson'; a.click(); URL.revokeObjectURL(u);
-              }}
-              className="px-1.5 py-0.5 border border-[#4ECDC4] text-[#4ECDC4] text-[0.52rem] font-bold uppercase"
-            >
-              SAVE ROUTE
-            </button>
+          {(directorMode || pinClickMode) && (
+            <span className="px-1.5 py-0.5 border border-[#F0CC66]/70 text-[#F0CC66] text-[0.52rem] font-bold uppercase animate-pulse">
+              {pinClickMode ? 'CLICK MAP TO DROP PIN' : `PLOTTING (${directorPts.length})`}
+            </span>
+          )}
+          {directorPts.length > 0 && (
+            <>
+              {directorPts.length >= 2 && (
+                <button
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: directorPts }, properties: { name: 'Custom Mazzaroth Route' } }] }, null, 2)], { type: 'application/geo+json' });
+                    const u = URL.createObjectURL(blob);
+                    const a = document.createElement('a'); a.href = u; a.download = 'mazzaroth-director-route.geojson'; a.click(); URL.revokeObjectURL(u);
+                  }}
+                  className="px-1.5 py-0.5 border border-[#4ECDC4] text-[#4ECDC4] text-[0.52rem] font-bold uppercase"
+                >
+                  SAVE ROUTE
+                </button>
+              )}
+              <button
+                onClick={() => { setDirectorPts([]); setDirectorMode(false); }}
+                className="px-1.5 py-0.5 border border-rose-400/50 text-rose-300 text-[0.52rem] font-bold uppercase"
+                title="Clear plotted blue route"
+              >
+                ✕ CLEAR
+              </button>
+            </>
           )}
           <SttMicButton
             onTranscript={(spoken) => {
@@ -1422,14 +1494,33 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             </button>
           </div>
           {terraDrawer === 'silvae' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[0.65rem]">
-              {SILVAE_TERRA_CARDS.map((pl) => (
-                <div key={pl.id} className="p-2 border border-current/20 space-y-1">
-                  <div className="font-bold text-[#4ade80]">{pl.name} <span className="opacity-65 italic font-normal">({pl.latin})</span></div>
-                  <div className="opacity-90">{pl.role}</div>
-                  <div className="text-[0.58rem] opacity-75">{pl.safety}</div>
-                </div>
-              ))}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap gap-1.5 font-mono text-[0.55rem]">
+                {(['ALL', 'FIRST-AID', 'EDIBLE', 'UTILITY', 'CAUTION'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSilvaeFilter(cat)}
+                    className={`px-2 py-0.5 border uppercase ${
+                      silvaeFilter === cat ? 'border-[#4ade80] bg-[#4ade80]/15 text-[#4ade80] font-bold' : 'border-current/20 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 font-mono text-[0.65rem]">
+                {SILVAE_TERRA_CARDS.filter((p) => silvaeFilter === 'ALL' || p.tag === silvaeFilter).map((pl) => (
+                  <div key={pl.id} className="p-2 border border-current/20 space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className={`font-bold ${pl.tag === 'CAUTION' ? 'text-rose-400' : 'text-[#4ade80]'}`}>{pl.name}</span>
+                      <span className="px-1 py-[1px] border border-current/25 text-[0.5rem] opacity-75">{pl.tag}</span>
+                    </div>
+                    <div className="opacity-65 italic text-[0.56rem]">{pl.latin}</div>
+                    <div className="opacity-90">{pl.role}</div>
+                    <div className="text-[0.58rem] opacity-75">{pl.safety}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[0.65rem]">
