@@ -146,6 +146,25 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
                     }}
                   />
                 </label>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setWikiStatus('Scanning data/inbox/...');
+                    try {
+                      const r = await fetch('/api/wiki/inbox', { method: 'POST' });
+                      const d = await r.json();
+                      window.dispatchEvent(new CustomEvent('mazzaroth:galaxy-refresh'));
+                      setWikiStatus(`✓ Inbox scan complete: ${d.ingested || 0} file(s) ingested`);
+                    } catch {
+                      setWikiStatus('Inbox scan failed');
+                    }
+                  }}
+                  className={`px-3 py-1 border font-mono text-[11px] font-bold uppercase transition-colors ${
+                    isCream ? 'border-[#2B241C]/45 bg-[#EFE1C6] text-[#221C16]' : 'border-[#4ECDC4]/50 text-[#4ECDC4] hover:bg-[#4ECDC4]/15'
+                  }`}
+                >
+                  SCAN DATA/INBOX
+                </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input

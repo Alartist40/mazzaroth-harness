@@ -218,3 +218,46 @@ pub async fn handle_cadence_omr(
     );
     Ok(Json(res))
 }
+
+/// Scans `data/inbox/` for `.md`/`.txt` files, ingests clean documents into `mazzaroth.db`,
+/// and moves processed files to `data/inbox/processed/`.
+pub async fn handle_inbox_scan(
+    State(state): State<ServerState>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    let inbox = std::path::PathBuf::from("data/inbox");
+    let processed = inbox.join("processed");
+    if !inbox.exists() {
+        let _ = std::fs::create_dir_all(&inbox);
+        return Ok(Json(serde_json::json!({ "ok": true, "ingested": 0 })));
+    }
+    let _ = std::fs::create_dir_all(&processed);
+    let mut ingested = 0usize;
+    if let Ok(entries) = std::fs::read_dir(&inbox) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+            if ext != "md" && ext != "txt" {
+                continue;
+            }
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                let title = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Inbox Note").to_string();
+                let req = WikiIngestRequest {
+                    title,
+                    category: "wiki".to_string(),
+                    language: "en".to_string(),
+                    text,
+                };
+                if handle_wiki_ingest(State(state.clone()), Json(req)).await.is_ok() {
+                    ingested += 1;
+                    if let Some(name) = path.file_name() {
+                        let _ = std::fs::rename(&path, processed.join(name));
+                    }
+                }
+            }
+        }
+    }
+    Ok(Json(serde_json::json!({ "ok": true, "ingested": ingested })))
+}

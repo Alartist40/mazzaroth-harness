@@ -298,6 +298,10 @@ copy-exact definitions below.
   EXPECT: 0 exit code across `tsc --noEmit`, `vite build`, all Rust unit & HTTP integration tests (`test_cadence_omr_endpoint_end_to_end`, `test_omr_grand_staff_satb_separation`).
   EVIDENCE: 2026-12-15 — `tsc --noEmit` 0 errors, `vite build` 101 modules in `2.88s`, `cargo test --workspace` 100% pass (`14` `librarian_core` unit tests, `3` `librarian_server` unit tests, `10` integration tests, 0 failures).
 
+- [x] L33_DB_HYGIENE_LOGOS_AND_TRIAL_COMMERCIAL_UPGRADES: Connected all 7 updated `resources/logos/*_logo.jpg` brand logos in `ArchitecturalFrame.tsx`; purged 630 garbled chunks + 352 corrupted `documents.raw_json` sections and normalized jittery PDF kerning spacing across 119 docs / 2,716 chunks (`PRAGMA integrity_check = ok`); added `TRIAL` badges across in-dev apps/tabs; implemented `POST /api/wiki/inbox` (`data/inbox/` auto-ingest), Athenaeum progress persistence, Terra `.gpx` export + `+m` climb + Sunset alert + `COPY SOS`, Cadence Key Signature selector + `↻ LOOP 8` + 3 public-domain 4-part hymns, Spectra `.json` + CSV slice export, Studio `UNDO` (`Ctrl+Z`) + X/Y/Z gizmo + `.mzscene.json` + `PRINT CHECK`, Academy `PRINT CERT`, Pharos `SYNC LEDGER PANTRY` + `PRINT ICE`, and updated `TutorialModal.tsx`.
+  CHECK: (cd ui && npm run typecheck && npm run build) && cargo test --workspace
+  EXPECT: 0 exit code across `tsc --noEmit`, `vite build`, and all Rust workspace tests.
+
 
 
 

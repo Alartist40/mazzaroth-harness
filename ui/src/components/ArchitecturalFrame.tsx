@@ -276,6 +276,16 @@ export const SketchedCard: React.FC<{
   );
 };
 
+const LOGO_FILE_MAP: Partial<Record<ModuleId, string>> = {
+  nebula: 'Nebula_logo.jpg',
+  astrolabe: 'Terra_logo.jpg',
+  vesper: 'Sanctuary_logo.jpg',
+  spectra: 'Spectre_logo.jpg',
+  nova: 'Studio_logo.jpg',
+  field: 'Pharos_logo.jpg',
+  orion: 'Orion_logo.jpg',
+};
+
 export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: 'sm' | 'md' | 'lg' }> = ({
   id,
   isDark,
@@ -287,7 +297,8 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
   const accent = isDark ? pastel.hex : '#221C16';
   const boxCls = size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-10 h-10' : 'w-14 h-14';
   const svgCls = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-7 h-7' : 'w-9 h-9';
-  const logoSrc = `/resources/logos/${id}_logo.jpg`;
+  const mappedFile = LOGO_FILE_MAP[id];
+  const logoSrc = mappedFile ? `/resources/logos/${mappedFile}` : '';
 
   return (
     <div
@@ -297,7 +308,7 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
         borderColor: isDark ? pastel.borderHoverDark : 'rgba(43, 36, 28, 0.55)',
       }}
     >
-      {!imgFailed ? (
+      {logoSrc && !imgFailed ? (
         <img
           src={logoSrc}
           alt={`${id} logo`}

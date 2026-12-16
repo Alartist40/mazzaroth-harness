@@ -189,6 +189,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     }).slice(0, 40);
   }, [query, offlineOnly, installedPackKeys]);
 
+  const [climbMeters, setClimbMeters] = useState(0);
+
   const { distanceKm, bearingDeg, hikeHours } = useMemo(() => {
     if (pins.length < 2) return { distanceKm: 0, bearingDeg: 0, hikeHours: 0 };
     const toRad = (d: number) => (d * Math.PI) / 180;
@@ -208,10 +210,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const y = Math.sin(toRad(p2.lon - p1.lon)) * Math.cos(toRad(p2.lat));
     const x = Math.cos(toRad(p1.lat)) * Math.sin(toRad(p2.lat)) - Math.sin(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.cos(toRad(p2.lon - p1.lon));
     const brg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
-    // Naismith's Rule: 5 km/h flat + ~1 hr per 600 m climb (estimated 120 m climb per 10 km terrain)
-    const hrs = Number((total / 5 + (total * 12) / 600).toFixed(1));
+    // Naismith's Rule: 5 km/h flat + 1 hr per 600 m climb
+    const hrs = Number((total / 5 + (climbMeters > 0 ? climbMeters : total * 12) / 600).toFixed(1));
     return { distanceKm: Math.round(total), bearingDeg: brg, hikeHours: hrs };
-  }, [pins]);
+  }, [pins, climbMeters]);
 
   const focusPlace = (p: WorldPlace, appendPin = false) => {
     setSelectedPlace(p);
@@ -958,8 +960,19 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             </React.Fragment>
           ))}
         </div>
-        <span className={`border-l pl-3 font-bold ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
-          {distanceKm.toLocaleString()} KM · BRG {bearingDeg}° · ~{hikeHours}H HIKE ({pins.length} PINS)
+        <span className={`border-l pl-3 font-bold inline-flex items-center gap-1.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
+          <span>{distanceKm.toLocaleString()} KM · BRG {bearingDeg}° · ~{hikeHours}H HIKE ({pins.length} PINS)</span>
+          <input
+            type="number"
+            min={0}
+            max={9000}
+            step={50}
+            value={climbMeters || ''}
+            onChange={(e) => setClimbMeters(Math.max(0, Number(e.target.value) || 0))}
+            placeholder="+0m"
+            title="Manual elevation climb (meters) for Naismith's Rule"
+            className="w-12 px-1 py-0.5 border border-current/25 bg-transparent text-[0.55rem] font-mono text-center"
+          />
           {(() => {
             const now = new Date();
             const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);

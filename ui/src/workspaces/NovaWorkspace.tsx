@@ -507,7 +507,27 @@ const NovaWorkspace: React.FC = () => {
                 <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
                 {status}
               </span>
-              <div className="flex gap-1.5 pointer-events-auto font-mono text-[10px]">
+              <div className="flex flex-wrap gap-1.5 pointer-events-auto font-mono text-[10px]">
+                {selected && (
+                  <div className={`flex items-center gap-0.5 px-1.5 py-0.5 border ${panelCls}`} title="Nudge selected part along X / Y / Z axes">
+                    {(['x', 'y', 'z'] as const).map((ax) => (
+                      <React.Fragment key={ax}>
+                        <button
+                          onClick={() => commitScene((prev) => prev.map((m) => m.id === selected.id ? { ...m, [ax]: Number((m[ax] - 0.25).toFixed(2)) } : m))}
+                          className="px-1 hover:text-[#F0CC66]"
+                        >
+                          -{ax.toUpperCase()}
+                        </button>
+                        <button
+                          onClick={() => commitScene((prev) => prev.map((m) => m.id === selected.id ? { ...m, [ax]: Number((m[ax] + 0.25).toFixed(2)) } : m))}
+                          className="px-1 hover:text-[#4ECDC4]"
+                        >
+                          +{ax.toUpperCase()}
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
                 <button onClick={() => { playToggle(); setAutoSpin((s) => !s); }} className={`px-2 py-1 border font-bold ${autoSpin ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : panelCls}`}>
                   {autoSpin ? 'SPIN: ON' : 'SPIN: OFF'}
                 </button>
