@@ -130,3 +130,33 @@ export function downloadFieldSheetHtml(params: {
   window.open(url, '_blank', 'noopener,noreferrer');
   setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
+
+/** Geodesic polygon area in hectares (1 ha = 10,000 m²). */
+export function polygonAreaHectares(pts: [number, number][]): number {
+  if (pts.length < 3) return 0;
+  let area = 0;
+  const R = 6371000;
+  for (let i = 0; i < pts.length; i++) {
+    const [lon1, lat1] = pts[i];
+    const [lon2, lat2] = pts[(i + 1) % pts.length];
+    area += toRad(lon2 - lon1) * (2 + Math.sin(toRad(lat1)) + Math.sin(toRad(lat2)));
+  }
+  return Math.abs((area * R * R) / 2) / 10000;
+}
+
+export function baroTrendAnalysis(log: { ts: number; hpa: number }[]): { delta3h: number; label: string; warn: boolean } {
+  if (log.length < 2) return { delta3h: 0, label: 'STEADY (LOG 2+ READINGS)', warn: false };
+  const latest = log[log.length - 1];
+  const targetTs = latest.ts - 3 * 3600 * 1000;
+  const ref = log.reduce((best, cur) => (Math.abs(cur.ts - targetTs) < Math.abs(best.ts - targetTs) ? cur : best), log[0]);
+  const dtHours = Math.max(0.25, (latest.ts - ref.ts) / 3600000);
+  const delta3h = Math.round((((latest.hpa - ref.hpa) / dtHours) * 3) * 10) / 10;
+  if (delta3h <= -3.0) return { delta3h, label: 'RAPID DROP · GALE WARNING', warn: true };
+  if (delta3h <= -1.2) return { delta3h, label: 'FALLING · FRONT APPROACHING', warn: false };
+  if (delta3h >= 1.5) return { delta3h, label: 'RISING · CLEARING SKY', warn: false };
+  return { delta3h, label: 'STEADY PRESSURE', warn: false };
+}
+
+export function formatHermesBeacon(lat: number, lon: number, tag: string, note: string): string {
+  return `MZ-TERRA|${lat.toFixed(5)},${lon.toFixed(5)}|${tag}|${note.slice(0, 48)}`;
+}

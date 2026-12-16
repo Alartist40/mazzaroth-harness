@@ -16,6 +16,9 @@ import {
   estimateElevationProfile,
   buildGpxString,
   downloadFieldSheetHtml,
+  polygonAreaHectares,
+  baroTrendAnalysis,
+  formatHermesBeacon,
 } from '../utils/terraHelpers';
 import type { OfflineMapPack } from '../types';
 
@@ -33,13 +36,14 @@ const SILVAE_TERRA_CARDS = [
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string }> = ({ initialPlaceId, initialRouteId }) => {
-  const { pinnedCoords, setPinnedCoords, theme, tr } = useSuite();
+  const { pinnedCoords, setPinnedCoords, theme, tr, lang } = useSuite();
   const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords || initialRouteId ? 'streets' : 'globe'));
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
-  const [offlineOnly, setOfflineOnly] = useState(true);
+  const [offlineOnly, setOfflineOnly] = useState<boolean>(() => !navigator.onLine);
   const [showDownloads, setShowDownloads] = useState(false);
   const [query, setQuery] = useState('');
+  const [onlineResults, setOnlineResults] = useState<WorldPlace[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<WorldPlace>(() =>
     pinnedCoords
       ? { id: `fly-${pinnedCoords.label}`, name: pinnedCoords.label, country: 'Biblical / Field', lat: pinnedCoords.lat, lon: pinnedCoords.lon, kind: 'city' }
@@ -48,12 +52,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const [pins, setPins] = useState<WorldPlace[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('mazzaroth_route_pins') || 'null');
-      if (Array.isArray(saved) && saved.length > 0) return saved;
+      if (Array.isArray(saved)) return saved;
     } catch {}
-    return [
-      MAP_PLACES.find((p) => p.name === 'Tokyo') || MAP_PLACES[0],
-      MAP_PLACES.find((p) => p.name === 'Kyoto') || MAP_PLACES[1],
-    ];
+    return [];
   });
   const [fieldPins, setFieldPins] = useState<{ id: string; tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR'; name: string; lat: number; lon: number }[]>(() => {
     try { return JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]'); } catch { return []; }
@@ -66,6 +67,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   });
   const [failedLandmarkImgs, setFailedLandmarkImgs] = useState<Record<string, boolean>>({});
   const [pressureHpa, setPressureHpa] = useState(1013);
+  const [baroLog, setBaroLog] = useState<{ ts: number; hpa: number }[]>(() => {
+    try { return JSON.parse(localStorage.getItem('mazzaroth_baro_log') || '[]'); } catch { return []; }
+  });
   const [forecastHrs, setForecastHrs] = useState(0);
   const [cloudType, setCloudType] = useState<'Cumulus' | 'Cirrus' | 'Cumulonimbus' | 'Stratus'>('Cumulus');
   const [activeJourneyId, setActiveJourneyId] = useState<string>('');
@@ -79,6 +83,13 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       return Array.isArray(saved) ? saved : [];
     } catch { return []; }
   });
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePts, setMeasurePts] = useState<[number, number][]>([]);
+  const [inspectFeature, setInspectFeature] = useState<{ name: string; kind: string; lat: number; lon: number } | null>(null);
+  const [pendingPin, setPendingPin] = useState<{ lat: number; lon: number; name: string; tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR' } | null>(null);
+  const [layerHighlight, setLayerHighlight] = useState<'all' | 'water' | 'woods' | 'roads'>('all');
+  const [hudTelemetry, setHudTelemetry] = useState({ lat: 35.68, lon: 139.69, zoom: 2.1, pitch: 0, bearing: 0 });
+  const [hermesToast, setHermesToast] = useState<string | null>(null);
   const [snapTrail, setSnapTrail] = useState(true);
   const [showCelestialRays, setShowCelestialRays] = useState(true);
   const [skyAz, setSkyAz] = useState<{ sunAz: number | null; moonAz: number | null }>({ sunAz: null, moonAz: null });
@@ -96,6 +107,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   directorModeRef.current = directorMode;
   const snapTrailRef = useRef(snapTrail);
   snapTrailRef.current = snapTrail;
+  const measureModeRef = useRef(measureMode);
+  measureModeRef.current = measureMode;
 
   useEffect(() => {
     if (!initialRouteId) return;
@@ -255,10 +268,39 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     return keys;
   }, [packs]);
 
+  useEffect(() => {
+    const q = query.trim();
+    if (offlineOnly || !navigator.onLine || q.length < 3) {
+      setOnlineResults([]);
+      return;
+    }
+    const tid = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setOnlineResults(
+            data.map((d: any, i: number) => ({
+              id: `osm-${d.place_id || i}`,
+              name: String(d.display_name || '').split(',')[0] || q,
+              country: String(d.display_name || '').split(',').slice(1, 3).join(',').trim() || 'Online OSM',
+              lat: parseFloat(d.lat),
+              lon: parseFloat(d.lon),
+              kind: 'city' as const,
+              pack: 'online',
+            }))
+          );
+        }
+      } catch {}
+    }, 380);
+    return () => clearTimeout(tid);
+  }, [query, offlineOnly]);
+
   const filteredPlaces = useMemo(() => {
     const q = query.trim().toLowerCase();
     const hasWorld = installedPackKeys.has('world');
-    return MAP_PLACES.filter((p) => {
+    const base = MAP_PLACES.filter((p) => {
       const isAvailableOffline =
         p.kind === 'country' ? hasWorld : Boolean(p.pack && installedPackKeys.has(p.pack));
       if (offlineOnly && !isAvailableOffline) return false;
@@ -269,8 +311,47 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         );
       }
       return p.name.toLowerCase().includes(q) || p.country.toLowerCase().includes(q);
-    }).slice(0, 40);
-  }, [query, offlineOnly, installedPackKeys]);
+    });
+    if (!q) return base.slice(0, 30);
+
+    const pinHits: WorldPlace[] = fieldPins
+      .filter((f) => f.name.toLowerCase().includes(q) || f.tag.toLowerCase().includes(q))
+      .map((f) => ({ id: f.id, name: f.name, country: `Saved ${f.tag}`, lat: f.lat, lon: f.lon, kind: 'city', pack: 'pin' }));
+
+    const bibHits: WorldPlace[] = BIBLICAL_LANDMARKS
+      .filter((b) => b.name.toLowerCase().includes(q) || b.region.toLowerCase().includes(q))
+      .map((b) => ({ id: `bib-${b.id}`, name: b.name, country: `Biblical · ${b.region}`, lat: b.lat, lon: b.lon, kind: 'city', pack: 'biblical' }));
+
+    const tileHits: WorldPlace[] = [];
+    const map = mapInstanceRef.current;
+    if (map && typeof map.queryRenderedFeatures === 'function') {
+      try {
+        const feats = map.queryRenderedFeatures(undefined, { layers: ['places', 'roads', 'labels'].filter((l) => map.getLayer(l)) });
+        const seen = new Set<string>();
+        for (const f of feats || []) {
+          const nm = String(f.properties?.['name:en'] || f.properties?.name || '').trim();
+          if (!nm || !nm.toLowerCase().includes(q) || seen.has(nm.toLowerCase())) continue;
+          seen.add(nm.toLowerCase());
+          const g = f.geometry;
+          const pt = g?.type === 'Point' ? g.coordinates : g?.type === 'LineString' ? g.coordinates?.[0] : null;
+          if (Array.isArray(pt) && pt.length >= 2) {
+            tileHits.push({ id: `tile-${nm}`, name: nm, country: f.layer?.id === 'roads' ? 'Street / Trail' : 'Map Feature', lat: pt[1], lon: pt[0], kind: 'city', pack: 'pmtiles' });
+          }
+          if (tileHits.length >= 8) break;
+        }
+      } catch {}
+    }
+
+    return [...pinHits, ...tileHits, ...bibHits, ...base, ...onlineResults].slice(0, 40);
+  }, [query, offlineOnly, installedPackKeys, fieldPins, onlineResults]);
+
+  const sendToHermes = (lat: number, lon: number, tag: string, note: string) => {
+    const pkt = formatHermesBeacon(lat, lon, tag, note);
+    navigator.clipboard?.writeText(pkt).catch(() => {});
+    window.dispatchEvent(new CustomEvent('mazzaroth-hermes-tx', { detail: { packet: pkt } }));
+    setHermesToast(`HERMES BEACON COPIED: ${pkt}`);
+    window.setTimeout(() => setHermesToast(null), 3200);
+  };
 
   const [climbMeters, setClimbMeters] = useState<number>(() => {
     try { return Number(localStorage.getItem('mazzaroth_climb_m') || '0') || 0; } catch { return 0; }
@@ -716,31 +797,41 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const isWorld = file === 'world.pmtiles';
     const roadColor = streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
     const tileUrl = `pmtiles://${window.location.origin}/maps/${file}`;
+    const useHybridOnline = !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
+    const labelExpr: any = ['coalesce', ['get', `name:${lang}`], ['get', 'name:en'], ['get', 'name']];
+    const onlineOsmSource = useHybridOnline
+      ? { 'osm-online': { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19 } }
+      : {};
+    const onlineOsmLayer = useHybridOnline
+      ? [{ id: 'osm-online-layer', type: 'raster', source: 'osm-online', minzoom: 4, paint: { 'raster-opacity': isWorld ? 0.55 : 0.35, 'raster-saturation': -0.45, 'raster-brightness-max': 0.55 } }]
+      : [];
 
     const style: any = isWorld
       ? {
           version: 8,
           glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
-          sources: { world: { type: 'vector', url: tileUrl } },
+          sources: { world: { type: 'vector', url: tileUrl }, ...onlineOsmSource },
           layers: [
             { id: 'bg', type: 'background', paint: { 'background-color': '#060812' } },
             { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': '#131a2d', 'fill-opacity': 0.95 } },
+            ...onlineOsmLayer,
             { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.16 : 0.38, 'line-width': isBiblicalView ? 0.5 : 0.8 } },
-            { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': '#e2e8f0', 'text-halo-color': '#060812', 'text-halo-width': 1.5 } }
+            { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': '#e2e8f0', 'text-halo-color': '#060812', 'text-halo-width': 1.5 } }
           ]
         }
       : {
           version: 8,
           glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
-          sources: { protomaps: { type: 'vector', url: tileUrl } },
+          sources: { protomaps: { type: 'vector', url: tileUrl }, ...onlineOsmSource },
           layers: [
             { id: 'bg', type: 'background', paint: { 'background-color': '#070913' } },
             { id: 'earth', type: 'fill', source: 'protomaps', 'source-layer': 'earth', paint: { 'fill-color': '#111626' } },
-            { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', paint: { 'fill-color': '#081224' } },
+            ...onlineOsmLayer,
+            { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', paint: { 'fill-color': '#081224', 'fill-opacity': 0.9 } },
             { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', paint: { 'fill-color': '#13241f', 'fill-opacity': 0.45 } },
             { id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': '#1e293b', 'fill-opacity': 0.72 } },
             { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.15 : 0.65, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 14, 1.8] } },
-            { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#070913', 'text-halo-width': 2 } }
+            { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#070913', 'text-halo-width': 2 } }
           ]
         };
 
@@ -852,26 +943,80 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               source: 'mazzaroth-breadcrumbs-src',
               paint: { 'line-color': '#f43f5e', 'line-width': 2.5 },
             });
+            map.addSource('mazzaroth-measure-src', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] },
+            });
+            map.addLayer({
+              id: 'mazzaroth-measure-fill',
+              type: 'fill',
+              source: 'mazzaroth-measure-src',
+              paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.16 },
+            });
+            map.addLayer({
+              id: 'mazzaroth-measure-line',
+              type: 'line',
+              source: 'mazzaroth-measure-src',
+              paint: { 'line-color': '#f59e0b', 'line-width': 2, 'line-dasharray': [3, 2] },
+            });
           } catch {}
         }
+      });
+      map.on('move', () => {
+        try {
+          const c = map.getCenter();
+          setHudTelemetry({
+            lat: Number(c.lat.toFixed(4)),
+            lon: Number(c.lng.toFixed(4)),
+            zoom: Number(map.getZoom().toFixed(1)),
+            pitch: Math.round(map.getPitch()),
+            bearing: Math.round((map.getBearing() + 360) % 360),
+          });
+        } catch {}
+      });
+      map.on('zoomend', () => {
+        try {
+          const z = map.getZoom();
+          const c = map.getCenter();
+          if (z >= 6.5 && isWorld) {
+            const match = packs.find((p) => p.downloaded && p.id !== 'world' && Math.abs(p.centerLat - c.lat) < 12 && Math.abs(p.centerLon - c.lng) < 12);
+            if (match) {
+              setActivePmtiles(`${match.id}.pmtiles`);
+              setMapMode('streets');
+            }
+          }
+        } catch {}
       });
       map.on('click', (ev: any) => {
         if (!ev?.lngLat) return;
         let lng = Number(ev.lngLat.lng.toFixed(4));
         let lat = Number(ev.lngLat.lat.toFixed(4));
+        if (measureModeRef.current) {
+          playClick();
+          setMeasurePts((prev) => [...prev, [lng, lat]]);
+          return;
+        }
         if (pinClickModeRef.current) {
           playSuccess();
-          const newPin = { id: `fp-${Date.now()}`, tag: 'CAMP' as const, name: `${lat.toFixed(2)}, ${lng.toFixed(2)}`, lat, lon: lng };
-          setFieldPins((prev) => {
-            const next = [...prev, newPin];
-            try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
-            return next;
-          });
-          setSelectedPlace({ id: newPin.id, name: newPin.name, country: 'Dropped Pin', lat, lon: lng, kind: 'city' });
+          setPendingPin({ lat, lon: lng, name: `${lat.toFixed(2)}, ${lng.toFixed(2)}`, tag: 'CAMP' });
           setPinClickMode(false);
           return;
         }
-        if (!directorModeRef.current) return;
+        if (!directorModeRef.current) {
+          // Tap-to-Inspect any rendered vector feature
+          if (ev.point && typeof map.queryRenderedFeatures === 'function') {
+            try {
+              const feats = map.queryRenderedFeatures(ev.point);
+              const f = feats?.find((ft: any) => ft?.properties?.name || ft?.properties?.['name:en'] || ft?.layer?.id);
+              const nm = String(f?.properties?.[`name:${lang}`] || f?.properties?.['name:en'] || f?.properties?.name || `${lat.toFixed(3)}°, ${lng.toFixed(3)}°`);
+              const kind = String(f?.properties?.class || f?.properties?.kind || f?.layer?.['source-layer'] || f?.layer?.id || 'Coordinate');
+              setInspectFeature({ name: nm, kind, lat, lon: lng });
+            } catch {
+              setInspectFeature({ name: `${lat.toFixed(3)}°, ${lng.toFixed(3)}°`, kind: 'Coordinate', lat, lon: lng });
+            }
+          }
+          return;
+        }
         // Snap-to-Trail/Road when enabled & roads layer is rendered
         if (snapTrailRef.current && ev.point && typeof map.queryRenderedFeatures === 'function') {
           try {
@@ -907,15 +1052,28 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       if (map) map.remove();
       mapInstanceRef.current = null;
     };
-  }, [mapMode, activePmtiles, activeJourneyId, showBibleAtlas]);
+  }, [mapMode, activePmtiles, activeJourneyId, showBibleAtlas, offlineOnly, lang]);
 
-  // Zero-flicker live updates for Director route, streetHue, Celestial rays & GPS breadcrumbs
+  const dynamicMarkersRef = useRef<any[]>([]);
+
+  // Zero-flicker live updates for Director route, draggable waypoints, field pin markers, measure, layerHighlight & rays
   useEffect(() => {
     const map = mapInstanceRef.current;
+    const ml = (window as any).maplibregl;
     if (!map || !map.isStyleLoaded?.()) return;
     try {
       const roadColor = streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
-      if (map.getLayer('roads')) map.setPaintProperty('roads', 'line-color', roadColor);
+      if (map.getLayer('roads')) {
+        map.setPaintProperty('roads', 'line-color', layerHighlight === 'roads' ? '#ffffff' : roadColor);
+        map.setPaintProperty('roads', 'line-opacity', layerHighlight === 'all' || layerHighlight === 'roads' ? 0.85 : 0.15);
+      }
+      if (map.getLayer('water')) {
+        map.setPaintProperty('water', 'fill-color', layerHighlight === 'water' ? '#0ea5e9' : '#081224');
+      }
+      if (map.getLayer('landuse')) {
+        map.setPaintProperty('landuse', 'fill-color', layerHighlight === 'woods' ? '#16a34a' : '#13241f');
+        map.setPaintProperty('landuse', 'fill-opacity', layerHighlight === 'woods' ? 0.8 : 0.45);
+      }
       if (map.getLayer('countries-line')) map.setPaintProperty('countries-line', 'line-color', roadColor);
 
       const jSrc = map.getSource('mazzaroth-journey-src');
@@ -926,6 +1084,46 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       const bSrc = map.getSource('mazzaroth-breadcrumbs-src');
       if (bSrc) {
         bSrc.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: breadcrumbs.length >= 2 ? breadcrumbs.map((b) => [b.lon, b.lat]) : [] }, properties: {} });
+      }
+      const mSrc = map.getSource('mazzaroth-measure-src');
+      if (mSrc) {
+        const feats: any[] = [];
+        if (measurePts.length >= 2) {
+          feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: measurePts }, properties: {} });
+        }
+        if (measurePts.length >= 3) {
+          feats.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...measurePts, measurePts[0]]] }, properties: {} });
+        }
+        mSrc.setData({ type: 'FeatureCollection', features: feats });
+      }
+
+      // Sync draggable numbered Director waypoints + labeled Field Pin markers
+      dynamicMarkersRef.current.forEach((mk) => mk.remove?.());
+      dynamicMarkersRef.current = [];
+      if (ml && typeof ml.Marker === 'function') {
+        directorPts.forEach(([lon, lat], idx) => {
+          const el = document.createElement('div');
+          el.style.cssText = 'width:20px;height:20px;border-radius:9999px;background:#4ECDC4;color:#141218;font:700 10px monospace;display:flex;align-items:center;justify-content:center;border:2px solid #141218;cursor:grab;';
+          el.textContent = String(idx + 1);
+          const mk = new ml.Marker({ element: el, draggable: true }).setLngLat([lon, lat]).addTo(map);
+          mk.on('dragend', () => {
+            const p = mk.getLngLat();
+            setDirectorPts((prev) => prev.map((pt, i) => (i === idx ? [Number(p.lng.toFixed(4)), Number(p.lat.toFixed(4))] : pt)));
+          });
+          dynamicMarkersRef.current.push(mk);
+        });
+        fieldPins.forEach((fp) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.style.cssText = 'padding:1px 5px;background:#141218;color:#F0CC66;border:1px solid #F0CC66;font:700 9px monospace;cursor:pointer;white-space:nowrap;';
+          el.textContent = `[${fp.tag}] ${fp.name}`;
+          el.onclick = (ev) => {
+            ev.stopPropagation();
+            setInspectFeature({ name: fp.name, kind: `Saved ${fp.tag}`, lat: fp.lat, lon: fp.lon });
+          };
+          const mk = new ml.Marker({ element: el }).setLngLat([fp.lon, fp.lat]).addTo(map);
+          dynamicMarkersRef.current.push(mk);
+        });
       }
       const cSrc = map.getSource('mazzaroth-celestial-src');
       if (cSrc) {
@@ -943,7 +1141,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         cSrc.setData({ type: 'FeatureCollection', features: feats });
       }
     } catch {}
-  }, [streetHue, directorPts, activeJourney, breadcrumbs, showCelestialRays, skyAz, selectedPlace]);
+  }, [streetHue, directorPts, activeJourney, breadcrumbs, showCelestialRays, skyAz, selectedPlace, measurePts, fieldPins, layerHighlight]);
 
   const [bottomMenu, setBottomMenu] = useState<'none' | 'tools' | 'pins'>('none');
   const [silvaeFilter, setSilvaeFilter] = useState<'ALL' | 'FIRST-AID' | 'EDIBLE' | 'UTILITY' | 'CAUTION'>('ALL');
@@ -1095,6 +1293,43 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           </button>
         </div>
 
+        {/* Hardware-Friendly Navigation Controls: Zoom +/-, Compass N, 2D/3D Pitch, Scale Bar & God's-Eye HUD */}
+        <div className="flex items-center gap-1.5 font-mono text-[0.58rem]">
+          <div className={`flex items-center border ${
+            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
+          }`}>
+            <button onClick={() => mapInstanceRef.current?.zoomIn?.({ duration: 250 })} title="Zoom In" className="px-2 py-1 hover:text-[#F0CC66] font-bold">+</button>
+            <button onClick={() => mapInstanceRef.current?.zoomOut?.({ duration: 250 })} title="Zoom Out" className="px-2 py-1 border-x border-current/20 hover:text-[#F0CC66] font-bold">−</button>
+            <button onClick={() => mapInstanceRef.current?.easeTo?.({ bearing: 0, pitch: 0, duration: 400 })} title="Reset North-Up" className="px-2 py-1 border-r border-current/20 hover:text-[#4ECDC4]">
+              N {hudTelemetry.bearing}°
+            </button>
+            <button
+              onClick={() => mapInstanceRef.current?.easeTo?.({ pitch: hudTelemetry.pitch > 15 ? 0 : 48, duration: 450 })}
+              title="Toggle 2D / 3D Terrain Tilt"
+              className={`px-2 py-1 font-bold ${hudTelemetry.pitch > 15 ? 'text-[#4ECDC4]' : ''}`}
+            >
+              {hudTelemetry.pitch > 15 ? '3D' : '2D'}
+            </button>
+          </div>
+          {(() => {
+            const kmBar = Math.max(0.2, Math.round((40075 * Math.cos((hudTelemetry.lat * Math.PI) / 180)) / (2 ** hudTelemetry.zoom * 8) * 10) / 10);
+            return (
+              <div className={`px-2 py-1 border flex items-center gap-1.5 ${
+                isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/90 border-[#EBE4D6]/25 text-[#F2ECE1]'
+              }`}>
+                <span className="inline-block w-8 h-1 border-x border-b border-current" />
+                <span>{kmBar >= 1 ? `${Math.round(kmBar)}km` : `${Math.round(kmBar * 1000)}m`}</span>
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className={`px-2 py-0.5 border font-mono text-[0.52rem] tracking-wider ${
+          isCream ? 'bg-[#EFE1C6]/85 border-[#2B241C]/40 text-[#221C16]' : 'bg-[#141218]/85 border-[#EBE4D6]/20 text-[#F2ECE1]/80'
+        }`}>
+          {hudTelemetry.lat.toFixed(3)}°, {hudTelemetry.lon.toFixed(3)}° · Z{hudTelemetry.zoom} · {offlineOnly ? 'OFFLINE' : 'HYBRID ONLINE'}
+        </div>
+
         {mapMode === 'streets' && (
           <div className={`flex items-center gap-1 border p-1 ${
             isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/25 text-[#F2ECE1]'
@@ -1141,6 +1376,24 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 placeholder="Filter country / region pack..."
                 className="w-full px-2 py-1 border border-current/25 bg-transparent font-mono text-[0.6rem] focus:outline-none focus:border-[#F0CC66]"
               />
+              <button
+                onClick={async () => {
+                  const b = mapInstanceRef.current?.getBounds?.();
+                  if (!b) return;
+                  const bbox = `${b.getWest().toFixed(2)},${b.getSouth().toFixed(2)},${b.getEast().toFixed(2)},${b.getNorth().toFixed(2)}`;
+                  const name = `view-${Math.round(hudTelemetry.lat)}-${Math.round(hudTelemetry.lon)}`;
+                  setPackError(null);
+                  try {
+                    await api.startMapFetch(bbox, name, 13);
+                    setPacks((prev) => [{ id: name, name: `Custom View (${name}.pmtiles)`, sizeMb: 45, downloaded: false, progress: 25, centerLat: hudTelemetry.lat, centerLon: hudTelemetry.lon }, ...prev]);
+                  } catch (e: any) {
+                    setPackError(e?.message || 'Connect online to fetch current viewport.');
+                  }
+                }}
+                className="w-full py-1 border border-[#4ECDC4]/60 text-[#4ECDC4] hover:bg-[#4ECDC4]/15 font-mono text-[0.58rem] font-bold uppercase"
+              >
+                ⌖ FETCH CURRENT VIEWPORT
+              </button>
               {packError && <div className="text-[0.55rem] font-mono text-rose-400">{packError}</div>}
               {visiblePacks.map((pk) => {
                 const pct = pk.downloaded ? Math.max(4, Math.min(100, Math.round((pk.sizeMb / totalMb) * 100))) : pk.progress;
@@ -1209,6 +1462,96 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         })()}
       </div>
 
+      {/* Tap-to-Inspect Vector Feature Card */}
+      {inspectFeature && (
+        <div className={`absolute top-24 left-1/2 -translate-x-1/2 z-20 border p-2.5 shadow-2xl w-72 space-y-1.5 font-mono text-[0.6rem] ${
+          isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/35 text-[#F2ECE1]'
+        }`}>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="font-bold text-xs text-[#F0CC66]">{inspectFeature.name}</div>
+              <div className="opacity-70 uppercase text-[0.52rem]">{inspectFeature.kind} · {inspectFeature.lat.toFixed(4)}°, {inspectFeature.lon.toFixed(4)}°</div>
+            </div>
+            <button onClick={() => setInspectFeature(null)} className="px-1 border border-current/25">✕</button>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            <button
+              onClick={() => {
+                focusPlace({ id: `ins-${Date.now()}`, name: inspectFeature.name, country: inspectFeature.kind, lat: inspectFeature.lat, lon: inspectFeature.lon, kind: 'city' }, true);
+                setInspectFeature(null);
+              }}
+              className="px-2 py-0.5 border border-[#4ECDC4]/50 text-[#4ECDC4] uppercase"
+            >
+              + ROUTE STOP
+            </button>
+            <button
+              onClick={() => {
+                setPendingPin({ lat: inspectFeature.lat, lon: inspectFeature.lon, name: inspectFeature.name, tag: 'CAMP' });
+                setInspectFeature(null);
+              }}
+              className="px-2 py-0.5 border border-[#F0CC66]/50 text-[#F0CC66] uppercase"
+            >
+              + SAVE PIN
+            </button>
+            <button
+              onClick={() => sendToHermes(inspectFeature.lat, inspectFeature.lon, 'INFO', inspectFeature.name)}
+              className="px-2 py-0.5 border border-rose-400/50 text-rose-300 uppercase"
+            >
+              HERMES TX
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Named Pin Inline Prompt */}
+      {pendingPin && (
+        <div className={`absolute top-24 left-1/2 -translate-x-1/2 z-20 border p-3 shadow-2xl w-72 space-y-2 font-mono text-[0.6rem] ${
+          isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
+        }`}>
+          <div className="font-bold uppercase text-[#F0CC66]">NAME FIELD PIN</div>
+          <input
+            type="text"
+            value={pendingPin.name}
+            onChange={(e) => setPendingPin({ ...pendingPin, name: e.target.value })}
+            className="w-full px-2 py-1 border border-current/30 bg-transparent text-xs focus:outline-none focus:border-[#F0CC66]"
+          />
+          <div className="flex gap-1">
+            {(['CAMP', 'WATER', 'LOOKOUT', 'STAR'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setPendingPin({ ...pendingPin, tag: t })}
+                className={`flex-1 py-0.5 border text-[0.52rem] ${pendingPin.tag === t ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 text-[#4ECDC4] font-bold' : 'border-current/20'}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end gap-1.5">
+            <button onClick={() => setPendingPin(null)} className="px-2 py-0.5 border border-current/25">CANCEL</button>
+            <button
+              onClick={() => {
+                const newPin = { id: `fp-${Date.now()}`, ...pendingPin };
+                setFieldPins((prev) => {
+                  const next = [...prev, newPin];
+                  try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
+                  return next;
+                });
+                setPendingPin(null);
+              }}
+              className="px-2 py-0.5 border border-[#6FE0A4] bg-[#6FE0A4] text-[#141218] font-bold"
+            >
+              SAVE PIN
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hermesToast && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 border border-[#4ECDC4] bg-[#141218]/95 text-[#4ECDC4] font-mono text-[0.58rem] shadow-xl">
+          {hermesToast}
+        </div>
+      )}
+
       {/* Minimal Single-Line Bottom Navigation Bar + Popover Drawers */}
       <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3 py-1.5 flex items-center gap-2.5 font-mono text-[0.6rem] shadow-xl max-w-[94vw] ${
         isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/35 text-[#F2ECE1]'
@@ -1222,12 +1565,23 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           className="hidden"
         />
 
-        {/* Compact Route Summary */}
+        {/* Compact Route / Measure Summary */}
         <div className="flex items-center gap-1.5 truncate max-w-[260px]">
-          <span className={`font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-            {pins.map((p) => p.name).join(' → ')}
-          </span>
-          <span className="opacity-70 shrink-0">· {distanceKm.toLocaleString()}km · {hikeHours}h</span>
+          {measurePts.length >= 2 ? (
+            <span className="font-bold text-[#f59e0b] truncate">
+              MEASURE: {measurePts.reduce((s, p, i) => (i === 0 ? 0 : s + haversineKm(measurePts[i - 1][1], measurePts[i - 1][0], p[1], p[0])), 0).toFixed(2)}km
+              {measurePts.length >= 3 ? ` · ${polygonAreaHectares(measurePts).toFixed(1)}ha` : ''}
+            </span>
+          ) : pins.length === 0 && directorPts.length === 0 ? (
+            <span className="opacity-75 truncate">Tap map to inspect · Search or TOOLS → DRAW</span>
+          ) : (
+            <>
+              <span className={`font-bold truncate ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                {directorPts.length >= 2 ? `Route (${directorPts.length} pts)` : pins.map((p) => p.name).join(' → ')}
+              </span>
+              <span className="opacity-70 shrink-0">· {distanceKm.toLocaleString()}km · {hikeHours}h</span>
+            </>
+          )}
         </div>
 
         {/* Mode Toggle: Clean Offline Map vs Biblical Atlas */}
@@ -1420,6 +1774,26 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               >
                 ☀/☾ RAYS
               </button>
+              <button
+                onClick={() => { setMeasureMode((m) => !m); setDirectorMode(false); setBottomMenu('none'); }}
+                className={`px-2 py-1 border text-[0.55rem] uppercase ${measureMode ? 'border-[#f59e0b] text-[#f59e0b]' : 'border-current/30'}`}
+              >
+                {measureMode ? `MEASURE: ON (${measurePts.length})` : 'MEASURE'}
+              </button>
+              {measurePts.length > 0 && (
+                <button onClick={() => { setMeasurePts([]); setMeasureMode(false); }} className="px-2 py-1 border border-amber-400/50 text-amber-300 text-[0.55rem] uppercase">
+                  CLR MEAS
+                </button>
+              )}
+              {(['all', 'water', 'woods', 'roads'] as const).map((lh) => (
+                <button
+                  key={lh}
+                  onClick={() => setLayerHighlight(lh)}
+                  className={`px-1.5 py-1 border text-[0.52rem] uppercase ${layerHighlight === lh ? 'border-[#4ECDC4] text-[#4ECDC4] font-bold' : 'border-current/20 opacity-65'}`}
+                >
+                  {lh === 'all' ? 'LAYERS:ALL' : lh}
+                </button>
+              ))}
               <button
                 onClick={() => setGpsTracking((g) => !g)}
                 className={`px-2 py-1 border text-[0.55rem] uppercase ${gpsTracking ? 'border-rose-400 text-rose-300' : 'border-current/30'}`}
@@ -1775,6 +2149,26 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 </button>
               ))}
             </div>
+            {(() => {
+              const trend = baroTrendAnalysis(baroLog);
+              return (
+                <div className="pt-1.5 border-t border-current/20 flex items-center justify-between gap-2">
+                  <span className={`text-[0.54rem] ${trend.warn ? 'text-rose-400 font-bold' : 'opacity-80'}`}>
+                    {trend.label} ({trend.delta3h >= 0 ? '+' : ''}{trend.delta3h} hPa/3h · {baroLog.length} logs)
+                  </span>
+                  <button
+                    onClick={() => {
+                      const next = [...baroLog.slice(-47), { ts: Date.now(), hpa: pressureHpa }];
+                      setBaroLog(next);
+                      try { localStorage.setItem('mazzaroth_baro_log', JSON.stringify(next)); } catch {}
+                    }}
+                    className="px-2 py-0.5 border border-[#F0CC66]/60 text-[#F0CC66] text-[0.52rem] uppercase"
+                  >
+                    LOG
+                  </button>
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
