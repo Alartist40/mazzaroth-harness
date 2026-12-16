@@ -8,6 +8,7 @@ import { usePersistedState } from '../hooks/usePersistedState';
 import { awardHabitsXp } from '../utils/habitsReward';
 import { playClick, playSuccess, playToggle } from '../utils/sfx';
 import { EXPANDED_STUDY_CARDS as STUDY_CARDS, getRankForXp, playBeatPulse } from '../utils/orionData';
+import { SpeakOnBeatGame } from '../components/SpeakOnBeatGame';
 
 const HabitsWorkspace = lazy(() => import('./HabitsWorkspace'));
 
@@ -761,26 +762,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
         )}
 
         {tab === 'beat' && (
-          <div className={`border p-6 max-w-3xl mx-auto space-y-5 text-center ${cardCls}`}>
-            <div className="font-mono text-xs uppercase opacity-75">{beatCue}</div>
-            <div className="flex justify-center gap-4">
-              {[0, 1, 2, 3].map((b) => (
-                <div key={b} className={`w-14 h-14 rounded-full border-2 flex items-center justify-center font-mono font-bold transition-transform ${beatActive && beatStep === b ? (b === 3 ? 'scale-125 bg-[#F0CC66] text-[#141218] border-[#F0CC66]' : 'scale-110 bg-[#4ECDC4]/30 border-[#4ECDC4]') : 'border-current/25 opacity-50'}`}>
-                  {b === 3 ? 'SPEAK' : b + 1}
-                </div>
-              ))}
-            </div>
-            <div className="text-3xl font-extrabold tracking-wider">"{BEAT_WORDS[beatScore % BEAT_WORDS.length]}"</div>
-            <div className="flex flex-wrap justify-center gap-2 items-center">
-              {([80, 100, 120] as const).map((b) => (
-                <button key={b} onClick={() => setBeatBpm(b)} className={`px-2 py-1 border font-mono text-[10px] ${beatBpm === b ? 'border-[#4ECDC4] text-[#4ECDC4] font-bold' : 'border-current/25 opacity-70'}`}>
-                  {b} BPM
-                </button>
-              ))}
-              <button onClick={() => setBeatActive((a) => !a)} className={`px-4 py-2 border font-mono text-xs font-bold ${btnCls}`}>{beatActive ? '■ STOP METRONOME' : '▶ START BEAT'}</button>
-              <button onClick={() => { if (beatActive && beatStep >= 2) { if (!muted) playSuccess(); setBeatScore((s) => s + 1); setBeatCue('★ ON BEAT! +5 XP'); recordSubjectXp(subject, 5, 'Speak to Beat'); } else { if (!muted) playClick(); setBeatCue('WAIT FOR BEAT 4 (GOLD)!'); } }} className={`px-5 py-2 border font-mono text-xs font-bold ${btnCls}`}>TAP / SPEAK HIT ({beatScore})</button>
-            </div>
-          </div>
+          <SpeakOnBeatGame muted={muted} onScore={(pts) => recordSubjectXp(subject, pts, 'Say the Word on Beat')} />
         )}
 
         {tab === 'armory' && (
