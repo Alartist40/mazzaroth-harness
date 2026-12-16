@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as api from '../api';
-import { SketchedCard } from './ArchitecturalFrame';
+import { SketchedCard, PILLAR_PASTELS } from './ArchitecturalFrame';
 
 export const CommunityLauncherCards: React.FC<{
   isDark: boolean;
@@ -27,85 +27,130 @@ export const CommunityLauncherCards: React.FC<{
   const showArtcraft = !q || 'artcraft creative suite storytold apache'.includes(q);
   const showGodsEye = !q || "god's eye view bilawal sidhu mit spatial globe".includes(q);
 
+  const btnCls = isDark
+    ? 'border-[#EBE4D6]/45 bg-[#231F2C]/80 text-[#F2ECE1] hover:bg-[#F2ECE1] hover:text-[#141218]'
+    : 'border-[#2B241C]/65 bg-[#F4E6C9]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]';
+
   return (
     <>
       {showArtcraft && (
-        <SketchedCard isDark={isDark} className="group flex flex-col justify-between p-6 min-h-[250px] transition-all">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-              <span className="px-2 py-0.5 border border-[#4ECDC4]/50 text-[#4ECDC4] font-bold uppercase">
-                COMMUNITY · APACHE-2.0
-              </span>
-              <span className="opacity-65">Built by Storytold</span>
+        <SketchedCard
+          isDark={isDark}
+          pastel={PILLAR_PASTELS.nebula}
+          className="group p-4 h-full min-h-[252px] flex flex-col justify-between cursor-pointer"
+        >
+          <div>
+            {/* Top Version & GitHub Strip */}
+            <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold tracking-wider text-[#4ECDC4]">APACHE-2.0</span>
+                <span className={`px-1.5 py-[1px] border text-[8px] font-mono tracking-widest uppercase ${isDark ? 'border-[#4ECDC4]/45 bg-[#4ECDC4]/10 text-[#4ECDC4]' : 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#2F6F4E]'}`}>
+                  COMMUNITY
+                </span>
+              </div>
+              <a
+                href="https://github.com/storytold/artcraft"
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="opacity-70 hover:opacity-100 tracking-widest uppercase"
+              >
+                GITHUB ↗
+              </a>
             </div>
-            <div className="flex items-center gap-3.5">
-              <div className={`w-12 h-12 border flex items-center justify-center font-mono font-extrabold text-base shrink-0 ${isDark ? 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F0CC66]' : 'border-[#2B241C]/40 bg-[#EAD9B7] text-[#9E5B14]'}`}>
+
+            {/* Icon + Title + Author Badge */}
+            <div className="flex items-start gap-3.5 mb-3.5">
+              <div className={`w-12 h-12 border flex items-center justify-center font-mono font-extrabold text-sm shrink-0 ${isDark ? 'border-[#4ECDC4]/40 bg-[#1B2228] text-[#4ECDC4]' : 'border-[#2B241C]/45 bg-[#EAD9B7] text-[#221C16]'}`}>
                 AC
               </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-extrabold tracking-tight truncate">ArtCraft Creative Suite</h3>
-                <div className="font-mono text-[10px] opacity-65">PhotoCraft · LightCraft · FilmCraft</div>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="font-bold text-[15px] leading-tight tracking-tight truncate">ArtCraft</h2>
+                  <span className={`px-1.5 py-[1px] border text-[8.5px] font-mono tracking-wider uppercase opacity-80 ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}>
+                    BY STORYTOLD
+                  </span>
+                </div>
+                <p className="text-[11px] opacity-70 truncate mt-1.5">PhotoCraft · LightCraft · FilmCraft · GridCraft</p>
               </div>
             </div>
-            <p className="text-xs opacity-80 leading-relaxed">
-              Modular Rust creative apps with its own Craft Launcher &amp; updater. Independent open-source project provided without warranty.
+
+            <p className="text-[11.5px] leading-relaxed opacity-85 line-clamp-2 min-h-[2.4rem] mb-3">
+              Modular Rust creative suite with its own Craft Launcher &amp; updater. Independent open-source project provided without warranty.
             </p>
+            <div className="text-[10px] font-mono opacity-55 mb-3">Source: getartcraft.com/apps</div>
           </div>
 
-          <div className="pt-4 flex items-center gap-2">
+          <div className="pt-1 flex items-center gap-1.5">
             <a
               href="https://getartcraft.com/apps"
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex-1 py-2 text-center border font-mono text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                isCream ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]' : 'border-[#F0CC66] text-[#F0CC66] hover:bg-[#F0CC66]/15'
-              }`}
+              className={`flex-1 py-1.5 px-2.5 border text-center text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all ${btnCls}`}
             >
-              OPEN ARTCRAFT ↗
-            </a>
-            <a
-              href="https://github.com/storytold/artcraft"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`px-3 py-2 border font-mono text-[10px] uppercase ${isDark ? 'border-[#EBE4D6]/25 hover:border-[#EBE4D6]' : 'border-[#2B241C]/45'}`}
-            >
-              REPO
+              OPEN ↗
             </a>
           </div>
         </SketchedCard>
       )}
 
       {showGodsEye && (
-        <SketchedCard isDark={isDark} className="group flex flex-col justify-between p-6 min-h-[250px] transition-all">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-              <span className="px-2 py-0.5 border border-[#6FE0A4]/50 text-[#6FE0A4] font-bold uppercase">
-                COMMUNITY · MIT (CODE)
-              </span>
-              <span className="opacity-65">Built by Bilawal Sidhu</span>
+        <SketchedCard
+          isDark={isDark}
+          pastel={PILLAR_PASTELS.astrolabe}
+          className="group p-4 h-full min-h-[252px] flex flex-col justify-between cursor-pointer"
+        >
+          <div>
+            {/* Top Version & GitHub Strip */}
+            <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold tracking-wider text-[#6FE0A4]">MIT (CODE)</span>
+                <span className={`px-1.5 py-[1px] border text-[8px] font-mono tracking-widest uppercase ${isDark ? 'border-[#6FE0A4]/45 bg-[#6FE0A4]/10 text-[#6FE0A4]' : 'border-[#2F6F4E]/60 bg-[#2F6F4E]/15 text-[#2F6F4E]'}`}>
+                  COMMUNITY
+                </span>
+              </div>
+              <a
+                href="https://github.com/bilawalsidhu/gods-eye-view"
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="opacity-70 hover:opacity-100 tracking-widest uppercase"
+              >
+                GITHUB ↗
+              </a>
             </div>
-            <div className="flex items-center gap-3.5">
-              <div className={`w-12 h-12 border flex items-center justify-center font-mono font-extrabold text-base shrink-0 ${isDark ? 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#4ECDC4]' : 'border-[#2B241C]/40 bg-[#EAD9B7] text-[#2F6F4E]'}`}>
+
+            {/* Icon + Title + Author Badge */}
+            <div className="flex items-start gap-3.5 mb-3.5">
+              <div className={`w-12 h-12 border flex items-center justify-center font-mono font-extrabold text-sm shrink-0 ${isDark ? 'border-[#6FE0A4]/40 bg-[#182320] text-[#6FE0A4]' : 'border-[#2B241C]/45 bg-[#EAD9B7] text-[#2F6F4E]'}`}>
                 GE
               </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-extrabold tracking-tight truncate">God&apos;s Eye View</h3>
-                <div className="font-mono text-[10px] text-[#4ECDC4]">
-                  {status?.gods_eye_running
-                    ? '● RUNNING (:5179)'
-                    : status?.gods_eye_installed
-                    ? `INSTALLED (${status.gods_eye_sha || 'main'})`
-                    : 'NOT INSTALLED'}
+              <div className="min-w-0 flex-1 pt-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="font-bold text-[15px] leading-tight tracking-tight truncate">God&apos;s Eye View</h2>
+                  <span className={`px-1.5 py-[1px] border text-[8.5px] font-mono tracking-wider uppercase opacity-80 ${isDark ? 'border-[#EBE4D6]/25' : 'border-[#2B241C]/45'}`}>
+                    BY BILAWAL SIDHU
+                  </span>
                 </div>
+                <p className="text-[11px] opacity-70 truncate mt-1.5">3D Spatial Globe · Flights · Satellites · Quakes</p>
               </div>
             </div>
-            <p className="text-xs opacity-80 leading-relaxed">
-              3D spatial globe (flights, vessels, satellites). Syncs from official GitHub repo; third-party dataset terms apply.
+
+            <p className="text-[11.5px] leading-relaxed opacity-85 line-clamp-2 min-h-[2.4rem] mb-3">
+              Interactive 3D spatial intelligence simulator. Syncs directly from official GitHub; third-party dataset terms apply.
             </p>
-            {msg && <div className="font-mono text-[10px] text-[#F0CC66] truncate">{msg}</div>}
+            <div className="text-[10px] font-mono opacity-65 mb-3 truncate">
+              {msg
+                ? msg
+                : status?.gods_eye_running
+                ? 'Status: ● RUNNING (:5179)'
+                : status?.gods_eye_installed
+                ? `Installed: ${status.gods_eye_sha || 'main'}`
+                : 'Status: Ready to install'}
+            </div>
           </div>
 
-          <div className="pt-4 flex flex-wrap items-center gap-1.5">
+          <div className="pt-1 flex items-center gap-1.5">
             {status?.gods_eye_installed ? (
               <>
                 <button
@@ -119,7 +164,7 @@ export const CommunityLauncherCards: React.FC<{
                       setMsg(e?.message || 'Launch failed');
                     }
                   }}
-                  className="flex-1 py-2 bg-[#F0CC66] text-[#141218] font-mono text-[11px] font-bold uppercase tracking-wider"
+                  className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all ${btnCls}`}
                 >
                   {status.gods_eye_running ? 'OPEN TAB ↗' : 'LAUNCH ↗'}
                 </button>
@@ -130,7 +175,7 @@ export const CommunityLauncherCards: React.FC<{
                       setMsg('Stopped cleanly.');
                       refresh();
                     }}
-                    className="px-2.5 py-2 border border-rose-400 text-rose-300 font-mono text-[10px] font-bold uppercase"
+                    className={`p-1.5 border font-mono text-[10px] font-bold uppercase ${isDark ? 'border-rose-400/60 text-rose-300 hover:bg-rose-400/15' : 'border-rose-600 text-rose-700'}`}
                     title="Stop background server"
                   >
                     STOP ■
@@ -151,10 +196,10 @@ export const CommunityLauncherCards: React.FC<{
                       setBusy(false);
                     }
                   }}
-                  className="px-2.5 py-2 border border-[#6FE0A4]/60 text-[#6FE0A4] font-mono text-[10px] font-bold uppercase disabled:opacity-50"
-                  title="Update from official GitHub"
+                  className={`p-1.5 border font-mono text-xs leading-none flex items-center justify-center ${isDark ? 'border-[#EBE4D6]/25 hover:border-[#6FE0A4]' : 'border-[#2B241C]/45'}`}
+                  title="Update from GitHub"
                 >
-                  {busy ? '...' : '↻'}
+                  {busy ? '…' : '↻'}
                 </button>
               </>
             ) : (
@@ -173,19 +218,11 @@ export const CommunityLauncherCards: React.FC<{
                     setBusy(false);
                   }
                 }}
-                className="flex-1 py-2 border border-[#6FE0A4] text-[#6FE0A4] font-mono text-[11px] font-bold uppercase hover:bg-[#6FE0A4]/15 disabled:opacity-50"
+                className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all disabled:opacity-50 ${btnCls}`}
               >
                 {busy ? 'INSTALLING...' : 'INSTALL'}
               </button>
             )}
-            <a
-              href="https://github.com/bilawalsidhu/gods-eye-view"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`px-2.5 py-2 border font-mono text-[10px] uppercase ${isDark ? 'border-[#EBE4D6]/25 hover:border-[#EBE4D6]' : 'border-[#2B241C]/45'}`}
-            >
-              REPO
-            </a>
           </div>
         </SketchedCard>
       )}
