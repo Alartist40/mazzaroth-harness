@@ -57,6 +57,8 @@ export type BlockKind =
   | 'correlation'
   | 'treemap'
   | 'radar'
+  | 'pivot'
+  | 'regression'
   | 'sql'
   | 'python';
 
@@ -205,6 +207,21 @@ function LiveSqlBlock() {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          { label: 'Vault Breakdown', q: 'SELECT folder, COUNT(*) AS nodes FROM nodes GROUP BY folder ORDER BY nodes DESC LIMIT 12;' },
+          { label: 'Recent Ingestions', q: 'SELECT title, folder, updated_at FROM nodes ORDER BY updated_at DESC LIMIT 15;' },
+          { label: 'Habit Completion', q: 'SELECT habit_key, COUNT(*) AS logs FROM habit_logs GROUP BY habit_key ORDER BY logs DESC LIMIT 12;' },
+        ].map((p) => (
+          <button
+            key={p.label}
+            onClick={() => setSql(p.q)}
+            className="px-2 py-1 bg-[#15111E] hover:bg-[#1F192E] border border-[#2D263E] text-[10px] font-mono uppercase text-[#4ECDC4]"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <input
           value={sql}
@@ -378,6 +395,14 @@ export default function DataScienceWorkstation() {
       radar: {
         title: customTitle || 'Multi-Metric Radar Profile',
         subtitle: 'Compares normalized performance across multiple numeric axes simultaneously.',
+      },
+      pivot: {
+        title: customTitle || 'Visual Group-By Pivot Table',
+        subtitle: 'Aggregates Count, Sum, Avg, Min & Max grouped by any categorical dimension.',
+      },
+      regression: {
+        title: customTitle || 'Linear Regression & R² Scatter Lab',
+        subtitle: 'Computes slope, intercept, Pearson r, and R² fit between two numeric columns.',
       },
       sql: {
         title: customTitle || 'Live mazzaroth.db SQL Query',
@@ -742,6 +767,36 @@ export default function DataScienceWorkstation() {
               >
                 {showDataPreview ? 'Hide Table' : `Peek Table (${reactiveRows.length})`}
               </button>
+              <button
+                onClick={() => {
+                  const seen = new Set<string>();
+                  const cleaned: DataRow[] = [];
+                  for (const r of activeDataset.rows) {
+                    const next: DataRow = { id: r.id };
+                    for (const [k, v] of Object.entries(r)) {
+                      if (k === 'id') continue;
+                      if (typeof v === 'string') {
+                        const t = v.trim();
+                        next[k] = t !== '' && !Number.isNaN(Number(t)) ? Number(t) : t;
+                      } else {
+                        next[k] = v;
+                      }
+                    }
+                    const sig = JSON.stringify({ ...next, id: 0 });
+                    if (!seen.has(sig)) {
+                      seen.add(sig);
+                      cleaned.push(next);
+                    }
+                  }
+                  const removed = activeDataset.rows.length - cleaned.length;
+                  setDatasets((prev) => prev.map((d) => (d.id === activeDataset.id ? { ...d, rows: cleaned } : d)));
+                  notify(`CLEANED: TRIMMED & REMOVED ${removed} DUPLICATE ROW(S)`);
+                }}
+                title="Trim whitespace, coerce numbers & drop duplicate rows"
+                className="px-2.5 py-1 bg-[#1A1526] hover:bg-[#231D33] border border-[#2D263E] hover:border-[#4ECDC4] text-[10px] font-mono uppercase text-[#4ECDC4]"
+              >
+                Trim & Dedupe
+              </button>
             </div>
           </div>
 
@@ -856,13 +911,13 @@ export default function DataScienceWorkstation() {
                           ))}
                         </select>
 
-                        {block.kind === 'sankey' && (
+                        {(block.kind === 'sankey' || block.kind === 'regression') && (
                           <select
                             value={block.secondaryCol}
                             onChange={(e) =>
                               updateBlock(block.id, { secondaryCol: e.target.value })
                             }
-                            title="Target Flow Dimension"
+                            title={block.kind === 'regression' ? 'X Axis Numeric Column' : 'Target Flow Dimension'}
                             className="bg-[#0D0A12] border border-[#2D263E] text-[#4ECDC4] text-[11px] font-mono px-2 py-1 focus:outline-none focus:border-[#F3C64F]"
                           >
                             {allCols.map((c) => (
@@ -1505,6 +1560,82 @@ export default function DataScienceWorkstation() {
                     })()}
                     {/* 8. LIVE MAZZAROTH.DB SQL QUERY BLOCK */}
                     {block.kind === 'sql' && <LiveSqlBlock />}
+                    {/* 9. VISUAL GROUP-BY PIVOT TABLE */}
+                    {block.kind === 'pivot' && (() => {
+                      const groups = new Map<string, number[]>();
+                      for (const r of reactiveRows) {
+                        const k = String(r[block.groupCol] ?? 'N/A');
+                        const v = Number(r[block.metricCol]);
+                        if (!Number.isFinite(v)) continue;
+                        if (!groups.has(k)) groups.set(k, []);
+                        groups.get(k)!.push(v);
+                      }
+                      const rowsOut = Array.from(groups.entries()).map(([k, vals]) => {
+                        const sum = vals.reduce((a, b) => a + b, 0);
+                        return { k, count: vals.length, sum, avg: sum / vals.length, min: Math.min(...vals), max: Math.max(...vals) };
+                      }).sort((a, b) => b.sum - a.sum);
+                      return (
+                        <div className="overflow-x-auto max-h-64 border border-[#262035]">
+                          <table className="w-full text-left font-mono text-xs border-collapse">
+                            <thead className="bg-[#1A1526] text-[#F3C64F] sticky top-0">
+                              <tr>
+                                <th className="p-2 border-b border-r border-[#262035]">{block.groupCol}</th>
+                                <th className="p-2 border-b border-r border-[#262035]">COUNT</th>
+                                <th className="p-2 border-b border-r border-[#262035]">SUM ({block.metricCol})</th>
+                                <th className="p-2 border-b border-r border-[#262035]">AVG</th>
+                                <th className="p-2 border-b border-r border-[#262035]">MIN</th>
+                                <th className="p-2 border-b border-[#262035]">MAX</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {rowsOut.map((r) => (
+                                <tr key={r.k} className="border-b border-[#1D1829] hover:bg-[#1C1629]">
+                                  <td className="p-2 border-r border-[#1D1829] text-white font-bold">{r.k}</td>
+                                  <td className="p-2 border-r border-[#1D1829] text-[#8F87A3]">{r.count}</td>
+                                  <td className="p-2 border-r border-[#1D1829] text-[#F3C64F]">{r.sum.toFixed(2)}</td>
+                                  <td className="p-2 border-r border-[#1D1829] text-[#4ECDC4]">{r.avg.toFixed(2)}</td>
+                                  <td className="p-2 border-r border-[#1D1829] text-[#C8C2D6]">{r.min.toFixed(2)}</td>
+                                  <td className="p-2 text-[#C8C2D6]">{r.max.toFixed(2)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    })()}
+                    {/* 10. LINEAR REGRESSION & R² SCATTER LAB */}
+                    {block.kind === 'regression' && (() => {
+                      const xCol = block.secondaryCol && numCols.includes(block.secondaryCol) ? block.secondaryCol : (numCols[1] || block.metricCol);
+                      const pts = reactiveRows
+                        .map((r) => ({ x: Number(r[xCol]), y: Number(r[block.metricCol]) }))
+                        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+                      if (pts.length < 2) return <div className="text-xs font-mono text-[#8F87A3]">Need ≥ 2 numeric points.</div>;
+                      const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+                      const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+                      let sxy = 0, sxx = 0, syy = 0;
+                      for (const p of pts) { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; syy += (p.y - my) ** 2; }
+                      const slope = sxx ? sxy / sxx : 0;
+                      const intercept = my - slope * mx;
+                      const r = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
+                      const r2 = r * r;
+                      const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x)) || minX + 1;
+                      const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y)) || minY + 1;
+                      const sx = (v: number) => 24 + ((v - minX) / (maxX - minX || 1)) * 452;
+                      const sy = (v: number) => 156 - ((v - minY) / (maxY - minY || 1)) * 132;
+                      return (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap gap-3 text-[11px] font-mono">
+                            <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#F3C64F]">y = {slope.toFixed(3)}x + {intercept.toFixed(2)}</span>
+                            <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#4ECDC4]">R² = {r2.toFixed(3)}</span>
+                            <span className="px-2 py-1 bg-[#0D0A12] border border-[#262035] text-[#C8C2D6]">r = {r.toFixed(3)} ({xCol} → {block.metricCol})</span>
+                          </div>
+                          <svg viewBox="0 0 500 180" className="w-full h-44 bg-[#0D0A12] border border-[#262035]">
+                            <line x1={sx(minX)} y1={sy(slope * minX + intercept)} x2={sx(maxX)} y2={sy(slope * maxX + intercept)} stroke="#F3C64F" strokeWidth="2" strokeDasharray="4 3" />
+                            {pts.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="4" fill="#4ECDC4" fillOpacity="0.85" />)}
+                          </svg>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -1551,8 +1682,6 @@ export default function DataScienceWorkstation() {
                         {block.pythonOutput}
                       </pre>
                     )}
-                    {/* 8. LIVE MAZZAROTH.DB SQL QUERY BLOCK */}
-                    {block.kind === 'sql' && <LiveSqlBlock />}
                   </div>
                 )}
               </article>
@@ -1575,6 +1704,8 @@ export default function DataScienceWorkstation() {
                 { kind: 'forecast', label: 'What-If Forecast' },
                 { kind: 'sankey', label: 'Sankey Flow' },
                 { kind: 'correlation', label: 'Correlation Matrix' },
+                { kind: 'pivot', label: 'Pivot Table' },
+                { kind: 'regression', label: 'Regression R²' },
                 { kind: 'python', label: 'Python Script' },
               ] as const
             ).map((btn) => (
