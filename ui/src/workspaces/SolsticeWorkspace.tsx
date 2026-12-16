@@ -90,9 +90,19 @@ const SolsticeWorkspace: React.FC<{
             </div>
           )}
         </div>
-        <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">
-          ACADEMY ({sub === 'learn' ? (isJa ? '読書＆教材' : 'READING & SOURCES') : (isJa ? 'クイズ＆暗記カード' : 'QUIZZES & FLASHCARDS')})
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className={`px-2 py-0.5 border font-mono text-[9px] uppercase ${isCream ? 'border-[#2B241C]/45 text-[#221C16] hover:bg-[#D7C094]/50' : 'border-[#EBE4D6]/25 text-[#F0CC66] hover:border-[#F0CC66]'}`}
+            title="Print Study / Honor Completion Certificate"
+          >
+            PRINT CERT
+          </button>
+          <span className="font-mono text-[0.58rem] opacity-70 uppercase tracking-widest">
+            ACADEMY ({sub === 'learn' ? (isJa ? '読書＆教材' : 'READING & SOURCES') : (isJa ? 'クイズ＆暗記カード' : 'QUIZZES & FLASHCARDS')})
+          </span>
+        </div>
       </div>
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#07050c] text-[#988eb0] font-mono text-xs">Loading Academy...</div>}>

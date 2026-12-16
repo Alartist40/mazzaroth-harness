@@ -1187,6 +1187,8 @@ export default function HymnalApp() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [activeNoteIndex, setActiveNoteIndex] = useState<number | null>(null);
+  const [loopPhrase, setLoopPhrase] = useState<boolean>(false);
+  const loopStartRef = useRef<number>(0);
   const [bpm, setBpm] = useState<number>(HYMNAL_CATALOG[0].defaultTempo);
   const [harmonyMode, setHarmonyMode] = useState<boolean>(true);
   const [activeChordPad, setActiveChordPad] = useState<string | null>(null);
@@ -1348,13 +1350,19 @@ export default function HymnalApp() {
     }
 
     hymnTimerRef.current = window.setTimeout(() => {
-      setActiveNoteIndex(idx + 1);
+      const nextIdx = idx + 1;
+      const loopEnd = Math.min(notes.length, loopStartRef.current + 8);
+      if (loopPhrase && nextIdx >= loopEnd) {
+        setActiveNoteIndex(loopStartRef.current);
+      } else {
+        setActiveNoteIndex(nextIdx);
+      }
     }, dur * 1000);
 
     return () => {
       if (hymnTimerRef.current) window.clearTimeout(hymnTimerRef.current);
     };
-  }, [isPlaying, activeNoteIndex, editableNotes, selectedHymn, bpm, transpose, harmonyMode, instrument]);
+  }, [isPlaying, activeNoteIndex, editableNotes, selectedHymn, bpm, transpose, harmonyMode, instrument, loopPhrase]);
 
   useEffect(() => {
     if (activeTab !== 'keyboard') return;
@@ -1789,6 +1797,22 @@ export default function HymnalApp() {
                     title="Export current score as Standard MIDI (.mid)"
                   >
                     EXPORT .MID
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !loopPhrase;
+                      if (next) loopStartRef.current = activeNoteIndex ?? 0;
+                      setLoopPhrase(next);
+                    }}
+                    className={`px-2.5 py-1.5 text-[10px] font-mono uppercase border transition-colors ${
+                      loopPhrase
+                        ? 'border-[#58C4B6] bg-[#58C4B6]/15 text-[#58C4B6]'
+                        : 'border-[#2E2A33] bg-[#141216] text-[#A8A2AD] hover:border-[#58C4B6]'
+                    }`}
+                    title="Choir Practice Loop: repeat 8-note phrase from current beat"
+                  >
+                    {loopPhrase ? '↻ LOOPING 8' : '↻ LOOP 8'}
                   </button>
                   <button
                     onClick={() => setShowSymbolPalette((s) => !s)}

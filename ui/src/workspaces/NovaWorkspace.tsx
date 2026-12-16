@@ -564,6 +564,18 @@ const NovaWorkspace: React.FC = () => {
                 <button onClick={() => sceneFileRef.current?.click()} className={`px-2 py-1 border font-bold ${panelCls}`}>
                   LOAD .MZSCENE
                 </button>
+                <button
+                  onClick={() => {
+                    const maxSpan = scene.reduce((m, n) => Math.max(m, (Math.abs(n.x) + n.scale) * 40, (Math.abs(n.z) + n.scale) * 40), 0);
+                    const maxH = scene.reduce((m, n) => Math.max(m, (n.y + 1.5 + n.scale) * 40), 0);
+                    const fits = maxSpan <= 220 && maxH <= 250;
+                    setStatus(`Print Bed Check: ~${Math.round(maxSpan)}×${Math.round(maxH)}mm — ${fits ? 'FITS 220×220×250mm BED ✓' : 'EXCEEDS STANDARD BED ⚠'}`);
+                  }}
+                  className={`px-2 py-1 border font-bold ${panelCls}`}
+                  title="Check bounding dimensions against a standard 220×220×250mm 3D printer bed"
+                >
+                  PRINT CHECK
+                </button>
               </div>
             </div>
           </main>

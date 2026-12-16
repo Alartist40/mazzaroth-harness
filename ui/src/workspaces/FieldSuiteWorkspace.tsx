@@ -179,6 +179,13 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
             >
               SOS FIELD CARD
             </button>
+            <button
+              onClick={() => window.print()}
+              className={`px-2 py-1 border font-mono text-[10px] font-bold uppercase ${isCream ? 'border-[#2B241C]/45 text-[#221C16]' : 'border-[#EBE4D6]/25 text-[#D8D0E4] hover:border-[#F0CC66]'}`}
+              title="Print Wallet-Sized SOS / ICE Emergency Card"
+            >
+              PRINT ICE
+            </button>
             <span className="font-mono text-[10px] opacity-65 uppercase hidden sm:inline">{trField.sub}</span>
           </div>
         }

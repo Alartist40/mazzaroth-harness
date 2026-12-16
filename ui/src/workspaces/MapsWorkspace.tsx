@@ -960,6 +960,20 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         </div>
         <span className={`border-l pl-3 font-bold ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           {distanceKm.toLocaleString()} KM · BRG {bearingDeg}° · ~{hikeHours}H HIKE ({pins.length} PINS)
+          {(() => {
+            const now = new Date();
+            const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
+            const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (dayOfYear - 81)) * (Math.PI / 180);
+            const latR = (selectedPlace.lat * Math.PI) / 180;
+            const cosH = Math.max(-1, Math.min(1, -Math.tan(latR) * Math.tan(decl)));
+            const halfDayH = (Math.acos(cosH) * 180) / Math.PI / 15;
+            const sunsetH = 12 + halfDayH;
+            const finishH = now.getHours() + now.getMinutes() / 60 + Number(hikeHours);
+            const fmt = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+            return finishH > sunsetH
+              ? <span className="ml-2 text-amber-400">⚠ FINISHES AFTER SUNSET ({fmt(sunsetH)})</span>
+              : <span className="ml-2 opacity-70">· SUNSET {fmt(sunsetH)}</span>;
+          })()}
         </span>
         <div className={`flex items-center gap-1 border-l pl-2.5 ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
           <input
@@ -1004,6 +1018,18 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             }`}
           >
             EXPORT .GPX
+          </button>
+          <button
+            onClick={() => {
+              const pkt = `SOS ${selectedPlace.lat.toFixed(4)},${selectedPlace.lon.toFixed(4)} (${selectedPlace.name})`;
+              navigator.clipboard?.writeText(pkt).catch(() => {});
+            }}
+            title="Copy compact emergency GPS packet for LoRa/SMS"
+            className={`px-2 py-0.5 border text-[0.55rem] uppercase transition-colors ${
+              isCream ? 'border-[#8C2D19]/50 bg-[#8C2D19]/10 text-[#8C2D19]' : 'border-rose-400/40 text-rose-300 hover:bg-rose-400/10'
+            }`}
+          >
+            COPY SOS
           </button>
           {pins.length > 2 && (
             <button
