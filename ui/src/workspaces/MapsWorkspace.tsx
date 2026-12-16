@@ -8,6 +8,15 @@ import { useCanvasActive } from '../hooks/useCanvasVisibility';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { SosFieldCardDrawer } from '../components/SosFieldCardDrawer';
 import { playClick, playSuccess } from '../utils/sfx';
+import {
+  OFFLINE_REGION_CATALOG,
+  haversineKm,
+  bearingDegBetween,
+  magneticDeclinationDeg,
+  estimateElevationProfile,
+  buildGpxString,
+  downloadFieldSheetHtml,
+} from '../utils/terraHelpers';
 import type { OfflineMapPack } from '../types';
 
 const SILVAE_TERRA_CARDS = [
@@ -36,10 +45,16 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       ? { id: `fly-${pinnedCoords.label}`, name: pinnedCoords.label, country: 'Biblical / Field', lat: pinnedCoords.lat, lon: pinnedCoords.lon, kind: 'city' }
       : MAP_PLACES[0]
   );
-  const [pins, setPins] = useState<WorldPlace[]>([
-    MAP_PLACES.find((p) => p.name === 'Tokyo') || MAP_PLACES[0],
-    MAP_PLACES.find((p) => p.name === 'Kyoto') || MAP_PLACES[1],
-  ]);
+  const [pins, setPins] = useState<WorldPlace[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mazzaroth_route_pins') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return [
+      MAP_PLACES.find((p) => p.name === 'Tokyo') || MAP_PLACES[0],
+      MAP_PLACES.find((p) => p.name === 'Kyoto') || MAP_PLACES[1],
+    ];
+  });
   const [fieldPins, setFieldPins] = useState<{ id: string; tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR'; name: string; lat: number; lon: number }[]>(() => {
     try { return JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]'); } catch { return []; }
   });
@@ -58,13 +73,29 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const [playingJourney, setPlayingJourney] = useState(false);
   const [eraYear, setEraYear] = useState<number>(30); // -2000 (2000 BC) .. 100 (100 AD)
   const [directorMode, setDirectorMode] = useState(false);
-  const [directorPts, setDirectorPts] = useState<[number, number][]>([]);
+  const [directorPts, setDirectorPts] = useState<[number, number][]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mazzaroth_director_pts') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const [snapTrail, setSnapTrail] = useState(true);
+  const [showCelestialRays, setShowCelestialRays] = useState(true);
+  const [skyAz, setSkyAz] = useState<{ sunAz: number | null; moonAz: number | null }>({ sunAz: null, moonAz: null });
+  const [gpsTracking, setGpsTracking] = useState(false);
+  const [breadcrumbs, setBreadcrumbs] = useState<{ lat: number; lon: number; ts: number }[]>(() => {
+    try { return JSON.parse(localStorage.getItem('mazzaroth_breadcrumbs') || '[]'); } catch { return []; }
+  });
+  const [packQuery, setPackQuery] = useState('');
+  const [packError, setPackError] = useState<string | null>(null);
   const [terraDrawer, setTerraDrawer] = useState<'closed' | 'silvae' | 'ledger'>('closed');
   const [showSilvaeLayer, setShowSilvaeLayer] = useState(false);
   const [showLedgerLayer, setShowLedgerLayer] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const directorModeRef = useRef(directorMode);
   directorModeRef.current = directorMode;
+  const snapTrailRef = useRef(snapTrail);
+  snapTrailRef.current = snapTrail;
 
   useEffect(() => {
     if (!initialRouteId) return;
@@ -119,12 +150,60 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     setFieldPins(next);
     try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
   };
-  const [packs, setPacks] = useState<OfflineMapPack[]>([
-    { id: 'world', name: 'World Overview (world.pmtiles)', sizeMb: 68, downloaded: true, progress: 100, centerLat: 20, centerLon: 0 },
-    { id: 'japan', name: 'Japan Street Pack (japan.pmtiles)', sizeMb: 1590, downloaded: true, progress: 100, centerLat: 35.68, centerLon: 139.69 },
-    { id: 'europe', name: 'Central Europe · Alpine Corridor', sizeMb: 210, downloaded: false, progress: 0, centerLat: 47.37, centerLon: 8.54 },
-    { id: 'caribbean', name: 'Caribbean · Cuba & Islands', sizeMb: 145, downloaded: false, progress: 0, centerLat: 21.52, centerLon: -77.78 },
-  ]);
+  const [packs, setPacks] = useState<OfflineMapPack[]>(() =>
+    OFFLINE_REGION_CATALOG.map((c) => ({
+      id: c.id,
+      name: `${c.name} (${c.id}.pmtiles)`,
+      sizeMb: c.sizeMb,
+      downloaded: c.id === 'world' || c.id === 'japan',
+      progress: c.id === 'world' || c.id === 'japan' ? 100 : 0,
+      centerLat: c.centerLat,
+      centerLon: c.centerLon,
+    }))
+  );
+
+  // Persist route pins, director route, and climb meters
+  useEffect(() => {
+    try { localStorage.setItem('mazzaroth_route_pins', JSON.stringify(pins)); } catch {}
+  }, [pins]);
+  useEffect(() => {
+    try { localStorage.setItem('mazzaroth_director_pts', JSON.stringify(directorPts)); } catch {}
+  }, [directorPts]);
+
+  // Offline Celestial Bearing via sky.rs
+  useEffect(() => {
+    let cancelled = false;
+    api.getSkyProjection(selectedPlace.lat, selectedPlace.lon).then((res) => {
+      if (cancelled || !res) return;
+      const sun = res.planets?.find((p: any) => String(p.name).toLowerCase() === 'sun');
+      const moon = res.planets?.find((p: any) => String(p.name).toLowerCase() === 'moon');
+      setSkyAz({
+        sunAz: sun && typeof (sun.az ?? sun.az_deg) === 'number' ? Math.round(sun.az ?? sun.az_deg) : null,
+        moonAz: moon && typeof (moon.az ?? moon.az_deg) === 'number' ? Math.round(moon.az ?? moon.az_deg) : null,
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [selectedPlace.lat, selectedPlace.lon]);
+
+  // Offline GPS Breadcrumb Recorder
+  useEffect(() => {
+    if (!gpsTracking || !navigator.geolocation) return;
+    const wid = navigator.geolocation.watchPosition(
+      (pos) => {
+        const pt = { lat: Number(pos.coords.latitude.toFixed(5)), lon: Number(pos.coords.longitude.toFixed(5)), ts: Date.now() };
+        setBreadcrumbs((prev) => {
+          const last = prev[prev.length - 1];
+          if (last && haversineKm(last.lat, last.lon, pt.lat, pt.lon) < 0.015) return prev;
+          const next = [...prev.slice(-199), pt];
+          try { localStorage.setItem('mazzaroth_breadcrumbs', JSON.stringify(next)); } catch {}
+          return next;
+        });
+      },
+      () => setGpsTracking(false),
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
+    return () => navigator.geolocation.clearWatch(wid);
+  }, [gpsTracking]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasActive = useCanvasActive(canvasRef);
@@ -193,31 +272,52 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     }).slice(0, 40);
   }, [query, offlineOnly, installedPackKeys]);
 
-  const [climbMeters, setClimbMeters] = useState(0);
+  const [climbMeters, setClimbMeters] = useState<number>(() => {
+    try { return Number(localStorage.getItem('mazzaroth_climb_m') || '0') || 0; } catch { return 0; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('mazzaroth_climb_m', String(climbMeters)); } catch {}
+  }, [climbMeters]);
+
+  const declination = useMemo(
+    () => magneticDeclinationDeg(selectedPlace.lat, selectedPlace.lon),
+    [selectedPlace.lat, selectedPlace.lon]
+  );
+
+  const activeRouteCoords = useMemo<[number, number][]>(() => {
+    if (directorPts.length >= 2) return directorPts;
+    return pins.map((p) => [p.lon, p.lat]);
+  }, [directorPts, pins]);
+
+  const elevationProfile = useMemo(
+    () => estimateElevationProfile(activeRouteCoords),
+    [activeRouteCoords]
+  );
+
+  const routeLegs = useMemo(() => {
+    const pts = directorPts.length >= 2
+      ? directorPts.map(([lon, lat], i) => ({ name: `Pt ${i + 1}`, lat, lon }))
+      : pins;
+    const out: { from: string; to: string; km: number; brg: number; magBrg: number }[] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const km = haversineKm(a.lat, a.lon, b.lat, b.lon);
+      const brg = bearingDegBetween(a.lat, a.lon, b.lat, b.lon);
+      const magBrg = Math.round((brg - declination + 360) % 360);
+      out.push({ from: a.name, to: b.name, km, brg, magBrg });
+    }
+    return out;
+  }, [directorPts, pins, declination]);
 
   const { distanceKm, bearingDeg, hikeHours } = useMemo(() => {
-    if (pins.length < 2) return { distanceKm: 0, bearingDeg: 0, hikeHours: 0 };
-    const toRad = (d: number) => (d * Math.PI) / 180;
-    let total = 0;
-    for (let i = 0; i < pins.length - 1; i++) {
-      const a = pins[i];
-      const b = pins[i + 1];
-      const dLat = toRad(b.lat - a.lat);
-      const dLon = toRad(b.lon - a.lon);
-      const h =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
-      total += 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-    }
-    const p1 = pins[0];
-    const p2 = pins[pins.length - 1];
-    const y = Math.sin(toRad(p2.lon - p1.lon)) * Math.cos(toRad(p2.lat));
-    const x = Math.cos(toRad(p1.lat)) * Math.sin(toRad(p2.lat)) - Math.sin(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.cos(toRad(p2.lon - p1.lon));
-    const brg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
+    if (routeLegs.length === 0) return { distanceKm: 0, bearingDeg: 0, hikeHours: 0 };
+    const total = routeLegs.reduce((s, l) => s + l.km, 0);
+    const brg = routeLegs[0].brg;
+    const effClimb = climbMeters > 0 ? climbMeters : elevationProfile.climbM;
     // Naismith's Rule: 5 km/h flat + 1 hr per 600 m climb
-    const hrs = Number((total / 5 + (climbMeters > 0 ? climbMeters : total * 12) / 600).toFixed(1));
+    const hrs = Number((total / 5 + effClimb / 600).toFixed(1));
     return { distanceKm: Math.round(total), bearingDeg: brg, hikeHours: hrs };
-  }, [pins, climbMeters]);
+  }, [routeLegs, climbMeters, elevationProfile.climbM]);
 
   const focusPlace = (p: WorldPlace, appendPin = false) => {
     setSelectedPlace(p);
@@ -347,13 +447,42 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const downloadPack = async (id: string) => {
     const pk = packs.find((x) => x.id === id);
     if (!pk) return;
-    setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, progress: 25 } : x)));
+    const cat = OFFLINE_REGION_CATALOG.find((c) => c.id === id);
+    const bbox = cat?.bbox || `${(pk.centerLon - 2).toFixed(2)},${(pk.centerLat - 2).toFixed(2)},${(pk.centerLon + 2).toFixed(2)},${(pk.centerLat + 2).toFixed(2)}`;
+    setPackError(null);
+    setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, progress: 15 } : x)));
     try {
-      const bbox = `${(pk.centerLon - 2).toFixed(2)},${(pk.centerLat - 2).toFixed(2)},${(pk.centerLon + 2).toFixed(2)},${(pk.centerLat + 2).toFixed(2)}`;
       await api.startMapFetch(bbox, id, 12);
-      setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, downloaded: true, progress: 100 } : x)));
-    } catch {
-      setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, downloaded: true, progress: 100 } : x)));
+      const poll = window.setInterval(async () => {
+        try {
+          const st = await api.getMapFetchStatus();
+          if (st?.running) {
+            setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, progress: Math.min(92, x.progress + 12) } : x)));
+          } else {
+            clearInterval(poll);
+            const list = await api.getMaps().catch(() => []);
+            const found = Array.isArray(list) && list.some((m) => m.name.toLowerCase() === id.toLowerCase());
+            setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, downloaded: found, progress: found ? 100 : 0 } : x)));
+            if (!found && st?.error) setPackError(String(st.error));
+          }
+        } catch {
+          clearInterval(poll);
+        }
+      }, 1500);
+    } catch (e: any) {
+      setPackError(e?.message || 'Offline — connect to download region pack.');
+      setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, downloaded: false, progress: 0 } : x)));
+    }
+  };
+
+  const deletePack = async (id: string) => {
+    if (id === 'world') return;
+    try {
+      await api.deleteMapRegion(`${id}.pmtiles`);
+      setPacks((prev) => prev.map((x) => (x.id === id ? { ...x, downloaded: false, progress: 0 } : x)));
+      if (activePmtiles === `${id}.pmtiles`) setActivePmtiles('world.pmtiles');
+    } catch (e: any) {
+      setPackError(e?.message || 'Could not remove pack');
     }
   };
 
@@ -677,19 +806,13 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             } catch {}
           });
         }
-        // Biblical Journey Route or Director Mode custom route overlay
-        const routeCoords = activeJourney
-          ? activeJourney.stops.map((s) => [s.lon, s.lat])
-          : directorPts;
-        if (routeCoords.length >= 2 && typeof map.addSource === 'function') {
+        // Always register route, celestial bearing rays, and GPS breadcrumb sources for zero-flicker updates
+        if (typeof map.addSource === 'function') {
           try {
+            const routeCoords = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
             map.addSource('mazzaroth-journey-src', {
               type: 'geojson',
-              data: {
-                type: 'Feature',
-                geometry: { type: 'LineString', coordinates: routeCoords },
-                properties: {},
-              },
+              data: { type: 'Feature', geometry: { type: 'LineString', coordinates: routeCoords.length >= 2 ? routeCoords : [] }, properties: {} },
             });
             map.addLayer({
               id: 'mazzaroth-journey-line',
@@ -701,13 +824,41 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 'line-dasharray': [2, 1.5],
               },
             });
+            map.addSource('mazzaroth-celestial-src', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] },
+            });
+            map.addLayer({
+              id: 'mazzaroth-celestial-sun',
+              type: 'line',
+              source: 'mazzaroth-celestial-src',
+              filter: ['==', ['get', 'body'], 'sun'],
+              paint: { 'line-color': '#facc15', 'line-width': 2, 'line-opacity': 0.75, 'line-dasharray': [4, 2] },
+            });
+            map.addLayer({
+              id: 'mazzaroth-celestial-moon',
+              type: 'line',
+              source: 'mazzaroth-celestial-src',
+              filter: ['==', ['get', 'body'], 'moon'],
+              paint: { 'line-color': '#94a3b8', 'line-width': 1.8, 'line-opacity': 0.7, 'line-dasharray': [2, 3] },
+            });
+            map.addSource('mazzaroth-breadcrumbs-src', {
+              type: 'geojson',
+              data: { type: 'Feature', geometry: { type: 'LineString', coordinates: breadcrumbs.map((b) => [b.lon, b.lat]) }, properties: {} },
+            });
+            map.addLayer({
+              id: 'mazzaroth-breadcrumbs-line',
+              type: 'line',
+              source: 'mazzaroth-breadcrumbs-src',
+              paint: { 'line-color': '#f43f5e', 'line-width': 2.5 },
+            });
           } catch {}
         }
       });
       map.on('click', (ev: any) => {
         if (!ev?.lngLat) return;
-        const lng = Number(ev.lngLat.lng.toFixed(4));
-        const lat = Number(ev.lngLat.lat.toFixed(4));
+        let lng = Number(ev.lngLat.lng.toFixed(4));
+        let lat = Number(ev.lngLat.lat.toFixed(4));
         if (pinClickModeRef.current) {
           playSuccess();
           const newPin = { id: `fp-${Date.now()}`, tag: 'CAMP' as const, name: `${lat.toFixed(2)}, ${lng.toFixed(2)}`, lat, lon: lng };
@@ -721,6 +872,28 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           return;
         }
         if (!directorModeRef.current) return;
+        // Snap-to-Trail/Road when enabled & roads layer is rendered
+        if (snapTrailRef.current && ev.point && typeof map.queryRenderedFeatures === 'function') {
+          try {
+            const box: [[number, number], [number, number]] = [[ev.point.x - 14, ev.point.y - 14], [ev.point.x + 14, ev.point.y + 14]];
+            const feats = map.queryRenderedFeatures(box, { layers: ['roads'] });
+            const coords = feats?.[0]?.geometry?.type === 'LineString'
+              ? feats[0].geometry.coordinates
+              : feats?.[0]?.geometry?.type === 'MultiLineString'
+              ? feats[0].geometry.coordinates?.[0]
+              : null;
+            if (Array.isArray(coords) && coords.length > 0) {
+              let best = coords[0];
+              let bestD = Infinity;
+              for (const c of coords) {
+                const d = (c[0] - lng) ** 2 + (c[1] - lat) ** 2;
+                if (d < bestD) { bestD = d; best = c; }
+              }
+              lng = Number(best[0].toFixed(4));
+              lat = Number(best[1].toFixed(4));
+            }
+          } catch {}
+        }
         playClick();
         setDirectorPts((prev) => [...prev, [lng, lat]]);
       });
@@ -734,7 +907,43 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       if (map) map.remove();
       mapInstanceRef.current = null;
     };
-  }, [mapMode, streetHue, activePmtiles, activeJourneyId, directorPts, showBibleAtlas]);
+  }, [mapMode, activePmtiles, activeJourneyId, showBibleAtlas]);
+
+  // Zero-flicker live updates for Director route, streetHue, Celestial rays & GPS breadcrumbs
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !map.isStyleLoaded?.()) return;
+    try {
+      const roadColor = streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
+      if (map.getLayer('roads')) map.setPaintProperty('roads', 'line-color', roadColor);
+      if (map.getLayer('countries-line')) map.setPaintProperty('countries-line', 'line-color', roadColor);
+
+      const jSrc = map.getSource('mazzaroth-journey-src');
+      if (jSrc) {
+        const coords = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
+        jSrc.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords.length >= 2 ? coords : [] }, properties: {} });
+      }
+      const bSrc = map.getSource('mazzaroth-breadcrumbs-src');
+      if (bSrc) {
+        bSrc.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: breadcrumbs.length >= 2 ? breadcrumbs.map((b) => [b.lon, b.lat]) : [] }, properties: {} });
+      }
+      const cSrc = map.getSource('mazzaroth-celestial-src');
+      if (cSrc) {
+        const feats: any[] = [];
+        const rayEnd = (azDeg: number) => {
+          const r = (azDeg * Math.PI) / 180;
+          return [selectedPlace.lon + Math.sin(r) * 1.4, selectedPlace.lat + Math.cos(r) * 1.4];
+        };
+        if (showCelestialRays && skyAz.sunAz !== null) {
+          feats.push({ type: 'Feature', properties: { body: 'sun' }, geometry: { type: 'LineString', coordinates: [[selectedPlace.lon, selectedPlace.lat], rayEnd(skyAz.sunAz)] } });
+        }
+        if (showCelestialRays && skyAz.moonAz !== null) {
+          feats.push({ type: 'Feature', properties: { body: 'moon' }, geometry: { type: 'LineString', coordinates: [[selectedPlace.lon, selectedPlace.lat], rayEnd(skyAz.moonAz)] } });
+        }
+        cSrc.setData({ type: 'FeatureCollection', features: feats });
+      }
+    } catch {}
+  }, [streetHue, directorPts, activeJourney, breadcrumbs, showCelestialRays, skyAz, selectedPlace]);
 
   const [bottomMenu, setBottomMenu] = useState<'none' | 'tools' | 'pins'>('none');
   const [silvaeFilter, setSilvaeFilter] = useState<'ALL' | 'FIRST-AID' | 'EDIBLE' | 'UTILITY' | 'CAUTION'>('ALL');
@@ -818,6 +1027,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 >
                   <strong className="font-semibold">{pl.name}</strong>{' '}
                   <span className="opacity-65">· {pl.country}</span>
+                  <span className="ml-1.5 font-mono text-[9px] opacity-50">
+                    {Math.round(haversineKm(selectedPlace.lat, selectedPlace.lon, pl.lat, pl.lon))}km
+                  </span>
                 </button>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className={`px-1.5 py-0.5 border font-mono text-[9px] uppercase ${
@@ -825,7 +1037,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                       ? isCream ? 'border-[#2F6F4E]/45 bg-[#2F6F4E]/15 text-[#2F6F4E]' : 'border-[#6FE0A4]/40 bg-[#6FE0A4]/15 text-[#6FE0A4]'
                       : isCream ? 'border-[#2B241C]/35 bg-[#EAD9B7] text-[#221C16]' : 'border-[#80C6F2]/40 bg-[#80C6F2]/15 text-[#80C6F2]'
                   }`}>
-                    {pl.kind}
+                    {pl.pack ? pl.pack : pl.kind}
                   </span>
                   <button
                     onClick={() => focusPlace(pl, true)}
@@ -911,8 +1123,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
 
         {showDownloads && (() => {
           const totalMb = Math.max(1, packs.filter((p) => p.downloaded).reduce((acc, p) => acc + p.sizeMb, 0));
+          const pq = packQuery.trim().toLowerCase();
+          const visiblePacks = packs.filter((pk) => !pq || pk.name.toLowerCase().includes(pq) || pk.id.toLowerCase().includes(pq));
           return (
-            <div className={`relative w-80 border p-3 space-y-2.5 shadow-2xl ${
+            <div className={`relative w-80 max-h-[65vh] overflow-y-auto border p-3 space-y-2 shadow-2xl ${
               isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
             }`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
@@ -920,8 +1134,16 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 <span className={isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}>OFFLINE REGIONAL MAP PACKS</span>
                 <span className="opacity-65">{(totalMb / 1024).toFixed(2)} GB USED</span>
               </div>
-              {packs.map((pk) => {
-                const pct = pk.downloaded ? Math.max(4, Math.min(100, Math.round((pk.sizeMb / totalMb) * 100))) : 0;
+              <input
+                type="text"
+                value={packQuery}
+                onChange={(e) => setPackQuery(e.target.value)}
+                placeholder="Filter country / region pack..."
+                className="w-full px-2 py-1 border border-current/25 bg-transparent font-mono text-[0.6rem] focus:outline-none focus:border-[#F0CC66]"
+              />
+              {packError && <div className="text-[0.55rem] font-mono text-rose-400">{packError}</div>}
+              {visiblePacks.map((pk) => {
+                const pct = pk.downloaded ? Math.max(4, Math.min(100, Math.round((pk.sizeMb / totalMb) * 100))) : pk.progress;
                 return (
                   <div key={pk.id} className={`p-2 border space-y-1.5 ${
                     isCream ? 'border-[#2B241C]/35 bg-[#F3E5C8]' : 'border-[#EBE4D6]/20 bg-[#141218]'
@@ -931,37 +1153,52 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                         <div className="text-xs font-semibold truncate">{pk.name}</div>
                         <div className="font-mono text-[0.55rem] opacity-65">{pk.sizeMb} MB</div>
                       </div>
-                      {pk.downloaded ? (
-                        <button
-                          onClick={() => {
-                            const fname = pk.name.includes('.pmtiles') ? `${pk.id}.pmtiles` : 'world.pmtiles';
-                            setActivePmtiles(fname);
-                            if (fname !== 'world.pmtiles') setMapMode('streets');
-                          }}
-                          className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
-                            isCream
-                              ? 'border-[#2F6F4E]/60 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]'
-                              : 'border-[#6FE0A4] text-[#6FE0A4] hover:bg-[#6FE0A4] hover:text-[#141218]'
-                          }`}
-                        >
-                          OPEN
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => downloadPack(pk.id)}
-                          className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
-                            isCream
-                              ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
-                              : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
-                          }`}
-                        >
-                          DOWNLOAD
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {pk.downloaded ? (
+                          <>
+                            <button
+                              onClick={() => {
+                                const fname = pk.name.includes('.pmtiles') ? `${pk.id}.pmtiles` : 'world.pmtiles';
+                                setActivePmtiles(fname);
+                                if (fname !== 'world.pmtiles') setMapMode('streets');
+                                mapInstanceRef.current?.flyTo?.({ center: [pk.centerLon, pk.centerLat], zoom: fname === 'world.pmtiles' ? 2.2 : 8.5, duration: 900 });
+                              }}
+                              className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors ${
+                                isCream
+                                  ? 'border-[#2F6F4E]/60 text-[#2F6F4E] hover:bg-[#2F6F4E] hover:text-[#EFE1C6]'
+                                  : 'border-[#6FE0A4] text-[#6FE0A4] hover:bg-[#6FE0A4] hover:text-[#141218]'
+                              }`}
+                            >
+                              OPEN
+                            </button>
+                            {pk.id !== 'world' && (
+                              <button
+                                onClick={() => deletePack(pk.id)}
+                                title="Delete offline pack"
+                                className="px-1.5 py-1 border border-rose-400/40 text-rose-400 font-mono text-[0.58rem] hover:bg-rose-400/15"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => downloadPack(pk.id)}
+                            disabled={pk.progress > 0 && pk.progress < 100}
+                            className={`px-2 py-1 border font-mono text-[0.58rem] font-bold uppercase transition-colors disabled:opacity-60 ${
+                              isCream
+                                ? 'border-[#2B241C]/60 bg-[#D7C094] text-[#221C16] hover:bg-[#CBB181]'
+                                : 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
+                            }`}
+                          >
+                            {pk.progress > 0 && pk.progress < 100 ? `${pk.progress}%` : 'FETCH'}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {pk.downloaded && (
+                    {(pk.downloaded || pk.progress > 0) && (
                       <div className={`h-1 w-full overflow-hidden ${isCream ? 'bg-[#2B241C]/15' : 'bg-[#EBE4D6]/15'}`}>
-                        <div className={`h-full ${isCream ? 'bg-[#2F6F4E]' : 'bg-[#6FE0A4]'}`} style={{ width: `${pct}%` }} />
+                        <div className={`h-full ${pk.downloaded ? (isCream ? 'bg-[#2F6F4E]' : 'bg-[#6FE0A4]') : 'bg-[#F0CC66]'}`} style={{ width: `${pct}%` }} />
                       </div>
                     )}
                   </div>
@@ -1066,33 +1303,69 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         </button>
 
         {/* TOOLS Popover */}
-        {bottomMenu === 'tools' && (
-          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(92vw,520px)] border p-3 shadow-2xl space-y-2.5 ${
+        {bottomMenu === 'tools' && (() => {
+          const now = new Date();
+          const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
+          const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (dayOfYear - 81)) * (Math.PI / 180);
+          const latR = (selectedPlace.lat * Math.PI) / 180;
+          const cosH = Math.max(-1, Math.min(1, -Math.tan(latR) * Math.tan(decl)));
+          const sunsetH = 12 + (Math.acos(cosH) * 180) / Math.PI / 15;
+          const finishH = now.getHours() + now.getMinutes() / 60 + Number(hikeHours);
+          const fmt = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+          const sunsetStr = fmt(sunsetH);
+          const elevs = elevationProfile.elevations;
+          const minE = Math.min(...elevs, 0), maxE = Math.max(...elevs, 1);
+          const sparkPts = elevs.map((e, i) => `${(i / Math.max(1, elevs.length - 1)) * 180},${28 - ((e - minE) / (maxE - minE || 1)) * 24}`).join(' ');
+          const lastBc = breadcrumbs[breadcrumbs.length - 1];
+          const campDistKm = lastBc && pins[0] ? haversineKm(lastBc.lat, lastBc.lon, pins[0].lat, pins[0].lon).toFixed(2) : null;
+          const campBrg = lastBc && pins[0] ? bearingDegBetween(lastBc.lat, lastBc.lon, pins[0].lat, pins[0].lon) : null;
+          return (
+          <div className={`absolute bottom-11 left-1/2 -translate-x-1/2 w-[min(94vw,560px)] border p-3 shadow-2xl space-y-2.5 ${
             isCream ? 'bg-[#EFE1C6] border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E] border-[#EBE4D6]/35 text-[#F2ECE1]'
           }`}>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[0.58rem]">
               <div className="flex items-center gap-1.5">
-                <span>BRG {bearingDeg}° · HIKE {hikeHours}H · CLIMB</span>
+                <span>BRG {bearingDeg}° (MAG {declination >= 0 ? '+' : ''}{declination}°) · HIKE {hikeHours}H · CLIMB</span>
                 <div className="inline-flex items-center border border-current/25">
                   <button type="button" onClick={() => setClimbMeters((c) => Math.max(0, c - 50))} className="px-1.5 py-0.5 hover:text-[#F0CC66]">-</button>
-                  <span className="px-1.5 py-0.5 border-x border-current/20 text-[#F0CC66]">+{climbMeters}m</span>
+                  <span className="px-1.5 py-0.5 border-x border-current/20 text-[#F0CC66]">+{climbMeters > 0 ? climbMeters : elevationProfile.climbM}m</span>
                   <button type="button" onClick={() => setClimbMeters((c) => Math.min(9000, c + 50))} className="px-1.5 py-0.5 hover:text-[#F0CC66]">+</button>
                 </div>
               </div>
-              {(() => {
-                const now = new Date();
-                const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
-                const decl = 23.44 * Math.sin((2 * Math.PI / 365) * (dayOfYear - 81)) * (Math.PI / 180);
-                const latR = (selectedPlace.lat * Math.PI) / 180;
-                const cosH = Math.max(-1, Math.min(1, -Math.tan(latR) * Math.tan(decl)));
-                const sunsetH = 12 + (Math.acos(cosH) * 180) / Math.PI / 15;
-                const finishH = now.getHours() + now.getMinutes() / 60 + Number(hikeHours);
-                const fmt = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
-                return finishH > sunsetH
-                  ? <span className="text-amber-400">⚠ AFTER SUNSET ({fmt(sunsetH)})</span>
-                  : <span className="opacity-70">SUNSET {fmt(sunsetH)}</span>;
-              })()}
+              {finishH > sunsetH
+                ? <span className="text-amber-400">⚠ AFTER SUNSET ({sunsetStr})</span>
+                : <span className="opacity-70">SUNSET {sunsetStr}</span>}
             </div>
+
+            {/* Elevation Profile Sparkline + Celestial Bearing + GPS Camp Return */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-current/15 py-1.5 text-[0.55rem]">
+              {elevs.length >= 2 && (
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 180 30" className="w-36 h-6 border border-current/15 bg-black/20">
+                    <polyline fill="none" stroke="#4ECDC4" strokeWidth="1.6" points={sparkPts} />
+                  </svg>
+                  <span className="opacity-70">ELEV {minE}–{maxE}m</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 opacity-85">
+                <span>☀ {skyAz.sunAz ?? '--'}°</span>
+                <span>☾ {skyAz.moonAz ?? '--'}°</span>
+                {campDistKm && <span>· CAMP {campDistKm}km @ {campBrg}°</span>}
+              </div>
+            </div>
+
+            {/* Multi-Leg Split Stats */}
+            {routeLegs.length > 0 && (
+              <div className="max-h-20 overflow-y-auto space-y-0.5 text-[0.54rem] opacity-85">
+                {routeLegs.map((l, idx) => (
+                  <div key={idx} className="flex justify-between gap-2 border-b border-current/10 pb-0.5">
+                    <span className="truncate">L{idx + 1}: {l.from} → {l.to}</span>
+                    <span className="shrink-0 text-[#F0CC66]">{l.km.toFixed(1)}km · {l.brg}°T / {l.magBrg}°M</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-1.5">
               <button onClick={() => gpxInputRef.current?.click()} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#80C6F2]">
                 {tr('importGpx')}
@@ -1102,17 +1375,29 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               </button>
               <button
                 onClick={() => {
-                  const esc = (s: string) => s.replace(/[<>&"]/g, '');
-                  const wpts = [...pins, ...fieldPins.map((f) => ({ name: `${f.tag}: ${f.name}`, lat: f.lat, lon: f.lon }))];
-                  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mazzaroth Terra">\n${wpts
-                    .map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`)
-                    .join('\n')}\n</gpx>`;
+                  const gpx = buildGpxString(pins, directorPts, breadcrumbs);
                   const url = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
                   const a = document.createElement('a'); a.href = url; a.download = `terra-waypoints-${Date.now()}.gpx`; a.click(); URL.revokeObjectURL(url);
                 }}
                 className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#F0CC66]"
               >
                 EXPORT .GPX
+              </button>
+              <button
+                onClick={() => downloadFieldSheetHtml({
+                  place: selectedPlace,
+                  legs: routeLegs,
+                  totalKm: distanceKm,
+                  hikeHours,
+                  climbMeters: climbMeters > 0 ? climbMeters : elevationProfile.climbM,
+                  declination,
+                  sunAz: skyAz.sunAz,
+                  moonAz: skyAz.moonAz,
+                  sunsetStr,
+                })}
+                className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase hover:border-[#F0CC66]"
+              >
+                FIELD SHEET
               </button>
               <button onClick={() => setShowWeather((w) => !w)} className={`px-2 py-1 border text-[0.55rem] uppercase ${showWeather ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30'}`}>
                 BAROMETER
@@ -1123,13 +1408,39 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               >
                 {directorMode ? `PLOT ROUTE: ON (${directorPts.length})` : `DRAW ROUTE (${directorPts.length})`}
               </button>
+              <button
+                onClick={() => setSnapTrail((s) => !s)}
+                className={`px-2 py-1 border text-[0.55rem] uppercase ${snapTrail ? 'border-[#4ECDC4] text-[#4ECDC4]' : 'border-current/30 opacity-70'}`}
+              >
+                SNAP: {snapTrail ? 'TRAIL' : 'FREE'}
+              </button>
+              <button
+                onClick={() => setShowCelestialRays((c) => !c)}
+                className={`px-2 py-1 border text-[0.55rem] uppercase ${showCelestialRays ? 'border-[#F0CC66] text-[#F0CC66]' : 'border-current/30 opacity-70'}`}
+              >
+                ☀/☾ RAYS
+              </button>
+              <button
+                onClick={() => setGpsTracking((g) => !g)}
+                className={`px-2 py-1 border text-[0.55rem] uppercase ${gpsTracking ? 'border-rose-400 text-rose-300' : 'border-current/30'}`}
+              >
+                {gpsTracking ? `GPS ON (${breadcrumbs.length})` : `GPS TRACK (${breadcrumbs.length})`}
+              </button>
               {directorPts.length > 0 && (
-                <button
-                  onClick={() => { setDirectorPts([]); setDirectorMode(false); }}
-                  className="px-2 py-1 border border-rose-400/50 text-rose-300 text-[0.55rem] uppercase"
-                >
-                  CLEAR BLUE ROUTE
-                </button>
+                <>
+                  <button onClick={() => setDirectorPts((p) => p.slice(0, -1))} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase">
+                    UNDO PT
+                  </button>
+                  <button onClick={() => setDirectorPts((p) => [...p].reverse())} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase">
+                    REVERSE
+                  </button>
+                  <button
+                    onClick={() => { setDirectorPts([]); setDirectorMode(false); }}
+                    className="px-2 py-1 border border-rose-400/50 text-rose-300 text-[0.55rem] uppercase"
+                  >
+                    CLEAR BLUE ROUTE
+                  </button>
+                </>
               )}
               <button onClick={() => { setShowSilvaeLayer((v) => !v); setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#4ade80]">
                 SILVAE
@@ -1144,7 +1455,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* PINS Popover */}
         {bottomMenu === 'pins' && (
@@ -1518,6 +1830,26 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                     <div className="opacity-65 italic text-[0.56rem]">{pl.latin}</div>
                     <div className="opacity-90">{pl.role}</div>
                     <div className="text-[0.58rem] opacity-75">{pl.safety}</div>
+                    <button
+                      onClick={() => {
+                        playSuccess();
+                        const newPin = {
+                          id: `silvae-${pl.id}-${Date.now()}`,
+                          tag: 'CAMP' as const,
+                          name: `${pl.name} @ ${selectedPlace.name}`,
+                          lat: selectedPlace.lat,
+                          lon: selectedPlace.lon,
+                        };
+                        setFieldPins((prev) => {
+                          const next = [...prev, newPin];
+                          try { localStorage.setItem('mazzaroth_field_pins', JSON.stringify(next)); } catch {}
+                          return next;
+                        });
+                      }}
+                      className="mt-1 px-1.5 py-0.5 border border-[#4ade80]/40 text-[#4ade80] text-[0.52rem] uppercase hover:bg-[#4ade80]/15"
+                    >
+                      + PIN HERE
+                    </button>
                   </div>
                 ))}
               </div>
