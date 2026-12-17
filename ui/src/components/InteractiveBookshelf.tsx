@@ -1,0 +1,147 @@
+import React, { useMemo, useState } from 'react';
+
+export interface ShelfBookItem {
+  id: string;
+  title: string;
+  badge: string;
+  subtitle: string;
+  coverUrl?: string;
+  coverGrad: string;
+  active?: boolean;
+}
+
+const SPINE_PALETTES = [
+  { bg: 'linear-gradient(135deg, #2d5a4c 0%, #1e3a3a 100%)', text: '#EFE1C6' },
+  { bg: 'linear-gradient(135deg, #9a4a2e 0%, #5c2d1e 100%)', text: '#F9E6C8' },
+  { bg: 'linear-gradient(135deg, #4b4376 0%, #272343 100%)', text: '#E8E3F5' },
+  { bg: 'linear-gradient(135deg, #7c5836 0%, #3d2c1e 100%)', text: '#F5E6CC' },
+  { bg: 'linear-gradient(135deg, #2b4c7e 0%, #172554 100%)', text: '#E0ECFF' },
+  { bg: 'linear-gradient(135deg, #831843 0%, #4c1d3d 100%)', text: '#FCE7F3' },
+  { bg: 'linear-gradient(135deg, #a16207 0%, #713f12 100%)', text: '#FEF9C3' },
+];
+
+export const InteractiveBookshelf: React.FC<{
+  books: ShelfBookItem[];
+  isCream: boolean;
+  readLabel: string;
+  onOpenBook: (id: string) => void;
+}> = ({ books, isCream, readLabel, onOpenBook }) => {
+  const [turnedId, setTurnedId] = useState<string | null>(null);
+  const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+
+  // Chunk into tidy shelves of 16 spines each (responsive flex wrap within each wooden shelf)
+  const shelves = useMemo(() => {
+    const out: ShelfBookItem[][] = [];
+    for (let i = 0; i < books.length; i += 16) {
+      out.push(books.slice(i, i + 16));
+    }
+    return out;
+  }, [books]);
+
+  if (books.length === 0) {
+    return (
+      <div className="flex-1 flex items-center justify-center font-mono text-xs opacity-60">
+        No matching volumes on this shelf.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto pr-1 min-h-0 space-y-8 py-4">
+      {shelves.map((row, sIdx) => (
+        <div key={sIdx} className="max-w-5xl mx-auto px-2">
+          <div className="flex flex-wrap items-end justify-center gap-1.5 sm:gap-2 px-3 pt-2">
+            {row.map((b, bIdx) => {
+              const isTurned = turnedId === b.id;
+              const pal = SPINE_PALETTES[(sIdx * 16 + bIdx) % SPINE_PALETTES.length];
+              const hPx = 152 + ((bIdx * 17) % 34);
+
+              if (isTurned) {
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => onOpenBook(b.id)}
+                    style={{ background: b.coverGrad }}
+                    className="relative w-36 sm:w-40 h-56 shrink-0 border border-[#F0CC66]/70 shadow-2xl overflow-hidden flex flex-col justify-between p-2.5 text-left text-white cursor-pointer group transition-transform duration-200 hover:-translate-y-1"
+                  >
+                    {b.coverUrl && !failedCovers[b.id] && (
+                      <img
+                        src={b.coverUrl}
+                        alt={b.title}
+                        loading="lazy"
+                        onError={() => setFailedCovers((p) => ({ ...p, [b.id]: true }))}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35 pointer-events-none" />
+                    <div className="relative z-10 flex items-center justify-between gap-1">
+                      <span className="px-1.5 py-0.5 border border-white/35 bg-black/50 text-[8.5px] font-mono uppercase">
+                        {b.badge}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTurnedId(null);
+                        }}
+                        className="px-1.5 py-0.5 bg-black/55 border border-white/30 text-[8.5px] font-mono hover:bg-black/80"
+                        title="Return to shelf"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="relative z-10 space-y-1.5">
+                      <div className="text-xs sm:text-sm font-serif font-extrabold leading-tight line-clamp-2 drop-shadow">
+                        {b.title}
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[9.5px] font-mono opacity-85 truncate">{b.subtitle}</span>
+                        <span className="px-1.5 py-0.5 bg-[#F0CC66] text-[#141218] font-mono text-[8.5px] font-bold uppercase shrink-0">
+                          {readLabel}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setTurnedId(b.id)}
+                  title={`${b.title} · ${b.subtitle}`}
+                  style={{
+                    height: `${hPx}px`,
+                    background: pal.bg,
+                    color: pal.text,
+                  }}
+                  className={`relative w-8 sm:w-9 shrink-0 rounded-t-[2px] border border-black/35 shadow-md flex flex-col items-center justify-between py-2 px-0.5 transition-all duration-200 hover:-translate-y-2.5 hover:shadow-xl ${
+                    b.active ? 'ring-2 ring-[#F0CC66]' : ''
+                  }`}
+                >
+                  <span className="w-4 h-[1px] bg-white/35 shrink-0" />
+                  <span
+                    className="text-[10px] font-serif font-bold tracking-tight truncate max-h-[108px] select-none"
+                    style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+                  >
+                    {b.title}
+                  </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/40 shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+          {/* Wooden Shelf Plank */}
+          <div
+            className={`h-2.5 w-full rounded-[2px] shadow-md border-t ${
+              isCream
+                ? 'bg-gradient-to-b from-[#9c6f44] to-[#6e4b2a] border-[#c49a6c]/60'
+                : 'bg-gradient-to-b from-[#7a5230] to-[#462c18] border-[#b07d4f]/40'
+            }`}
+          />
+        </div>
+      ))}
+    </div>
+  );
+};

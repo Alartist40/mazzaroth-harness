@@ -89,6 +89,8 @@ pub fn create_app(state: ServerState) -> Router {
         .route("/community/gods-eye/cancel", post(routes::community::handle_gods_eye_cancel))
         .route("/community/gods-eye/launch", post(routes::community::handle_gods_eye_launch))
         .route("/community/gods-eye/stop", post(routes::community::handle_gods_eye_stop))
+        .route("/community/service/{id}/launch", post(routes::community::handle_service_launch))
+        .route("/community/service/{id}/stop", post(routes::community::handle_service_stop))
         .route(
             "/maps/fetch",
             get(routes::maps::handle_fetch_status).post(routes::maps::handle_fetch_start),

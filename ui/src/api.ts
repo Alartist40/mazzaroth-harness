@@ -171,6 +171,10 @@ export interface CommunityStatusResponse {
   gods_eye_sha: string;
   git_available: boolean;
   npm_available: boolean;
+  podman_available?: boolean;
+  podman_running?: boolean;
+  qbittorrent_available?: boolean;
+  qbittorrent_running?: boolean;
   gods_eye_installing: boolean;
   gods_eye_stage: string;
   gods_eye_progress_pct: number;
@@ -199,10 +203,14 @@ export interface CommunityDirEntry {
   url: string;
   repo_url: string;
   badge: string;
-  mode: 'external' | 'managed';
+  mode: 'external' | 'managed' | 'service';
 }
 export const getCommunityDirectory = () =>
   fetchJson<CommunityDirEntry[]>('/api/community/directory');
+export const launchCommunityService = (id: string) =>
+  fetchJson<{ ok: boolean; url: string }>(`/api/community/service/${id}/launch`, { method: 'POST' });
+export const stopCommunityService = (id: string) =>
+  fetchJson<{ ok: boolean; stopped: boolean }>(`/api/community/service/${id}/stop`, { method: 'POST' });
 
 export interface UpdateProgressResponse {
   active: boolean;

@@ -118,11 +118,33 @@ pub struct CommunityStatus {
     pub gods_eye_sha: String,
     pub git_available: bool,
     pub npm_available: bool,
+    pub podman_available: bool,
+    pub podman_running: bool,
+    pub qbittorrent_available: bool,
+    pub qbittorrent_running: bool,
     pub gods_eye_installing: bool,
     pub gods_eye_stage: String,
     pub gods_eye_progress_pct: u8,
     pub gods_eye_downloaded_mb: f32,
     pub gods_eye_error: Option<String>,
+}
+
+static LOCAL_SERVICES: OnceLock<Mutex<std::collections::HashMap<String, Child>>> = OnceLock::new();
+
+fn local_services() -> &'static Mutex<std::collections::HashMap<String, Child>> {
+    LOCAL_SERVICES.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
+}
+
+fn is_service_running(id: &str) -> bool {
+    if let Ok(mut guard) = local_services().lock() {
+        if let Some(child) = guard.get_mut(id) {
+            match child.try_wait() {
+                Ok(None) => return true,
+                _ => { guard.remove(id); }
+            }
+        }
+    }
+    false
 }
 
 pub async fn handle_community_status(State(state): State<ServerState>) -> Json<CommunityStatus> {
@@ -142,6 +164,9 @@ pub async fn handle_community_status(State(state): State<ServerState>) -> Json<C
     };
     let git_ok = Command::new("git").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
     let npm_ok = Command::new("npm").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+    let podman_ok = Command::new("podman").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+    let qbit_ok = Command::new("qbittorrent-nox").arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
+        || Command::new("qbittorrent").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
     let prog = gods_eye_progress().lock().map(|g| g.clone()).unwrap_or_default();
     Json(CommunityStatus {
         gods_eye_installed: installed,
@@ -149,6 +174,10 @@ pub async fn handle_community_status(State(state): State<ServerState>) -> Json<C
         gods_eye_sha: sha,
         git_available: git_ok,
         npm_available: npm_ok,
+        podman_available: podman_ok,
+        podman_running: is_service_running("podman"),
+        qbittorrent_available: qbit_ok,
+        qbittorrent_running: is_service_running("qbittorrent"),
         gods_eye_installing: prog.installing,
         gods_eye_stage: prog.stage,
         gods_eye_progress_pct: prog.progress_pct,
@@ -499,5 +528,95 @@ pub async fn handle_community_directory() -> Json<Vec<CommunityDirEntry>> {
             badge: "ST".into(),
             mode: "external".into(),
         },
+        CommunityDirEntry {
+            id: "podman".into(),
+            name: "Podman & Desktop".into(),
+            author: "PODMAN".into(),
+            license: "APACHE-2.0".into(),
+            tagline: "Rootless Containers · Docker Alternative · Local API".into(),
+            description: "Daemonless open-source container engine & desktop environment for isolated developer sandboxes.".into(),
+            url: "https://podman-desktop.io/".into(),
+            repo_url: "https://github.com/podman-desktop/podman-desktop".into(),
+            badge: "PD".into(),
+            mode: "service".into(),
+        },
+        CommunityDirEntry {
+            id: "qbittorrent".into(),
+            name: "qBittorrent".into(),
+            author: "QBITTORRENT".into(),
+            license: "GPL-2.0".into(),
+            tagline: "Open-Source BitTorrent · WebUI (:8085) · Zero Ads".into(),
+            description: "Lightweight open-source BitTorrent client with managed localhost WebUI for legal ISO & dataset distribution.".into(),
+            url: "http://127.0.0.1:8085".into(),
+            repo_url: "https://github.com/qbittorrent/qBittorrent".into(),
+            badge: "QB".into(),
+            mode: "service".into(),
+        },
     ])
+}
+
+pub async fn handle_service_launch(
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    match id.as_str() {
+        "podman" => {
+            if !is_service_running("podman") {
+                let mut cmd = Command::new("podman");
+                cmd.args(["system", "service", "--time=0", "tcp:127.0.0.1:8888"])
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null());
+                #[cfg(unix)]
+                {
+                    use std::os::unix::process::CommandExt;
+                    cmd.process_group(0);
+                }
+                let child = cmd.spawn().map_err(|e| (StatusCode::BAD_REQUEST, format!("podman unavailable: {e}")))?;
+                if let Ok(mut guard) = local_services().lock() {
+                    guard.insert("podman".into(), child);
+                }
+            }
+            Ok(Json(serde_json::json!({ "ok": true, "url": "http://127.0.0.1:8888/v4.0.0/libpod/_ping" })))
+        }
+        "qbittorrent" => {
+            let has_nox = Command::new("qbittorrent-nox").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+            if !is_service_running("qbittorrent") {
+                let mut cmd = if has_nox {
+                    let mut c = Command::new("qbittorrent-nox");
+                    c.args(["--webui-port=8085"]);
+                    c
+                } else {
+                    let mut c = Command::new("qbittorrent");
+                    c.args(["--webui-port=8085"]);
+                    c
+                };
+                cmd.stdout(Stdio::null()).stderr(Stdio::null());
+                #[cfg(unix)]
+                {
+                    use std::os::unix::process::CommandExt;
+                    cmd.process_group(0);
+                }
+                let child = cmd.spawn().map_err(|e| (StatusCode::BAD_REQUEST, format!("qbittorrent unavailable: {e}")))?;
+                if let Ok(mut guard) = local_services().lock() {
+                    guard.insert("qbittorrent".into(), child);
+                }
+            }
+            Ok(Json(serde_json::json!({ "ok": true, "url": "http://127.0.0.1:8085" })))
+        }
+        _ => Err((StatusCode::NOT_FOUND, "Unknown community service".into())),
+    }
+}
+
+pub async fn handle_service_stop(
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Json<serde_json::Value> {
+    let mut stopped = false;
+    if let Ok(mut guard) = local_services().lock() {
+        if let Some(mut child) = guard.remove(&id) {
+            kill_pid_tree(child.id());
+            let _ = child.kill();
+            let _ = child.wait();
+            stopped = true;
+        }
+    }
+    Json(serde_json::json!({ "ok": true, "stopped": stopped }))
 }

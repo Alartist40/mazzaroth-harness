@@ -3,6 +3,65 @@ import * as api from '../api';
 import { SketchedCard, PILLAR_PASTELS } from './ArchitecturalFrame';
 import { ProgressStrip, StatusDot, playInstallCompleteChime } from './ProgressStrip';
 
+const CommunityLogo: React.FC<{ id: string; color: string; compact?: boolean }> = ({ id, color, compact }) => {
+  const cls = compact ? 'w-6 h-6' : 'w-10 h-10';
+  return (
+    <svg viewBox="0 0 36 36" className={cls} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      {id === 'artcraft' && (
+        <>
+          <polygon points="18,6 30,28 6,28" />
+          <circle cx="18" cy="20" r="4" stroke={color} />
+          <line x1="18" y1="6" x2="18" y2="16" stroke={color} />
+        </>
+      )}
+      {id === 'gods-eye' && (
+        <>
+          <circle cx="18" cy="18" r="11" />
+          <ellipse cx="18" cy="18" rx="11" ry="4.5" stroke={color} />
+          <line x1="18" y1="7" x2="18" y2="29" />
+          <circle cx="18" cy="18" r="2" fill={color} stroke="none" />
+        </>
+      )}
+      {id === 'kiwix' && (
+        <>
+          <path d="M8 9h8a3 3 0 0 1 3 3v16a2 2 0 0 0-2-2H8z" />
+          <path d="M28 9h-8a3 3 0 0 0-3 3v16a2 2 0 0 1 2-2h9z" stroke={color} />
+        </>
+      )}
+      {id === 'organic-maps' && (
+        <>
+          <path d="M18 30s8-8.5 8-14.5a8 8 0 1 0-16 0C10 21.5 18 30 18 30z" />
+          <circle cx="18" cy="15.5" r="3" stroke={color} />
+        </>
+      )}
+      {id === 'stellarium' && (
+        <>
+          <circle cx="18" cy="18" r="10" strokeDasharray="3 2" />
+          <polygon points="18,8 20.5,15.5 28,18 20.5,20.5 18,28 15.5,20.5 8,18 15.5,15.5" stroke={color} />
+        </>
+      )}
+      {id === 'podman' && (
+        <>
+          <rect x="8" y="12" width="20" height="15" rx="2" />
+          <rect x="12" y="8" width="5" height="4" stroke={color} />
+          <rect x="19" y="8" width="5" height="4" stroke={color} />
+          <line x1="12" y1="18" x2="24" y2="18" stroke={color} />
+          <line x1="12" y1="22" x2="20" y2="22" />
+        </>
+      )}
+      {id === 'qbittorrent' && (
+        <>
+          <circle cx="18" cy="18" r="10" />
+          <path d="M18 11v12M13 18l5 5 5-5" stroke={color} />
+        </>
+      )}
+      {!['artcraft', 'gods-eye', 'kiwix', 'organic-maps', 'stellarium', 'podman', 'qbittorrent'].includes(id) && (
+        <circle cx="18" cy="18" r="9" stroke={color} />
+      )}
+    </svg>
+  );
+};
+
 export const CommunityLauncherCards: React.FC<{
   isDark: boolean;
   isCream: boolean;
@@ -15,6 +74,7 @@ export const CommunityLauncherCards: React.FC<{
   const [directory, setDirectory] = useState<api.CommunityDirEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [svcMsgs, setSvcMsgs] = useState<Record<string, string>>({});
 
   const refresh = () => {
     api.getCommunityStatus().then((s) => {
@@ -93,6 +153,9 @@ export const CommunityLauncherCards: React.FC<{
         .filter((e) => !q || `${e.name} ${e.author} ${e.tagline} ${e.license} ${e.description}`.toLowerCase().includes(q))
         .map((entry, idx) => {
           const isManaged = entry.mode === 'managed';
+          const isService = entry.mode === 'service';
+          const svcAvailable = entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false;
+          const svcRunning = entry.id === 'podman' ? status?.podman_running : entry.id === 'qbittorrent' ? status?.qbittorrent_running : false;
           const pastel = idx % 2 === 0 ? PILLAR_PASTELS.nebula : PILLAR_PASTELS.astrolabe;
           const dotTone: 'ready' | 'active' | 'uninstalled' | 'error' = isManaged
             ? isInstalling
@@ -103,6 +166,12 @@ export const CommunityLauncherCards: React.FC<{
               ? 'ready'
               : missingDeps
               ? 'error'
+              : 'uninstalled'
+            : isService
+            ? svcRunning
+              ? 'active'
+              : svcAvailable
+              ? 'ready'
               : 'uninstalled'
             : 'ready';
 
@@ -115,8 +184,11 @@ export const CommunityLauncherCards: React.FC<{
                 className="group p-3 flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-9 h-9 border flex items-center justify-center font-mono font-extrabold text-xs shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}>
-                    {entry.badge}
+                  <div
+                    className={`w-11 h-11 border flex items-center justify-center shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}
+                    style={{ color: isDark ? pastel.hex : '#221C16' }}
+                  >
+                    <CommunityLogo id={entry.id} color={pastel.hex} compact />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -150,6 +222,17 @@ export const CommunityLauncherCards: React.FC<{
                       {isInstalling ? `${pct}%` : 'INSTALL'}
                     </button>
                   )
+                ) : isService && svcAvailable ? (
+                  <button
+                    onClick={async () => {
+                      const res = await api.launchCommunityService(entry.id).catch(() => null);
+                      if (res?.url && entry.id === 'qbittorrent') window.open(res.url, '_blank', 'noopener,noreferrer');
+                      refresh();
+                    }}
+                    className={`px-2.5 py-1 border text-[9.5px] font-mono uppercase shrink-0 ${btnCls}`}
+                  >
+                    {svcRunning ? 'OPEN ↗' : 'START'}
+                  </button>
                 ) : (
                   <a
                     href={entry.url}
@@ -169,7 +252,7 @@ export const CommunityLauncherCards: React.FC<{
               key={entry.id}
               isDark={isDark}
               pastel={pastel}
-              className="group p-4 h-full min-h-[252px] flex flex-col justify-between cursor-pointer"
+              className="group p-4 h-full min-h-[268px] flex flex-col justify-between cursor-pointer"
             >
               <div>
                 <div className={`flex items-center justify-between pb-2.5 mb-3.5 border-b font-mono text-[10px] ${isDark ? 'border-[#EBE4D6]/20' : 'border-[#2B241C]/40'}`}>
@@ -193,10 +276,10 @@ export const CommunityLauncherCards: React.FC<{
 
                 <div className="flex items-start gap-3.5 mb-3.5">
                   <div
-                    className={`w-12 h-12 border flex items-center justify-center font-mono font-extrabold text-sm shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}
+                    className={`w-16 h-16 border flex items-center justify-center shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}
                     style={{ color: isDark ? pastel.hex : '#221C16' }}
                   >
-                    {entry.badge}
+                    <CommunityLogo id={entry.id} color={pastel.hex} />
                   </div>
                   <div className="min-w-0 flex-1 pt-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -227,6 +310,14 @@ export const CommunityLauncherCards: React.FC<{
                     ) : (
                       'Status: Ready to install'
                     )
+                  ) : isService ? (
+                    svcMsgs[entry.id]
+                      ? svcMsgs[entry.id]
+                      : svcRunning
+                      ? `Status: ● RUNNING (${entry.id === 'podman' ? ':8888' : ':8085'})`
+                      : svcAvailable
+                      ? 'Status: Installed on host (ready)'
+                      : 'Status: Not installed on host'
                   ) : (
                     `Source: ${entry.url.replace(/^https?:\/\//, '')}`
                   )}
@@ -327,6 +418,52 @@ export const CommunityLauncherCards: React.FC<{
                     >
                       INSTALL
                     </button>
+                  )
+                ) : isService ? (
+                  svcAvailable ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await api.launchCommunityService(entry.id);
+                            setSvcMsgs((p) => ({ ...p, [entry.id]: `Running at ${res.url}` }));
+                            onLog?.(`Started ${entry.name} at ${res.url}`);
+                            if (entry.id === 'qbittorrent') {
+                              window.open(res.url, '_blank', 'noopener,noreferrer');
+                            }
+                            refresh();
+                          } catch (e: any) {
+                            setSvcMsgs((p) => ({ ...p, [entry.id]: e?.message || 'Start failed' }));
+                          }
+                        }}
+                        className={`flex-1 py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all ${btnCls}`}
+                      >
+                        {svcRunning ? (entry.id === 'qbittorrent' ? 'OPEN WEBUI ↗' : 'RUNNING ●') : 'START LOCALHOST ↗'}
+                      </button>
+                      {svcRunning && (
+                        <button
+                          onClick={async () => {
+                            await api.stopCommunityService(entry.id).catch(() => {});
+                            setSvcMsgs((p) => ({ ...p, [entry.id]: 'Stopped cleanly.' }));
+                            onLog?.(`Stopped ${entry.name}`);
+                            refresh();
+                          }}
+                          className={`p-1.5 border font-mono text-[10px] font-bold uppercase ${isDark ? 'border-rose-400/60 text-rose-300 hover:bg-rose-400/15' : 'border-rose-600 text-rose-700'}`}
+                          title="Stop localhost service"
+                        >
+                          STOP ■
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <a
+                      href={entry.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`block w-full py-1.5 px-2.5 border text-center text-[10px] font-mono font-semibold tracking-[0.2em] uppercase transition-all ${btnCls}`}
+                    >
+                      DOWNLOAD ↗
+                    </a>
                   )
                 ) : (
                   <a

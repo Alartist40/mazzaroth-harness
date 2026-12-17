@@ -371,15 +371,15 @@ fn load_installed_apps() -> BTreeMap<String, InstalledAppState> {
         }
     }
     let defaults = [
-        ("nebula", "1.0.0", 24.5),
-        ("terra", "1.0.0", 18.2),
-        ("sanctuary", "1.0.0", 32.0),
-        ("spectra", "1.0.0", 14.8),
-        ("academy", "1.0.0", 11.4),
-        ("studio", "1.0.0", 16.0),
-        ("pharos", "1.0.0", 9.6),
-        ("orion", "1.0.0", 12.1),
-        ("caelum", "1.1.0", 10.4),
+        ("nebula", "0.0.0", 24.5),
+        ("terra", "0.0.0", 18.2),
+        ("sanctuary", "0.0.0", 32.0),
+        ("spectra", "0.0.0", 14.8),
+        ("academy", "0.0.0", 11.4),
+        ("studio", "0.0.0", 16.0),
+        ("pharos", "0.0.0", 9.6),
+        ("orion", "0.0.0", 12.1),
+        ("caelum", "0.0.0", 10.4),
     ];
     let mut map = BTreeMap::new();
     for (id, ver, sz) in defaults {

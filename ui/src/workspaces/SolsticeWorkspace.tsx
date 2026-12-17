@@ -30,7 +30,6 @@ const SolsticeWorkspace: React.FC<{
 
   useEffect(() => {
     if (userTier === 'kid' && learnSource !== 'tiro') setLearnSource('tiro');
-    if (userTier === 'casual' && learnSource === 'logica') setLearnSource('tiro');
   }, [userTier, learnSource]);
 
   return (
@@ -79,12 +78,12 @@ const SolsticeWorkspace: React.FC<{
                   LOOM (.MAZZPACK)
                 </button>
               )}
-              {userTier === 'pro' && (
+              {userTier !== 'kid' && (
                 <button
                   onClick={() => { playClick(); setLearnSource('logica'); }}
                   className={`px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase ${learnSource === 'logica' ? 'text-[#a78bfa] underline underline-offset-4' : 'opacity-65 hover:opacity-100'}`}
                 >
-                  LOGICA (PYTHON)
+                  {isJa ? 'PYXIS (PYTHON 30日講座)' : 'PYXIS (30-DAY PYTHON)'}
                 </button>
               )}
             </div>

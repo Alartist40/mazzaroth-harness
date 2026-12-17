@@ -3,6 +3,7 @@ import * as api from '../api';
 import { ThemedSelect } from '../components/ThemedSelect';
 import { EditorialShell } from '../components/EditorialShell';
 import { SketchedCard } from '../components/ArchitecturalFrame';
+import { InteractiveBookshelf } from '../components/InteractiveBookshelf';
 import { useSuite } from '../context/SuiteContext';
 import { playClick, playOpen, playSuccess, playToggle, getAmbientMode, setAmbientMode, getAmbientGain, setAmbientGain, type AmbientMode } from '../utils/sfx';
 import { usePersistedState } from '../hooks/usePersistedState';
@@ -290,6 +291,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [chapter, setChapter] = useState(initialRef?.chapter || 23);
   const [verseNum, setVerseNum] = useState(initialRef?.verse || 1);
   const [testamentFilter, setTestamentFilter] = useState<'all' | 'ot' | 'nt'>('all');
+  const [bibleShelfMode, setBibleShelfMode] = useState<'shelf' | 'grid'>('shelf');
   const [showStudyDrawer, setShowStudyDrawer] = useState(false);
   const [strongsQuery, setStrongsQuery] = useState('');
   const [strongsData, setStrongsData] = useState(() => cachedStrongs || []);
@@ -762,19 +764,59 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                   </button>
                 ))}
               </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={bt.searchBook}
-                className={`h-8 w-56 sm:w-64 px-3 border text-xs focus:outline-none ${
-                  isDarkTheme
-                    ? 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#EBE4D6]/45'
-                    : 'bg-[#F3E5C8]/85 border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/50'
-                }`}
-              />
+              <div className="flex items-center gap-2">
+                <div className={`inline-flex border ${isDarkTheme ? 'border-[#EBE4D6]/25 bg-[#1C1922]' : 'border-[#2B241C]/45 bg-[#F3E5C8]/85'}`}>
+                  {(['shelf', 'grid'] as const).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setBibleShelfMode(m)}
+                      className={`px-2.5 py-1 font-mono text-[9.5px] font-bold uppercase ${
+                        bibleShelfMode === m
+                          ? isDarkTheme ? 'bg-[#F2B26C] text-[#141218]' : 'bg-[#2B241C] text-[#EFE1C6]'
+                          : 'opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      {m === 'shelf' ? (suite.lang === 'ja' ? '本棚' : 'SHELF') : (suite.lang === 'ja' ? '一覧' : 'GRID')}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={bt.searchBook}
+                  className={`h-8 w-48 sm:w-56 px-3 border text-xs focus:outline-none ${
+                    isDarkTheme
+                      ? 'bg-[#1C1922] border-[#EBE4D6]/25 text-[#F2ECE1] placeholder-[#EBE4D6]/45'
+                      : 'bg-[#F3E5C8]/85 border-[#2B241C]/45 text-[#221C16] placeholder-[#221C16]/50'
+                  }`}
+                />
+              </div>
             </div>
 
+            {bibleShelfMode === 'shelf' ? (
+              <InteractiveBookshelf
+                isCream={!isDarkTheme}
+                readLabel={bt.readBook}
+                books={filteredBooks.map((b, idx) => ({
+                  id: b.name,
+                  title: bName(b.name),
+                  badge: OT_BOOKS.has(normalizeBookKey(b.name)) ? 'OT' : 'NT',
+                  subtitle: `${b.chapters} ${bt.chapters}`,
+                  coverUrl: getBookCoverUrl(b.name),
+                  coverGrad: coverPalettes[idx % coverPalettes.length],
+                  active: b.name === book,
+                }))}
+                onOpenBook={(bookId) => {
+                  playOpen();
+                  setBook(bookId);
+                  setChapter(1);
+                  setVerseNum(1);
+                  setNoteDraft(notes[`${bookId}-1-1`] || '');
+                  setTab('read');
+                }}
+              />
+            ) : (
             <div className="flex-1 overflow-y-auto pr-1 min-h-0">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6 items-stretch">
                 {filteredBooks.map((b, idx) => {
@@ -840,6 +882,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                 })}
               </div>
             </div>
+            )}
           </div>
         );
       })()}

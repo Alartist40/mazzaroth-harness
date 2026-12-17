@@ -295,8 +295,8 @@ export const EngravedAppIcon: React.FC<{ id: ModuleId; isDark: boolean; size?: '
   const pastel = PILLAR_PASTELS[id];
   const stroke = isDark ? '#F2ECE1' : '#221C16';
   const accent = isDark ? pastel.hex : '#221C16';
-  const boxCls = size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-10 h-10' : 'w-14 h-14';
-  const svgCls = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-7 h-7' : 'w-9 h-9';
+  const boxCls = size === 'lg' ? 'w-20 h-20' : size === 'sm' ? 'w-11 h-11' : 'w-16 h-16';
+  const svgCls = size === 'lg' ? 'w-12 h-12' : size === 'sm' ? 'w-7 h-7' : 'w-10 h-10';
   const mappedFile = LOGO_FILE_MAP[id];
   const logoSrc = mappedFile ? `/resources/logos/${mappedFile}` : '';
 

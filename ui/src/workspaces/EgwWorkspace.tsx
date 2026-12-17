@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../api';
 import { EditorialShell } from '../components/EditorialShell';
 import { SketchedCard } from '../components/ArchitecturalFrame';
+import { InteractiveBookshelf } from '../components/InteractiveBookshelf';
 import { Icon } from '../components/Icon';
 import { useSuite } from '../context/SuiteContext';
 import { usePersistedState } from '../hooks/usePersistedState';
@@ -257,6 +258,7 @@ const EgwWorkspace: React.FC = () => {
   const { theme, tr, lang } = useSuite();
   const isCream = theme === 'cream';
   const [egwView, setEgwView] = useState<'library' | 'reader'>('library');
+  const [egwShelfMode, setEgwShelfMode] = useState<'shelf' | 'grid'>('shelf');
   const [seriesFilter, setSeriesFilter] = useState<'all' | 'conflict' | 'devotional' | 'education'>('all');
   const [books, setBooks] = useState<EgwBook[]>(EGW_LIBRARY);
   const [selectedId, setSelectedId] = useState<string>('egw-the-desire-of-ages');
@@ -425,20 +427,59 @@ const EgwWorkspace: React.FC = () => {
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`${tr('search')} EGW...`}
-              className={`h-8 w-56 sm:w-64 px-3 border text-xs focus:outline-none ${
-                isCream
-                  ? 'border-[#2B241C]/45 bg-[#F3E5C8]/85 text-[#221C16] placeholder-[#221C16]/50'
-                  : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1] placeholder-[#EBE4D6]/45'
-              }`}
-            />
+            <div className="flex items-center gap-2">
+              <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/45 bg-[#F3E5C8]/85' : 'border-[#EBE4D6]/25 bg-[#1C1922]'}`}>
+                {(['shelf', 'grid'] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setEgwShelfMode(m)}
+                    className={`px-2.5 py-1 font-mono text-[9.5px] font-bold uppercase ${
+                      egwShelfMode === m
+                        ? isCream ? 'bg-[#2B241C] text-[#EFE1C6]' : 'bg-[#F2B26C] text-[#141218]'
+                        : 'opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    {m === 'shelf' ? (lang === 'ja' ? '本棚' : 'SHELF') : (lang === 'ja' ? '一覧' : 'GRID')}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`${tr('search')} EGW...`}
+                className={`h-8 w-48 sm:w-56 px-3 border text-xs focus:outline-none ${
+                  isCream
+                    ? 'border-[#2B241C]/45 bg-[#F3E5C8]/85 text-[#221C16] placeholder-[#221C16]/50'
+                    : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1] placeholder-[#EBE4D6]/45'
+                }`}
+              />
+            </div>
           </div>
 
-          {/* 2:3 Uniform 6-Column Book Cover Shelf */}
+          {egwShelfMode === 'shelf' ? (
+            <InteractiveBookshelf
+              isCream={isCream}
+              readLabel={tr('readBook')}
+              books={visibleBooks.map((b) => ({
+                id: b.id,
+                title: localizeEgwTitle(b.title, lang),
+                badge: b.code,
+                subtitle: b.chapters > 0
+                  ? `${b.chapters} ${lang === 'ja' ? '章' : lang === 'es' ? 'Capítulos' : lang === 'fr' ? 'Chapitres' : lang === 'pt' ? 'Capítulos' : 'Chapters'}`
+                  : (lang === 'ja' ? '全アーカイブ' : 'Full Archive'),
+                coverUrl: getEgwCoverUrl(b.title),
+                coverGrad: b.coverGrad,
+                active: b.id === selectedId,
+              }))}
+              onOpenBook={(bookId) => {
+                playOpen();
+                setSelectedId(bookId);
+                setEgwView('reader');
+              }}
+            />
+          ) : (
+          /* 2:3 Uniform 6-Column Book Cover Shelf */
           <div className="flex-1 overflow-y-auto pr-1 min-h-0">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-6 items-stretch">
               {visibleBooks.map((b) => (
@@ -493,6 +534,7 @@ const EgwWorkspace: React.FC = () => {
               ))}
             </div>
           </div>
+          )}
         </div>
       ) : (() => {
         const docChapters = loadedDocs[activeBook.docId || activeBook.id] || [];
