@@ -334,6 +334,65 @@ const PYTHON_30_DAYS: PythonLesson[] = [
   },
 ];
 
+const TIER_DEEP_DIVE: Record<PythonLesson['tier'], { takeaways: string[]; syntaxExample: string; extraPractice: string[] }> = {
+  Basics: {
+    takeaways: [
+      'Python is dynamically typed: variables bind to objects at runtime (`type(x)` reveals the underlying class).',
+      'Indentation (4 spaces) defines scope — mixing tabs and spaces raises `IndentationError`.',
+      'Built-in sequence indexing starts at `0` from the left and `-1` from the right; slicing `[start:stop:step]` excludes `stop`.',
+      'Strings are immutable; methods like `.strip()`, `.split()`, `.replace()`, and `.lower()` always return a new string.',
+    ],
+    syntaxExample: '# Worked Example: Multi-step input & formatting\nraw = "  Mazzaroth Offline Suite  "\nclean = raw.strip().upper()\nwords = clean.split()\nprint(f"Words={len(words)} | First={words[0]} | Last={words[-1]}")\nprint("Joined:", "-".join(words))',
+    extraPractice: [
+      'Level 1: Print your name, country, and Python version check using `print()` and `len()`.',
+      'Level 2: Slice `"30 Days Of Python"` to extract `"Days"`, reverse the full string with `[::-1]`, and count `"o"`.',
+      'Level 3: Compute Euclidean distance between `(2, 3)` and `(10, 8)` using `((x2 - x1)**2 + (y2 - y1)**2) ** 0.5`.',
+    ],
+  },
+  'Data & Flow': {
+    takeaways: [
+      'Choose the right container: `list` (ordered, mutable), `tuple` (ordered, immutable), `set` (unique, O(1) lookup), `dict` (key → value map).',
+      'Always use `.get(key, default)` on dictionaries to prevent `KeyError` crashes on missing keys.',
+      'List/dict comprehensions (`[x*x for x in nums if x % 2 == 0]`) replace verbose `for` loops cleanly.',
+      '`break` exits a loop immediately; `continue` skips to the next iteration; `else:` on a loop runs only if `break` never fired.',
+    ],
+    syntaxExample: '# Worked Example: Frequency counter + comprehension\nverses = ["Psalms 23", "John 3", "Psalms 23", "Genesis 1", "John 3", "John 3"]\ncounts = {}\nfor v in verses:\n    counts[v] = counts.get(v, 0) + 1\ntop = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)\nprint("Top citations:", top)',
+    extraPractice: [
+      'Level 1: Given two sets `A = {1, 2, 3, 4}` and `B = {3, 4, 5, 6}`, compute union, intersection, and symmetric difference.',
+      'Level 2: Loop from `0` to `100` and compute separate sums of all even numbers and all odd numbers.',
+      'Level 3: Invert a dictionary `{book: chapters}` into `{chapters: [books]}` using `.setdefault()`.',
+    ],
+  },
+  'Functions & Modules': {
+    takeaways: [
+      'Functions isolate reusable logic (`def fn(arg, default=1):`); return values explicitly rather than mutating globals.',
+      'Use `*args` for variable positional arguments and `**kwargs` for variable keyword options.',
+      'Higher-order functions (`map`, `filter`, `sorted(..., key=...)`) and `lambda` expressions keep data pipelines concise.',
+      'Wrap risky I/O or parsing in `try / except SpecificError as e:` instead of bare `except:`.',
+    ],
+    syntaxExample: '# Worked Example: Reusable validator + higher-order pipeline\ndef clean_records(rows, min_len=3):\n    valid = [r.strip().title() for r in rows if isinstance(r, str) and len(r.strip()) >= min_len]\n    return sorted(set(valid))\n\nprint(clean_records(["  genesis ", "ex", "EXODUS", "genesis"]))',
+    extraPractice: [
+      'Level 1: Write `is_prime(n)` returning `True` only if `n > 1` has no divisors other than `1` and itself.',
+      'Level 2: Write a decorator `@timed` or wrapper function that logs the input and output of any function call.',
+      'Level 3: Build a safe JSON parser helper `load_safe(text, fallback)` using `try / except json.JSONDecodeError`.',
+    ],
+  },
+  'Data Science & Pro': {
+    takeaways: [
+      'Vectorized stats & clean pipelines avoid nested O(N²) scans when processing thousands of records.',
+      'Always parameterize SQLite queries (`?` placeholders) — never interpolate user strings into SQL.',
+      'Idempotent ETL pipelines hash content (SHA-256) so re-runs skip unchanged files without duplicating rows.',
+      'Separate data loading, transformation, and presentation so modules remain testable offline.',
+    ],
+    syntaxExample: '# Worked Example: Offline ETL deduplication + summary stats\nrecords = [{"id": 1, "score": 88}, {"id": 2, "score": 94}, {"id": 1, "score": 88}, {"id": 3, "score": 76}]\nby_id = {r["id"]: r for r in records}\nscores = [r["score"] for r in by_id.values()]\navg = sum(scores) / len(scores)\nprint(f"Unique={len(by_id)} | Min={min(scores)} | Max={max(scores)} | Avg={avg:.1f}")',
+    extraPractice: [
+      'Level 1: Write a CSV/JSON normalizer that strips whitespace, lowercases keys, and drops empty rows.',
+      'Level 2: Implement a parameterized SQLite query returning top 10 entries by word count.',
+      'Level 3: Launch Spectra Notebook and run a live aggregation over `mazzaroth.db` documents.',
+    ],
+  },
+};
+
 export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => void }> = ({ onTestInSpectra }) => {
   const { theme, lang } = useSuite();
   const isCream = theme === 'cream';
@@ -430,6 +489,25 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
             <div className="p-2.5 border border-amber-400/30 bg-amber-400/10 text-xs">
               <strong>Watch Out:</strong> {lesson.pitfall}
             </div>
+            {(() => {
+              const deep = TIER_DEEP_DIVE[lesson.tier];
+              return (
+                <div className="space-y-2.5 pt-2 border-t border-current/15">
+                  <div className="font-mono text-[10px] uppercase opacity-65">Deep Dive &amp; Core Patterns ({lesson.tier})</div>
+                  <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed opacity-85">
+                    {deep.takeaways.map((tk, i) => <li key={i}>{tk}</li>)}
+                  </ul>
+                  <div className="font-mono text-[10px] uppercase opacity-65 pt-1">Worked Example</div>
+                  <pre className="p-2.5 border border-current/20 bg-black/25 font-mono text-[11px] overflow-x-auto leading-relaxed">
+                    {deep.syntaxExample}
+                  </pre>
+                  <div className="font-mono text-[10px] uppercase opacity-65 pt-1">Multi-Level Practice (30-Days-Of-Python Style)</div>
+                  <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed opacity-85">
+                    {deep.extraPractice.map((ex, i) => <li key={i}>{ex}</li>)}
+                  </ul>
+                </div>
+              );
+            })()}
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">

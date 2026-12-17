@@ -629,7 +629,7 @@ export const LibraryWorkspace: React.FC = () => {
           })
         )}
       </div>
-      <div className="relative z-0 mx-auto max-w-4xl">
+      <div className="relative z-0 w-full">
         <div className="h-3.5 bg-gradient-to-b from-[#B37544] to-[#8C552B] shadow-md border-t border-[#C98A58]" />
         <div className="h-5 bg-gradient-to-b from-black/15 to-transparent mx-3" />
       </div>
@@ -732,7 +732,7 @@ export const LibraryWorkspace: React.FC = () => {
         </div>
       </header>
 
-      <main onClick={(e) => e.stopPropagation()} className="max-w-5xl w-full mx-auto px-2 sm:px-6 my-auto pb-4">
+      <main onClick={(e) => e.stopPropagation()} className="w-full px-4 sm:px-10 my-auto pb-4">
         {renderShelfRow(topShelfBooks)}
         {renderShelfRow(bottomShelfBooks)}
       </main>

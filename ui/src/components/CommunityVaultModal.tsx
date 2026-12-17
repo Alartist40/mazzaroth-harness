@@ -75,6 +75,20 @@ export const CommunityLauncherCards: React.FC<{
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [svcMsgs, setSvcMsgs] = useState<Record<string, string>>({});
+  const [enabledSvcs, setEnabledSvcs] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('mazzaroth_community_enabled') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const setSvcEnabled = (id: string, val: boolean) => {
+    setEnabledSvcs((prev) => {
+      const next = { ...prev, [id]: val };
+      try { localStorage.setItem('mazzaroth_community_enabled', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   const refresh = () => {
     api.getCommunityStatus().then((s) => {
@@ -154,7 +168,9 @@ export const CommunityLauncherCards: React.FC<{
         .map((entry, idx) => {
           const isManaged = entry.mode === 'managed';
           const isService = entry.mode === 'service';
-          const svcAvailable = entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false;
+          const svcOptedIn = Boolean(enabledSvcs[entry.id]);
+          const svcAvailable = svcOptedIn && (entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false);
+          const svcHostReady = entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false;
           const svcRunning = entry.id === 'podman' ? status?.podman_running : entry.id === 'qbittorrent' ? status?.qbittorrent_running : false;
           const pastel = idx % 2 === 0 ? PILLAR_PASTELS.nebula : PILLAR_PASTELS.astrolabe;
           const dotTone: 'ready' | 'active' | 'uninstalled' | 'error' = isManaged
@@ -313,11 +329,13 @@ export const CommunityLauncherCards: React.FC<{
                   ) : isService ? (
                     svcMsgs[entry.id]
                       ? svcMsgs[entry.id]
+                      : !svcOptedIn
+                      ? 'Status: Not enabled (opt-in)'
                       : svcRunning
                       ? `Status: ● RUNNING (${entry.id === 'podman' ? ':8888' : ':8085'})`
-                      : svcAvailable
-                      ? 'Status: Installed on host (ready)'
-                      : 'Status: Not installed on host'
+                      : svcHostReady
+                      ? 'Status: Enabled & ready'
+                      : 'Status: Requires host install'
                   ) : (
                     `Source: ${entry.url.replace(/^https?:\/\//, '')}`
                   )}
@@ -420,7 +438,22 @@ export const CommunityLauncherCards: React.FC<{
                     </button>
                   )
                 ) : isService ? (
-                  svcAvailable ? (
+                  !svcOptedIn ? (
+                    <button
+                      onClick={() => {
+                        if (svcHostReady) {
+                          setSvcEnabled(entry.id, true);
+                          setSvcMsgs((p) => ({ ...p, [entry.id]: 'Enabled. Ready to start localhost.' }));
+                          onLog?.(`Enabled ${entry.name} integration`);
+                        } else {
+                          window.open(entry.url, '_blank', 'noopener,noreferrer');
+                        }
+                      }}
+                      className={`w-full py-1.5 px-2.5 border text-[10px] font-mono font-semibold tracking-[0.18em] uppercase transition-all ${btnCls}`}
+                    >
+                      {svcHostReady ? 'INSTALL / ENABLE' : 'DOWNLOAD / INSTALL ↗'}
+                    </button>
+                  ) : svcAvailable ? (
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={async () => {
@@ -440,7 +473,7 @@ export const CommunityLauncherCards: React.FC<{
                       >
                         {svcRunning ? (entry.id === 'qbittorrent' ? 'OPEN WEBUI ↗' : 'RUNNING ●') : 'START LOCALHOST ↗'}
                       </button>
-                      {svcRunning && (
+                      {svcRunning ? (
                         <button
                           onClick={async () => {
                             await api.stopCommunityService(entry.id).catch(() => {});
@@ -452,6 +485,17 @@ export const CommunityLauncherCards: React.FC<{
                           title="Stop localhost service"
                         >
                           STOP ■
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setSvcEnabled(entry.id, false);
+                            setSvcMsgs((p) => ({ ...p, [entry.id]: 'Disabled.' }));
+                          }}
+                          className={`p-1.5 border font-mono text-[10px] uppercase ${isDark ? 'border-[#EBE4D6]/25 text-[#EBE4D6]/70 hover:text-rose-300' : 'border-[#2B241C]/45'}`}
+                          title="Disable integration"
+                        >
+                          ✕
                         </button>
                       )}
                     </div>

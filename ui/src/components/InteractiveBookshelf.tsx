@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface ShelfBookItem {
   id: string;
@@ -28,15 +28,33 @@ export const InteractiveBookshelf: React.FC<{
 }> = ({ books, isCream, readLabel, onOpenBook }) => {
   const [turnedId, setTurnedId] = useState<string | null>(null);
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(960);
 
-  // Chunk into tidy shelves of 16 spines each (responsive flex wrap within each wooden shelf)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientWidth > 0) setContainerWidth(el.clientWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Auto-layout: compute exact spines per shelf from container width so a turned cover + spines never wrap onto a second floating row
   const shelves = useMemo(() => {
+    const usable = Math.max(240, containerWidth - 48);
+    // Reserve ~190px if a book in the row is turned out into its cover card
+    const perRow = Math.max(4, Math.floor((usable - 160) / 50) + 2);
     const out: ShelfBookItem[][] = [];
-    for (let i = 0; i < books.length; i += 16) {
-      out.push(books.slice(i, i + 16));
+    for (let i = 0; i < books.length; i += perRow) {
+      out.push(books.slice(i, i + perRow));
     }
     return out;
-  }, [books]);
+  }, [books, containerWidth]);
 
   if (books.length === 0) {
     return (
@@ -47,14 +65,14 @@ export const InteractiveBookshelf: React.FC<{
   }
 
   return (
-    <div className="flex-1 overflow-y-auto pr-1 min-h-0 space-y-8 py-4">
+    <div ref={containerRef} className="flex-1 overflow-y-auto pr-1 min-h-0 space-y-8 py-4">
       {shelves.map((row, sIdx) => (
-        <div key={sIdx} className="max-w-5xl mx-auto px-2">
-          <div className="flex flex-wrap items-end justify-center gap-1.5 sm:gap-2 px-3 pt-2">
+        <div key={sIdx} className="w-full px-3 sm:px-6">
+          <div className="flex flex-nowrap items-end justify-center gap-1.5 sm:gap-2 px-3 pt-2 overflow-hidden">
             {row.map((b, bIdx) => {
               const isTurned = turnedId === b.id;
               const pal = SPINE_PALETTES[(sIdx * 16 + bIdx) % SPINE_PALETTES.length];
-              const hPx = 152 + ((bIdx * 17) % 34);
+              const hPx = 172 + ((bIdx * 17) % 34);
 
               if (isTurned) {
                 return (
@@ -62,7 +80,7 @@ export const InteractiveBookshelf: React.FC<{
                     key={b.id}
                     onClick={() => onOpenBook(b.id)}
                     style={{ background: b.coverGrad }}
-                    className="relative w-36 sm:w-40 h-56 shrink-0 border border-[#F0CC66]/70 shadow-2xl overflow-hidden flex flex-col justify-between p-2.5 text-left text-white cursor-pointer group transition-transform duration-200 hover:-translate-y-1"
+                    className="relative w-44 sm:w-48 h-64 shrink-0 border border-[#F0CC66]/75 shadow-2xl overflow-hidden flex flex-col justify-between p-3 text-left text-white cursor-pointer group transition-transform duration-200 hover:-translate-y-1"
                   >
                     {b.coverUrl && !failedCovers[b.id] && (
                       <img
@@ -73,9 +91,9 @@ export const InteractiveBookshelf: React.FC<{
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/35 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/40 pointer-events-none" />
                     <div className="relative z-10 flex items-center justify-between gap-1">
-                      <span className="px-1.5 py-0.5 border border-white/35 bg-black/50 text-[8.5px] font-mono uppercase">
+                      <span className="px-2 py-0.5 border border-white/35 bg-black/55 text-[9.5px] font-mono font-bold uppercase">
                         {b.badge}
                       </span>
                       <button
@@ -84,19 +102,19 @@ export const InteractiveBookshelf: React.FC<{
                           e.stopPropagation();
                           setTurnedId(null);
                         }}
-                        className="px-1.5 py-0.5 bg-black/55 border border-white/30 text-[8.5px] font-mono hover:bg-black/80"
+                        className="px-1.5 py-0.5 bg-black/60 border border-white/35 text-[9.5px] font-mono hover:bg-black/85"
                         title="Return to shelf"
                       >
                         ✕
                       </button>
                     </div>
-                    <div className="relative z-10 space-y-1.5">
-                      <div className="text-xs sm:text-sm font-serif font-extrabold leading-tight line-clamp-2 drop-shadow">
+                    <div className="relative z-10 space-y-2">
+                      <div className="text-sm sm:text-base font-serif font-extrabold leading-snug line-clamp-3 drop-shadow">
                         {b.title}
                       </div>
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-[9.5px] font-mono opacity-85 truncate">{b.subtitle}</span>
-                        <span className="px-1.5 py-0.5 bg-[#F0CC66] text-[#141218] font-mono text-[8.5px] font-bold uppercase shrink-0">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[10.5px] font-mono opacity-90 truncate">{b.subtitle}</span>
+                        <span className="px-2 py-0.5 bg-[#F0CC66] text-[#141218] font-mono text-[9.5px] font-bold uppercase shrink-0">
                           {readLabel}
                         </span>
                       </div>
@@ -116,18 +134,18 @@ export const InteractiveBookshelf: React.FC<{
                     background: pal.bg,
                     color: pal.text,
                   }}
-                  className={`relative w-8 sm:w-9 shrink-0 rounded-t-[2px] border border-black/35 shadow-md flex flex-col items-center justify-between py-2 px-0.5 transition-all duration-200 hover:-translate-y-2.5 hover:shadow-xl ${
+                  className={`relative w-10 sm:w-11 shrink-0 rounded-t-[2px] border border-black/35 shadow-md flex flex-col items-center justify-between py-2.5 px-0.5 transition-all duration-200 hover:-translate-y-2.5 hover:shadow-xl ${
                     b.active ? 'ring-2 ring-[#F0CC66]' : ''
                   }`}
                 >
-                  <span className="w-4 h-[1px] bg-white/35 shrink-0" />
+                  <span className="w-5 h-[1px] bg-white/35 shrink-0" />
                   <span
-                    className="text-[10px] font-serif font-bold tracking-tight truncate max-h-[108px] select-none"
+                    className="text-[11.5px] font-serif font-bold tracking-tight truncate max-h-[128px] select-none"
                     style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
                   >
                     {b.title}
                   </span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/40 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/45 shrink-0" />
                 </button>
               );
             })}

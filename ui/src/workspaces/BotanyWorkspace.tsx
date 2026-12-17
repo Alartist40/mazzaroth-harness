@@ -89,6 +89,7 @@ export const BotanyWorkspace: React.FC = () => {
   const [leaf, setLeaf] = useState('All');
   const [flower, setFlower] = useState('All');
   const [season, setSeason] = useState('All');
+  const [region, setRegion] = useState('All');
   const [query, setQuery] = useState('');
   const [vaultQuery, setVaultQuery] = useState('plant herb medical');
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
@@ -113,10 +114,18 @@ export const BotanyWorkspace: React.FC = () => {
       if (leaf !== 'All' && p.leaf !== leaf) return false;
       if (flower !== 'All' && p.flower !== flower) return false;
       if (season !== 'All' && p.season !== season) return false;
+      if (region !== 'All') {
+        const txt = `${p.habitat} ${p.title} ${p.latin || ''}`.toLowerCase();
+        if (region === 'Worldwide' && !txt.includes('worldwide') && !txt.includes('marshes') && !txt.includes('meadows') && !txt.includes('trails')) return false;
+        if (region === 'North America' && !txt.includes('northern') && !txt.includes('forests') && !txt.includes('pastures') && !txt.includes('marshes')) return false;
+        if (region === 'Europe' && !txt.includes('hedgerows') && !txt.includes('woodland') && !txt.includes('pastures') && !txt.includes('clearings')) return false;
+        if (region === 'East Asia' && !txt.includes('marshes') && !txt.includes('worldwide') && !txt.includes('stream')) return false;
+        if (region === 'Mediterranean' && !txt.includes('gravel') && !txt.includes('clearings') && !txt.includes('soil')) return false;
+      }
       if (!q) return true;
       return `${p.title} ${p.latin || ''} ${p.habitat} ${p.use} ${p.prep}`.toLowerCase().includes(q);
     });
-  }, [cat, leaf, flower, season, query]);
+  }, [cat, leaf, flower, season, region, query]);
 
   const cardCls = 'relative border border-[var(--mz-border)] bg-[var(--mz-surface)] text-[var(--mz-ink)]';
   const btnCls = isCream ? 'border-[#2B241C]/35 hover:bg-[#2B241C]/10' : 'border-[var(--mz-border)] hover:bg-white/10';
@@ -176,6 +185,14 @@ export const BotanyWorkspace: React.FC = () => {
           <option value="Spring">Season: Spring</option>
           <option value="Summer">Season: Summer</option>
           <option value="Autumn">Season: Autumn</option>
+        </select>
+        <select value={region} onChange={(e) => setRegion(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
+          <option value="All">Region: All</option>
+          <option value="Worldwide">Region: Worldwide</option>
+          <option value="North America">Region: North America</option>
+          <option value="Europe">Region: Europe</option>
+          <option value="East Asia">Region: East Asia</option>
+          <option value="Mediterranean">Region: Mediterranean / Levant</option>
         </select>
       </div>
       )}

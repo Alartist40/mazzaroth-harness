@@ -40,7 +40,17 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords || initialRouteId ? 'streets' : 'globe'));
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
-  const [offlineOnly, setOfflineOnly] = useState<boolean>(() => !navigator.onLine);
+  const [offlineOnly, setOfflineOnly] = useState<boolean>(() => typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  useEffect(() => {
+    const onOnline = () => setOfflineOnly(false);
+    const onOffline = () => setOfflineOnly(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
   const [showDownloads, setShowDownloads] = useState(false);
   const [query, setQuery] = useState('');
   const [onlineResults, setOnlineResults] = useState<WorldPlace[]>([]);
@@ -844,7 +854,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       ? { 'osm-online': { type: 'raster', tiles: onlineTiles, tileSize: 256, maxzoom: 19 } }
       : {};
     const onlineOsmLayer = useHybridOnline
-      ? [{ id: 'osm-online-layer', type: 'raster', source: 'osm-online', minzoom: isSat ? 1 : 4, paint: { 'raster-opacity': isSat ? 0.92 : isWorld ? 0.55 : isDay ? 0.8 : 0.35, 'raster-saturation': isSat || isDay ? 0 : -0.45, 'raster-brightness-max': isSat || isDay ? 1 : 0.55 } }]
+      ? [{ id: 'osm-online-layer', type: 'raster', source: 'osm-online', minzoom: 2, paint: { 'raster-opacity': isSat ? 0.94 : isDay ? 0.9 : 0.82, 'raster-saturation': isSat || isDay ? 0 : -0.25, 'raster-brightness-max': isSat || isDay ? 1 : 0.82 } }]
       : [];
 
     const style: any = isWorld
