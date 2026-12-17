@@ -86,6 +86,7 @@ interface EgwChapter {
 interface EgwBook {
   id: string;
   docId?: string;
+  pdfFile?: string;
   code: string;
   title: string;
   series: 'conflict' | 'devotional' | 'education';
@@ -308,6 +309,7 @@ const EgwWorkspace: React.FC = () => {
           return {
             id: d.id,
             docId: d.id,
+            pdfFile: idxMeta?.pdf_file || undefined,
             code: cur?.code || makeBookCode(d.title),
             title: d.title,
             series: cur?.series || inferSeries(d.title),
@@ -590,6 +592,17 @@ const EgwWorkspace: React.FC = () => {
                 text={currentCh ? currentCh.sections.map((s) => s.text).join(' ') : activeBook.summary}
                 label="EGW AUDIO"
               />
+              {activeBook.pdfFile && (
+                <a
+                  href={`/resources/${activeBook.pdfFile}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1 rounded-full bg-[#fef3c7] border border-[#1e1b18] text-[#1e1b18] font-mono text-[10px] font-bold hover:bg-white"
+                  title={`Open original PDF: ${activeBook.title}`}
+                >
+                  PDF ↗
+                </a>
+              )}
               <span className="px-3 py-1 rounded-full bg-[#facc15] border border-[#1e1b18] text-[#1e1b18] font-mono text-[10px] font-bold">
                 {docChapters.length > 0 ? `${docChapters.length} Chapters` : activeBook.bibleRef}
               </span>

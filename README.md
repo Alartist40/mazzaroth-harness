@@ -81,6 +81,13 @@ All 18 apps inherit **3 Family Access Tiers** (`Kid`, `Casual`, `Pro` with Paren
 
 Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** (up to 2 GB per release asset) and indexed in `manifest.json` rather than committed into git history.
 
+Bundled offline archives under `resources/` (gitignored large files, served at `/resources/`):
+- `resources/pdf/` — 122 Ellen G. White book PDFs, linked from the EGW reader (`egw-index.json`).
+- `resources/catalogs/egw-devotionals/epub/` and `.../egw-commentaries/epub/` — 20 + 8 source EPUBs, linked from the Bible devotional reader and commentary drawer.
+- `resources/gcyouth/{english,spanish}/` — 97 English + 54 Spanish official Pathfinder / Adventurer / Master Guide / youth-leader PDFs, browsable in the JYM workspace (**Official Manuals** tab).
+- `resources/hymnals/` — 10 Adventist hymnals (5,397 hymns JSON + sheet-music PDFs), browsed in Cadence.
+- `resources/terra-silvae/` — 305 plant species / 846 regional photos, browsed in Botany.
+
 ---
 
 ## 6. Repository Layout
@@ -90,7 +97,7 @@ mazzaroth/
 ├── crates/              # Rust workspace (core, server, cli)
 ├── ui/                  # TypeScript + React frontend source
 ├── web/dist/            # Compiled production UI bundle
-├── resources/           # Book covers & lazy JSON catalogs
+├── resources/           # Book covers, JSON catalogs & offline archives (see below)
 ├── content/             # Ingestible JSON corpora (egw, wikipedia, gutenberg, ...)
 ├── data/                # Live mazzaroth.db, models/, bin/, updates/ (gitignored)
 ├── maps/                # Offline PMTiles vector maps (gitignored)

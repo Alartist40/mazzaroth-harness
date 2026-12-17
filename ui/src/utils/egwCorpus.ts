@@ -3,6 +3,8 @@ export interface EgwCorpusBookMeta {
   title: string;
   book_id?: number;
   json_file: string;
+  epub_file?: string;
+  reader_url?: string;
   chapters: number;
   sections: number;
   chars?: number;
@@ -158,7 +160,7 @@ const BOOK_VOL_HINT: Array<{ vol: number; books: string[] }> = [
 export async function findEgwCommentaryForChapter(
   bookName: string,
   chapterNum: number
-): Promise<{ volumeTitle: string; section: EgwSection; source?: string } | null> {
+): Promise<{ volumeTitle: string; section: EgwSection; source?: string; epub_file?: string; reader_url?: string } | null> {
   const index = await loadEgwCommentaryIndex();
   if (!index.length) return null;
   const hint = BOOK_VOL_HINT.find((v) => v.books.some((b) => b.toLowerCase() === bookName.toLowerCase()));
@@ -181,7 +183,13 @@ export async function findEgwCommentaryForChapter(
     if (!ch) continue;
     const sec = ch.sections.find((s) => s.title.toLowerCase() === `chapter ${chapterNum}`);
     if (sec) {
-      return { volumeTitle: doc.title, section: sec, source: doc.provenance?.source };
+      return {
+        volumeTitle: doc.title,
+        section: sec,
+        source: doc.provenance?.source,
+        epub_file: meta.epub_file,
+        reader_url: meta.reader_url,
+      };
     }
   }
   return null;

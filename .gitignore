@@ -12,6 +12,10 @@ data/maps/tile-cache/
 data/bin/
 resources/hymnals/
 resources/terra-silvae/
+resources/pdf/
+resources/gcyouth/
+resources/catalogs/egw-devotionals/epub/
+resources/catalogs/egw-commentaries/epub/
 
 
 ui/node_modules/

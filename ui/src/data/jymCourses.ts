@@ -56,7 +56,7 @@ export interface Course {
   modules: ModuleItem[];
 }
 
-export type NavTab = 'explore' | 'my-learning' | 'bookmarks' | 'badges' | 'settings';
+export type NavTab = 'explore' | 'my-learning' | 'bookmarks' | 'badges' | 'manuals' | 'settings';
 
 // ============================================================================
 // SCOUT RANK LEVELS (Age-Group Progression Structure)

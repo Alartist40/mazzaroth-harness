@@ -344,7 +344,7 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
   const [egwDevLoading, setEgwDevLoading] = useState(false);
   const [egwSectionIdx, setEgwSectionIdx] = useState<number>(0);
   const [showCommentaryDrawer, setShowCommentaryDrawer] = useState(false);
-  const [chapterCommentary, setChapterCommentary] = useState<{ volumeTitle: string; section: { title: string; text: string }; source?: string } | null>(null);
+  const [chapterCommentary, setChapterCommentary] = useState<{ volumeTitle: string; section: { title: string; text: string }; source?: string; epub_file?: string; reader_url?: string } | null>(null);
   const [commentaryLoading, setCommentaryLoading] = useState(false);
   const [vol7aDoc, setVol7aDoc] = useState<EgwContentDoc | null>(null);
   const [showVol7a, setShowVol7a] = useState(false);
@@ -1102,6 +1102,27 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                         </button>
                       </>
                     )}
+                    {showVol7a ? (
+                      <a
+                        href="/resources/catalogs/egw-commentaries/epub/sda-bible-commentary-vol-7a-egw.epub"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillSelectBtn}`}
+                        title="Open source EPUB: Vol. 7A Appendices"
+                      >
+                        EPUB ↗
+                      </a>
+                    ) : chapterCommentary?.epub_file ? (
+                      <a
+                        href={`/resources/catalogs/egw-commentaries/${chapterCommentary.epub_file}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillSelectBtn}`}
+                        title={`Open source EPUB: ${chapterCommentary.volumeTitle}`}
+                      >
+                        EPUB ↗
+                      </a>
+                    ) : null}
                     <button onClick={() => setShowCommentaryDrawer(false)} className="text-xs font-bold opacity-60 hover:opacity-100">✕</button>
                   </div>
                 </div>
@@ -1739,6 +1760,17 @@ const BibleWorkspace: React.FC<{ initialRef?: { book: string; chapter: number; v
                             >
                               → Solstice
                             </button>
+                            {selectedEgwDevMeta.epub_file && (
+                              <a
+                                href={`/resources/catalogs/egw-devotionals/${selectedEgwDevMeta.epub_file}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`px-3 py-1 rounded-full text-xs font-semibold ${pillSelectBtn}`}
+                                title={`Open source EPUB: ${selectedEgwDevMeta.title}`}
+                              >
+                                EPUB ↗
+                              </a>
+                            )}
                             <button
                               onClick={() => {
                                 playToggle();

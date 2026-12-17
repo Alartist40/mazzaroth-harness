@@ -62,6 +62,27 @@ const BadgeGlyph: React.FC<{ type: Course['iconType']; className?: string }> = (
   }
 };
 
+interface GcFile {
+  title: string;
+  category: string;
+  path: string;
+  source?: string;
+  source_url?: string;
+  language: string;
+  bytes: number;
+  pages?: number;
+  sha256?: string;
+}
+
+interface GcIndex {
+  collection?: string;
+  language?: string;
+  retrieved?: string;
+  total_files?: number;
+  total_bytes?: number;
+  files: GcFile[];
+}
+
 const JymWorkspace: React.FC = () => {
   const { theme, tr, lang } = useSuite();
   const isCream = theme === 'cream';
@@ -77,6 +98,7 @@ const JymWorkspace: React.FC = () => {
       backClasses: '← Back to Classes',
       searchPlaceholder: 'Search merit classes, field skills, or ranks...',
       archive: 'PATHFINDER DB ARCHIVE',
+      manuals: 'Official Manuals',
     },
     ja: {
       explore: 'クラス一覧',
@@ -89,6 +111,7 @@ const JymWorkspace: React.FC = () => {
       backClasses: '← クラス一覧へ戻る',
       searchPlaceholder: '技能章・野外スキル・クラスを検索...',
       archive: 'パスファインダーDB書庫',
+      manuals: '公式マニュアル',
     },
     es: {
       explore: 'Explorar Clases',
@@ -101,6 +124,7 @@ const JymWorkspace: React.FC = () => {
       backClasses: '← Volver a Clases',
       searchPlaceholder: 'Buscar clases, habilidades o rangos...',
       archive: 'ARCHIVO BD CONQUISTADORES',
+      manuals: 'Manuales Oficiales',
     },
     fr: {
       explore: 'Explorer les Classes',
@@ -113,6 +137,7 @@ const JymWorkspace: React.FC = () => {
       backClasses: '← Retour aux Classes',
       searchPlaceholder: 'Rechercher classes ou compétences...',
       archive: 'ARCHIVE BD EXPLORATEURS',
+      manuals: 'Manuels Officiels',
     },
     pt: {
       explore: 'Explorar Classes',
@@ -125,6 +150,7 @@ const JymWorkspace: React.FC = () => {
       backClasses: '← Voltar às Classes',
       searchPlaceholder: 'Buscar classes, habilidades ou níveis...',
       archive: 'ARQUIVO BD DESBRAVADORES',
+      manuals: 'Manuais Oficiais',
     },
   }[lang] || {
     explore: 'Explore Classes',
@@ -137,6 +163,7 @@ const JymWorkspace: React.FC = () => {
     backClasses: '← Back to Classes',
     searchPlaceholder: 'Search merit classes, field skills, or ranks...',
     archive: 'PATHFINDER DB ARCHIVE',
+    manuals: 'Official Manuals',
   };
 
   const [completedMap, setCompletedMap] = usePersistedState<Record<string, boolean>>('mazzaroth_jym_mod_done', {
@@ -272,6 +299,24 @@ const JymWorkspace: React.FC = () => {
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
+  const [gcLang, setGcLang] = useState<'english' | 'spanish'>('english');
+  const [gcCategory, setGcCategory] = useState<string>('All');
+  const [gcIndexes, setGcIndexes] = useState<Partial<Record<'english' | 'spanish', GcIndex>>>({});
+  const [gcLoading, setGcLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeNav !== 'manuals' || gcIndexes.english || gcLoading) return;
+    let cancelled = false;
+    setGcLoading(true);
+    Promise.all([
+      fetch('/resources/gcyouth/english/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/resources/gcyouth/spanish/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([en, es]) => {
+      if (cancelled) return;
+      setGcIndexes({ english: en || { files: [] }, spanish: es || { files: [] } });
+    }).finally(() => { if (!cancelled) setGcLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeNav, gcIndexes.english, gcLoading]);
 
   useEffect(() => {
     const q = searchQuery.trim().length >= 2
@@ -448,6 +493,7 @@ const JymWorkspace: React.FC = () => {
                 ['explore', jt.explore],
                 ['bookmarks', jt.saved],
                 ['badges', jt.badges],
+                ['manuals', jt.manuals],
               ] as const
             ).map(([id, label]) => {
               const isActive = activeNav === id && !readingView && !showFieldTree && !showKnotLab && !showSash && !showMorse && !showKitBuilder;
@@ -476,6 +522,11 @@ const JymWorkspace: React.FC = () => {
                   {id === 'badges' && (
                     <span className={`text-[10px] px-1.5 py-0.5 font-mono border ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/25'}`}>
                       {stats.earnedBadgesCount}
+                    </span>
+                  )}
+                  {id === 'manuals' && (
+                    <span className={`text-[10px] px-1.5 py-0.5 font-mono border ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/25'}`}>
+                      {gcIndexes.english?.total_files ? (gcIndexes.english.total_files || 0) + (gcIndexes.spanish?.total_files || 0) : 'PDF'}
                     </span>
                   )}
                 </button>
@@ -1051,7 +1102,106 @@ const JymWorkspace: React.FC = () => {
               })}
             </div>
           </div>
-        ) : activeReadingData ? (
+        ) : activeNav === 'manuals' && !activeReadingData ? (() => {
+          const gcActive = gcIndexes[gcLang];
+          const gcFiles = gcActive?.files || [];
+          const gcCategories = ['All', ...Array.from(new Set(gcFiles.map((f) => f.category)))];
+          const gcVisible = gcFiles.filter((f) => gcCategory === 'All' || f.category === gcCategory);
+          const gcCategoryLabel = (cat: string) => {
+            if (cat === 'All') return lang === 'ja' ? 'すべて' : 'All';
+            return cat.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          };
+          return (
+            <div className="max-w-5xl mx-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-current/20 pb-3">
+                <div>
+                  <div className={`font-mono text-[10px] font-bold uppercase tracking-widest ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                    OFFICIAL CLUB LIBRARY · OFFLINE PDF ARCHIVE
+                  </div>
+                  <h2 className="text-xl font-extrabold mt-0.5">{jt.manuals}</h2>
+                  <p className="text-[11px] opacity-70 mt-0.5">
+                    Pathfinder classes, Adventurers, Master Guide, Ambassadors, SYL &amp; leadership resources.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`inline-flex border ${isCream ? 'border-[#2B241C]/45' : 'border-[#EBE4D6]/25'}`}>
+                    {(['english', 'spanish'] as const).map((lng) => (
+                      <button
+                        key={lng}
+                        onClick={() => {
+                          playClick();
+                          setGcLang(lng);
+                          setGcCategory('All');
+                        }}
+                        className={`px-3 py-1 font-mono text-[10px] font-bold uppercase ${
+                          gcLang === lng ? accentBg : isCream ? 'hover:bg-[#E4D1AD]' : 'hover:bg-[#22202B]'
+                        }`}
+                      >
+                        {lng === 'english' ? 'English' : 'Español'}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => { playToggle(); setReadingView(null); setActiveNav('explore'); }}
+                    className={`px-3 py-1 border font-mono text-xs uppercase ${cardBg}`}
+                  >
+                    {jt.backClasses}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {gcCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => { playClick(); setGcCategory(cat); }}
+                    className={`px-2.5 py-1 border font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                      gcCategory === cat ? `${accentBg} font-bold` : cardBg
+                    }`}
+                  >
+                    {gcCategoryLabel(cat)} {cat !== 'All' ? `(${gcFiles.filter((f) => f.category === cat).length})` : `(${gcFiles.length})`}
+                  </button>
+                ))}
+              </div>
+
+              {gcLoading && !gcActive ? (
+                <div className={`p-6 border text-center font-mono text-xs opacity-75 ${cardBg}`}>
+                  Loading official manual index…
+                </div>
+              ) : gcVisible.length === 0 ? (
+                <div className={`p-6 border text-center font-mono text-xs opacity-75 ${cardBg}`}>
+                  No manuals found in this category.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {gcVisible.map((f) => (
+                    <a
+                      key={f.path}
+                      href={`/resources/gcyouth/${gcLang}/${f.path}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => playOpen()}
+                      className={`group border p-3 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5 ${cardBg}`}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className={`font-mono text-[9px] font-bold uppercase tracking-wider ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
+                          {gcCategoryLabel(f.category)}
+                        </div>
+                        <div className="text-xs font-bold leading-snug">{f.title}</div>
+                        <div className="font-mono text-[10px] opacity-60">
+                          PDF · {f.pages ? `${f.pages} pp · ` : ''}{(f.bytes / 1048576).toFixed(1)} MB
+                        </div>
+                      </div>
+                      <span className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase shrink-0 ${accentBg}`}>
+                        Open ↗
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })() : activeReadingData ? (
           /* VIEW A: IMMERSIVE MODULE READER WITH SIDE HIGHLIGHTING */
           <div className="max-w-3xl mx-auto space-y-4">
             <ReaderHighlightBar
