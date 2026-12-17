@@ -7,7 +7,21 @@ import { SosFieldCardDrawer } from '../components/SosFieldCardDrawer';
 import { awardStudyCard } from '../utils/cardRewards';
 import { playClick, playSuccess } from '../utils/sfx';
 
-type BotanyCat = 'All' | 'Medicinal' | 'Edible' | 'Look-Alike' | 'First-Aid' | 'Vault';
+type BotanyCat = 'Silvae' | 'All' | 'Medicinal' | 'Edible' | 'Look-Alike' | 'First-Aid' | 'Vault';
+
+interface SilvaeSpecies {
+  id: string;
+  canonical_name: string;
+  scientific_name?: string;
+  family?: string;
+  vernacular_name?: string;
+  common_names?: string[];
+  regions?: Record<string, number>;
+  description?: string;
+  native_range?: { wcwp_countries?: string[] };
+  pfaf?: { edibility?: number; medicinal?: number; uses?: string; hazards?: string } | null;
+  images?: { path: string; license: string; attribution: string }[];
+}
 
 const FORAGING_SAFETY_RULES = [
   '100% Positive ID Rule: Never consume any wild plant unless at least 3 distinct botanical markers (leaf, stem, flower/root) are confirmed.',
@@ -84,8 +98,20 @@ const BOTANY_CATALOG: PlantEntry[] = [
 export const BotanyWorkspace: React.FC = () => {
   const { theme, lang, sendToAcademy } = useSuite();
   const isCream = theme === 'cream';
-  const [cat, setCat] = useState<BotanyCat>('All');
+  const [cat, setCat] = useState<BotanyCat>('Silvae');
+  const [silvaeList, setSilvaeList] = useState<SilvaeSpecies[]>([]);
+  const [silvaeRegion, setSilvaeRegion] = useState<'all' | 'north-america' | 'europe' | 'japan' | 'levant'>('all');
+  const [activeSpecies, setActiveSpecies] = useState<SilvaeSpecies | null>(null);
   const [sosOpen, setSosOpen] = useState(false);
+
+  useEffect(() => {
+    fetch('/resources/terra-silvae/plants.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.plants)) setSilvaeList(d.plants);
+      })
+      .catch(() => {});
+  }, []);
   const [leaf, setLeaf] = useState('All');
   const [flower, setFlower] = useState('All');
   const [season, setSeason] = useState('All');
@@ -134,6 +160,7 @@ export const BotanyWorkspace: React.FC = () => {
     <div className="h-full flex flex-col p-4 sm:p-6 gap-4 overflow-hidden">
       <WorkspaceHeader
         tabs={[
+          { id: 'Silvae', label: `TERRA SILVAE (${silvaeList.length || 305})` },
           { id: 'All', label: trBot.all },
           { id: 'Medicinal', label: trBot.med },
           { id: 'Edible', label: trBot.ed },
@@ -163,7 +190,33 @@ export const BotanyWorkspace: React.FC = () => {
       />
       <SosFieldCardDrawer open={sosOpen} onClose={() => setSosOpen(false)} />
 
-      {cat !== 'Vault' && (
+      {cat === 'Silvae' && (
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs shrink-0">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={trBot.ph}
+            className="flex-1 min-w-[200px] px-3 py-1.5 border border-current/25 bg-transparent focus:outline-none focus:border-[#4ECDC4]"
+          />
+          {([
+            ['all', 'ALL REGIONS'],
+            ['north-america', 'NORTH AMERICA'],
+            ['europe', 'EUROPE'],
+            ['japan', 'JAPAN'],
+            ['levant', 'LEVANT'],
+          ] as const).map(([rid, lbl]) => (
+            <button
+              key={rid}
+              onClick={() => { playClick(); setSilvaeRegion(rid); }}
+              className={`px-2.5 py-1 border text-[10px] font-bold uppercase ${silvaeRegion === rid ? 'border-[#4ECDC4] bg-[#4ECDC4]/20 text-[#4ECDC4]' : btnCls}`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {cat !== 'Vault' && cat !== 'Silvae' && (
       <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] shrink-0">
         <span className="opacity-70 uppercase">ID MATRIX:</span>
         <select value={leaf} onChange={(e) => setLeaf(e.target.value)} className="px-2 py-1 border border-current/25 bg-transparent">
@@ -198,7 +251,61 @@ export const BotanyWorkspace: React.FC = () => {
       )}
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        {cat === 'Vault' ? (
+        {cat === 'Silvae' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pb-4">
+            {silvaeList
+              .filter((sp) => silvaeRegion === 'all' || Boolean(sp.regions && sp.regions[silvaeRegion] !== undefined))
+              .filter((sp) => {
+                const q = query.trim().toLowerCase();
+                if (!q) return true;
+                return `${sp.canonical_name} ${sp.vernacular_name || ''} ${sp.family || ''} ${(sp.common_names || []).join(' ')}`.toLowerCase().includes(q);
+              })
+              .slice(0, 80)
+              .map((sp) => {
+                const thumb = sp.images?.[0];
+                const regKeys = Object.keys(sp.regions || {});
+                return (
+                  <div
+                    key={sp.id}
+                    onClick={() => { playClick(); setActiveSpecies(sp); }}
+                    className={`p-3 space-y-2 cursor-pointer hover:border-[#4ECDC4] transition-colors ${cardCls}`}
+                  >
+                    <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                    {thumb ? (
+                      <img
+                        src={`/resources/terra-silvae/${thumb.path}`}
+                        alt={sp.canonical_name}
+                        loading="lazy"
+                        className="w-full h-36 object-cover border border-current/15"
+                      />
+                    ) : (
+                      <div className="w-full h-36 border border-current/15 flex items-center justify-center font-mono text-[10px] opacity-50">
+                        NO PHOTO AVAILABLE
+                      </div>
+                    )}
+                    <div>
+                      <div className="flex items-center justify-between gap-1 font-mono text-[9.5px] opacity-70 uppercase">
+                        <span>{sp.family || 'Plantae'}</span>
+                        {thumb && <span className="px-1 border border-current/25">{thumb.license}</span>}
+                      </div>
+                      <div className="text-sm font-bold truncate mt-0.5">{sp.vernacular_name || sp.canonical_name}</div>
+                      <div className="text-[11px] italic opacity-75 truncate">{sp.canonical_name}</div>
+                    </div>
+                    {sp.description && (
+                      <p className="text-[11px] leading-snug opacity-80 line-clamp-2">{sp.description}</p>
+                    )}
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {regKeys.map((rk) => (
+                        <span key={rk} className="px-1.5 py-0.5 border border-[#4ECDC4]/35 text-[#4ECDC4] font-mono text-[9px] uppercase">
+                          {rk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        ) : cat === 'Vault' ? (
           <div className="space-y-4 pb-4">
             <div className={`p-4 space-y-2 ${cardCls}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
@@ -276,6 +383,47 @@ export const BotanyWorkspace: React.FC = () => {
         </div>
         )}
       </div>
+
+      {activeSpecies && (
+        <div onClick={() => setActiveSpecies(null)} className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`max-w-2xl w-full max-h-[88vh] overflow-y-auto border p-5 space-y-4 shadow-2xl ${isCream ? 'bg-[#EFE1C6] border-[#2B241C] text-[#221C16]' : 'bg-[#18151F] border-[#4ECDC4]/50 text-[#F2ECE1]'}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="font-mono text-[10px] uppercase opacity-70">{activeSpecies.family || 'Plantae'}</div>
+                <h3 className="text-xl font-bold">{activeSpecies.vernacular_name || activeSpecies.canonical_name}</h3>
+                <div className="text-xs italic opacity-75">{activeSpecies.scientific_name || activeSpecies.canonical_name}</div>
+              </div>
+              <button onClick={() => setActiveSpecies(null)} className="px-2.5 py-1 border border-current/30 font-mono text-xs">✕</button>
+            </div>
+            {activeSpecies.images && activeSpecies.images.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {activeSpecies.images.map((im, i) => (
+                  <div key={i} className="border border-current/20 overflow-hidden">
+                    <img src={`/resources/terra-silvae/${im.path}`} alt={activeSpecies.canonical_name} className="w-full h-40 object-cover" />
+                    <div className="p-1.5 font-mono text-[9px] opacity-75 truncate" title={im.attribution}>
+                      {im.license.toUpperCase()} · {im.attribution}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {activeSpecies.description && <p className="text-xs leading-relaxed opacity-90">{activeSpecies.description}</p>}
+            {activeSpecies.native_range?.wcwp_countries && activeSpecies.native_range.wcwp_countries.length > 0 && (
+              <div className="text-[11px] font-mono opacity-80">
+                <strong>Native Range:</strong> {activeSpecies.native_range.wcwp_countries.slice(0, 14).join(', ')}
+              </div>
+            )}
+            {activeSpecies.pfaf?.uses && (
+              <div className="text-[11px] opacity-85 border-t border-current/15 pt-2">
+                <strong>PFAF Uses:</strong> {activeSpecies.pfaf.uses}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
