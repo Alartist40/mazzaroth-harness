@@ -15,7 +15,7 @@ import { onHabitsReward, type RewardEvent } from './utils/habitsReward';
 import { playClick, playOpen, playBack, playSuccess, playToggle, getSoundProfile, setSoundProfile, getAmbientMode, setAmbientMode, type SoundProfile, type AmbientMode } from './utils/sfx';
 import { SuiteProvider, type PowerMode, type PinnedCoords, type AcademySeed } from './context/SuiteContext';
 import { usePersistedState } from './hooks/usePersistedState';
-import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS } from './components/ArchitecturalFrame';
+import { ArchitecturalCrosshairs, SketchedCard, EngravedAppIcon, PILLAR_PASTELS, getCardSequencePastel } from './components/ArchitecturalFrame';
 import { TopDraftingRuler, LeftDraftingRuler, useDraftingCoords } from './components/DraftingRulers';
 import type { LangCode, ModuleId, MazzarothModule, UserTier } from './types';
 
@@ -1776,9 +1776,9 @@ export default function App() {
                 <div className={viewMode === 'compact'
                   ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-stretch'
                   : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch'}>
-                {filteredModules.map((mod) => {
+                {filteredModules.map((mod, modIdx) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
-                  const pastel = PILLAR_PASTELS[mod.id];
+                  const pastel = getCardSequencePastel(modIdx);
                   const isDark = !isCream;
                   const modInstalled = isModInstalled(mod.id);
                   const dotTone: 'ready' | 'active' | 'uninstalled' | 'error' = mod.updating
@@ -1977,11 +1977,13 @@ export default function App() {
                     </SketchedCard>
                   );
                 })}
-                {(sortBy === 'suite' || sortBy === 'az' || sortBy === 'recent' || sortBy === 'cat:community') && (
+                {userTier !== 'kid' && (sortBy === 'suite' || sortBy === 'az' || sortBy === 'recent' || sortBy === 'cat:community') && (
                   <CommunityLauncherCards
                     isDark={!isCream}
                     isCream={isCream}
                     query={searchQuery}
+                    userTier={userTier}
+                    startIndex={filteredModules.length}
                     compact={viewMode === 'compact'}
                     sfxMuted={sfxProfile === 'muted'}
                     onLog={pushActivityLog}

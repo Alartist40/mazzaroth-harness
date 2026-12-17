@@ -440,3 +440,54 @@ pub async fn handle_maps_route(Json(req): Json<MapRouteRequest>) -> Json<MapRout
     }
     Json(MapRouteResponse { coordinates: req.points, steps, distance_km: (total * 10.0).round() / 10.0, source: "offline-bearing".into() })
 }
+
+pub async fn handle_cached_tile(
+    State(state): State<ServerState>,
+    Path((source, z, x, y)): Path<(String, u32, u32, u32)>,
+) -> Result<Response<Body>, StatusCode> {
+    if (source != "osm" && source != "sat") || z > 19 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let max_coord = 1u32.checked_shl(z).unwrap_or(1);
+    if x >= max_coord || y >= max_coord {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let cache_dir = state.config.maps_dir.join("tile-cache").join(&source).join(z.to_string()).join(x.to_string());
+    let tile_path = cache_dir.join(format!("{y}.tile"));
+    let content_type = if source == "sat" { "image/jpeg" } else { "image/png" };
+
+    if let Ok(bytes) = tokio::fs::read(&tile_path).await {
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(axum::http::header::CONTENT_TYPE, content_type)
+            .header(axum::http::header::CACHE_CONTROL, "public, max-age=86400")
+            .body(Body::from(bytes))
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    let remote_url = if source == "sat" {
+        format!("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")
+    } else {
+        format!("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+    };
+
+    let client = reqwest::Client::builder()
+        .user_agent("Mazzaroth-Terra/1.0")
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let resp = client.get(&remote_url).send().await.map_err(|_| StatusCode::BAD_GATEWAY)?;
+    if !resp.status().is_success() {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    let bytes = resp.bytes().await.map_err(|_| StatusCode::BAD_GATEWAY)?;
+    let _ = tokio::fs::create_dir_all(&cache_dir).await;
+    let _ = tokio::fs::write(&tile_path, &bytes).await;
+
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(axum::http::header::CONTENT_TYPE, content_type)
+        .header(axum::http::header::CACHE_CONTROL, "public, max-age=86400")
+        .body(Body::from(bytes))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}

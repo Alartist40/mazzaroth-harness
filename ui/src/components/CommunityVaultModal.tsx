@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import * as api from '../api';
-import { SketchedCard, PILLAR_PASTELS } from './ArchitecturalFrame';
+import { SketchedCard, getCardSequencePastel } from './ArchitecturalFrame';
 import { ProgressStrip, StatusDot, playInstallCompleteChime } from './ProgressStrip';
+import type { UserTier } from '../types';
 
 const CommunityLogo: React.FC<{ id: string; color: string; compact?: boolean }> = ({ id, color, compact }) => {
   const cls = compact ? 'w-6 h-6' : 'w-10 h-10';
@@ -66,10 +67,12 @@ export const CommunityLauncherCards: React.FC<{
   isDark: boolean;
   isCream: boolean;
   query: string;
+  userTier?: UserTier;
+  startIndex?: number;
   compact?: boolean;
   sfxMuted?: boolean;
   onLog?: (msg: string) => void;
-}> = ({ isDark, isCream: _isCream, query, compact, sfxMuted, onLog }) => {
+}> = ({ isDark, isCream: _isCream, query, userTier = 'pro', startIndex = 0, compact, sfxMuted, onLog }) => {
   const [status, setStatus] = useState<api.CommunityStatusResponse | null>(null);
   const [directory, setDirectory] = useState<api.CommunityDirEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -161,9 +164,13 @@ export const CommunityLauncherCards: React.FC<{
     ? 'border-[#EBE4D6]/45 bg-[#231F2C]/80 text-[#F2ECE1] hover:bg-[#F2ECE1] hover:text-[#141218]'
     : 'border-[#2B241C]/65 bg-[#F4E6C9]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]';
 
+  if (userTier === 'kid') return null;
+  const TECH_ONLY_IDS = new Set(['podman', 'qbittorrent', 'gods-eye']);
+
   return (
     <>
       {entries
+        .filter((e) => (userTier === 'pro' || !TECH_ONLY_IDS.has(e.id)))
         .filter((e) => !q || `${e.name} ${e.author} ${e.tagline} ${e.license} ${e.description}`.toLowerCase().includes(q))
         .map((entry, idx) => {
           const isManaged = entry.mode === 'managed';
@@ -172,7 +179,7 @@ export const CommunityLauncherCards: React.FC<{
           const svcAvailable = svcOptedIn && (entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false);
           const svcHostReady = entry.id === 'podman' ? status?.podman_available : entry.id === 'qbittorrent' ? status?.qbittorrent_available : false;
           const svcRunning = entry.id === 'podman' ? status?.podman_running : entry.id === 'qbittorrent' ? status?.qbittorrent_running : false;
-          const pastel = idx % 2 === 0 ? PILLAR_PASTELS.nebula : PILLAR_PASTELS.astrolabe;
+          const pastel = getCardSequencePastel(startIndex + idx);
           const dotTone: 'ready' | 'active' | 'uninstalled' | 'error' = isManaged
             ? isInstalling
               ? 'active'

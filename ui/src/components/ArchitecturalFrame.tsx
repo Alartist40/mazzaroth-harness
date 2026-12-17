@@ -13,6 +13,97 @@ export interface PillarPastel {
   versionDark: string;
 }
 
+/** Deterministic 7-hue card sequence: orange -> cyan -> pink -> red -> purple -> green -> yellow */
+export const CARD_COLOR_SEQUENCE: PillarPastel[] = [
+  // 1. Orange
+  {
+    hex: '#FB923C',
+    iconBgLight: 'rgba(251, 146, 60, 0.34)',
+    iconBgDark: 'rgba(251, 146, 60, 0.22)',
+    hoverTintLight: 'rgba(251, 146, 60, 0.24)',
+    hoverTintDark: 'rgba(251, 146, 60, 0.14)',
+    borderHoverLight: 'rgba(194, 65, 12, 0.85)',
+    borderHoverDark: 'rgba(253, 186, 116, 0.78)',
+    versionLight: '#C2410C',
+    versionDark: '#FDBA74',
+  },
+  // 2. Cyan
+  {
+    hex: '#22D3EE',
+    iconBgLight: 'rgba(34, 211, 238, 0.32)',
+    iconBgDark: 'rgba(34, 211, 238, 0.20)',
+    hoverTintLight: 'rgba(34, 211, 238, 0.22)',
+    hoverTintDark: 'rgba(34, 211, 238, 0.13)',
+    borderHoverLight: 'rgba(14, 116, 144, 0.85)',
+    borderHoverDark: 'rgba(103, 232, 249, 0.78)',
+    versionLight: '#0E7490',
+    versionDark: '#67E8F9',
+  },
+  // 3. Pink
+  {
+    hex: '#F472B6',
+    iconBgLight: 'rgba(244, 114, 182, 0.34)',
+    iconBgDark: 'rgba(244, 114, 182, 0.22)',
+    hoverTintLight: 'rgba(244, 114, 182, 0.24)',
+    hoverTintDark: 'rgba(244, 114, 182, 0.14)',
+    borderHoverLight: 'rgba(190, 24, 93, 0.85)',
+    borderHoverDark: 'rgba(249, 168, 212, 0.78)',
+    versionLight: '#BE185D',
+    versionDark: '#F9A8D4',
+  },
+  // 4. Red
+  {
+    hex: '#F87171',
+    iconBgLight: 'rgba(248, 113, 113, 0.34)',
+    iconBgDark: 'rgba(248, 113, 113, 0.22)',
+    hoverTintLight: 'rgba(248, 113, 113, 0.24)',
+    hoverTintDark: 'rgba(248, 113, 113, 0.14)',
+    borderHoverLight: 'rgba(185, 28, 28, 0.85)',
+    borderHoverDark: 'rgba(252, 165, 165, 0.78)',
+    versionLight: '#B91C1C',
+    versionDark: '#FCA5A5',
+  },
+  // 5. Purple
+  {
+    hex: '#C084FC',
+    iconBgLight: 'rgba(192, 132, 252, 0.34)',
+    iconBgDark: 'rgba(192, 132, 252, 0.22)',
+    hoverTintLight: 'rgba(192, 132, 252, 0.24)',
+    hoverTintDark: 'rgba(192, 132, 252, 0.14)',
+    borderHoverLight: 'rgba(126, 34, 206, 0.85)',
+    borderHoverDark: 'rgba(216, 180, 254, 0.78)',
+    versionLight: '#7E22CE',
+    versionDark: '#D8B4FE',
+  },
+  // 6. Green
+  {
+    hex: '#4ADE80',
+    iconBgLight: 'rgba(74, 222, 128, 0.32)',
+    iconBgDark: 'rgba(74, 222, 128, 0.20)',
+    hoverTintLight: 'rgba(74, 222, 128, 0.22)',
+    hoverTintDark: 'rgba(74, 222, 128, 0.13)',
+    borderHoverLight: 'rgba(21, 128, 61, 0.85)',
+    borderHoverDark: 'rgba(134, 239, 172, 0.78)',
+    versionLight: '#15803D',
+    versionDark: '#86EFAC',
+  },
+  // 7. Yellow
+  {
+    hex: '#FACC15',
+    iconBgLight: 'rgba(250, 204, 21, 0.34)',
+    iconBgDark: 'rgba(250, 204, 21, 0.22)',
+    hoverTintLight: 'rgba(250, 204, 21, 0.24)',
+    hoverTintDark: 'rgba(250, 204, 21, 0.14)',
+    borderHoverLight: 'rgba(161, 98, 7, 0.85)',
+    borderHoverDark: 'rgba(253, 224, 71, 0.78)',
+    versionLight: '#A16207',
+    versionDark: '#FDE047',
+  },
+];
+
+export const getCardSequencePastel = (index: number): PillarPastel =>
+  CARD_COLOR_SEQUENCE[((index % CARD_COLOR_SEQUENCE.length) + CARD_COLOR_SEQUENCE.length) % CARD_COLOR_SEQUENCE.length];
+
 export const PILLAR_PASTELS: Record<ModuleId, PillarPastel> = {
   nebula: {
     hex: '#E6C25A',

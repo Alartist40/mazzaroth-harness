@@ -157,6 +157,29 @@ export const LedgerWorkspace: React.FC = () => {
       />
 
       <div className="flex-1 overflow-y-auto min-h-0 space-y-4 pb-4">
+        {(() => {
+          try {
+            const raw = localStorage.getItem('mazzaroth_active_trip');
+            const trip = raw ? JSON.parse(raw) : null;
+            if (!trip || !trip.distanceKm) return null;
+            const days = Math.max(1, Number(trip.days || 1));
+            const waterL = (days * 3.5).toFixed(1);
+            const kcal = days * 2800;
+            const estKg = (days * 1.4 + Number(waterL)).toFixed(1);
+            return (
+              <div className={`p-3 border flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] ${isCream ? 'border-[#2B241C]/45 bg-[#E8D5B0]/75' : 'border-[#4ECDC4]/45 bg-[#1C232A]/75'}`}>
+                <span className="font-bold text-[#4ECDC4]">
+                  ORBIS TRIP PLANNER: {trip.label || 'Route'} · {trip.distanceKm} km ({trip.hikeHours}h / {days}d)
+                </span>
+                <span>
+                  WATER: <strong>{waterL} L</strong> · RATIONS: <strong>{kcal.toLocaleString()} kcal</strong> · PACK EST: <strong>{estKg} kg</strong>
+                </span>
+              </div>
+            );
+          } catch {
+            return null;
+          }
+        })()}
         {/* Household Autonomy Telemetry Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 font-mono">
           <div className={`p-3 ${cardCls}`}>
