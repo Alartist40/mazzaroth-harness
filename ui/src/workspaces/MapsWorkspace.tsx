@@ -1249,7 +1249,18 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             type="text"
             value={query}
             onFocus={() => setSearchOpen(true)}
-            onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchOpen(false);
+              if (e.key === 'Enter' && filteredPlaces.length > 0) {
+                const hit = filteredPlaces[0];
+                setSelectedPlace(hit);
+                setQuery(hit.name);
+                setSearchOpen(false);
+                if (mapInstanceRef.current && typeof mapInstanceRef.current.flyTo === 'function') {
+                  mapInstanceRef.current.flyTo({ center: [hit.lon, hit.lat], zoom: hit.kind === 'country' ? 6.5 : 14.2, essential: true });
+                }
+              }
+            }}
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
             placeholder={tr('mapsSearch')}
             className={`flex-1 bg-transparent text-xs focus:outline-none ${
