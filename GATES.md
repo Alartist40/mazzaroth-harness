@@ -2,6 +2,13 @@
 
 Companion ledger to `PLAN.md` and `docs/AUDIT.md`.
 
+## Latest Verified Gate (2026-12-17)
+
+- [x] L9_TERRA_ACADEMY_COMMUNITY_HARDENING: Orbis unified base `world.pmtiles` + multi-region overlay + `/api/maps/tile/{source}/{z}/{x}/{y}` cache, vector context menu/toolbar, Solar Terminator, Sanctuary Bookshelf + 98.6% cover compression, Academy modular class packs + Pyxis mini-runner, fast `/api/community/status` + tier gating + 7-hue card sequence.
+  CHECK: cargo test --workspace && cd ui && npx tsc --noEmit && npm run build
+  EXPECT: 0 exit code (14 core + 3 server + 10 integration tests ok; tsc + vite build ok)
+  EVIDENCE: 2026-12-17 — Verified live endpoints (`/api/community/status`, `/api/maps/tile/osm/2/2/1`, `/api/maps/route`, `/api/updates/progress`, `/api/apps/status`, `/api/lan/catalog`) and clean workspace test + release build.
+
 ## PRD Milestones (L0–L7)
 
 - [x] L0_SKELETON: Workspace builds cleanly across all crates with 0 warnings

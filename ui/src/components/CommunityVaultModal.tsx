@@ -63,6 +63,16 @@ const CommunityLogo: React.FC<{ id: string; color: string; compact?: boolean }> 
   );
 };
 
+const DEFAULT_COMMUNITY_DIR: api.CommunityDirEntry[] = [
+  { id: 'artcraft', name: 'ArtCraft', author: 'STORYTOLD', license: 'APACHE-2.0', tagline: 'PhotoCraft · LightCraft · FilmCraft · GridCraft', description: 'Modular Rust creative suite with its own Craft Launcher & updater. Independent open-source project provided without warranty.', url: 'https://getartcraft.com/apps', repo_url: 'https://github.com/storytold/artcraft', badge: 'AC', mode: 'external' },
+  { id: 'gods-eye', name: "God's Eye View", author: 'BILAWAL SIDHU', license: 'MIT (CODE)', tagline: '3D Spatial Globe · Flights · Satellites · Quakes', description: 'Interactive 3D spatial intelligence simulator. Syncs directly from official GitHub; third-party dataset terms apply.', url: 'http://127.0.0.1:5179', repo_url: 'https://github.com/bilawalsidhu/gods-eye-view', badge: 'GE', mode: 'managed' },
+  { id: 'kiwix', name: 'Kiwix Offline', author: 'KIWIX ORG', license: 'GPL-3.0', tagline: 'Offline Wikipedia · Medical · Gutenberg ZIMs', description: 'Read Wikipedia, WikiMed, and educational archives completely offline via portable .zim knowledge bundles.', url: 'https://kiwix.org/en/applications/', repo_url: 'https://github.com/kiwix/kiwix-tools', badge: 'KX', mode: 'external' },
+  { id: 'organic-maps', name: 'Organic Maps', author: 'ORGANIC MAPS', license: 'APACHE-2.0', tagline: 'Offline Hiking · Cycling · Turn-by-Turn OSM', description: 'Fast privacy-focused offline maps for travelers, hikers, and cyclists with zero telemetry.', url: 'https://organicmaps.app/', repo_url: 'https://github.com/organicmaps/organicmaps', badge: 'OM', mode: 'external' },
+  { id: 'stellarium', name: 'Stellarium Web', author: 'STELLARIUM', license: 'GPL-2.0', tagline: 'Real-Time Planetarium · Deep Sky · Ephemeris', description: 'Open-source planetarium showing realistic sky views, constellations, and deep-sky catalogs.', url: 'https://stellarium-web.org/', repo_url: 'https://github.com/Stellarium/stellarium', badge: 'ST', mode: 'external' },
+  { id: 'podman', name: 'Podman & Desktop', author: 'PODMAN', license: 'APACHE-2.0', tagline: 'Rootless Containers · Docker Alternative · Local API', description: 'Daemonless open-source container engine & desktop environment for isolated developer sandboxes.', url: 'https://podman-desktop.io/', repo_url: 'https://github.com/podman-desktop/podman-desktop', badge: 'PD', mode: 'service' },
+  { id: 'qbittorrent', name: 'qBittorrent', author: 'QBITTORRENT', license: 'GPL-2.0', tagline: 'Open-Source BitTorrent · WebUI (:8085) · Zero Ads', description: 'Lightweight open-source BitTorrent client with managed localhost WebUI for legal ISO & dataset distribution.', url: 'http://127.0.0.1:8085', repo_url: 'https://github.com/qbittorrent/qBittorrent', badge: 'QB', mode: 'service' },
+];
+
 export const CommunityLauncherCards: React.FC<{
   isDark: boolean;
   isCream: boolean;
@@ -74,7 +84,7 @@ export const CommunityLauncherCards: React.FC<{
   onLog?: (msg: string) => void;
 }> = ({ isDark, isCream: _isCream, query, userTier = 'pro', startIndex = 0, compact, sfxMuted, onLog }) => {
   const [status, setStatus] = useState<api.CommunityStatusResponse | null>(null);
-  const [directory, setDirectory] = useState<api.CommunityDirEntry[]>([]);
+  const [directory, setDirectory] = useState<api.CommunityDirEntry[]>(DEFAULT_COMMUNITY_DIR);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [svcMsgs, setSvcMsgs] = useState<Record<string, string>>({});

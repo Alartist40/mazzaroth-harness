@@ -399,6 +399,45 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
   const [dayNum, setDayNum] = useState(1);
   const [completedDays, setCompletedDays] = usePersistedState<number[]>('mazzaroth_pyxis_days', []);
   const [traceLine, setTraceLine] = useState<number>(0);
+  const [sandboxCode, setSandboxCode] = useState<string>('x = 12\ny = 30\nprint(x + y)\nprint(len("Mazzaroth"))');
+  const [sandboxOut, setSandboxOut] = useState<string>('');
+  const runMiniPython = () => {
+    playClick();
+    const env: Record<string, any> = {};
+    const logs: string[] = [];
+    const evalExpr = (raw: string): any => {
+      const s = raw.trim();
+      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) return s.slice(1, -1);
+      if (s === 'True') return true;
+      if (s === 'False') return false;
+      if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+      if (s in env) return env[s];
+      const lenM = s.match(/^len\((.+)\)$/);
+      if (lenM) {
+        const v = evalExpr(lenM[1]);
+        return typeof v === 'string' || Array.isArray(v) ? v.length : 0;
+      }
+      if (/^[0-9+\-*/().\sA-Za-z_]+$/.test(s)) {
+        const replaced = s.replace(/\b[A-Za-z_][A-Za-z0-9_]*\b/g, (id) => (id in env ? JSON.stringify(env[id]) : id));
+        try { return Function(`"use strict"; return (${replaced});`)(); } catch { return s; }
+      }
+      return s;
+    };
+    for (const line of sandboxCode.split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const pm = t.match(/^print\((.+)\)$/);
+      if (pm) {
+        logs.push(pm[1].split(',').map((arg) => String(evalExpr(arg))).join(' '));
+        continue;
+      }
+      const am = t.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/);
+      if (am) {
+        env[am[1]] = evalExpr(am[2]);
+      }
+    }
+    setSandboxOut(logs.length ? logs.join('\n') : '(No print() output)');
+  };
   const lesson = PYTHON_30_DAYS[dayNum - 1] || PYTHON_30_DAYS[0];
   const codeLines = lesson.code.split('\n');
   const tracedVars = codeLines.slice(0, traceLine + 1).reduce<Record<string, string>>((acc, ln) => {
@@ -542,9 +581,25 @@ export const PythonWorkspace: React.FC<{ onTestInSpectra?: (code: string) => voi
               </div>
             )}
           </div>
-          <div className="p-3.5 border border-current/20 space-y-1">
-            <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Practice Challenge</div>
+          <div className="p-3.5 border border-current/20 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="font-mono text-[10px] uppercase text-[#F0CC66] font-bold">Practice Challenge &amp; Live Mini-Runner</div>
+              <button onClick={runMiniPython} className="px-2.5 py-0.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-mono text-[10px] font-bold uppercase">
+                RUN CODE ▶
+              </button>
+            </div>
             <div className="text-xs leading-relaxed">{lesson.exercise}</div>
+            <textarea
+              value={sandboxCode}
+              onChange={(e) => setSandboxCode(e.target.value)}
+              rows={3}
+              className="w-full p-2 border border-current/25 bg-black/25 font-mono text-xs focus:outline-none focus:border-[#4ECDC4]"
+            />
+            {sandboxOut && (
+              <pre className="p-2 border border-[#4ECDC4]/35 bg-[#4ECDC4]/10 font-mono text-xs text-[#4ECDC4] whitespace-pre-wrap">
+                {sandboxOut}
+              </pre>
+            )}
           </div>
         </div>
       </div>

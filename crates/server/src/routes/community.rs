@@ -147,6 +147,19 @@ fn is_service_running(id: &str) -> bool {
     false
 }
 
+static HOST_TOOLS_CACHE: OnceLock<(bool, bool, bool, bool)> = OnceLock::new();
+
+fn host_tools_available() -> (bool, bool, bool, bool) {
+    *HOST_TOOLS_CACHE.get_or_init(|| {
+        let git_ok = Command::new("git").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+        let npm_ok = Command::new("npm").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+        let podman_ok = Command::new("podman").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+        let qbit_ok = Command::new("qbittorrent-nox").arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
+            || Command::new("qbittorrent").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+        (git_ok, npm_ok, podman_ok, qbit_ok)
+    })
+}
+
 pub async fn handle_community_status(State(state): State<ServerState>) -> Json<CommunityStatus> {
     let dir = gods_eye_dir(&state);
     let installed = dir.join(".git").exists();
@@ -162,11 +175,7 @@ pub async fn handle_community_status(State(state): State<ServerState>) -> Json<C
     } else {
         String::new()
     };
-    let git_ok = Command::new("git").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
-    let npm_ok = Command::new("npm").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
-    let podman_ok = Command::new("podman").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
-    let qbit_ok = Command::new("qbittorrent-nox").arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
-        || Command::new("qbittorrent").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+    let (git_ok, npm_ok, podman_ok, qbit_ok) = host_tools_available();
     let prog = gods_eye_progress().lock().map(|g| g.clone()).unwrap_or_default();
     Json(CommunityStatus {
         gods_eye_installed: installed,

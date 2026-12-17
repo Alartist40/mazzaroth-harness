@@ -1545,30 +1545,40 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           );
         })()}
 
-        {/* Slim 3-Icon Vertical Floating Map Toolbar */}
+        {/* Slim 3-Icon Vertical Floating Map Toolbar (Custom Vector SVGs) */}
         <div className={`flex flex-col border font-mono text-xs shadow-lg ${
           isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/30 text-[#F2ECE1]'
         }`}>
           <button
             onClick={() => { playClick(); setPinClickMode((p) => !p); setDirectorMode(false); setMeasureMode(false); }}
             title="Drop Pin on Map"
-            className={`w-8 h-8 flex items-center justify-center border-b border-current/20 ${pinClickMode ? 'bg-[#4ECDC4] text-[#141218] font-bold' : 'hover:text-[#4ECDC4]'}`}
+            className={`w-8 h-8 flex items-center justify-center border-b border-current/20 ${pinClickMode ? 'bg-[#4ECDC4] text-[#141218]' : 'hover:text-[#4ECDC4]'}`}
           >
-            📍
+            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M8 14s4.5-4.4 4.5-7.8a4.5 4.5 0 1 0-9 0C3.5 9.6 8 14 8 14z" />
+              <circle cx="8" cy="6.2" r="1.5" />
+            </svg>
           </button>
           <button
             onClick={() => { playClick(); setDirectorMode((d) => !d); setPinClickMode(false); setMeasureMode(false); }}
             title="Draw Route on Map"
-            className={`w-8 h-8 flex items-center justify-center border-b border-current/20 ${directorMode ? 'bg-[#F0CC66] text-[#141218] font-bold' : 'hover:text-[#F0CC66]'}`}
+            className={`w-8 h-8 flex items-center justify-center border-b border-current/20 ${directorMode ? 'bg-[#F0CC66] text-[#141218]' : 'hover:text-[#F0CC66]'}`}
           >
-            ✎
+            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="3.5" cy="12.5" r="1.5" />
+              <circle cx="12.5" cy="3.5" r="1.5" />
+              <path d="M4.8 11.2 8 8l2 2 1.2-5.2" />
+            </svg>
           </button>
           <button
             onClick={() => { playClick(); setMeasureMode((m) => !m); setPinClickMode(false); setDirectorMode(false); }}
             title="Measure Distance / Area"
-            className={`w-8 h-8 flex items-center justify-center ${measureMode ? 'bg-[#f59e0b] text-[#141218] font-bold' : 'hover:text-[#f59e0b]'}`}
+            className={`w-8 h-8 flex items-center justify-center ${measureMode ? 'bg-[#f59e0b] text-[#141218]' : 'hover:text-[#f59e0b]'}`}
           >
-            📏
+            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M2 11.5 11.5 2l2.5 2.5L4.5 14 2 11.5z" />
+              <path d="M5.5 8l1.2 1.2M7.8 5.7l1.2 1.2M10 3.5l1.2 1.2" />
+            </svg>
           </button>
         </div>
 
@@ -1800,9 +1810,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               setPendingPin({ lat: contextMenu.lat, lon: contextMenu.lon, name: `${contextMenu.lat.toFixed(2)}, ${contextMenu.lon.toFixed(2)}`, tag: 'CAMP' });
               setContextMenu(null);
             }}
-            className="w-full text-left px-3 py-1.5 hover:bg-[#4ECDC4]/20"
+            className="w-full text-left px-3 py-1.5 hover:bg-[#4ECDC4]/20 flex items-center gap-2"
           >
-            📍 Drop Pin Here
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 14s4.5-4.4 4.5-7.8a4.5 4.5 0 1 0-9 0C3.5 9.6 8 14 8 14z" /><circle cx="8" cy="6.2" r="1.4" /></svg>
+            <span>Drop Pin Here</span>
           </button>
           <button
             onClick={() => {
@@ -1810,9 +1821,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               setMeasurePts((p) => [...p, [contextMenu.lon, contextMenu.lat]]);
               setContextMenu(null);
             }}
-            className="w-full text-left px-3 py-1.5 hover:bg-[#f59e0b]/20"
+            className="w-full text-left px-3 py-1.5 hover:bg-[#f59e0b]/20 flex items-center gap-2"
           >
-            📏 Measure From Here
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 11.5 11.5 2l2.5 2.5L4.5 14 2 11.5z" /></svg>
+            <span>Measure From Here</span>
           </button>
           <button
             onClick={() => {
@@ -1820,9 +1832,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               setDirectorPts((p) => [...p, [contextMenu.lon, contextMenu.lat]]);
               setContextMenu(null);
             }}
-            className="w-full text-left px-3 py-1.5 hover:bg-[#F0CC66]/20"
+            className="w-full text-left px-3 py-1.5 hover:bg-[#F0CC66]/20 flex items-center gap-2"
           >
-            ✎ Route To Here
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="3.5" cy="12.5" r="1.5" /><circle cx="12.5" cy="3.5" r="1.5" /><path d="M4.8 11.2 11.2 4.8" /></svg>
+            <span>Route To Here</span>
           </button>
           <button
             onClick={() => {
@@ -1830,9 +1843,10 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               setHermesToast(`Copied ${contextMenu.lat}, ${contextMenu.lon}`);
               setContextMenu(null);
             }}
-            className="w-full text-left px-3 py-1.5 hover:bg-white/10"
+            className="w-full text-left px-3 py-1.5 hover:bg-white/10 flex items-center gap-2"
           >
-            ⧉ Copy Coordinates
+            <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="5" y="5" width="8" height="8" /><path d="M3 11V3h8" /></svg>
+            <span>Copy Coordinates</span>
           </button>
         </div>
       )}

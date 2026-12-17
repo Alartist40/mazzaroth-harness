@@ -1,5 +1,16 @@
 # IMPLEMENT.md — Chronological Implementation Log
 
+## [2026-12-17] Orbis Architecture, Bookshelf Sanctuary, Academy Modular Packs & Community Vault
+- **Terra (`Orbis`, `Silvae`, `Ledger`)**:
+  - Layered `world.pmtiles` permanently under downloaded regional `.pmtiles` (`minzoom: 6`) so zooming out never loses the world map; added `cameraRef` preservation across mode changes; added `/api/maps/tile/{source}/{z}/{x}/{y}` disk-caching proxy, right-click vector context menu, slim 3-icon vector toolbar, Pin Tag Filter, Solar Day/Night Terminator, Photo/Note Pins with Pharos sync, and Orbis → Ledger trip ration calculation.
+  - Added regional filter (`Worldwide`, `North America`, `Europe`, `East Asia`, `Mediterranean`) to `02 · Silvae Atlas`.
+- **Sanctuary (`Bible`, `EGW`, `Cadence`)**:
+  - Created `InteractiveBookshelf.tsx` (`ResizeObserver` auto-layout, larger spines & turned covers with localized titles) for both Bible (66) and EGW (122); compressed all `resources/*_cover*.jpeg` thumbnails from 216 MB to 2.9 MB (`magick -resize 480x480> -quality 82`).
+- **Academy (`SolsticeWorkspace`, `PythonWorkspace`)**:
+  - Restored `Pyxis (30-Day Python)` with deep-dive syntax patterns, worked examples, multi-level exercises, and live `RUN CODE ▶` mini-runner; added modular install/uninstall per class pack, `TIRO % · PYXIS %` progress strip, `RESUME` banner, and `25M FOCUS` timer.
+- **Launcher & Community Vault**:
+  - Reset versions to `v0.0.0`, enlarged app/community icon boxes (`w-16 h-16`), enforced 7-hue card sequence (`orange → cyan → pink → red → purple → green → yellow`), tier-gated community tools (`kid` none, `casual` non-tech only, `pro` all), cached host tool probes in `OnceLock`, and added live progress bar + cancel + process-group cleanup.
+
 ## [2026-09-28] M0–M7 Complete Offline Librarian Box Architecture
 - **Decision**: Restructured repository into multi-crate Cargo workspace (`crates/core`, `crates/server`, `crates/cli`).
 - **Core Domain (`crates/core`)**:
