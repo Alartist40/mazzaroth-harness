@@ -235,7 +235,7 @@ const MODULE_I18N: Partial<Record<LangCode, Record<ModuleId, { name: string; tag
   },
 };
 
-const TRIAL_MODULE_IDS = new Set(['astrolabe', 'spectra', 'solstice', 'nova', 'field', 'orion']);
+const TRIAL_MODULE_IDS = new Set(['spectra', 'solstice', 'nova', 'field', 'orion']);
 
 const MAZZAROTH_MODULES: MazzarothModule[] = [
   {
@@ -1540,9 +1540,9 @@ export default function App() {
                 pillarName="TERRA"
                 requestedTab={activePillar?.subTab}
                 tabs={[
-                  { id: 'orbis', label: '01 · ORBIS MAP & DRAWER', render: () => <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} initialRouteId={navTarget?.routeId} /> },
-                  { id: 'silvae', label: '02 · SILVAE ATLAS', render: () => <BotanyWorkspace /> },
-                  { id: 'ledger', label: '03 · LEDGER PANTRY', minTier: 'casual', render: () => <LedgerWorkspace /> },
+                  { id: 'orbis', label: '01 · ORBIS', render: () => <AstrolabeWorkspace initialPlaceId={navTarget?.mapPlaceId} initialRouteId={navTarget?.routeId} /> },
+                  { id: 'silvae', label: '02 · SILVAE ATLAS', trial: true, render: () => <BotanyWorkspace /> },
+                  { id: 'ledger', label: '03 · LEDGER PANTRY', trial: true, minTier: 'casual', render: () => <LedgerWorkspace /> },
                 ]}
               />
             )}

@@ -833,13 +833,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const inJapan = selectedPlace.lat >= 24 && selectedPlace.lat <= 46 && selectedPlace.lon >= 122 && selectedPlace.lon <= 148;
     const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId);
     const forceWorld = isBiblicalView && !inJapan;
-    const file = forceWorld
-      ? 'world.pmtiles'
-      : mapMode === 'streets'
-      ? (packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))?.id
-          ? `${packs.find((p) => p.downloaded && p.name.includes('.pmtiles') && !p.id.includes('world'))!.id}.pmtiles`
-          : activePmtiles)
-      : activePmtiles;
+    const file = forceWorld ? 'world.pmtiles' : activePmtiles;
     const isWorld = file === 'world.pmtiles';
     const isDay = mapPalette === 'daylight';
     const isSat = mapPalette === 'satellite' && !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
@@ -1346,28 +1340,53 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         }`}>
           <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
           <button
-            onClick={() => setMapMode('globe')}
-            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase transition-colors ${
-              mapMode === 'globe'
+            onClick={() => {
+              playClick();
+              setOfflineOnly(true);
+              setShowBibleAtlas(false);
+              setActiveJourneyId('');
+              setPlayingJourney(false);
+            }}
+            className={`px-3 py-1 font-mono text-[10.5px] font-bold uppercase transition-colors ${
+              offlineOnly && !showBibleAtlas
                 ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            {tr('globe3d')}
+            OFFLINE
           </button>
           <button
-            onClick={() => setMapMode('streets')}
-            className={`px-3 py-1 font-mono text-[0.6rem] font-bold uppercase transition-colors ${
-              mapMode === 'streets'
-                ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#F0CC66] text-[#141218]'
+            onClick={() => {
+              playClick();
+              setOfflineOnly(false);
+              setShowBibleAtlas(false);
+              setActiveJourneyId('');
+              setPlayingJourney(false);
+            }}
+            className={`px-3 py-1 font-mono text-[10.5px] font-bold uppercase transition-colors ${
+              !offlineOnly && !showBibleAtlas
+                ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#4ECDC4] text-[#141218]'
                 : 'opacity-70 hover:opacity-100'
             }`}
           >
-            {tr('roadHues')}
+            ONLINE
+          </button>
+          <button
+            onClick={() => {
+              playClick();
+              setShowBibleAtlas(true);
+            }}
+            className={`px-3 py-1 font-mono text-[10.5px] font-bold uppercase transition-colors ${
+              showBibleAtlas
+                ? isCream ? 'bg-[#D7C094] text-[#221C16]' : 'bg-[#C4ACF5] text-[#141218]'
+                : 'opacity-70 hover:opacity-100'
+            }`}
+          >
+            BIBLE
           </button>
           <button
             onClick={() => setShowDownloads(!showDownloads)}
-            className={`px-2.5 py-1 border font-mono text-[0.6rem] uppercase font-bold transition-colors ${
+            className={`px-2.5 py-1 border font-mono text-[10.5px] uppercase font-bold transition-colors ${
               isCream
                 ? 'border-[#2F6F4E]/55 bg-[#2F6F4E]/15 text-[#2F6F4E] hover:bg-[#2F6F4E]/25'
                 : 'border-[#6FE0A4]/50 text-[#6FE0A4] hover:bg-[#6FE0A4]/15'
@@ -1435,34 +1454,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         <div className={`px-2 py-0.5 border font-mono text-[0.52rem] tracking-wider ${
           isCream ? 'bg-[#EFE1C6]/85 border-[#2B241C]/40 text-[#221C16]' : 'bg-[#141218]/85 border-[#EBE4D6]/20 text-[#F2ECE1]/80'
         }`}>
-          {hudTelemetry.lat.toFixed(3)}°, {hudTelemetry.lon.toFixed(3)}° · Z{hudTelemetry.zoom} · {offlineOnly ? 'OFFLINE' : 'HYBRID ONLINE'}
+          {hudTelemetry.lat.toFixed(3)}°, {hudTelemetry.lon.toFixed(3)}° · Z{hudTelemetry.zoom} · {showBibleAtlas ? 'BIBLE' : offlineOnly ? 'OFFLINE' : 'ONLINE'}
         </div>
-
-        {mapMode === 'streets' && (
-          <div className={`flex items-center gap-1 border p-1 ${
-            isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/50 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/25 text-[#F2ECE1]'
-          }`}>
-            {(
-              [
-                ['gold', 'GOLD / OBSIDIAN'],
-                ['violet', 'VIOLET / MAGENTA'],
-                ['cyan', 'TACTICAL CYAN']
-              ] as const
-            ).map(([h, lbl]) => (
-              <button
-                key={h}
-                onClick={() => setStreetHue(h)}
-                className={`px-2 py-0.5 font-mono text-[0.55rem] uppercase transition-colors ${
-                  streetHue === h
-                    ? isCream ? 'bg-[#D7C094] text-[#221C16] font-bold' : 'bg-[#F0CC66] text-[#141218] font-bold'
-                    : 'opacity-65 hover:opacity-100'
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-        )}
 
         {showDownloads && (() => {
           const totalMb = Math.max(1, packs.filter((p) => p.downloaded).reduce((acc, p) => acc + p.sizeMb, 0));
@@ -1702,7 +1695,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       )}
 
       {/* Minimal Single-Line Bottom Navigation Bar + Popover Drawers */}
-      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3 py-1.5 flex items-center gap-2.5 font-mono text-[0.6rem] shadow-xl max-w-[94vw] ${
+      <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 border px-3.5 py-2 flex items-center gap-3 font-mono text-[11px] shadow-xl max-w-[95vw] ${
         isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C]/65 text-[#221C16]' : 'bg-[#18161E]/95 border-[#EBE4D6]/35 text-[#F2ECE1]'
       }`}>
         <ArchitecturalCrosshairs isDark={!isCream} arm={4} />
@@ -1733,25 +1726,6 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           )}
         </div>
 
-        {/* Mode Toggle: Clean Offline Map vs Biblical Atlas */}
-        <button
-          onClick={() => {
-            playClick();
-            setShowBibleAtlas((b) => {
-              if (b) {
-                setActiveJourneyId('');
-                setPlayingJourney(false);
-              }
-              return !b;
-            });
-          }}
-          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
-            showBibleAtlas ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
-          }`}
-        >
-          {showBibleAtlas ? 'BIBLICAL ATLAS' : 'OFFLINE MAP'}
-        </button>
-
         {showBibleAtlas && (
           <select
             value={activeJourneyId}
@@ -1769,7 +1743,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                 mapInstanceRef.current?.flyTo?.({ center: [s0.lon, s0.lat], zoom: 5.8, duration: 900 });
               }
             }}
-            className="h-5 px-1 border border-current/30 bg-transparent text-[0.55rem] uppercase shrink-0"
+            className="h-7 px-2 border border-current/30 bg-transparent text-[11px] uppercase shrink-0"
           >
             <option value="" className="bg-[#18161E]">JOURNEYS: OFF</option>
             {BIBLICAL_JOURNEYS.map((j) => (
@@ -1781,7 +1755,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         {/* Popover Toggle: TOOLS */}
         <button
           onClick={() => { playClick(); setBottomMenu((m) => (m === 'tools' ? 'none' : 'tools')); }}
-          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
+          className={`px-2.5 py-1 border text-[11px] font-bold uppercase shrink-0 ${
             bottomMenu === 'tools' ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
           }`}
         >
@@ -1791,7 +1765,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         {/* Popover Toggle: PINS */}
         <button
           onClick={() => { playClick(); setBottomMenu((m) => (m === 'pins' ? 'none' : 'pins')); }}
-          className={`px-2 py-0.5 border text-[0.55rem] font-bold uppercase shrink-0 ${
+          className={`px-2.5 py-1 border text-[11px] font-bold uppercase shrink-0 ${
             bottomMenu === 'pins' ? 'border-[#4ECDC4] bg-[#4ECDC4] text-[#141218]' : 'border-current/30 opacity-85 hover:opacity-100'
           }`}
         >
@@ -1800,7 +1774,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
 
         <button
           onClick={() => { playClick(); setSosOpen(true); }}
-          className="px-2 py-0.5 bg-[#dc2626] text-white text-[0.55rem] font-bold uppercase hover:bg-[#b91c1c] shrink-0"
+          className="px-2.5 py-1 bg-[#dc2626] text-white text-[11px] font-bold uppercase hover:bg-[#b91c1c] shrink-0"
         >
           SOS
         </button>
@@ -1982,12 +1956,6 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                   </button>
                 </>
               )}
-              <button onClick={() => { setShowSilvaeLayer((v) => !v); setTerraDrawer((d) => (d === 'silvae' ? 'closed' : 'silvae')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#4ade80]">
-                SILVAE
-              </button>
-              <button onClick={() => { setShowLedgerLayer((v) => !v); setTerraDrawer((d) => (d === 'ledger' ? 'closed' : 'ledger')); }} className="px-2 py-1 border border-current/30 text-[0.55rem] uppercase text-[#fbbf24]">
-                LEDGER
-              </button>
               {pins.length > 2 && (
                 <button onClick={() => setPins((prev) => prev.slice(-2))} className="px-2 py-1 border border-[#c2410c]/60 text-[#c2410c] text-[0.55rem] uppercase">
                   {tr('reset')}

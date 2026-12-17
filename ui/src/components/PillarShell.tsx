@@ -9,6 +9,7 @@ const TIER_RANK: Record<UserTier, number> = { kid: 0, casual: 1, pro: 2 };
 export interface PillarTab {
   id: string;
   label: string;
+  trial?: boolean;
   minTier?: UserTier;
   render: () => React.ReactNode;
 }
@@ -59,7 +60,7 @@ export const PillarShell: React.FC<{
                 playClick();
                 setActiveId(t.id);
               }}
-              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors ${
+              className={`px-3 py-1 font-mono text-[0.62rem] font-bold uppercase transition-colors inline-flex items-center gap-1.5 ${
                 current?.id === t.id
                   ? isCream
                     ? 'bg-[#2B241C] text-[#EFE1C6]'
@@ -67,7 +68,12 @@ export const PillarShell: React.FC<{
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
-              {t.label}
+              <span>{t.label}</span>
+              {t.trial && (
+                <span className={`px-1 py-[1px] text-[8px] border font-mono uppercase ${current?.id === t.id ? 'border-current/40 opacity-85' : 'border-amber-400/50 text-amber-300'}`}>
+                  TRIAL
+                </span>
+              )}
             </button>
           ))}
         </div>
