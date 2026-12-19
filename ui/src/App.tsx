@@ -1033,13 +1033,15 @@ export default function App() {
           ? 'suite-amethyst bg-[#0E0A18] text-[#F2ECE1]'
           : 'suite-night bg-[#141218] text-[#F2ECE1]';
   const launcherBgUrl =
-    launcherTheme === 'cream'
-      ? '/resources/backgrounds/mazzaroth_background_cream.jpeg'
-      : launcherTheme === 'terracotta'
-        ? '/resources/backgrounds/mazzaroth_background_catacomb.jpeg'
-        : launcherTheme === 'amethyst'
-          ? '/resources/backgrounds/mazzaroth_background_purple_gold.jpeg'
-          : '/resources/backgrounds/mazzaroth_background_dark.jpeg';
+    userTier === 'kid'
+      ? '/resources/backgrounds/mazzaroth_kids_light.jpeg'
+      : launcherTheme === 'cream'
+        ? '/resources/backgrounds/mazzaroth_3_angels_cream.jpeg'
+        : launcherTheme === 'terracotta'
+          ? '/resources/backgrounds/mazzaroth_3_angels_catacombs.jpeg'
+          : launcherTheme === 'amethyst'
+            ? '/resources/backgrounds/mazzaroth_3_angels_amethyst.jpeg'
+            : '/resources/backgrounds/mazzaroth_3_angels_night.jpeg';
   const [dataPacks, setDataPacks] = useState<DataPackItem[]>(() => {
     try {
       const saved = localStorage.getItem('mazzaroth_datapacks');
@@ -1774,7 +1776,7 @@ export default function App() {
             viewMode === 'grid' || viewMode === 'compact' ? (
               <main className="relative z-10 flex-1 px-4 sm:px-6 pt-3 pb-8">
                 <div className={viewMode === 'compact'
-                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 items-stretch'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 items-stretch'
                   : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch'}>
                 {filteredModules.map((mod, modIdx) => {
                   const pct = Math.round((mod.downloadedMb / mod.totalMb) * 100);
@@ -1798,16 +1800,20 @@ export default function App() {
                           playOpen();
                           setActiveModuleId(mod.id);
                         }}
-                        className="group p-3 flex items-center justify-between gap-2.5 cursor-pointer"
+                        className="group p-4 min-h-[78px] flex items-center justify-between gap-3 cursor-pointer"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <EngravedAppIcon id={mod.id} isDark={isDark} />
-                          <div className="min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="shrink-0 scale-110 origin-left">
+                            <EngravedAppIcon id={mod.id} isDark={isDark} />
+                          </div>
+                          <div className="min-w-0 pl-1">
                             <div className="flex items-center gap-1.5">
                               <StatusDot tone={dotTone} />
-                              <span className="font-bold text-xs truncate">{mod.name}</span>
+                              <span className="font-bold text-sm truncate">{mod.name}</span>
                             </div>
-                            <div className="text-[9.5px] font-mono opacity-60 truncate">V{mod.version}</div>
+                            <div className="text-[10.5px] font-mono opacity-65 truncate">
+                              {TRIAL_MODULE_IDS.has(mod.id) ? 'TRIAL' : mod.version === '0.0.0' ? 'READY' : `V${mod.version}`}
+                            </div>
                           </div>
                         </div>
                         <button
@@ -1816,7 +1822,7 @@ export default function App() {
                             playOpen();
                             setActiveModuleId(mod.id);
                           }}
-                          className={`px-2.5 py-1 border text-[9.5px] font-mono uppercase shrink-0 ${
+                          className={`px-3 py-1.5 border text-[10.5px] font-mono font-semibold uppercase shrink-0 ${
                             isDark
                               ? 'border-[#EBE4D6]/40 bg-[#231F2C]/80 text-[#F2ECE1] hover:bg-[#F2ECE1] hover:text-[#141218]'
                               : 'border-[#2B241C]/60 bg-[#F4E6C9]/70 text-[#221C16] hover:bg-[#262019] hover:text-[#F6EFE0]'
@@ -2010,7 +2016,9 @@ export default function App() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-sm">{mod.name}</span>
-                          <span className="font-mono text-[0.6rem] opacity-75">V{mod.version}</span>
+                          <span className="font-mono text-[0.6rem] opacity-75">
+                            {TRIAL_MODULE_IDS.has(mod.id) ? 'TRIAL' : mod.version === '0.0.0' ? 'READY' : `V${mod.version}`}
+                          </span>
                           <span className={`px-1.5 py-0.5 border font-mono text-[0.55rem] opacity-75 ${isCream ? 'border-[#2B241C]/40' : 'border-[#EBE4D6]/25'}`}>
                             BY {mod.author}
                           </span>
@@ -2037,13 +2045,62 @@ export default function App() {
               </main>
             )
           ) : activeTab === 'system' ? (
-            <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
+            <div className="relative z-10 flex-1 flex flex-col gap-4 px-4 sm:px-6 pt-3 pb-8">
               <SystemHygieneBar
                 isCream={isCream}
                 onOpenWizard={() => setWizardOpen(true)}
                 logs={activityLogs}
                 onLog={pushActivityLog}
               />
+              <div className={`p-4 border flex flex-wrap items-center justify-between gap-3 ${isCream ? 'border-[#2B241C]/45 bg-[#EFE0BF]/75 text-[#221C16]' : 'border-[#EBE4D6]/25 bg-[#1C1922] text-[#F2ECE1]'}`}>
+                <div className="space-y-0.5">
+                  <div className="font-mono text-xs font-bold uppercase tracking-wider">Household Sync Bundle (.mzbackup)</div>
+                  <div className="font-mono text-[10px] opacity-70">Export or restore habits, Orion RPG progress, bookmarks, notes, and pins offline.</div>
+                </div>
+                <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase">
+                  <button
+                    onClick={() => {
+                      const payload: Record<string, string | null> = {};
+                      for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('mazzaroth_')) payload[k] = localStorage.getItem(k);
+                      }
+                      const blob = new Blob([JSON.stringify({ app: 'mazzaroth', exportedAt: new Date().toISOString(), storage: payload }, null, 2)], { type: 'application/json' });
+                      const a = document.createElement('a');
+                      a.href = URL.createObjectURL(blob);
+                      a.download = `mazzaroth-${new Date().toISOString().slice(0, 10)}.mzbackup`;
+                      a.click();
+                      pushActivityLog('Exported .mzbackup household bundle');
+                    }}
+                    className="px-3 py-1.5 border border-[#F0CC66] bg-[#F0CC66]/15 hover:bg-[#F0CC66] hover:text-[#141218] transition-colors"
+                  >
+                    Export .mzbackup
+                  </button>
+                  <label className="px-3 py-1.5 border border-current/35 hover:border-[#4ECDC4] hover:text-[#4ECDC4] cursor-pointer transition-colors">
+                    Import .mzbackup
+                    <input
+                      type="file"
+                      accept=".mzbackup,.json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        try {
+                          const data = JSON.parse(await f.text());
+                          if (data?.app === 'mazzaroth' && data?.storage && typeof data.storage === 'object') {
+                            Object.entries(data.storage).forEach(([k, v]) => {
+                              if (k.startsWith('mazzaroth_') && typeof v === 'string') localStorage.setItem(k, v);
+                            });
+                            pushActivityLog(`Restored ${Object.keys(data.storage).length} keys from ${f.name}`);
+                          }
+                        } catch {
+                          pushActivityLog('Invalid .mzbackup file');
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="relative z-10 flex-1 flex flex-col px-4 sm:px-6 pt-3 pb-8">
@@ -2619,6 +2676,7 @@ export default function App() {
         onClose={() => setWizardOpen(false)}
         onApplyPreset={({ tier, perf, theme }) => {
           setUserTier(tier);
+          if (tier === 'kid') setLauncherTheme('cream');
           setLauncherTheme(theme);
           setPowerMode(perf === 'eco' ? 'field' : 'performance');
           try {

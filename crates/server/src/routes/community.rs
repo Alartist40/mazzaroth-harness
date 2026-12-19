@@ -387,6 +387,16 @@ pub async fn handle_gods_eye_sync(State(state): State<ServerState>) -> Result<Js
             }
         }
 
+        set_progress(true, "Building production bundle (npm run build)...", 92, dir_size_mb(&dir), None);
+        if !GODS_EYE_CANCEL.load(Ordering::SeqCst) {
+            let _ = Command::new("npm")
+                .args(["run", "build"])
+                .current_dir(&dir)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        }
+
         let sha = Command::new("git")
             .args(["rev-parse", "--short", "HEAD"])
             .current_dir(&dir)
@@ -418,9 +428,16 @@ pub async fn handle_gods_eye_launch(State(state): State<ServerState>) -> Result<
         return Err((StatusCode::NOT_FOUND, "God's Eye View is not installed yet. Click Install first.".into()));
     }
     if !is_gods_eye_running() {
-        let mut cmd = Command::new("npm");
-        cmd.args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"])
-            .current_dir(&dir)
+        let mut cmd = if dir.join("dist").join("index.html").exists() {
+            let mut c = Command::new("npx");
+            c.args(["vite", "preview", "--port", "5179", "--host", "127.0.0.1"]);
+            c
+        } else {
+            let mut c = Command::new("npm");
+            c.args(["run", "dev", "--", "--port", "5179", "--host", "127.0.0.1"]);
+            c
+        };
+        cmd.current_dir(&dir)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         #[cfg(unix)]
@@ -428,9 +445,18 @@ pub async fn handle_gods_eye_launch(State(state): State<ServerState>) -> Result<
             use std::os::unix::process::CommandExt;
             cmd.process_group(0);
         }
-        let child = cmd
+        let mut child = cmd
             .spawn()
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("launch failed: {e}")))?;
+        for _ in 0..40 {
+            if is_gods_eye_running() {
+                break;
+            }
+            if let Ok(Some(status)) = child.try_wait() {
+                return Err((StatusCode::INTERNAL_SERVER_ERROR, format!("God's Eye View exited early ({status})")));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
         if let Ok(mut guard) = gods_eye_child().lock() {
             *guard = Some(child);
         }

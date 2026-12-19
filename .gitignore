@@ -20,3 +20,8 @@ resources/catalogs/egw-commentaries/epub/
 
 ui/node_modules/
 .myelin-graph.tsv
+
+# Off-grid knowledge packs: private / non-redistributable data must stay local
+content/offgrid-personal/
+resources/offgrid-personal/
+resources/offgrid/japan-flora/inaturalist/images/

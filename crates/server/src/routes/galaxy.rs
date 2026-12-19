@@ -186,6 +186,8 @@ pub async fn handle_galaxy(
             "literature" | "gutenberg" => "#fb923c",
             "youth" => "#fb7185",
             "pathfinders" => "#60a5fa",
+            "herbal" => "#4ade80",
+            "flora-japan" => "#2dd4bf",
             _ => "#9aa1af",
         };
 
@@ -246,6 +248,7 @@ pub async fn handle_galaxy(
                             "medical" | "health" => "clinical",
                             "astronomy" => "celestial",
                             "survival" => "protocol",
+                            "herbal" | "flora-japan" => "field",
                             "devotional" => "devotion",
                             "commentary" => "exegesis",
                             _ => "section",

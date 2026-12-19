@@ -59,6 +59,12 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
     { word: 'GIDEON', clue: 'Judge with 300 men and trumpets' },
     { word: 'SOLOMON', clue: 'Builder of the Jerusalem Temple' },
     { word: 'OLIVE', clue: 'Leaf brought back by Noah’s dove' },
+    { word: 'COVENANT', clue: 'Sacred promise sealed with a rainbow (Gen 9)' },
+    { word: 'TABERNACLE', clue: 'Portable sanctuary built in the wilderness' },
+    { word: 'BETHLEHEM', clue: 'Birthplace of David and Jesus' },
+    { word: 'JERUSALEM', clue: 'City of peace and David’s throne' },
+    { word: 'PROPHECY', clue: 'Revealed message about things to come' },
+    { word: 'SHEPHERD', clue: 'Caretaker of sheep (Psalm 23:1)' },
   ],
   egw: [
     { word: 'GRACE', clue: 'God’s Amazing ___ (devotional title)' },
@@ -74,6 +80,10 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
     { word: 'ANGEL', clue: 'Ministering spirit sent forth' },
     { word: 'SERVE', clue: 'True greatness in Christ’s kingdom' },
     { word: 'VISION', clue: 'Prophetic gift in the remnant church' },
+    { word: 'SANCTUARY', clue: 'Heavenly ministry center in Great Controversy' },
+    { word: 'EDUCATION', clue: 'Harmonious development of physical, mental, spiritual' },
+    { word: 'TEMPERANCE', clue: 'Wise self-control in all healthy living' },
+    { word: 'REDEMPTION', clue: 'Plan of saving humanity through Christ' },
   ],
   jym: [
     { word: 'KNOTS', clue: 'Bowline and Clove Hitch are ___' },
@@ -88,6 +98,10 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
     { word: 'SPLINT', clue: 'Immobilizes an injured limb' },
     { word: 'TENT', clue: 'Canvas or nylon sleeping shelter' },
     { word: 'HITCH', clue: 'Taut-line ___ secures guylines' },
+    { word: 'COMPASS', clue: 'Magnetic navigation dial with bezel' },
+    { word: 'LASHING', clue: 'Square or diagonal rope binding for poles' },
+    { word: 'TOURNIQUET', clue: 'Last-resort bleeding control strap' },
+    { word: 'AZIMUTH', clue: 'Compass bearing angle in degrees' },
   ],
   botany: [
     { word: 'PINE', clue: 'Evergreen needles rich in Vitamin C' },
@@ -102,6 +116,10 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
     { word: 'FLOWER', clue: 'Reproductive bloom of angiosperms' },
     { word: 'FERN', clue: 'Spore-bearing woodland frond' },
     { word: 'MOSS', clue: 'Soft non-vascular cushion plant' },
+    { word: 'PLANTAIN', clue: 'Broadleaf roadside herb for insect stings' },
+    { word: 'CHAMOMILE', clue: 'Calming daisy-like tea flower' },
+    { word: 'CHLOROPHYLL', clue: 'Green pigment capturing sunlight' },
+    { word: 'POLLINATE', clue: 'Transfer pollen to fertilize blooms' },
   ],
   astronomy: [
     { word: 'ORION', clue: 'Winter constellation of Job 38:31' },
@@ -116,6 +134,10 @@ const WORD_BANKS: Record<Subject, WordClue[]> = {
     { word: 'LYRA', clue: 'Harp constellation beside Cygnus' },
     { word: 'ECLIPSE', clue: 'Alignment casting shadow on Moon or Earth' },
     { word: 'SATURN', clue: 'Ringed gas giant' },
+    { word: 'NEBULA', clue: 'Cloud of cosmic gas and dust' },
+    { word: 'MERIDIAN', clue: 'Great circle running north through zenith' },
+    { word: 'EQUINOX', clue: 'Day when sunlight equals night' },
+    { word: 'CASSIOPEIA', clue: 'W-shaped northern circumpolar constellation' },
   ],
 };
 
@@ -123,11 +145,13 @@ interface PlacedWord { num: number; dir: 'across' | 'down'; row: number; col: nu
 
 function buildCrossword(size: number, maxWords: number, bank: WordClue[], seed: number) {
   const grid: (string | null)[][] = Array.from({ length: size }, () => Array(size).fill(null));
+  const mixSeed = seed * 37 + size * 13 + maxWords * 7;
   const pool = [...bank]
     .filter((w) => w.word.length <= size)
     .sort((a, b) => {
-      const ha = ((a.word.charCodeAt(0) * 31 + seed * 17) % 97) - ((b.word.charCodeAt(0) * 31 + seed * 17) % 97);
-      return ha !== 0 ? ha : b.word.length - a.word.length;
+      const ha = ((a.word.charCodeAt(0) * 31 + a.word.charCodeAt(a.word.length - 1) * 19 + mixSeed) % 101);
+      const hb = ((b.word.charCodeAt(0) * 31 + b.word.charCodeAt(b.word.length - 1) * 19 + mixSeed) % 101);
+      return ha !== hb ? ha - hb : b.word.length - a.word.length;
     });
 
   const placed: Omit<PlacedWord, 'num'>[] = [];
@@ -225,7 +249,16 @@ const SPEED_PASSAGES: SpeedPassage[] = [
   { id: 'sp-jym-h', subject: 'jym', difficulty: 'hard', title: 'Pathfinder · Hypothermia Care', text: 'Prevent further heat loss by moving the casualty out of wind and rain Replace wet garments with dry insulating wool layers and warm the core gradually' },
   { id: 'sp-bot-m', subject: 'botany', difficulty: 'medium', title: 'Herbarium · Yarrow & Plantain', text: 'Broadleaf plantain grows along compacted trails and soothes insect stings while feathery yarrow leaves assist minor field cuts' },
   { id: 'sp-ast-e', subject: 'astronomy', difficulty: 'easy', title: 'Astrolabe · Finding Polaris', text: 'Locate the Big Dipper in the northern sky Follow the two pointer stars five times their spacing to reach Polaris the North Star' },
+  { id: 'sp-ast-m', subject: 'astronomy', difficulty: 'medium', title: 'Astrolabe · Solar Terminator', text: 'As Earth rotates eastwards the boundary between daylight and night sweeps steadily across oceans and continents marking sunrise and sunset' },
+  { id: 'sp-ast-h', subject: 'astronomy', difficulty: 'hard', title: 'Astrolabe · Keplerian Ellipses', text: 'Every planet travels in an elliptical orbit with the Sun at one focus sweeping equal areas in equal intervals of time across the ecliptic' },
   { id: 'sp-ast-x', subject: 'astronomy', difficulty: 'extreme', title: 'Astrolabe · Sidereal Time', text: 'Local sidereal time measures the right ascension crossing your local meridian allowing offline navigators to compute star altitude and azimuth' },
+  { id: 'sp-egw-h', subject: 'egw', difficulty: 'hard', title: 'Great Controversy · True Light', text: 'It is the darkness of misapprehension of God that is enshrouding the world Men are losing their knowledge of His character and need His light' },
+  { id: 'sp-egw-x', subject: 'egw', difficulty: 'extreme', title: 'Education · Highest Calling', text: 'True education means more than the perusal of a certain course of study It has to do with the whole being and with the whole period of existence' },
+  { id: 'sp-jym-m', subject: 'jym', difficulty: 'medium', title: 'Pathfinder · Rule of Threes', text: 'Shelter comes within three hours in harsh wind water within three days and food within three weeks Prioritize warmth and clear signals first' },
+  { id: 'sp-jym-x', subject: 'jym', difficulty: 'extreme', title: 'Pathfinder · Naismith Hiking Rule', text: 'Estimate steady mountain travel at five kilometers per hour horizontally plus one additional hour for every six hundred meters of vertical climb' },
+  { id: 'sp-bot-e', subject: 'botany', difficulty: 'easy', title: 'Herbarium · Three-Leaf Safety', text: 'Leaves of three let them be Always confirm leaf margins stem texture and flower cluster shape using two independent field references' },
+  { id: 'sp-bot-h', subject: 'botany', difficulty: 'hard', title: 'Herbarium · Kampo Foundations', text: 'Traditional formulas pair harmonizing roots with aromatic barks balancing potency and tolerance across centuries of careful botanical record' },
+  { id: 'sp-bot-x', subject: 'botany', difficulty: 'extreme', title: 'Herbarium · Parallel Venation', text: 'Distinguish medicinal Plantago major from toxic lookalikes by verifying five to seven parallel fibrous veins running cleanly through the leaf base' },
 ];
 
 const VERSE_SCRAMBLES: { ref: string; words: string[]; subject: Subject }[] = [

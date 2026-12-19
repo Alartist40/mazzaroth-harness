@@ -41,6 +41,30 @@ const BEAT_ITEMS: Record<string, BeatItem> = {
     word: 'SPARK',
     svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><polygon points="34,6 18,34 30,34 26,58 46,28 34,28" fill="#fbbf24" stroke="#d97706" strokeWidth="2" /></svg>,
   },
+  SUN: {
+    word: 'SUN',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><circle cx="32" cy="32" r="14" fill="#fbbf24" stroke="#f59e0b" strokeWidth="2" /><circle cx="32" cy="32" r="22" fill="none" stroke="#facc15" strokeWidth="3" strokeDasharray="4 5" /></svg>,
+  },
+  MOON: {
+    word: 'MOON',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><path d="M38 12 A20 20 0 1 0 50 44 A15 15 0 1 1 38 12 Z" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" /></svg>,
+  },
+  BELL: {
+    word: 'BELL',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><path d="M20 44 C20 22 44 22 44 44 L48 50 L16 50 Z" fill="#eab308" stroke="#a16207" strokeWidth="2" /><circle cx="32" cy="52" r="4" fill="#713f12" /></svg>,
+  },
+  SHELL: {
+    word: 'SHELL',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><path d="M12 46 Q32 8 52 46 Z" fill="#f9a8d4" stroke="#db2777" strokeWidth="2" /><line x1="32" y1="18" x2="32" y2="46" stroke="#be185d" strokeWidth="2" /></svg>,
+  },
+  SHIP: {
+    word: 'SHIP',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><path d="M10 40 L54 40 L46 52 L18 52 Z" fill="#0284c7" /><polygon points="30,12 30,38 48,38" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" /></svg>,
+  },
+  LAMP: {
+    word: 'LAMP',
+    svg: <svg viewBox="0 0 64 64" className="w-12 h-12"><polygon points="18,34 26,14 38,14 46,34" fill="#fde047" stroke="#ca8a04" strokeWidth="2" /><rect x="30" y="34" width="4" height="14" fill="#78350f" /><rect x="20" y="48" width="24" height="5" rx="2" fill="#451a03" /></svg>,
+  },
 };
 
 const ROUND_SETS = [
@@ -49,6 +73,11 @@ const ROUND_SETS = [
   ['CAR', 'STAR', 'CAR', 'STAR', 'CAR', 'STAR', 'JAR', 'STAR'],
   ['CAT', 'HAT', 'CAT', 'BAT', 'HAT', 'CAT', 'BAT', 'HAT'],
   ['ARK', 'SPARK', 'CAR', 'JAR', 'STAR', 'SPARK', 'ARK', 'JAR'],
+  ['SUN', 'MOON', 'SUN', 'MOON', 'STAR', 'SUN', 'MOON', 'STAR'],
+  ['BELL', 'SHELL', 'BELL', 'SHELL', 'SHELL', 'BELL', 'BELL', 'SHELL'],
+  ['SHIP', 'LAMP', 'STAR', 'SHIP', 'LAMP', 'MOON', 'SHIP', 'LAMP'],
+  ['CAR', 'CAT', 'JAR', 'HAT', 'STAR', 'BAT', 'ARK', 'SPARK'],
+  ['BELL', 'SPARK', 'SHELL', 'ARK', 'LAMP', 'SHIP', 'MOON', 'SUN'],
 ];
 
 export const SpeakOnBeatGame: React.FC<{

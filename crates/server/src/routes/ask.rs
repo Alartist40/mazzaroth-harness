@@ -74,6 +74,13 @@ fn resolve_worker_profile(worker_id: Option<&str>) -> WorkerProfile {
             categories: &["pathfinders", "youth", "survival"],
             persona: "You are the Pathfinder, specialist in Pathfinder Honors & Progressive Classes (Friend through Guide, Master Guide, SYL), Youth Ministries (Adventurer, Ambassador, PCM), knotcraft, expedition craft, and wilderness survival (FM 21-76).",
         },
+        "herbalist" => WorkerProfile {
+            id: "herbalist",
+            name: "Field Herbalist",
+            location: "map_table",
+            categories: &["herbal", "flora-japan"],
+            persona: "You are the Field Herbalist, specialist in medicinal plants, ethnobotany, historical materia medica, and Japanese flora. Distinguish historical or traditional claims from modern clinical evidence, never recommend dosing from an unverified plant, and warn about toxic lookalikes and contraindications.",
+        },
         "chronicler" => WorkerProfile {
             id: "chronicler",
             name: "Chronicler",
@@ -433,6 +440,8 @@ pub async fn handle_ask(
             Some("astronomer")
         } else if hits.iter().any(|h| h.category == "medical") || ql.contains("medical") || ql.contains("triage") || ql.contains("airway") {
             Some("medic")
+        } else if hits.iter().any(|h| h.category == "herbal" || h.category == "flora-japan") || ql.contains("herbal") || ql.contains("plant") || ql.contains("forage") || ql.contains("japan flora") {
+            Some("herbalist")
         } else if hits.iter().any(|h| h.category == "survival" || h.category == "pathfinders") || ql.contains("survival") || ql.contains("water") {
             Some("pathfinder")
         } else {

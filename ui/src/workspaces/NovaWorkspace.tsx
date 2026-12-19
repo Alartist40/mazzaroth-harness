@@ -134,9 +134,172 @@ const NovaWorkspace: React.FC = () => {
     setStatus(`Added 3D ${label}`);
   };
 
-  const synthesizeText = (raw: string) => {
-    const q = raw.trim().toLowerCase();
+  const buildRecipe = (q: string): { label: string; parts: MeshNode[] } | null => {
+    const t = Date.now();
+    const ringOf = (
+      count: number,
+      radius: number,
+      y: number,
+      shape: MeshNode['shape'],
+      scale: number,
+      color: string,
+      prefix: string
+    ): MeshNode[] =>
+      Array.from({ length: count }, (_, i) => {
+        const a = (i / count) * Math.PI * 2;
+        return {
+          id: `rcp-${t}-${prefix}-${i}`,
+          name: `${prefix} ${i + 1}`,
+          shape,
+          x: Number((Math.cos(a) * radius).toFixed(2)),
+          y: Number(y.toFixed(2)),
+          z: Number((Math.sin(a) * radius).toFixed(2)),
+          scale,
+          color,
+        };
+      });
+
+    if (q.includes('crown')) {
+      return {
+        label: 'Royal Crown (13 parts)',
+        parts: [
+          { id: `rcp-${t}-band`, name: 'Crown Band', shape: 'torus', x: 0, y: 0.0, z: 0, scale: 1.05, color: '#facc15' },
+          { id: `rcp-${t}-rim`, name: 'Lower Rim', shape: 'cylinder', x: 0, y: -0.18, z: 0, scale: 0.72, color: '#eab308' },
+          { id: `rcp-${t}-cap`, name: 'Velvet Cap', shape: 'sphere', x: 0, y: 0.25, z: 0, scale: 0.78, color: '#991b1b' },
+          ...ringOf(6, 0.78, 0.52, 'cone', 0.38, '#facc15', 'Crown Point'),
+          ...ringOf(4, 0.86, 0.02, 'sphere', 0.16, '#ef4444', 'Crown Jewel'),
+        ],
+      };
+    }
+    if (q.includes('campfire') || q.includes('fire')) {
+      return {
+        label: 'Campfire (11 parts)',
+        parts: [
+          ...ringOf(8, 0.9, -0.55, 'sphere', 0.28, '#64748b', 'Stone'),
+          { id: `rcp-${t}-log1`, name: 'Log A', shape: 'cylinder', x: 0, y: -0.42, z: 0, scale: 0.45, color: '#78350f' },
+          { id: `rcp-${t}-flame1`, name: 'Outer Flame', shape: 'cone', x: 0, y: 0.08, z: 0, scale: 0.75, color: '#f97316' },
+          { id: `rcp-${t}-flame2`, name: 'Inner Flame', shape: 'cone', x: 0, y: 0.02, z: 0, scale: 0.48, color: '#fde047' },
+        ],
+      };
+    }
+    if (q.includes('lighthouse') || q.includes('tower')) {
+      return {
+        label: 'Lighthouse (5 parts)',
+        parts: [
+          { id: `rcp-${t}-base`, name: 'Rock Base', shape: 'cylinder', x: 0, y: -0.85, z: 0, scale: 1.0, color: '#475569' },
+          { id: `rcp-${t}-shaft`, name: 'Tower Shaft', shape: 'cylinder', x: 0, y: -0.1, z: 0, scale: 0.65, color: '#f8fafc' },
+          { id: `rcp-${t}-deck`, name: 'Gallery Ring', shape: 'torus', x: 0, y: 0.52, z: 0, scale: 0.58, color: '#334155' },
+          { id: `rcp-${t}-lamp`, name: 'Beacon Orb', shape: 'sphere', x: 0, y: 0.78, z: 0, scale: 0.34, color: '#fde047' },
+          { id: `rcp-${t}-roof`, name: 'Lantern Cap', shape: 'cone', x: 0, y: 1.15, z: 0, scale: 0.52, color: '#dc2626' },
+        ],
+      };
+    }
+    if (q.includes('tree') || q.includes('pine') || q.includes('forest')) {
+      return {
+        label: 'Pine Tree (4 parts)',
+        parts: [
+          { id: `rcp-${t}-trunk`, name: 'Trunk', shape: 'cylinder', x: 0, y: -0.7, z: 0, scale: 0.35, color: '#78350f' },
+          { id: `rcp-${t}-tier1`, name: 'Lower Boughs', shape: 'cone', x: 0, y: -0.1, z: 0, scale: 1.1, color: '#166534' },
+          { id: `rcp-${t}-tier2`, name: 'Mid Boughs', shape: 'cone', x: 0, y: 0.45, z: 0, scale: 0.85, color: '#15803d' },
+          { id: `rcp-${t}-tier3`, name: 'Crown Tip', shape: 'cone', x: 0, y: 0.92, z: 0, scale: 0.55, color: '#22c55e' },
+        ],
+      };
+    }
+    if (q.includes('temple') || q.includes('sanctuary') || q.includes('parthenon')) {
+      return {
+        label: 'Temple (9 parts)',
+        parts: [
+          { id: `rcp-${t}-floor`, name: 'Platform', shape: 'cube', x: 0, y: -0.72, z: 0, scale: 1.5, color: '#d6d3d1' },
+          ...ringOf(6, 0.95, -0.05, 'cylinder', 0.32, '#f5f5f4', 'Column'),
+          { id: `rcp-${t}-roof`, name: 'Pediment', shape: 'cone', x: 0, y: 0.72, z: 0, scale: 1.35, color: '#eab308' },
+          { id: `rcp-${t}-orb`, name: 'Finial', shape: 'sphere', x: 0, y: 1.38, z: 0, scale: 0.22, color: '#facc15' },
+        ],
+      };
+    }
+    if (q.includes('rocket') || q.includes('ship')) {
+      return {
+        label: 'Rocket (6 parts)',
+        parts: [
+          { id: `rcp-${t}-hull`, name: 'Fuselage', shape: 'cylinder', x: 0, y: 0.05, z: 0, scale: 0.65, color: '#e2e8f0' },
+          { id: `rcp-${t}-nose`, name: 'Nose Cone', shape: 'cone', x: 0, y: 0.85, z: 0, scale: 0.65, color: '#ef4444' },
+          { id: `rcp-${t}-window`, name: 'Porthole', shape: 'sphere', x: 0, y: 0.3, z: 0.34, scale: 0.2, color: '#38bdf8' },
+          ...ringOf(3, 0.55, -0.48, 'cone', 0.34, '#ef4444', 'Fin'),
+        ],
+      };
+    }
+    return null;
+  };
+
+  const synthesizeText = async (raw: string) => {
+    const trimmed = raw.trim();
+    const q = trimmed.toLowerCase();
     if (!q) return;
+
+    // 1. Accept raw Nephron CadDesign JSON OR flat primitive array directly (ideal for tiny local models)
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        const validShapes = new Set(['cube', 'sphere', 'cylinder', 'cone', 'torus']);
+        const normShape = (k: string): MeshNode['shape'] => {
+          const s = String(k || '').toLowerCase();
+          if (s === 'box' || s === 'cube') return 'cube';
+          if (s === 'tube' || s === 'ring' || s === 'torus') return 'torus';
+          if (s === 'pyramid' || s === 'cone' || s === 'roof') return 'cone';
+          if (s === 'cylinder' || s === 'pillar') return 'cylinder';
+          return validShapes.has(s) ? (s as MeshNode['shape']) : 'sphere';
+        };
+        const built: MeshNode[] = [];
+        if (Array.isArray(parsed)) {
+          parsed.slice(0, 24).forEach((p: any, idx: number) => {
+            built.push({
+              id: `cad-${Date.now()}-${idx}`,
+              name: String(p?.name || `Part ${idx + 1}`),
+              shape: normShape(p?.shape || p?.kind),
+              x: Number.isFinite(Number(p?.x ?? p?.pos?.[0])) ? Math.max(-4, Math.min(4, Number(p?.x ?? p?.pos?.[0]))) : 0,
+              y: Number.isFinite(Number(p?.y ?? p?.pos?.[1])) ? Math.max(-3, Math.min(4, Number(p?.y ?? p?.pos?.[1]))) : 0,
+              z: Number.isFinite(Number(p?.z ?? p?.pos?.[2])) ? Math.max(-4, Math.min(4, Number(p?.z ?? p?.pos?.[2]))) : 0,
+              scale: Number.isFinite(Number(p?.scale)) ? Math.max(0.15, Math.min(2.5, Number(p.scale))) : 0.7,
+              color: typeof p?.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '#facc15',
+            });
+          });
+        } else if (Array.isArray(parsed?.parts)) {
+          // Nephron CadDesign schema: { name, parts: [{ name, primitives: [{ kind, size, pos }] }] }
+          parsed.parts.forEach((part: any, pi: number) => {
+            (part?.primitives || []).slice(0, 12).forEach((pr: any, idx: number) => {
+              const sz = Array.isArray(pr?.size) ? pr.size : [1, 1, 1];
+              const maxSz = Math.max(0.2, ...sz.map((v: any) => Number(v) || 0));
+              const scale = maxSz > 6 ? Math.max(0.2, Math.min(2.2, maxSz / 40)) : Math.max(0.2, Math.min(2.2, maxSz));
+              const px = Number(pr?.pos?.[0]) || 0;
+              const py = Number(pr?.pos?.[2] ?? pr?.pos?.[1]) || 0;
+              const pz = Number(pr?.pos?.[1] ?? pr?.pos?.[2]) || 0;
+              const div = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz)) > 6 ? 40 : 1;
+              built.push({
+                id: `neph-${Date.now()}-${pi}-${idx}`,
+                name: String(part?.name || `${pr?.kind || 'part'} ${idx + 1}`),
+                shape: normShape(pr?.kind),
+                x: Number((px / div).toFixed(2)),
+                y: Number((py / div).toFixed(2)),
+                z: Number((pz / div).toFixed(2)),
+                scale: Number(scale.toFixed(2)),
+                color: ['#facc15', '#38bdf8', '#34d399', '#c084fc', '#fb923c'][idx % 5],
+              });
+            });
+          });
+        }
+        if (built.length) {
+          playSuccess();
+          setScene((prev) => [...prev, ...built]);
+          setSelectedId(built[0].id);
+          setPrompt('');
+          setStatus(`Loaded ${built.length} part(s) from Nephron JSON`);
+          return;
+        }
+      } catch {
+        // continue to DSL/recipe
+      }
+    }
+
+    // 2. Pipe DSL with Nephron-style radial ring helper: ring(6, cone, 0.8)
     if (q.includes('|') || /^(box|cube|cylinder|pillar|cone|sphere|torus|ring)\s*\(/.test(q)) {
       const stages = q.split('|').map((s) => s.trim()).filter(Boolean);
       const shouldStack = stages.some((s) => s === 'stack');
@@ -145,6 +308,33 @@ const NovaWorkspace: React.FC = () => {
       let yCursor = -0.8;
       stages.forEach((st, idx) => {
         if (st === 'stack' || st === 'bevel') return;
+        const ringMatch = st.match(/^ring\(\s*(\d+)\s*,\s*([a-z]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+        if (ringMatch) {
+          const count = Math.max(3, Math.min(16, parseInt(ringMatch[1], 10) || 6));
+          const cmd = ringMatch[2];
+          const rad = ringMatch[3] ? Math.max(0.3, Math.min(2.4, parseFloat(ringMatch[3]))) : 0.85;
+          const shape: MeshNode['shape'] =
+            cmd === 'cylinder' || cmd === 'pillar' ? 'cylinder'
+            : cmd === 'cone' || cmd === 'roof' ? 'cone'
+            : cmd === 'torus' || cmd === 'ring' ? 'torus'
+            : cmd === 'sphere' || cmd === 'orb' ? 'sphere'
+            : 'cube';
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2;
+            built.push({
+              id: `ring-${Date.now()}-${idx}-${i}`,
+              name: `${cmd} ${i + 1}`,
+              shape,
+              x: Number((Math.cos(a) * rad).toFixed(2)),
+              y: Number(yCursor.toFixed(2)),
+              z: Number((Math.sin(a) * rad).toFixed(2)),
+              scale: 0.34,
+              color: colors[(scene.length + idx) % colors.length],
+            });
+          }
+          yCursor += 0.45;
+          return;
+        }
         const m = st.match(/^([a-z]+)(?:\(([^)]*)\))?/);
         const cmd = m?.[1] || 'cube';
         const scaleArg = m?.[2] ? parseFloat(m[2].split(',')[0]) : 0.85;
@@ -177,14 +367,60 @@ const NovaWorkspace: React.FC = () => {
       }
     }
 
+    // 3. Multi-part parametric recipe bank (works 100% offline, instant, clean geometry)
+    const recipe = buildRecipe(q);
+    if (recipe) {
+      playSuccess();
+      setScene((prev) => [...prev, ...recipe.parts]);
+      setSelectedId(recipe.parts[0].id);
+      setPrompt('');
+      setStatus(`Built ${recipe.label}`);
+      return;
+    }
+
+    // 4. Direct /api/cad/generate endpoint (no RAG refusal, Nephron-style clamped schema)
+    setStatus(`Local AI building "${trimmed.slice(0, 28)}"…`);
+    try {
+      const cadRes = await fetch('/api/cad/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: trimmed }),
+      });
+      if (cadRes.ok) {
+        const data = await cadRes.json();
+        if (data?.ok && Array.isArray(data?.parts) && data.parts.length > 0) {
+          const validShapes = new Set(['cube', 'sphere', 'cylinder', 'cone', 'torus']);
+          const aiParts: MeshNode[] = data.parts.slice(0, 12).map((p: any, idx: number) => ({
+            id: `cadai-${Date.now()}-${idx}`,
+            name: String(p?.name || `${trimmed.slice(0, 14)} ${idx + 1}`),
+            shape: (validShapes.has(p?.shape) ? p.shape : 'cube') as MeshNode['shape'],
+            x: Number.isFinite(Number(p?.x)) ? Math.max(-3.5, Math.min(3.5, Number(p.x))) : 0,
+            y: Number.isFinite(Number(p?.y)) ? Math.max(-2.5, Math.min(3.5, Number(p.y))) : 0,
+            z: Number.isFinite(Number(p?.z)) ? Math.max(-3.5, Math.min(3.5, Number(p.z))) : 0,
+            scale: Number.isFinite(Number(p?.scale)) ? Math.max(0.15, Math.min(2.2, Number(p.scale))) : 0.75,
+            color: typeof p?.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '#facc15',
+          }));
+          playSuccess();
+          setScene((prev) => [...prev, ...aiParts]);
+          setSelectedId(aiParts[0].id);
+          setPrompt('');
+          setStatus(`Local AI (${data.source}) built ${aiParts.length} part(s)`);
+          return;
+        }
+      }
+    } catch {
+      // Fall back cleanly to deterministic single primitive
+    }
+
     const shape: MeshNode['shape'] =
-      q.includes('ring') || q.includes('torus') ? 'torus'
+      q.includes('ring') || q.includes('torus') || q.includes('crown') ? 'torus'
       : q.includes('cone') || q.includes('spire') || q.includes('roof') ? 'cone'
       : q.includes('pillar') || q.includes('cylinder') || q.includes('tower') ? 'cylinder'
       : q.includes('box') || q.includes('cube') || q.includes('base') ? 'cube'
       : 'sphere';
-    addPrimitive(shape, raw.trim().slice(0, 20));
+    addPrimitive(shape, trimmed.slice(0, 20));
     setPrompt('');
+    setStatus(`Added ${shape} · Try: crown, temple, lighthouse, tree, campfire, rocket, or ring(6, cone, 0.8)`);
   };
 
   const exportObj = () => {
@@ -484,6 +720,18 @@ const NovaWorkspace: React.FC = () => {
             </div>
 
             <form onSubmit={(e) => { e.preventDefault(); synthesizeText(prompt); }} className="space-y-1.5 pt-2 border-t border-current/15">
+              <div className="flex flex-wrap gap-1 pb-0.5">
+                {(['Crown', 'Campfire', 'Lighthouse', 'Tree', 'Temple', 'Rocket'] as const).map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => synthesizeText(chip.toLowerCase())}
+                    className="px-2 py-0.5 border border-current/25 hover:border-[#F0CC66] hover:text-[#F0CC66] font-mono text-[9px] uppercase transition-colors"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
               <div className="flex gap-1.5 items-center">
                 <SttMicButton onTranscript={(t) => { setPrompt(t); synthesizeText(t); }} className="h-8" />
                 <input

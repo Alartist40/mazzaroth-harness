@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
  * tick marks and a live moving indicator bar tracking the cursor position.
  */
 export const useDraftingCoords = () => {
-  const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const [coords, setCoords] = useState({ x: 0, y: 0, scrollTick: 0 });
 
   useEffect(() => {
     let last = 0;
@@ -14,17 +14,24 @@ export const useDraftingCoords = () => {
     let ly = 0;
     const onMove = (e: MouseEvent) => {
       const now = performance.now();
-      if (now - last < 66) return;
+      if (now - last < 33) return;
       const nx = Math.round(e.clientX);
       const ny = Math.round(e.clientY);
-      if (Math.abs(nx - lx) + Math.abs(ny - ly) < 6) return;
+      if (Math.abs(nx - lx) + Math.abs(ny - ly) < 3) return;
       last = now;
       lx = nx;
       ly = ny;
-      setCoords({ x: nx, y: ny });
+      setCoords((prev) => ({ x: nx, y: ny, scrollTick: prev.scrollTick }));
+    };
+    const onScroll = () => {
+      setCoords((prev) => ({ ...prev, scrollTick: prev.scrollTick + 1 }));
     };
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('scroll', onScroll, true);
+    };
   }, []);
 
   return coords;
@@ -81,14 +88,17 @@ export const LeftDraftingRuler: React.FC<{
   isCream: boolean;
   mouseY: number;
 }> = ({ fontScale, isCream, mouseY }) => {
+  const rulerRef = React.useRef<HTMLDivElement | null>(null);
   const tickColor = isCream ? 'rgba(43, 36, 28, 0.28)' : 'rgba(235, 228, 214, 0.22)';
   const barColor = isCream ? '#9E5B14' : 'var(--mz-accent, #F0CC66)';
   const step = Math.max(16, Math.round(24 * (fontScale / 100)));
-  // Header (44px) + TopDraftingRuler (16px) = 60px offset
-  const localY = Math.max(0, mouseY - 60);
+  // Measure actual ruler top in viewport so scrolling never desyncs the needle from clientY
+  const rectTop = rulerRef.current ? rulerRef.current.getBoundingClientRect().top : 60;
+  const localY = Math.max(0, mouseY - rectTop);
 
   return (
     <div
+      ref={rulerRef}
       aria-hidden="true"
       className="relative z-30 w-4 border-r shrink-0 hidden sm:block overflow-hidden select-none"
       style={{

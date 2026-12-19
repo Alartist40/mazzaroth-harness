@@ -1298,7 +1298,7 @@ impl LibrarianDb {
                     EXISTS(SELECT 1 FROM academy_packs p WHERE p.doc_id = d.id) as has_pack
              FROM documents d
              LEFT JOIN chunks c ON c.doc_id = d.id
-             WHERE d.category IN ('academy', 'survival', 'astronomy', 'medical', 'pathfinders', 'youth')
+             WHERE d.category IN ('academy', 'survival', 'astronomy', 'medical', 'herbal', 'flora-japan', 'pathfinders', 'youth')
              GROUP BY d.id
              HAVING chunk_count > 0
              ORDER BY CASE WHEN d.category = 'academy' THEN 0 ELSE 1 END, d.title ASC

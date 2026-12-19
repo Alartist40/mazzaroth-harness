@@ -5,7 +5,7 @@ import { ProgressStrip, StatusDot, playInstallCompleteChime } from './ProgressSt
 import type { UserTier } from '../types';
 
 const CommunityLogo: React.FC<{ id: string; color: string; compact?: boolean }> = ({ id, color, compact }) => {
-  const cls = compact ? 'w-6 h-6' : 'w-10 h-10';
+  const cls = compact ? 'w-7 h-7' : 'w-10 h-10';
   return (
     <svg viewBox="0 0 36 36" className={cls} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
       {id === 'artcraft' && (
@@ -214,11 +214,11 @@ export const CommunityLauncherCards: React.FC<{
                 key={entry.id}
                 isDark={isDark}
                 pastel={pastel}
-                className="group p-3 flex items-center justify-between gap-2.5"
+                className="group p-4 min-h-[78px] flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-11 h-11 border flex items-center justify-center shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}
+                    className={`w-12 h-12 border flex items-center justify-center shrink-0 ${isDark ? 'border-[#EBE4D6]/30 bg-[#1B2228]' : 'border-[#2B241C]/45 bg-[#EAD9B7]'}`}
                     style={{ color: isDark ? pastel.hex : '#221C16' }}
                   >
                     <CommunityLogo id={entry.id} color={pastel.hex} compact />
@@ -226,9 +226,9 @@ export const CommunityLauncherCards: React.FC<{
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <StatusDot tone={dotTone} />
-                      <span className="font-bold text-xs truncate">{entry.name}</span>
+                      <span className="font-bold text-sm truncate">{entry.name}</span>
                     </div>
-                    <div className="text-[9.5px] font-mono opacity-60 truncate">BY {entry.author}</div>
+                    <div className="text-[10.5px] font-mono opacity-65 truncate">BY {entry.author}</div>
                   </div>
                 </div>
                 {isManaged ? (
@@ -239,7 +239,7 @@ export const CommunityLauncherCards: React.FC<{
                         if (res?.url) window.open(res.url, '_blank', 'noopener,noreferrer');
                         refresh();
                       }}
-                      className={`px-2.5 py-1 border text-[9.5px] font-mono uppercase shrink-0 ${btnCls}`}
+                      className={`px-3 py-1.5 border text-[10.5px] font-mono font-semibold uppercase shrink-0 ${btnCls}`}
                     >
                       {status.gods_eye_running ? 'OPEN ↗' : 'LAUNCH'}
                     </button>
@@ -250,7 +250,7 @@ export const CommunityLauncherCards: React.FC<{
                         setBusy(true);
                         api.syncGodsEye().then(refresh).catch(() => setBusy(false));
                       }}
-                      className={`px-2.5 py-1 border text-[9.5px] font-mono uppercase shrink-0 ${btnCls}`}
+                      className={`px-3 py-1.5 border text-[10.5px] font-mono font-semibold uppercase shrink-0 ${btnCls}`}
                     >
                       {isInstalling ? `${pct}%` : 'INSTALL'}
                     </button>

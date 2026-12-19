@@ -19,6 +19,8 @@ const DB_FOLDERS = [
   { id: 'egw', name: 'EGW Library', color: '#f59e0b' },
   { id: 'astronomy', name: 'Astronomy & Science', color: '#38bdf8' },
   { id: 'medical', name: 'Medical & Health', color: '#f87171' },
+  { id: 'herbal', name: 'Herbal & Materia Medica', color: '#4ade80' },
+  { id: 'flora-japan', name: 'Japan Flora', color: '#2dd4bf' },
   { id: 'pathfinders', name: 'Pathfinders & Youth', color: '#60a5fa' },
   { id: 'survival', name: 'Survival & Repair', color: '#34d399' },
   { id: 'gutenberg', name: 'Gutenberg Classics', color: '#fb923c' },

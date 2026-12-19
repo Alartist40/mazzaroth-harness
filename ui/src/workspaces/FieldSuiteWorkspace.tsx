@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as api from '../api';
 import { useSuite } from '../context/SuiteContext';
 import { ArchitecturalCrosshairs } from '../components/ArchitecturalFrame';
 import { WorkspaceHeader } from '../components/WorkspaceHeader';
@@ -194,6 +195,36 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {tab === 'chronos' && (
+          <div className="space-y-4">
+            <div className={`border p-3 flex flex-wrap items-center justify-between gap-2 ${cardCls}`}>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f59e0b]">
+                Offgrid Field Triage Quick-Lookup
+              </div>
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                {[
+                  { label: 'Bleeding / Tourniquet', q: 'tourniquet hemorrhage bleeding' },
+                  { label: 'Hypothermia', q: 'hypothermia rewarming cold' },
+                  { label: 'Water Purification', q: 'water purification boil filter' },
+                  { label: 'Burns / Shock', q: 'burns shock triage' },
+                ].map((t) => (
+                  <button
+                    key={t.label}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      api.searchVault(t.q, 3).then((hits) => {
+                        const summary = hits[0]?.snippet || hits[0]?.text?.slice(0, 180) || 'No offline match found.';
+                        const clean = summary.replace(/<[^>]+>/g, '');
+                        setJournal(`[TRIAGE: ${t.label}]\n${hits[0]?.doc_title || 'Vault'}: ${clean}\n\n${journal}`);
+                      }).catch(() => {});
+                    }}
+                    className="px-2 py-1 border border-current/25 hover:border-[#F0CC66] hover:text-[#F0CC66] uppercase transition-colors"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className={`lg:col-span-5 border p-4 space-y-4 ${cardCls}`}>
               <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
@@ -284,6 +315,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
                 className="w-full flex-1 p-3 border border-current/20 bg-transparent font-mono text-xs leading-relaxed resize-none"
               />
             </div>
+          </div>
           </div>
         )}
 

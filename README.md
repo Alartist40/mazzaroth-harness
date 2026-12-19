@@ -64,29 +64,37 @@ cargo run --release --bin mazzaroth -- ingest content/egw
 
 ---
 
-## 5. Modular 18-App Sovereign Ecosystem (3 Family Access Tiers)
+## 5. Consolidated 9-Pillar Sovereign Ecosystem + Community Launcher
 
-Core harness: `Alartist40/mazzaroth-harness`. Standalone 6-pillar repositories synced via `./tools/sync-app-repos.sh`:
-- **`nebula`** — 3D Galaxy/Neuron Vault (11,600+ nodes, Story Mode trails, Black Hole mode), Claude-Office 5-Room Librarian AI, Bento Discover News & Drop-to-Wiki
-- **`astrolabe`** — Dedicated Sovereign Cartography & Biblical Atlas (PMTiles Globe, 12 Biblical Landmarks, 12-stop Historical Journey Trails with offline TTS narration, Naismith’s Rule hiking bearing/time, 4D Barometer)
-- **`almanac` (Astro Almanac)** — Unified Astronomy Hub: 2D/3D Full-Sphere Celestial Dome, Keplerian Planetary Orrery & Detailed 8-Planet Vector Atlas, Solar/Lunar Eclipse Time-Scrubber, Messier/Lunar/Meteor catalogs & Red Night-Vision Mode
-- **`vesper`** — 66-Book Bible + Strong's Lexicon + 21 EGW Daily Devotionals (7,699 readings) + 8 EGW Bible Commentaries (574 sections) + Printable Study Sheets, High-Detail 3D Tabernacle & Sacred Objects Studio, and 122 EGW Books
-- **`jym`** — Standalone Junior Youth Ministry & Pathfinder Honors (Grades, Field Decision Trees, 6-Step Knot-Tying Animator, Morse & Survival Kit Builder)
-- **`spectra`** — Bible Chord, Prophecy Time-Wheel, Expanded Kinship Genealogy + Chronicle Timeline Sync, 14-Era Chronicle Documentary & Reactive SQLite/Python Notebook
-- **`solstice`** — Academy Flashcards/Quizzes & Daily GitHub-Style Habit Grids (Mastery Seal Stamp Book & Streak Lantern)
-- **`nova`** — Procedural 3D Creation Studio (Pathfinder/Sanctuary Blueprint Templates, Snap Grid, Clay/Blueprint/Turntable, `.OBJ`/`.PNG` export) & Live Sprite-Sheet Animator
-- **Companion Sovereign Apps** — **`orion`** (Kids Turn-Based Battle Crossword, Speed Reader, Speak to Beat, Verse Scramble, Star-Hopper Memory, Morse Dash, Botany Triage, Timeline Sorter, 4P Family Trivia, Daily Quests, Hero Armory & 12-Card Binder), **`library` (Athenaeum)** (Wooden Bookshelf, Local PDF Reader, Spine Progress Ribbons & Nebula Indexer), **`botany` (Botany Atlas)** (Visual Leaf/Flower/Season ID Matrix + Foraging Safety), **`field` (Chronos & Hermes)** (AES-256-GCM Encrypted Journal, 2-Way Morse Keyer & Reticulum/LoRa Bridge), **`lyra`** (Offline Pocket-TTS Voice Cloning & Handy STT Studio), **`pyxis`** (30-Day Python Interactive Code Tracer), **`helios`** (24h Off-Grid Solar, Tilt, MPPT & AWG Wire Workstation), **`cadence`** (Animated Staff Hymnal, Polyphonic Organ/Piano Keyboard, Pendulum Metronome & Ear Training), **`ledger`** (Household Calorie/Water Autonomy, 12-Month Seed Calendar & 72h Go-Bag), and **`loom`** (Bulk Flashcard/Quiz/`.mzpack` Authoring Studio).
+Mazzaroth consolidates the suite into **9 core pillars** (`v0.0.0`, trial status explicitly badged on modules in active development) plus **7 opt-in open-source Community apps**:
 
-All 18 apps inherit **3 Family Access Tiers** (`Kid`, `Casual`, `Pro` with Parent PIN + `mazzaroth reset-pin`), **4 universal themes** (`Cream`, `Night`, `Terracotta`, `Amethyst`), **calibrated drafting rulers**, **5 languages** (`EN`, `JA`, `ES`, `FR`, `PT`), **⌘K global search**, **Hardware Frame-Rate Governor** (`60 / 30 / 15 FPS`), and **procedural WebAudio SFX**.
+### Core Pillars (`Alartist40/mazzaroth-harness`)
+- **`Nebula`** — 3D Galaxy/Neuron Vault, Librarian AI (5-Room Office), Discover News, Drop-to-Wiki (`TRIAL`) & Athenaeum Library (wooden shelf + 2-page PDF/book reader, auto-layout)
+- **`Terra`** — Offline/Online/Bible Cartography (`Orbis` maps with layered-blue vector styling & gold arterial highways, PMTiles regional packs, Biblical Landmarks & Journey Trails, GPS/GPX tools), **Silvae** Botany Atlas (`TRIAL`, 305 species / 846 photos), & **Ledger** Pantry (`TRIAL`)
+- **`Sanctuary`** — 66-Book Bible (interactive shelf + Strong's Lexicon + 21 EGW Daily Devotionals / 7,699 readings + 8 EGW Bible Commentaries / 574 sections + 3D Tabernacle), 122-Book EGW Archive (shelf + linked PDFs), & **Cadence** Hymnal (`TRIAL`, 10 hymnals / 5,397 hymns + Rust OMR)
+- **`Spectra`** (`TRIAL`) — Bible Cross-Reference Chord, Prophecy Time-Wheel, Kinship Genealogy, 14-Era Chronicle Timeline & Reactive SQLite/Python Data Science Workstation
+- **`Academy`** (`TRIAL`) — Consolidated learning & evaluation suite: 30-Day **Pyxis** Python Tracer, **JYM / Pathfinder** (with 151 Official GC Youth PDFs + 1:1 knot diagrams), **Helios** Off-Grid Solar, Flashcards & **Loom** Pack Authoring
+- **`Studio`** (`TRIAL`) — Procedural 3D Mesh Synthesizer (`.OBJ`/`.PNG` export, Blueprint/Clay/Turntable) & **Lyra** offline voice/STT studio
+- **`Pharos`** (`TRIAL`) — Field Ops: Encrypted AES-256-GCM Journal, 2-Way Morse Keyer, Reticulum/LoRa Bridge & SOS Field Card
+- **`Orion`** (`TRIAL`) — Kids & Family Hub: Battle Crossword, Speed Reader, Speak to Beat, 4P Family Trivia, Card Binder & Habit/RPG Streak Tracker
+- **`Caelum`** — Interactive 2D/3D Celestial Dome, Keplerian Planetary Orrery, 8-Planet Vector Atlas, Eclipse Time-Scrubber & Messier/Meteor Catalogs
 
-Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** (up to 2 GB per release asset) and indexed in `manifest.json` rather than committed into git history.
+### Community Open-Source Apps (Opt-In, Pro/Casual)
+- **ArtCraft** (`storytold`), **God's Eye View** (`bilawalsidhu`, managed localhost preview on `:5179`), **Kiwix Offline**, **Organic Maps**, **Stellarium Web**, **Podman & Desktop**, and **qBittorrent**.
 
-Bundled offline archives under `resources/` (gitignored large files, served at `/resources/`):
+All apps inherit **3 Family Access Tiers** (`Kid`, `Casual`, `Pro` with Parent PIN + `mazzaroth reset-pin`), **4 universal themes** (`Cream`, `Night`, `Terracotta`, `Amethyst`), **calibrated scroll-synced drafting rulers**, **5 languages** (`EN`, `JA`, `ES`, `FR`, `PT`), **⌘K global search**, **Hardware Frame-Rate Governor**, and **procedural WebAudio SFX**.
+
+Large offline datasets (`>100 MB` SQLite, PMTiles, GGUF) are distributed via **GitHub Releases** and indexed in `manifest.json` rather than committed into git history.
+
+Bundled offline archives under `resources/` and `content/` (personal-use packs gitignored):
+- `data/mazzaroth.db` — **776 documents / 88,764 FTS5 chunks** (public-only ingest: 752 docs; includes `content/offgrid/` medical, survival & King's American Dispensatory herbal packs).
+- `resources/offgrid/` — Dr. Duke's CC0 herbal tables (7), Kampo formulas/crude drugs/compounds, and Japan flora checklists/photos.
 - `resources/pdf/` — 122 Ellen G. White book PDFs, linked from the EGW reader (`egw-index.json`).
 - `resources/catalogs/egw-devotionals/epub/` and `.../egw-commentaries/epub/` — 20 + 8 source EPUBs, linked from the Bible devotional reader and commentary drawer.
-- `resources/gcyouth/{english,spanish}/` — 97 English + 54 Spanish official Pathfinder / Adventurer / Master Guide / youth-leader PDFs, browsable in the JYM workspace (**Official Manuals** tab).
-- `resources/hymnals/` — 10 Adventist hymnals (5,397 hymns JSON + sheet-music PDFs), browsed in Cadence.
-- `resources/terra-silvae/` — 305 plant species / 846 regional photos, browsed in Botany.
+- `resources/gcyouth/{english,spanish}/` — 97 English + 54 Spanish official Pathfinder / Adventurer / Master Guide / youth-leader PDFs, browsable in **Academy → JYM → Official Manuals**.
+- `resources/hymnals/` — 10 Adventist hymnals (5,397 hymns JSON + sheet-music PDFs), browsed in **Sanctuary → Cadence**.
+- `resources/terra-silvae/` — 305 plant species / 846 regional photos, browsed in **Terra → Silvae**.
+- `docs/OFFGRID_KNOWLEDGE_SOURCES.md` — Canonical source, license, redistribution tier & schema register.
 
 ---
 
@@ -98,7 +106,10 @@ mazzaroth/
 ├── ui/                  # TypeScript + React frontend source
 ├── web/dist/            # Compiled production UI bundle
 ├── resources/           # Book covers, JSON catalogs & offline archives (see below)
-├── content/             # Ingestible JSON corpora (egw, wikipedia, gutenberg, ...)
+│   ├── offgrid/            # Redistributable structured JSON packs (herbal, Japan flora)
+│   └── offgrid-personal/   # Gitignored personal-use packs (never in releases)
+├── content/             # Ingestible JSON corpora (egw, wikipedia, gutenberg, offgrid, ...)
+│   └── offgrid-personal/   # Gitignored personal-use JSON packs (never in releases)
 ├── data/                # Live mazzaroth.db, models/, bin/, updates/ (gitignored)
 ├── maps/                # Offline PMTiles vector maps (gitignored)
 ├── packaging/           # AppImage build script (x86_64 & aarch64)

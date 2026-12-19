@@ -328,6 +328,22 @@ export const BotanyWorkspace: React.FC = () => {
                 SEARCH VAULT
               </button>
             </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: 'Kampo Formulas', q: 'kampo formula' },
+                { label: "King's Dispensatory", q: 'dispensatory herb' },
+                { label: 'Yarrow / Plantain', q: 'yarrow plantain poultice' },
+                { label: 'Toxicity / Safety', q: 'toxic poisonous lookalike' },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={() => { playClick(); setVaultQuery(chip.q); api.searchVault(chip.q, 12).then(setVaultHits).catch(() => {}); }}
+                  className="px-2.5 py-1 border border-current/25 hover:border-[#F0CC66] hover:text-[#F0CC66] font-mono text-[10px] uppercase transition-colors"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {vaultHits.map((h, i) => (
                 <div key={`${h.doc_id}-${i}`} className={`p-4 space-y-1.5 ${cardCls}`}>

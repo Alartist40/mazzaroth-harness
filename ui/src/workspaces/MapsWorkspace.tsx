@@ -157,15 +157,86 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     [activeJourneyId]
   );
 
-  // Journey Player auto-advance + spoken narration
+  // Cinematic 3D dive camera whenever active story stop changes (bearing, tilt, arc zoom + slow drift orbit)
+  useEffect(() => {
+    if (!activeJourney) return;
+    const map = mapInstanceRef.current;
+    const stop = activeJourney.stops[journeyStopIdx];
+    if (!map || !stop) return;
+    const prev = journeyStopIdx > 0 ? activeJourney.stops[journeyStopIdx - 1] : null;
+    let heading = ((journeyStopIdx * 37) % 50) - 25;
+    if (prev && (prev.lat !== stop.lat || prev.lon !== stop.lon)) {
+      const dLon = ((stop.lon - prev.lon) * Math.PI) / 180;
+      const y = Math.sin(dLon) * Math.cos((stop.lat * Math.PI) / 180);
+      const x =
+        Math.cos((prev.lat * Math.PI) / 180) * Math.sin((stop.lat * Math.PI) / 180) -
+        Math.sin((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.cos(dLon);
+      heading = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    }
+    const targetZoom = !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine ? 10.8 : 8.9;
+    map.flyTo?.({
+      center: [stop.lon, stop.lat],
+      zoom: targetZoom,
+      pitch: 52,
+      bearing: heading,
+      duration: 2400,
+      curve: 1.85,
+      essential: true,
+    });
+    // Subtle slow orbit once arrived so camera feels alive instead of stiff
+    const orbitStart = window.setTimeout(() => {
+      if (playingJourney) {
+        map.easeTo?.({
+          bearing: heading + 24,
+          pitch: 56,
+          duration: 4600,
+          easing: (t: number) => t,
+        });
+      }
+    }, 2450);
+    return () => clearTimeout(orbitStart);
+  }, [activeJourney, journeyStopIdx, playingJourney, offlineOnly]);
+
+  // Natural curved route generator so trails look organic instead of ruler-straight lines
+  const buildCurvedRoute = (pts: [number, number][]): [number, number][] => {
+    if (pts.length < 2) return pts;
+    const out: [number, number][] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [lon1, lat1] = pts[i];
+      const [lon2, lat2] = pts[i + 1];
+      const dx = lon2 - lon1;
+      const dy = lat2 - lat1;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.001) {
+        out.push([lon1, lat1]);
+        continue;
+      }
+      const side = i % 2 === 0 ? 1 : -1;
+      const bend = Math.min(0.45, dist * 0.16) * side;
+      const midLon = (lon1 + lon2) / 2 + (-dy / dist) * bend;
+      const midLat = (lat1 + lat2) / 2 + (dx / dist) * bend;
+      const steps = 12;
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const u = 1 - t;
+        out.push([
+          u * u * lon1 + 2 * u * t * midLon + t * t * lon2,
+          u * u * lat1 + 2 * u * t * midLat + t * t * lat2,
+        ]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+
+  // Journey Story Player: waits for full spoken narration to FINISH before advancing (never cuts off!)
   useEffect(() => {
     if (!playingJourney || !activeJourney) return;
+    let cancelled = false;
+    let advanceTimer: number | undefined;
     const stop = activeJourney.stops[journeyStopIdx];
-    if (stop) {
-      mapInstanceRef.current?.flyTo?.({ center: [stop.lon, stop.lat], zoom: 6.4, duration: 900 });
-      api.speakOffline(`${stop.name}. ${stop.ref}. ${stop.note}`);
-    }
-    const id = window.setInterval(() => {
+    const advance = () => {
+      if (cancelled) return;
       setJourneyStopIdx((i) => {
         if (i + 1 >= activeJourney.stops.length) {
           setPlayingJourney(false);
@@ -173,9 +244,28 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         }
         return i + 1;
       });
-    }, 5200);
+    };
+    const narration = stop ? `${stop.name}. ${stop.ref}. ${stop.note}` : '';
+    const minFallbackMs = Math.max(6500, Math.min(18000, narration.length * 65 + 2500));
+    const startedAt = Date.now();
+
+    if (stop) {
+      api.speakOffline(narration).then(() => {
+        if (cancelled) return;
+        const elapsed = Date.now() - startedAt;
+        const waitMore = Math.max(1500, elapsed < 2500 ? minFallbackMs - elapsed : 1600);
+        advanceTimer = window.setTimeout(advance, waitMore);
+      }).catch(() => {
+        if (cancelled) return;
+        advanceTimer = window.setTimeout(advance, minFallbackMs);
+      });
+    } else {
+      advanceTimer = window.setTimeout(advance, 4000);
+    }
+
     return () => {
-      clearInterval(id);
+      cancelled = true;
+      if (advanceTimer) clearTimeout(advanceTimer);
       api.stopSpeech();
     };
   }, [playingJourney, activeJourney, journeyStopIdx]);
@@ -847,12 +937,30 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const isDay = mapPalette === 'daylight';
     const isSat = mapPalette === 'satellite' && !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
     const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId);
-    const roadColor = isDay ? '#b45309' : streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
+    const isEco = typeof localStorage !== 'undefined' && localStorage.getItem('mazzaroth_perf_mode') === 'eco';
+    const highwayColor = isDay ? '#b45309' : streetHue === 'gold' ? '#e6a86a' : streetHue === 'violet' ? '#c084fc' : '#f0b36b';
+    const roadColorExpr: any = isDay
+      ? ['match', ['coalesce', ['get', 'pmap:kind'], ['get', 'kind'], ''], ['highway', 'motorway', 'trunk'], '#b45309', ['major_road', 'primary'], '#64748b', '#94a3b8']
+      : [
+          'match',
+          ['coalesce', ['get', 'pmap:kind'], ['get', 'kind'], ''],
+          ['highway', 'motorway', 'trunk'], highwayColor,
+          ['major_road', 'primary'], '#b8d9f2',
+          ['medium_road', 'secondary', 'tertiary'], '#7eb0d8',
+          '#4776a3',
+        ];
+    const roadWidthExpr: any = isEco
+      ? 1
+      : [
+          'interpolate', ['linear'], ['zoom'],
+          6, ['match', ['coalesce', ['get', 'pmap:kind'], ['get', 'kind'], ''], ['highway', 'motorway', 'trunk'], 1.2, 0.4],
+          14, ['match', ['coalesce', ['get', 'pmap:kind'], ['get', 'kind'], ''], ['highway', 'motorway', 'trunk'], 2.8, ['major_road', 'primary'], 1.9, ['medium_road', 'secondary', 'tertiary'], 1.3, 0.75],
+        ];
+    const borderColor = isDay ? '#94a3b8' : '#2d5a82';
     const worldTileUrl = `pmtiles://${window.location.origin}/maps/world.pmtiles`;
     const regionalTileUrl = regionalFile ? `pmtiles://${window.location.origin}/maps/${regionalFile}` : null;
     const useHybridOnline = !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
     const labelExpr: any = ['coalesce', ['get', `name:${lang}`], ['get', 'name:en'], ['get', 'name']];
-    const isEco = typeof localStorage !== 'undefined' && localStorage.getItem('mazzaroth_perf_mode') === 'eco';
     const onlineTiles = [`${window.location.origin}/api/maps/tile/${isSat ? 'sat' : 'osm'}/{z}/{x}/{y}`];
     const onlineOsmSource = useHybridOnline
       ? { 'osm-online': { type: 'raster', tiles: onlineTiles, tileSize: 256, maxzoom: 19 } }
@@ -865,11 +973,11 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       : {};
     const regionalLayers = regionalTileUrl
       ? [
-          { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', minzoom: 6, paint: { 'fill-color': isDay ? '#93c5fd' : '#081224', 'fill-opacity': isSat ? 0.2 : 0.85 } },
-          { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', minzoom: 6, paint: { 'fill-color': isDay ? '#bbf7d0' : '#13241f', 'fill-opacity': isSat ? 0.1 : 0.4 } },
-          ...(!isEco ? [{ id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': isDay ? '#cbd5e1' : '#1e293b', 'fill-opacity': isSat ? 0.2 : 0.72 } }] : []),
-          { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 6, paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.15 : 0.75, 'line-width': isEco ? 1 : ['interpolate', ['linear'], ['zoom'], 6, 0.5, 14, 1.8] } },
-          { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', minzoom: 6, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': isDay ? '#0f172a' : '#f8fafc', 'text-halo-color': isDay ? '#f4ecd8' : '#070913', 'text-halo-width': 2 } },
+          { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', minzoom: 6, paint: { 'fill-color': isDay ? '#93c5fd' : '#2f6590', 'fill-opacity': isSat ? 0.25 : 0.9 } },
+          { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', minzoom: 6, paint: { 'fill-color': isDay ? '#bbf7d0' : '#0f283d', 'fill-opacity': isSat ? 0.1 : 0.5 } },
+          ...(!isEco ? [{ id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': isDay ? '#cbd5e1' : '#162f4b', 'fill-opacity': isSat ? 0.2 : 0.78 } }] : []),
+          { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 6, paint: { 'line-color': roadColorExpr, 'line-opacity': isBiblicalView ? 0.18 : 0.88, 'line-width': roadWidthExpr } },
+          { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', minzoom: 6, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': isDay ? '#0f172a' : '#e2f1fc', 'text-halo-color': isDay ? '#f4ecd8' : '#071422', 'text-halo-width': 2 } },
         ]
       : [];
 
@@ -878,12 +986,12 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       glyphs: `${window.location.origin}/fonts/{fontstack}/{range}.pbf`,
       sources: { world: { type: 'vector', url: worldTileUrl }, ...regionalSource, ...onlineOsmSource },
       layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': isDay ? '#f4ecd8' : '#060812' } },
-        { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': isDay ? '#e8dcc0' : '#131a2d', 'fill-opacity': isSat ? 0.15 : 0.95 } },
+        { id: 'bg', type: 'background', paint: { 'background-color': isDay ? '#f4ecd8' : '#061220' } },
+        { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': isDay ? '#e8dcc0' : '#0c1f33', 'fill-opacity': isSat ? 0.15 : 0.96 } },
         ...onlineOsmLayer,
         ...regionalLayers,
-        { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': roadColor, 'line-opacity': isBiblicalView ? 0.2 : 0.45, 'line-width': isBiblicalView ? 0.6 : 0.85 } },
-        { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', maxzoom: 7, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': isDay ? '#1e293b' : '#e2e8f0', 'text-halo-color': isDay ? '#f4ecd8' : '#060812', 'text-halo-width': 1.5 } },
+        { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': borderColor, 'line-opacity': isBiblicalView ? 0.25 : 0.55, 'line-width': isBiblicalView ? 0.6 : 0.9 } },
+        { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', maxzoom: 7, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': isDay ? '#1e293b' : '#cde4f7', 'text-halo-color': isDay ? '#f4ecd8' : '#061220', 'text-halo-width': 1.5 } },
       ],
     };
 
@@ -944,41 +1052,12 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               .addTo(map);
           } catch {}
         }
-        // Interactive Biblical Landmark teardrop pins (only in Biblical Atlas mode)
-        if (showBibleAtlas && typeof ml.Marker === 'function') {
-          BIBLICAL_LANDMARKS.forEach((lm) => {
-            try {
-              const el = document.createElement('button');
-              el.type = 'button';
-              el.title = `${lm.name} (${lm.region})`;
-              el.style.cssText = 'width:28px;height:34px;border:none;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;transform:translateY(-14px);';
-              el.innerHTML = `<svg viewBox="0 0 28 36" width="28" height="36"><path d="M14 1C7.4 1 2 6.4 2 13c0 8.8 12 22 12 22s12-13.2 12-22C26 6.4 20.6 1 14 1z" fill="${lm.id === activeLandmark.id ? '#4ECDC4' : '#F0CC66'}" stroke="#141218" stroke-width="2"/><circle cx="14" cy="13" r="6.5" fill="#141218"/><circle cx="14" cy="13" r="3" fill="#FFFFFF"/></svg>`;
-              el.onclick = (ev) => {
-                ev.stopPropagation();
-                playSuccess();
-                setActiveLandmark(lm);
-                setShowBibleAtlas(true);
-                setLandmarkCardOpen(true);
-                setSelectedPlace({
-                  id: `lm-${lm.id}`,
-                  name: lm.name,
-                  country: `Biblical · ${lm.region}`,
-                  lat: lm.lat,
-                  lon: lm.lon,
-                  kind: 'city',
-                });
-                map.flyTo?.({ center: [lm.lon, lm.lat], zoom: 6.2, duration: 900 });
-              };
-              new ml.Marker({ element: el })
-                .setLngLat([lm.lon, lm.lat])
-                .addTo(map);
-            } catch {}
-          });
-        }
+        // Journey-only pins are rendered in dynamicMarkersRef so no unrelated pins clutter the map.
         // Always register route, celestial bearing rays, and GPS breadcrumb sources for zero-flicker updates
         if (typeof map.addSource === 'function') {
           try {
-            const routeCoords = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
+            const rawCoords: [number, number][] = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
+            const routeCoords = activeJourney ? buildCurvedRoute(rawCoords) : rawCoords;
             map.addSource('mazzaroth-journey-src', {
               type: 'geojson',
               data: { type: 'Feature', geometry: { type: 'LineString', coordinates: routeCoords.length >= 2 ? routeCoords : [] }, properties: {} },
@@ -1156,23 +1235,32 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const ml = (window as any).maplibregl;
     if (!map || !map.isStyleLoaded?.()) return;
     try {
-      const roadColor = streetHue === 'gold' ? '#facc15' : streetHue === 'violet' ? '#c084fc' : '#38bdf8';
+      const highwayColor = streetHue === 'gold' ? '#e6a86a' : streetHue === 'violet' ? '#c084fc' : '#f0b36b';
+      const roadColorExpr: any = [
+        'match',
+        ['coalesce', ['get', 'pmap:kind'], ['get', 'kind'], ''],
+        ['highway', 'motorway', 'trunk'], highwayColor,
+        ['major_road', 'primary'], '#b8d9f2',
+        ['medium_road', 'secondary', 'tertiary'], '#7eb0d8',
+        '#4776a3',
+      ];
       if (map.getLayer('roads')) {
-        map.setPaintProperty('roads', 'line-color', layerHighlight === 'roads' ? '#ffffff' : roadColor);
-        map.setPaintProperty('roads', 'line-opacity', layerHighlight === 'all' || layerHighlight === 'roads' ? 0.85 : 0.15);
+        map.setPaintProperty('roads', 'line-color', layerHighlight === 'roads' ? '#e2f1fc' : roadColorExpr);
+        map.setPaintProperty('roads', 'line-opacity', layerHighlight === 'all' || layerHighlight === 'roads' ? 0.88 : 0.18);
       }
       if (map.getLayer('water')) {
-        map.setPaintProperty('water', 'fill-color', layerHighlight === 'water' ? '#0ea5e9' : '#081224');
+        map.setPaintProperty('water', 'fill-color', layerHighlight === 'water' ? '#4fa3d9' : '#2f6590');
       }
       if (map.getLayer('landuse')) {
-        map.setPaintProperty('landuse', 'fill-color', layerHighlight === 'woods' ? '#16a34a' : '#13241f');
-        map.setPaintProperty('landuse', 'fill-opacity', layerHighlight === 'woods' ? 0.8 : 0.45);
+        map.setPaintProperty('landuse', 'fill-color', layerHighlight === 'woods' ? '#1e5c4a' : '#0f283d');
+        map.setPaintProperty('landuse', 'fill-opacity', layerHighlight === 'woods' ? 0.8 : 0.5);
       }
-      if (map.getLayer('countries-line')) map.setPaintProperty('countries-line', 'line-color', roadColor);
+      if (map.getLayer('countries-line')) map.setPaintProperty('countries-line', 'line-color', '#2d5a82');
 
       const jSrc = map.getSource('mazzaroth-journey-src');
       if (jSrc) {
-        const coords = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
+        const rawCoords: [number, number][] = activeJourney ? activeJourney.stops.map((s) => [s.lon, s.lat]) : directorPts;
+        const coords = activeJourney ? buildCurvedRoute(rawCoords) : rawCoords;
         jSrc.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords.length >= 2 ? coords : [] }, properties: {} });
       }
       const bSrc = map.getSource('mazzaroth-breadcrumbs-src');
@@ -1191,10 +1279,30 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         mSrc.setData({ type: 'FeatureCollection', features: feats });
       }
 
-      // Sync draggable numbered Director waypoints + labeled Field Pin markers
+      // Sync draggable numbered Director waypoints + active Journey stop pins + labeled Field Pin markers
       dynamicMarkersRef.current.forEach((mk) => mk.remove?.());
       dynamicMarkersRef.current = [];
       if (ml && typeof ml.Marker === 'function') {
+        if (activeJourney) {
+          activeJourney.stops.forEach((stop, idx) => {
+            const isActive = idx === journeyStopIdx;
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.title = `${idx + 1}. ${stop.name} (${stop.ref})`;
+            const size = isActive ? 34 : 24;
+            const fill = isActive ? '#4ECDC4' : idx < journeyStopIdx ? '#F0CC66' : '#1e293b';
+            const stroke = isActive ? '#ffffff' : '#F0CC66';
+            const txtColor = isActive || idx < journeyStopIdx ? '#141218' : '#F0CC66';
+            el.style.cssText = `width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:${txtColor};font:800 ${isActive ? 12 : 10}px monospace;display:flex;align-items:center;justify-content:center;border:2px solid ${stroke};cursor:pointer;box-shadow:${isActive ? '0 0 0 6px rgba(78,205,196,0.38), 0 0 22px rgba(78,205,196,0.9)' : '0 2px 8px rgba(0,0,0,0.65)'};z-index:${isActive ? 50 : 10};`;
+            el.textContent = String(idx + 1);
+            el.onclick = (ev) => {
+              ev.stopPropagation();
+              playClick();
+              setJourneyStopIdx(idx);
+            };
+            dynamicMarkersRef.current.push(new ml.Marker({ element: el }).setLngLat([stop.lon, stop.lat]).addTo(map));
+          });
+        }
         directorPts.forEach(([lon, lat], idx) => {
           const el = document.createElement('div');
           el.style.cssText = 'width:20px;height:20px;border-radius:9999px;background:#4ECDC4;color:#141218;font:700 10px monospace;display:flex;align-items:center;justify-content:center;border:2px solid #141218;cursor:grab;';
@@ -1253,7 +1361,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         cSrc.setData({ type: 'FeatureCollection', features: feats });
       }
     } catch {}
-  }, [streetHue, directorPts, activeJourney, breadcrumbs, showCelestialRays, skyAz, selectedPlace, measurePts, fieldPins, pinFilter, layerHighlight, userPos, teamBeacons, mapReadyNonce]);
+  }, [streetHue, directorPts, activeJourney, journeyStopIdx, breadcrumbs, showCelestialRays, skyAz, selectedPlace, measurePts, fieldPins, pinFilter, layerHighlight, userPos, teamBeacons, mapReadyNonce]);
 
   // Persist active trip metrics for 03 · Ledger Pantry ration calculator
   useEffect(() => {
@@ -2477,6 +2585,189 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               ))}
             </div>
           </div>
+        </div>
+      )}
+      {/* Cinematic Offline Story Player (God's Eye View–inspired documentary panel) */}
+      {activeJourney && (() => {
+        const stops = activeJourney.stops;
+        const stop = stops[journeyStopIdx] || stops[0];
+        if (!stop) return null;
+        const prev = journeyStopIdx > 0 ? stops[journeyStopIdx - 1] : null;
+        let legKm = 0;
+        let legBrg = 0;
+        if (prev) {
+          const R = 6371;
+          const dLat = ((stop.lat - prev.lat) * Math.PI) / 180;
+          const dLon = ((stop.lon - prev.lon) * Math.PI) / 180;
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+          legKm = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+          const y = Math.sin(dLon) * Math.cos((stop.lat * Math.PI) / 180);
+          const x = Math.cos((prev.lat * Math.PI) / 180) * Math.sin((stop.lat * Math.PI) / 180) - Math.sin((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.cos(dLon);
+          legBrg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
+        }
+        const slug = stop.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        const imgPath = `/resources/landmarks/${slug}.jpg`;
+        return (
+          <>
+            <style>{`
+              @keyframes mzKenBurns { 0% { transform: scale(1) translate3d(0,0,0); } 100% { transform: scale(1.12) translate3d(-2%, -2%, 0); } }
+              @keyframes mzStoryProgress { 0% { width: 0%; } 100% { width: 100%; } }
+              @keyframes mzStoryEnter { 0% { opacity: 0; transform: translateY(14px) scale(0.985); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+              @keyframes mzPulseRing { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.1); opacity: 0; } }
+            `}</style>
+            <div
+              key={`${activeJourney.id}-${journeyStopIdx}`}
+              style={{ animation: 'mzStoryEnter 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
+              className={`absolute bottom-20 left-5 z-30 w-[min(450px,calc(100vw-2.5rem))] border-2 shadow-[0_24px_80px_rgba(0,0,0,0.72)] overflow-hidden backdrop-blur-xl ${
+                isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#07111e]/95 border-[#F0CC66]/70 text-[#F2ECE1]'
+              }`}
+            >
+              {/* Animated Chapter Progress Bar */}
+              <div className="h-1 w-full bg-white/10 overflow-hidden">
+                <div
+                  key={`prog-${journeyStopIdx}-${playingJourney}`}
+                  className="h-full bg-gradient-to-r from-[#4ECDC4] via-[#F0CC66] to-[#f97316]"
+                  style={{
+                    width: playingJourney ? undefined : `${Math.round(((journeyStopIdx + 1) / stops.length) * 100)}%`,
+                    animation: playingJourney ? 'mzStoryProgress 7200ms linear forwards' : 'none',
+                  }}
+                />
+              </div>
+
+              {/* Cinematic Visual Header with Ken Burns Motion & Live Radar Fallback */}
+              <div
+                className="relative h-48 overflow-hidden"
+                style={{ background: `radial-gradient(circle at 72% 38%, ${activeJourney.color}55 0%, #091b2e 52%, #050b14 100%)` }}
+              >
+                <img
+                  src={imgPath}
+                  alt={stop.name}
+                  style={{ animation: playingJourney ? 'mzKenBurns 8s ease-out forwards' : 'none' }}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                />
+                {/* Subtle animated tactical radar pulse for stops without photos */}
+                <svg viewBox="0 0 420 190" className="absolute inset-0 w-full h-full pointer-events-none opacity-45">
+                  <g stroke="#7eb0d8" strokeOpacity="0.22" fill="none" strokeWidth="1">
+                    <line x1="0" y1="60" x2="420" y2="60" />
+                    <line x1="0" y1="120" x2="420" y2="120" />
+                    <line x1="140" y1="0" x2="140" y2="190" />
+                    <line x1="280" y1="0" x2="280" y2="190" />
+                    <circle cx="315" cy="78" r="26" />
+                    <circle cx="315" cy="78" r="52" strokeDasharray="4 4" />
+                  </g>
+                  <circle cx="315" cy="78" r="14" fill="none" stroke="#F0CC66" strokeWidth="2" style={{ transformOrigin: '315px 78px', animation: 'mzPulseRing 2.2s ease-out infinite' }} />
+                  <circle cx="315" cy="78" r="5" fill="#F0CC66" />
+                </svg>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/35 to-transparent pointer-events-none" />
+
+                <div className="relative z-10 h-full p-4 flex flex-col justify-between text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 bg-black/65 border border-[#F0CC66]/55 text-[#F0CC66] font-mono text-[9.5px] font-bold uppercase tracking-widest">
+                      {activeJourney.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlayingJourney(false);
+                        setActiveJourneyId('');
+                        api.stopSpeech();
+                        mapInstanceRef.current?.easeTo?.({ pitch: 0, bearing: 0, duration: 900 });
+                      }}
+                      className="px-2 py-0.5 bg-black/65 border border-white/30 font-mono text-[10px] hover:bg-black/90"
+                      title="Close story trail & flatten camera"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#bfe0fa]">
+                        <span className="px-1.5 py-0.5 bg-[#4ECDC4]/20 border border-[#4ECDC4]/50 text-[#4ECDC4] font-bold">{stop.ref}</span>
+                        <span>{stop.lat.toFixed(2)}°N, {stop.lon.toFixed(2)}°E</span>
+                        {prev && <span className="text-[#F0CC66]">+{legKm} km · {legBrg}°T</span>}
+                      </div>
+                      <h3 className="text-xl font-serif font-extrabold leading-tight drop-shadow-md">{stop.name}</h3>
+                    </div>
+                    <div className="px-2.5 py-1 bg-[#F0CC66] text-[#141218] font-mono text-[10px] font-black shrink-0 tracking-wider">
+                      CH {journeyStopIdx + 1}/{stops.length}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Narrative Body & Controls */}
+              <div className="p-4 space-y-3.5">
+                <p className="text-[13.5px] leading-relaxed font-medium opacity-95">{stop.note}</p>
+
+                {/* Chapter Timeline Scrubber */}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {stops.map((s, idx) => (
+                      <button
+                        key={`${s.name}-${idx}`}
+                        type="button"
+                        title={`${idx + 1}. ${s.name}`}
+                        onClick={() => setJourneyStopIdx(idx)}
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          idx === journeyStopIdx
+                            ? 'w-7 bg-[#F0CC66] shadow-[0_0_8px_#F0CC66]'
+                            : idx < journeyStopIdx
+                              ? 'w-2.5 bg-[#4ECDC4]'
+                              : 'w-2.5 bg-current/25 hover:bg-current/55'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-0.5 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    disabled={journeyStopIdx === 0}
+                    onClick={() => setJourneyStopIdx((i) => Math.max(0, i - 1))}
+                    className="px-3 py-2 border border-current/30 hover:border-[#F0CC66] hover:text-[#F0CC66] disabled:opacity-30 uppercase font-bold transition-colors"
+                  >
+                    ◀ Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlayingJourney((p) => !p)}
+                    className={`flex-1 py-2 border-2 font-black uppercase tracking-wider transition-all ${
+                      playingJourney
+                        ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] shadow-[0_0_18px_rgba(240,204,102,0.45)]'
+                        : 'border-[#4ECDC4] text-[#4ECDC4] hover:bg-[#4ECDC4]/15'
+                    }`}
+                  >
+                    {playingJourney ? '■ Pause Story' : '▶ Play Story'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={journeyStopIdx >= stops.length - 1}
+                    onClick={() => setJourneyStopIdx((i) => Math.min(stops.length - 1, i + 1))}
+                    className="px-3 py-2 border border-current/30 hover:border-[#F0CC66] hover:text-[#F0CC66] disabled:opacity-30 uppercase font-bold transition-colors"
+                  >
+                    Next ▶
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      })()}
+
+      {/* Bottom-left Map Legend Pill matching layered-blue hierarchy */}
+      {!showBibleAtlas && !activeJourneyId && (
+        <div
+          className={`pointer-events-none absolute bottom-16 left-4 z-10 hidden sm:flex items-center gap-2.5 px-2.5 py-1 border font-mono text-[9px] uppercase tracking-wider backdrop-blur-sm ${
+            isCream ? 'bg-[#EFE1C6]/90 border-[#2B241C]/60 text-[#221C16]' : 'bg-[#081525]/85 border-[#4776a3]/50 text-[#cde4f7]'
+          }`}
+        >
+          <span className="flex items-center gap-1"><i className="inline-block w-2.5 h-[2px] bg-[#e6a86a]" />Highway</span>
+          <span className="flex items-center gap-1"><i className="inline-block w-2.5 h-[2px] bg-[#b8d9f2]" />Primary</span>
+          <span className="flex items-center gap-1"><i className="inline-block w-2.5 h-[2px] bg-[#4776a3]" />Local</span>
+          <span className="flex items-center gap-1"><i className="inline-block w-2.5 h-2 bg-[#2f6590] border border-[#7eb0d8]/40" />Water</span>
         </div>
       )}
       {showWeather && (() => {

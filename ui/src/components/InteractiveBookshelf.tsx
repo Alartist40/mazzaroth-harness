@@ -8,6 +8,7 @@ export interface ShelfBookItem {
   coverUrl?: string;
   coverGrad: string;
   active?: boolean;
+  hasRibbon?: boolean;
 }
 
 const SPINE_PALETTES = [
@@ -32,6 +33,15 @@ export const InteractiveBookshelf: React.FC<{
   const [containerWidth, setContainerWidth] = useState(960);
 
   useEffect(() => {
+    if (!turnedId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTurnedId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [turnedId]);
+
+  useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const measure = () => {
@@ -44,11 +54,11 @@ export const InteractiveBookshelf: React.FC<{
     return () => ro.disconnect();
   }, []);
 
-  // Auto-layout: compute exact spines per shelf from container width so a turned cover + spines never wrap onto a second floating row
+  // Auto-layout: compute exact spines per shelf from container width so a turned cover + spines never clip or wrap
   const shelves = useMemo(() => {
-    const usable = Math.max(240, containerWidth - 48);
-    // Reserve ~190px if a book in the row is turned out into its cover card
-    const perRow = Math.max(4, Math.floor((usable - 160) / 50) + 2);
+    const usable = Math.max(260, containerWidth - 64);
+    // Reserve ~216px so an open book cover card (w-48 / 192px + gap) fits cleanly inside the shelf borders
+    const perRow = Math.max(3, Math.floor((usable - 216) / 52) + 1);
     const out: ShelfBookItem[][] = [];
     for (let i = 0; i < books.length; i += perRow) {
       out.push(books.slice(i, i + perRow));
@@ -68,7 +78,7 @@ export const InteractiveBookshelf: React.FC<{
     <div ref={containerRef} className="flex-1 overflow-y-auto pr-1 min-h-0 space-y-8 py-4">
       {shelves.map((row, sIdx) => (
         <div key={sIdx} className="w-full px-3 sm:px-6">
-          <div className="flex flex-nowrap items-end justify-center gap-1.5 sm:gap-2 px-3 pt-2 overflow-hidden">
+          <div className="flex flex-nowrap items-end justify-center gap-1.5 sm:gap-2 px-3 pt-2 overflow-visible">
             {row.map((b, bIdx) => {
               const isTurned = turnedId === b.id;
               const pal = SPINE_PALETTES[(sIdx * 16 + bIdx) % SPINE_PALETTES.length];
@@ -139,6 +149,13 @@ export const InteractiveBookshelf: React.FC<{
                   }`}
                 >
                   <span className="w-5 h-[1px] bg-white/35 shrink-0" />
+                  {b.hasRibbon && (
+                    <span
+                      title="Bookmarked reading ribbon"
+                      className="absolute -top-1 right-1.5 w-2 h-4 bg-[#F0CC66] shadow-sm border border-[#9E5B14]/60"
+                      style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%)' }}
+                    />
+                  )}
                   <span
                     className="text-[11.5px] font-serif font-bold tracking-tight truncate max-h-[128px] select-none"
                     style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
