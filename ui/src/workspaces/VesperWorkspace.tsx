@@ -10,7 +10,13 @@ const VesperWorkspace: React.FC<{
   initialRef?: { book: string; chapter: number; verse?: number };
   initialTab?: 'bible' | 'egw' | 'cadence';
 }> = ({ initialRef, initialTab = 'bible' }) => {
-  const { theme, tr } = useSuite();
+  const { theme, tr, lang } = useSuite();
+  const cadenceLabel =
+    lang === 'ja' ? '03 · 賛美歌・楽譜'
+    : lang === 'es' ? '03 · HIMNARIO CADENCE'
+    : lang === 'fr' ? '03 · RECUEIL CADENCE'
+    : lang === 'pt' ? '03 · HINÁRIO CADENCE'
+    : '03 · CADENCE HYMNAL';
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'bible' | 'egw' | 'cadence'>(initialRef ? 'bible' : initialTab);
 
@@ -26,7 +32,7 @@ const VesperWorkspace: React.FC<{
           {([
             ['bible', tr('vesperTab1')],
             ['egw', tr('vesperTab2')],
-            ['cadence', '03 · CADENCE HYMNAL'],
+            ['cadence', cadenceLabel],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}

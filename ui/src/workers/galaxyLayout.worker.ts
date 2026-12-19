@@ -6,6 +6,8 @@ const DB_FOLDERS = [
   { id: 'egw', name: 'EGW Library', color: '#f59e0b' },
   { id: 'astronomy', name: 'Astronomy & Science', color: '#38bdf8' },
   { id: 'medical', name: 'Medical & Health', color: '#f87171' },
+  { id: 'herbal', name: 'Herbal & Materia Medica', color: '#4ade80' },
+  { id: 'flora-japan', name: 'Japan Flora', color: '#2dd4bf' },
   { id: 'pathfinders', name: 'Pathfinders & Youth', color: '#60a5fa' },
   { id: 'survival', name: 'Survival & Repair', color: '#34d399' },
   { id: 'gutenberg', name: 'Gutenberg Classics', color: '#fb923c' },
@@ -13,15 +15,20 @@ const DB_FOLDERS = [
 ];
 
 function catToFolder(raw: any, idx: number) {
-  const c = `${raw.category || ''} ${raw.domain || ''} ${raw.tier || ''} ${raw.label || ''}`.toLowerCase();
+  const catExact = String(raw.category || '').toLowerCase();
+  if (catExact === 'flora-japan') return DB_FOLDERS[5];
+  if (catExact === 'herbal' || catExact === 'botany') return DB_FOLDERS[4];
+  const c = `${catExact} ${raw.domain || ''} ${raw.tier || ''} ${raw.kind || ''} ${raw.label || ''}`.toLowerCase();
+  if (c.includes('flora-japan') || c.includes('red list')) return DB_FOLDERS[5];
+  if (c.includes('herbal') || c.includes('kampo') || c.includes('dispensatory') || c.includes('botany') || c.includes('silvae')) return DB_FOLDERS[4];
   if (c.includes('egw') || c.includes('ellen') || c.includes('devotional') || c.includes('commentary')) return DB_FOLDERS[1];
-  if (c.includes('gutenberg') || c.includes('pg-')) return DB_FOLDERS[6];
+  if (c.includes('gutenberg') || c.includes('pg-')) return DB_FOLDERS[8];
   if (c.includes('bible') || c.includes('scripture') || c.includes('theology')) return DB_FOLDERS[0];
   if (c.includes('astro') || c.includes('constell') || c.includes('star') || c.includes('science')) return DB_FOLDERS[2];
-  if (c.includes('med') || c.includes('clin') || c.includes('health') || c.includes('botany') || c.includes('armandoh')) return DB_FOLDERS[3];
-  if (c.includes('pathfinder') || c.includes('youth') || c.includes('adventur') || c.includes('honor') || c.includes('ted')) return DB_FOLDERS[4];
-  if (c.includes('surviv') || c.includes('repair') || c.includes('water') || c.includes('fm ') || c.includes('disaster')) return DB_FOLDERS[5];
-  if (c.includes('cog') || c.includes('note') || c.includes('memory') || c.includes('academy') || c.includes('core')) return DB_FOLDERS[7];
+  if (c.includes('med') || c.includes('clin') || c.includes('health') || c.includes('armandoh')) return DB_FOLDERS[3];
+  if (c.includes('pathfinder') || c.includes('youth') || c.includes('adventur') || c.includes('honor') || c.includes('manual') || c.includes('ted')) return DB_FOLDERS[6];
+  if (c.includes('surviv') || c.includes('repair') || c.includes('water') || c.includes('fm ') || c.includes('disaster')) return DB_FOLDERS[7];
+  if (c.includes('cog') || c.includes('note') || c.includes('memory') || c.includes('academy') || c.includes('core')) return DB_FOLDERS[9];
   return DB_FOLDERS[idx % DB_FOLDERS.length];
 }
 

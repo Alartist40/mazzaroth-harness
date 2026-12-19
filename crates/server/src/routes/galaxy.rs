@@ -219,10 +219,12 @@ pub async fn handle_galaxy(
             });
 
             // Expand section/chapter star nodes across all ingested vault categories
-            let max_sec_per_doc = if doc_summary.category == "pathfinders" || doc_summary.category == "youth" {
-                40
-            } else {
-                12
+            let max_sec_per_doc = match doc_summary.category.as_str() {
+                "herbal" | "flora-japan" => 180,
+                "pathfinders" | "youth" => 50,
+                "medical" | "health" | "survival" => 36,
+                "devotional" | "commentary" => 28,
+                _ => 18,
             };
             if let Ok(Some(full_doc)) = state.db.get_document(&doc_summary.id) {
                 let mut added_secs = 0usize;
@@ -404,6 +406,247 @@ pub async fn handle_galaxy(
                         relationship: "contains_version".to_string(),
                         weight: 0.5,
                     });
+                }
+            }
+        }
+    }
+
+    // 6. Structured Offline Catalogs (Terra Silvae 305 plants, Kampo 478 formulas/drugs, Japan Flora Red List ~2,186 taxa, GC Youth 151 manuals, 10 Hymnals)
+    let res_root = if std::path::Path::new("resources").exists() {
+        std::path::PathBuf::from("resources")
+    } else {
+        std::path::PathBuf::from("../resources")
+    };
+
+    let ensure_cat = |cat: &str, color: &str, angle: f32, nodes: &mut Vec<GalaxyNode>, links: &mut Vec<GalaxyLink>, seen: &mut std::collections::HashSet<String>| {
+        let cid = format!("category:{cat}");
+        if !seen.contains(&cid) {
+            nodes.push(GalaxyNode {
+                id: cid.clone(),
+                label: cat.to_uppercase(),
+                category: cat.to_string(),
+                kind: "category".to_string(),
+                tier: "category".to_string(),
+                x: angle.cos() * 145.0,
+                y: 0.0,
+                z: angle.sin() * 145.0,
+                radius: 12.0,
+                color: color.to_string(),
+                description: format!("Knowledge Category: {cat}"),
+                content: format!("Knowledge Category: {cat}"),
+                doc_id: None,
+                section_id: None,
+                tags: vec!["category".to_string(), cat.to_string()],
+            });
+            seen.insert(cid.clone());
+            links.push(GalaxyLink {
+                source_id: "core:librarian".to_string(),
+                target_id: cid,
+                relationship: "contains_category".to_string(),
+                weight: 1.0,
+            });
+        }
+    };
+
+    // 6a. Terra Silvae (305 regional plant species)
+    if let Ok(raw) = std::fs::read_to_string(res_root.join("terra-silvae/plants.json")) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Some(arr) = v.get("plants").and_then(|p| p.as_array()) {
+                ensure_cat("herbal", "#4ade80", 2.15, &mut nodes, &mut links, &mut existing_node_ids);
+                for (i, p) in arr.iter().enumerate() {
+                    let pid = p.get("id").and_then(|s| s.as_str()).unwrap_or("");
+                    if pid.is_empty() { continue; }
+                    let nid = format!("silvae:{pid}");
+                    if existing_node_ids.contains(&nid) { continue; }
+                    let sci = p.get("canonical_name").or_else(|| p.get("scientific_name")).and_then(|s| s.as_str()).unwrap_or(pid);
+                    let com = p.get("vernacular_name").and_then(|s| s.as_str()).unwrap_or("");
+                    let fam = p.get("family").and_then(|s| s.as_str()).unwrap_or("Botany");
+                    let label = if com.is_empty() { sci.to_string() } else { format!("{com} ({sci})") };
+                    let r = 260.0 + (i as f32).sqrt() * 38.0;
+                    let a = 2.15 + (i as f32) * 0.13;
+                    nodes.push(GalaxyNode {
+                        id: nid.clone(),
+                        label,
+                        category: "herbal".to_string(),
+                        kind: "botany".to_string(),
+                        tier: "semantic".to_string(),
+                        x: a.cos() * r,
+                        y: ((i as f32) * 0.5).sin() * 22.0,
+                        z: a.sin() * r,
+                        radius: 5.5,
+                        color: "#4ade80".to_string(),
+                        description: format!("Terra Silvae · Family {fam}"),
+                        content: format!("{sci} ({com}) — Family: {fam}. Verified regional field botany record in Terra Silvae."),
+                        doc_id: None,
+                        section_id: None,
+                        tags: vec!["herbal".to_string(), "botany".to_string(), "terra-silvae".to_string()],
+                    });
+                    existing_node_ids.insert(nid.clone());
+                    links.push(GalaxyLink {
+                        source_id: "category:herbal".to_string(),
+                        target_id: nid,
+                        relationship: "contains_species".to_string(),
+                        weight: 0.65,
+                    });
+                }
+            }
+        }
+    }
+
+    // 6b. Kampo Crude Drugs (180) & Kampo Formulas (298)
+    if let Ok(raw) = std::fs::read_to_string(res_root.join("offgrid/herbal/kampo/crude-drugs.json")) {
+        if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) {
+            ensure_cat("herbal", "#4ade80", 2.15, &mut nodes, &mut links, &mut existing_node_ids);
+            for (i, d) in arr.iter().enumerate() {
+                let name = d.get("name").and_then(|s| s.as_str()).unwrap_or("");
+                if name.is_empty() { continue; }
+                let jp = d.get("name_jp").and_then(|s| s.as_str()).unwrap_or("");
+                let sci = d.get("scientific_name").and_then(|s| s.as_str()).unwrap_or("");
+                let nid = format!("kampo:drug:{i}");
+                if existing_node_ids.contains(&nid) { continue; }
+                let r = 300.0 + (i as f32).sqrt() * 42.0;
+                let a = 2.35 + (i as f32) * 0.11;
+                nodes.push(GalaxyNode {
+                    id: nid.clone(),
+                    label: if jp.is_empty() { name.to_string() } else { format!("{name} ({jp})") },
+                    category: "herbal".to_string(),
+                    kind: "materia_medica".to_string(),
+                    tier: "semantic".to_string(),
+                    x: a.cos() * r,
+                    y: ((i as f32) * 0.6).cos() * 20.0,
+                    z: a.sin() * r,
+                    radius: 5.5,
+                    color: "#4ade80".to_string(),
+                    description: format!("Kampo Crude Drug · {sci}"),
+                    content: format!("Kampo Crude Drug: {name} ({jp}). Source taxa: {sci}."),
+                    doc_id: None,
+                    section_id: None,
+                    tags: vec!["herbal".to_string(), "kampo".to_string()],
+                });
+                existing_node_ids.insert(nid.clone());
+                links.push(GalaxyLink {
+                    source_id: "category:herbal".to_string(),
+                    target_id: nid,
+                    relationship: "contains_drug".to_string(),
+                    weight: 0.65,
+                });
+            }
+        }
+    }
+    if let Ok(raw) = std::fs::read_to_string(res_root.join("offgrid/herbal/kampo/formulas.json")) {
+        if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) {
+            ensure_cat("herbal", "#4ade80", 2.15, &mut nodes, &mut links, &mut existing_node_ids);
+            for (i, f) in arr.iter().enumerate() {
+                let name = f.get("name").and_then(|s| s.as_str()).unwrap_or("");
+                if name.is_empty() { continue; }
+                let jp = f.get("name_jp").and_then(|s| s.as_str()).unwrap_or("");
+                let fid = f.get("id").and_then(|s| s.as_str()).unwrap_or("");
+                let nid = format!("kampo:formula:{fid}:{i}");
+                if existing_node_ids.contains(&nid) { continue; }
+                let r = 340.0 + (i as f32).sqrt() * 40.0;
+                let a = 2.52 + (i as f32) * 0.09;
+                nodes.push(GalaxyNode {
+                    id: nid.clone(),
+                    label: if jp.is_empty() { name.to_string() } else { format!("{name} · {jp}") },
+                    category: "herbal".to_string(),
+                    kind: "kampo_formula".to_string(),
+                    tier: "episodic".to_string(),
+                    x: a.cos() * r,
+                    y: ((i as f32) * 0.4).sin() * 24.0,
+                    z: a.sin() * r,
+                    radius: 5.0,
+                    color: "#4ade80".to_string(),
+                    description: format!("Traditional Kampo Formula ({fid})"),
+                    content: format!("Kampo Formula: {name} ({jp}) [{fid}]."),
+                    doc_id: None,
+                    section_id: None,
+                    tags: vec!["herbal".to_string(), "kampo".to_string()],
+                });
+                existing_node_ids.insert(nid.clone());
+                links.push(GalaxyLink {
+                    source_id: "category:herbal".to_string(),
+                    target_id: nid,
+                    relationship: "contains_formula".to_string(),
+                    weight: 0.6,
+                });
+            }
+        }
+    }
+
+    // 6c. Japan Flora (MOE 5th Red List Vascular Plants — ~2,186 taxa)
+    if let Ok(raw) = std::fs::read_to_string(res_root.join("offgrid/japan-flora/redlist-japan-5th-vascular.json")) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            if let Some(arr) = v.get("records").and_then(|r| r.as_array()) {
+                ensure_cat("flora-japan", "#2dd4bf", 2.95, &mut nodes, &mut links, &mut existing_node_ids);
+                for (i, rec) in arr.iter().enumerate() {
+                    let jp = rec.get("japanese_name").and_then(|s| s.as_str()).unwrap_or("");
+                    let sci = rec.get("scientific_name").and_then(|s| s.as_str()).unwrap_or("");
+                    if jp.is_empty() && sci.is_empty() { continue; }
+                    let status = rec.get("category_en").or_else(|| rec.get("category")).and_then(|s| s.as_str()).unwrap_or("Listed");
+                    let list_no = rec.get("list_no").and_then(|s| s.as_str()).unwrap_or("");
+                    let nid = format!("flora-jp:{list_no}:{i}");
+                    if existing_node_ids.contains(&nid) { continue; }
+                    let r = 280.0 + (i as f32).sqrt() * 19.0;
+                    let a = 2.95 + (i as f32) * 0.055;
+                    nodes.push(GalaxyNode {
+                        id: nid.clone(),
+                        label: if jp.is_empty() { sci.to_string() } else { format!("{jp} ({sci})") },
+                        category: "flora-japan".to_string(),
+                        kind: "flora".to_string(),
+                        tier: "episodic".to_string(),
+                        x: a.cos() * r,
+                        y: ((i as f32) * 0.35).sin() * 26.0,
+                        z: a.sin() * r,
+                        radius: 4.5,
+                        color: "#2dd4bf".to_string(),
+                        description: format!("Japan Flora 5th Red List · {status}"),
+                        content: format!("{jp} — {sci}. Status: {status} ({list_no}). MOE Japan 5th Red List (PDL 1.0)."),
+                        doc_id: None,
+                        section_id: None,
+                        tags: vec!["flora-japan".to_string(), "botany".to_string()],
+                    });
+                    existing_node_ids.insert(nid);
+                }
+            }
+        }
+    }
+
+    // 6d. Official GC Youth Manuals (151 English + Spanish manuals)
+    for (lang_dir, tag_lang) in [("english", "EN"), ("spanish", "ES")] {
+        let idx_path = res_root.join(format!("gcyouth/{lang_dir}/index.json"));
+        if let Ok(raw) = std::fs::read_to_string(idx_path) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(arr) = v.get("files").and_then(|f| f.as_array()) {
+                    ensure_cat("pathfinders", "#60a5fa", 3.75, &mut nodes, &mut links, &mut existing_node_ids);
+                    for (i, item) in arr.iter().enumerate() {
+                        let title = item.get("title").and_then(|s| s.as_str()).unwrap_or("");
+                        let path = item.get("path").and_then(|s| s.as_str()).unwrap_or("");
+                        if title.is_empty() { continue; }
+                        let cat_sub = item.get("category").and_then(|s| s.as_str()).unwrap_or("youth");
+                        let pages = item.get("pages").and_then(|n| n.as_u64()).unwrap_or(0);
+                        let nid = format!("gcyouth:{tag_lang}:{path}:{i}");
+                        if existing_node_ids.contains(&nid) { continue; }
+                        let r = 270.0 + (i as f32).sqrt() * 36.0;
+                        let a = 3.75 + (i as f32) * 0.095;
+                        nodes.push(GalaxyNode {
+                            id: nid.clone(),
+                            label: format!("{title} [{tag_lang}]"),
+                            category: "pathfinders".to_string(),
+                            kind: "manual".to_string(),
+                            tier: "semantic".to_string(),
+                            x: a.cos() * r,
+                            y: ((i as f32) * 0.45).cos() * 20.0,
+                            z: a.sin() * r,
+                            radius: 5.5,
+                            color: "#60a5fa".to_string(),
+                            description: format!("Official {cat_sub} Manual · {pages} pp"),
+                            content: format!("{title} ({tag_lang}, {pages} pages) — /resources/gcyouth/{lang_dir}/{path}"),
+                            doc_id: None,
+                            section_id: None,
+                            tags: vec!["pathfinders".to_string(), cat_sub.to_string()],
+                        });
+                        existing_node_ids.insert(nid);
+                    }
                 }
             }
         }

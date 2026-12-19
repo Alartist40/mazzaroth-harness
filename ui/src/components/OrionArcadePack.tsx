@@ -8,6 +8,8 @@ import {
   BOTANY_TRIAGE_EXT as BOTANY_TRIAGE,
   TIMELINE_EVENTS_EXT as TIMELINE_EVENTS,
   FAMILY_QUIZ_EXT as FAMILY_QUIZ,
+  BIBLE_BOOK_CANON,
+  SURVIVAL_BLITZ_DRILLS,
 } from '../utils/orionData';
 
 interface Props {
@@ -34,9 +36,37 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
   const [botIdx, setBotIdx] = useState(0);
   const [botMsg, setBotMsg] = useState('');
 
-  // Timeline Sorter
-  const [tlOrder, setTlOrder] = useState([TIMELINE_EVENTS[3], TIMELINE_EVENTS[0], TIMELINE_EVENTS[5], TIMELINE_EVENTS[1], TIMELINE_EVENTS[6]]);
+  // Timeline Sorter (random 5-era deal with endless shuffle)
+  const dealTimeline = (seed: number) => {
+    const pool = [...TIMELINE_EVENTS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (i * 11 + seed * 7 + 3) % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 5);
+  };
+  const [tlSeed, setTlSeed] = useState(1);
+  const [tlOrder, setTlOrder] = useState(() => dealTimeline(1));
   const [tlMsg, setTlMsg] = useState('');
+
+  // Scripture Book Order Sprint (tap 5 shuffled Bible books in canonical Genesis → Revelation order)
+  const dealCanonBooks = (seed: number) => {
+    const pool = BIBLE_BOOK_CANON.map((name, idx) => ({ name, idx }));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (i * 13 + seed * 5 + 2) % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 5);
+  };
+  const [canonSeed, setCanonSeed] = useState(1);
+  const [canonPool, setCanonPool] = useState(() => dealCanonBooks(1));
+  const [canonPicked, setCanonPicked] = useState<{ name: string; idx: number }[]>([]);
+  const [canonMsg, setCanonMsg] = useState('');
+
+  // Survival & Sanctuary Blitz (combo streak rapid decision drill)
+  const [blitzIdx, setBlitzIdx] = useState(0);
+  const [blitzStreak, setBlitzStreak] = useState(0);
+  const [blitzMsg, setBlitzMsg] = useState('');
 
   // Co-op Family Quiz (2–4 players + 15s buzzer timer)
   const [quizIdx, setQuizIdx] = useState(0);
@@ -204,8 +234,11 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
               const sorted = tlOrder.every((e, i) => i === 0 || tlOrder[i - 1].year <= e.year);
               if (sorted) {
                 playSuccess();
-                setTlMsg('★ CHRONOLOGY PERFECT! +20 XP');
+                setTlMsg('★ CHRONOLOGY PERFECT! +20 XP — Dealing next era set!');
                 onReward('bible', 20, 'Timeline Sorter', true);
+                const nextS = tlSeed + 1;
+                setTlSeed(nextS);
+                setTlOrder(dealTimeline(nextS));
               } else {
                 playClick();
                 setTlMsg('Not quite in order yet — adjust arrows!');
@@ -216,6 +249,113 @@ export const OrionArcadePack: React.FC<Props> = ({ isCream, onReward }) => {
             VERIFY ORDER
           </button>
           {tlMsg && <div className="font-mono text-[10px] text-[#4ECDC4]">{tlMsg}</div>}
+        </div>
+      </div>
+
+      {/* 2 Additional Endless Mini-Games: Bible Canon Sprint & Field Survival Blitz */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Bible Canon Order Sprint */}
+        <div className={`border p-4 space-y-2.5 ${cardCls}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs font-bold uppercase text-[#F0CC66]">Scripture Book Order Sprint</span>
+            <button
+              onClick={() => {
+                const ns = canonSeed + 1;
+                setCanonSeed(ns);
+                setCanonPool(dealCanonBooks(ns));
+                setCanonPicked([]);
+                setCanonMsg('');
+                playClick();
+              }}
+              className={`px-2 py-0.5 border font-mono text-[10px] font-bold ${btnCls}`}
+            >
+              NEW 5 BOOKS ↻
+            </button>
+          </div>
+          <div className="text-[11px] opacity-75">Tap all 5 books in canonical Bible order (Genesis → Revelation):</div>
+          <div className="min-h-[34px] p-2 border border-current/20 flex flex-wrap gap-1.5 items-center font-mono text-xs">
+            {canonPicked.length ? canonPicked.map((b, i) => (
+              <span key={b.name} className="px-2 py-0.5 border border-[#4ECDC4] bg-[#4ECDC4]/15 text-[#4ECDC4] font-bold">
+                {i + 1}. {b.name}
+              </span>
+            )) : <span className="opacity-50 text-[11px]">Tap earliest book first…</span>}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {canonPool.map((b) => {
+              const used = canonPicked.some((p) => p.name === b.name);
+              const expectedNext = [...canonPool].filter((x) => !canonPicked.some((p) => p.name === x.name)).sort((a, z) => a.idx - z.idx)[0];
+              return (
+                <button
+                  key={b.name}
+                  disabled={used}
+                  onClick={() => {
+                    if (expectedNext && b.idx === expectedNext.idx) {
+                      playClick();
+                      const next = [...canonPicked, b];
+                      setCanonPicked(next);
+                      setCanonMsg('');
+                      if (next.length === canonPool.length) {
+                        playSuccess();
+                        setCanonMsg('★ CANON COMPLETE! +20 XP & Card Chance!');
+                        onReward('bible', 20, 'Scripture Canon Sprint', true);
+                      }
+                    } else {
+                      playClick();
+                      setCanonMsg(`Wait — an earlier book comes before ${b.name}!`);
+                    }
+                  }}
+                  className={`px-2.5 py-1 border font-mono text-xs font-bold disabled:opacity-30 ${btnCls}`}
+                >
+                  {b.name}
+                </button>
+              );
+            })}
+          </div>
+          {canonMsg && <div className="font-mono text-[10px] text-[#4ECDC4]">{canonMsg}</div>}
+        </div>
+
+        {/* Field Survival & Sanctuary Decision Blitz */}
+        <div className={`border p-4 space-y-2.5 ${cardCls}`}>
+          <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+          {(() => {
+            const drill = SURVIVAL_BLITZ_DRILLS[blitzIdx % SURVIVAL_BLITZ_DRILLS.length];
+            return (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold uppercase text-[#6FE0A4]">Pathfinder Survival Blitz</span>
+                  <span className="font-mono text-[10px] text-[#F0CC66] font-bold">STREAK: {blitzStreak}×</span>
+                </div>
+                <div className="text-xs font-bold leading-snug">{drill.scenario}</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                  {drill.opts.map((opt, idx) => (
+                    <button
+                      key={opt}
+                      onClick={() => {
+                        if (idx === drill.ans) {
+                          playSuccess();
+                          const nextSt = blitzStreak + 1;
+                          setBlitzStreak(nextSt);
+                          const bonus = 15 + Math.min(15, nextSt * 3);
+                          setBlitzMsg(`★ SAFE DECISION! +${bonus} XP (${nextSt}× combo)`);
+                          onReward(drill.sub, bonus, 'Survival Blitz', nextSt % 3 === 0);
+                          setBlitzIdx((i) => i + 1);
+                        } else {
+                          playClick();
+                          setBlitzStreak(0);
+                          setBlitzMsg('Hazard! Check protocol and try again.');
+                        }
+                      }}
+                      className={`p-2 border font-mono text-[10.5px] font-bold text-left ${btnCls}`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+                {blitzMsg && <div className="font-mono text-[10px] text-[#F0CC66]">{blitzMsg}</div>}
+              </>
+            );
+          })()}
         </div>
       </div>
 

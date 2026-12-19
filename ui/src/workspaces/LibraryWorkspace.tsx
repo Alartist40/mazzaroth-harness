@@ -52,9 +52,10 @@ const SPINE_PALETTES = [
 const EXCLUDED_CATS = new Set(['bible', 'scripture', 'egw', 'devotional', 'commentary']);
 
 const DEFAULT_AISLES: LibraryAisle[] = [
-  { id: 'aisle-vault', name: 'All Vault', categories: ['All', 'Gutenberg', 'Survival', 'Medical', 'Astronomy', 'Local PDF'] },
+  { id: 'aisle-vault', name: 'All Vault', categories: ['All', 'Gutenberg', 'Herbal', 'Survival', 'Medical', 'Pathfinder', 'Astronomy', 'Local PDF'] },
+  { id: 'aisle-herbal', name: 'Botany & Materia Medica', categories: ['All', 'Herbal', 'Flora'] },
+  { id: 'aisle-field', name: 'Health, Survival & Youth', categories: ['All', 'Survival', 'Medical', 'Pathfinder', 'Repair'] },
   { id: 'aisle-classics', name: 'Gutenberg & Classics', categories: ['All', 'Gutenberg', 'Philosophy', 'History'] },
-  { id: 'aisle-field', name: 'Health & Survival', categories: ['All', 'Survival', 'Medical', 'Repair'] },
   { id: 'aisle-science', name: 'Science & Astronomy', categories: ['All', 'Astronomy', 'Science'] },
   { id: 'aisle-pdfs', name: 'My PDFs & Uploads', categories: ['All', 'Local PDF', 'Uploaded'] },
 ];
@@ -62,15 +63,41 @@ const DEFAULT_AISLES: LibraryAisle[] = [
 function paginateText(raw: string, charsPerPage = 780): string[] {
   const clean = raw.replace(/\r\n/g, '\n').trim();
   if (!clean) return ['(Empty volume)'];
-  const paras = clean.split(/\n{2,}/);
+  // Break oversized single-block paragraphs into sentence chunks so 2-page spreads always fill both left and right pages evenly
+  const rawParas = clean.split(/\n+/);
+  const chunks: string[] = [];
+  for (const p of rawParas) {
+    const trimmed = p.trim();
+    if (!trimmed) continue;
+    if (trimmed.length <= charsPerPage) {
+      chunks.push(trimmed);
+    } else {
+      const sentences = trimmed.split(/(?<=[.!?])\s+/);
+      let buf = '';
+      for (const s of sentences) {
+        if (s.length > charsPerPage) {
+          if (buf) { chunks.push(buf.trim()); buf = ''; }
+          for (let i = 0; i < s.length; i += charsPerPage) {
+            chunks.push(s.slice(i, i + charsPerPage).trim());
+          }
+        } else if ((buf + ' ' + s).length > charsPerPage && buf) {
+          chunks.push(buf.trim());
+          buf = s;
+        } else {
+          buf = buf ? `${buf} ${s}` : s;
+        }
+      }
+      if (buf.trim()) chunks.push(buf.trim());
+    }
+  }
   const pages: string[] = [];
   let cur = '';
-  for (const p of paras) {
-    if ((cur + '\n\n' + p).length > charsPerPage && cur) {
+  for (const c of chunks) {
+    if ((cur + '\n\n' + c).length > charsPerPage && cur) {
       pages.push(cur.trim());
-      cur = p;
+      cur = c;
     } else {
-      cur = cur ? `${cur}\n\n${p}` : p;
+      cur = cur ? `${cur}\n\n${c}` : c;
     }
   }
   if (cur.trim()) pages.push(cur.trim());
@@ -79,6 +106,9 @@ function paginateText(raw: string, charsPerPage = 780): string[] {
 
 function mapCategoryToAisleAndCat(cat: string): { aisleId: string; category: string } {
   const c = cat.toLowerCase();
+  if (c.includes('flora')) return { aisleId: 'aisle-herbal', category: 'Flora' };
+  if (c.includes('herb') || c.includes('botan') || c.includes('kampo') || c.includes('dispens')) return { aisleId: 'aisle-herbal', category: 'Herbal' };
+  if (c.includes('pathfinder') || c.includes('youth')) return { aisleId: 'aisle-field', category: 'Pathfinder' };
   if (c.includes('med') || c.includes('health')) return { aisleId: 'aisle-field', category: 'Medical' };
   if (c.includes('repair')) return { aisleId: 'aisle-field', category: 'Repair' };
   if (c.includes('surviv')) return { aisleId: 'aisle-field', category: 'Survival' };

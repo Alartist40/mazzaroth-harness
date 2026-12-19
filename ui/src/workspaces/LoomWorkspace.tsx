@@ -22,6 +22,16 @@ const STARTER_CARDS: CustomLessonCard[] = [
   { id: 'c4', deck: 'Pathfinder Field Honors', subject: 'botany', front: 'Which feathery-leaved meadow herb stops minor field bleeding?', back: 'Yarrow (Achillea millefolium) — confirm hairy stem to distinguish from smooth purple-spotted Hemlock.' },
   { id: 'c5', deck: 'Sabbath School Sanctuary', subject: 'bible', front: 'What three items were placed inside the Ark of the Covenant (Heb 9:4)?', back: 'The Golden Jar of Manna, Aaron’s Budding Almond Rod, and the Two Stone Tablets of the Covenant.' },
   { id: 'c6', deck: 'Sabbath School Sanctuary', subject: 'bible', front: 'How many loaves rested upon the Table of Showbread?', back: 'Twelve unleavened loaves in two rows of six, representing the twelve tribes of Israel.' },
+  { id: 'c7', deck: 'Sabbath School Sanctuary', subject: 'bible', front: 'What did the seven-branched Golden Lampstand represent?', back: 'Christ the Light of the World and the continual illumination of the Holy Spirit (Zech 4:1–6).' },
+  { id: 'c8', deck: 'Sabbath School Sanctuary', subject: 'bible', front: 'Which decree year begins the 70 Weeks and 2,300 Days of Daniel 8–9?', back: '457 BC — Artaxerxes I’s decree restoring Jerusalem’s civil and religious autonomy (Ezra 7).' },
+  { id: 'c9', deck: 'Terra Silvae & Kampo', subject: 'botany', front: 'How many parallel fibrous veins identify Broadleaf Plantain (Plantago major)?', back: 'Five to seven prominent parallel veins running cleanly through the petiole; classic sting poultice.' },
+  { id: 'c10', deck: 'Terra Silvae & Kampo', subject: 'botany', front: 'What is the 1-in-20 ethical wildcrafting standard?', back: 'Never harvest unless at least 20 healthy specimens stand in view, and never collect Red-List endangered taxa.' },
+  { id: 'c11', deck: 'Terra Silvae & Kampo', subject: 'botany', front: 'Which calming Asteraceae blossom is brewed for digestive and sleep support?', back: 'Chamomile (Matricaria chamomilla) — hollow conical gold receptacle distinguishes it from solid lookalikes.' },
+  { id: 'c12', deck: 'Terra Silvae & Kampo', subject: 'botany', front: 'What characterizes Lamiaceae (Mint family) stems and leaf arrangement?', back: 'Square (four-angled) stems with opposite decussate leaves and aromatic volatile oils.' },
+  { id: 'c13', deck: 'Off-Grid Medical Triage', subject: 'jym', front: 'What is the MARCH trauma assessment sequence?', back: 'Massive hemorrhage, Airway, Respiration, Circulation, Head injury / Hypothermia.' },
+  { id: 'c14', deck: 'Off-Grid Medical Triage', subject: 'jym', front: 'How long must water boil at elevations above 2,000 meters?', back: 'At least 3 full minutes of rolling boil (1 minute near sea level).' },
+  { id: 'c15', deck: 'Off-Grid Medical Triage', subject: 'jym', front: 'What is the WHO emergency Oral Rehydration Solution (ORS) ratio per 1 liter?', back: '6 level teaspoons of sugar + 1/2 level teaspoon of table salt in 1 liter of boiled/safe water.' },
+  { id: 'c16', deck: 'Celestial Dome Astrometry', subject: 'astronomy', front: 'Which star in Orion’s Belt rises almost due East from every habitable latitude?', back: 'Mintaka (Delta Orionis), sitting within 18 arcminutes of the celestial equator.' },
 ];
 
 export const LoomWorkspace: React.FC = () => {

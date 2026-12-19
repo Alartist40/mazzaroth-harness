@@ -265,8 +265,19 @@ const VERSE_SCRAMBLES: { ref: string; words: string[]; subject: Subject }[] = [
   { ref: 'Psalm 23:1', words: ['The', 'Lord', 'is', 'my', 'shepherd'], subject: 'bible' },
   { ref: 'Genesis 1:3', words: ['Let', 'there', 'be', 'light'], subject: 'bible' },
   { ref: 'John 17:17', words: ['Thy', 'word', 'is', 'truth'], subject: 'bible' },
+  { ref: 'Psalm 119:105', words: ['Thy', 'word', 'is', 'a', 'lamp', 'unto', 'my', 'feet'], subject: 'bible' },
+  { ref: 'Proverbs 3:5', words: ['Trust', 'in', 'the', 'Lord', 'with', 'all', 'thine', 'heart'], subject: 'bible' },
+  { ref: 'Isaiah 40:31', words: ['They', 'shall', 'mount', 'up', 'with', 'wings', 'as', 'eagles'], subject: 'bible' },
   { ref: 'Steps to Christ', words: ['God', 'is', 'love', 'in', 'nature'], subject: 'egw' },
+  { ref: 'Education p.17', words: ['True', 'education', 'develops', 'the', 'whole', 'being'], subject: 'egw' },
+  { ref: 'Ministry of Healing', words: ['Pure', 'air', 'sunlight', 'rest', 'and', 'trust'], subject: 'egw' },
+  { ref: 'Pathfinder Pledge', words: ['By', 'the', 'grace', 'of', 'God', 'I', 'will', 'be', 'pure'], subject: 'jym' },
+  { ref: 'Bowline Rule', words: ['The', 'bowline', 'forms', 'a', 'safe', 'rescue', 'loop'], subject: 'jym' },
+  { ref: 'Lost Hiker Rule', words: ['Sit', 'think', 'observe', 'and', 'plan', 'calmly'], subject: 'jym' },
+  { ref: 'Silvae Safety', words: ['Confirm', 'parallel', 'veins', 'on', 'broadleaf', 'plantain'], subject: 'botany' },
+  { ref: 'Hemlock Warning', words: ['Never', 'touch', 'smooth', 'purple', 'spotted', 'stems'], subject: 'botany' },
   { ref: 'Astrolabe Note', words: ['Polaris', 'marks', 'true', 'celestial', 'north'], subject: 'astronomy' },
+  { ref: 'Orion Equator', words: ['Mintaka', 'rises', 'nearly', 'due', 'east', 'worldwide'], subject: 'astronomy' },
 ];
 
 const MEMORY_SYMBOLS = ['ORION', 'LYRA', 'DRACO', 'CYGNUS', 'VEGA', 'POLARIS'];
@@ -286,12 +297,12 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   const [tab, setTab] = useState<GameTab>(initialTab);
   useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
   const trOr = {
-    en: { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · SUBJECT SCORES' },
-    ja: { t1: '01 · クロスワード戦', t2: '02 · 速読', t3: '03 · ビート発声', t4: '04 · 英雄武器庫', t5: '05 · カード図鑑', t6: '06 · 教科スコア' },
-    es: { t1: '01 · CRUCIGRAMA RPG', t2: '02 · LECTURA RÁPIDA', t3: '03 · HABLA AL RITMO', t4: '04 · ARMERÍA', t5: '05 · ÁLBUM CARTAS', t6: '06 · PUNTOS MATERIA' },
-    fr: { t1: '01 · MOTS CROISÉS RPG', t2: '02 · LECTURE RAPIDE', t3: '03 · RYTHME VOCAL', t4: '04 · ARMURERIE', t5: '05 · CLASSEUR', t6: '06 · SCORES MATIÈRES' },
-    pt: { t1: '01 · CRUZADA RPG', t2: '02 · LEITURA RÁPIDA', t3: '03 · FALE NO RITMO', t4: '04 · ARSENAL', t5: '05 · ÁLBUM CARTAS', t6: '06 · PONTOS MATÉRIA' },
-  }[lang] || { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · SUBJECT SCORES' };
+    en: { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · ARCADE (8 GAMES)' },
+    ja: { t1: '01 · クロスワード戦', t2: '02 · 速読', t3: '03 · ビート発声', t4: '04 · 英雄武器庫', t5: '05 · カード図鑑', t6: '06 · アーケード (8種)' },
+    es: { t1: '01 · CRUCIGRAMA RPG', t2: '02 · LECTURA RÁPIDA', t3: '03 · HABLA AL RITMO', t4: '04 · ARMERÍA', t5: '05 · ÁLBUM CARTAS', t6: '06 · ARCADE (8 JUEGOS)' },
+    fr: { t1: '01 · MOTS CROISÉS RPG', t2: '02 · LECTURE RAPIDE', t3: '03 · RYTHME VOCAL', t4: '04 · ARMURERIE', t5: '05 · CLASSEUR', t6: '06 · ARCADE (8 JEUX)' },
+    pt: { t1: '01 · CRUZADA RPG', t2: '02 · LEITURA RÁPIDA', t3: '03 · FALE NO RITMO', t4: '04 · ARSENAL', t5: '05 · ÁLBUM CARTAS', t6: '06 · ARCADE (8 JOGOS)' },
+  }[lang] || { t1: '01 · BATTLE CROSSWORD', t2: '02 · SPEED READER', t3: '03 · SPEAK TO BEAT', t4: '04 · HERO ARMORY', t5: '05 · CARD BINDER', t6: '06 · ARCADE (8 GAMES)' };
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [subject, setSubject] = useState<Subject>('bible');
   const [cwSeed, setCwSeed] = useState(1);
@@ -409,7 +420,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
   const BEAT_WORDS = ['FAITH', 'HOPE', 'LOVE', 'PEACE', 'LIGHT', 'STAR', 'TRUTH', 'JOY'];
   const [muted, setMuted] = useState(false);
   const [raidHp, setRaidHp] = usePersistedState<number>('mazzaroth_orion_raid_hp', 500);
-  const [heroClass, setHeroClass] = usePersistedState<'Scholar' | 'Explorer' | 'Medic' | 'Guardian'>('mazzaroth_orion_class', 'Scholar');
+  const [heroClass, setHeroClass] = usePersistedState<'Prophet' | 'Crusader' | 'Samaritan' | 'Berean' | 'Shepherd' | 'Pathfinder' | 'Scholar' | 'Explorer' | 'Medic' | 'Guardian'>('mazzaroth_orion_class', 'Prophet');
   const [ownedPets, setOwnedPets] = usePersistedState<string[]>('mazzaroth_orion_pets', ['owl']);
   const [activePet, setActivePet] = usePersistedState<string>('mazzaroth_orion_active_pet', 'owl');
   const [potions, setPotions] = usePersistedState<number>('mazzaroth_orion_potions', 1);
@@ -842,9 +853,9 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
                   );
                 })}
                 <div className="pt-2 border-t border-current/15 space-y-1.5">
-                  <div className="font-bold opacity-75 uppercase">RPG Class &amp; Companion Pet</div>
+                  <div className="font-bold opacity-75 uppercase">Biblical Calling &amp; Companion</div>
                   <div className="grid grid-cols-2 gap-1">
-                    {(['Scholar', 'Explorer', 'Medic', 'Guardian'] as const).map((cl) => (
+                    {(['Prophet', 'Crusader', 'Samaritan', 'Berean', 'Shepherd', 'Pathfinder'] as const).map((cl) => (
                       <button
                         key={cl}
                         onClick={() => setHeroClass(cl)}
@@ -1090,6 +1101,7 @@ export const GamesWorkspace: React.FC<{ initialTab?: GameTab }> = ({ initialTab 
         {tab === 'habits' && (
           <HabiticaRpgBoard
             heroClass={heroClass}
+            onSelectClass={(c) => setHeroClass(c)}
             xpBalance={xpBalance}
             heroHp={heroHp}
             setHeroHp={setHeroHp}

@@ -107,7 +107,7 @@ const DatabaseWorkspace: React.FC<{ initialQuery?: string }> = ({ initialQuery =
           setSelectedNodeId(Math.min(42, Math.max(0, mapped.length - 1)));
           worker?.terminate();
         };
-        worker.postMessage({ nodes: data.nodes, maxPerBucket: 360 });
+        worker.postMessage({ nodes: data.nodes, maxPerBucket: 540 });
       } catch {
         // Fallback if Web Worker unavailable
         const total = data.nodes.length;

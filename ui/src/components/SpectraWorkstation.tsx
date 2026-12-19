@@ -88,6 +88,24 @@ export interface NotebookBlock {
 
 const SAMPLE_DATASETS: Dataset[] = [
   {
+    id: 'ds-vault',
+    name: 'mazzaroth_sovereign_corpus.csv',
+    badge: 'VAULT // 10 DOMAINS',
+    description: 'Indexed offline documents, FTS5 chunks, structured records, and storage footprint across Mazzaroth.',
+    rows: [
+      { id: 1, domain: 'Scripture & Lexicon', category: 'Scripture', documents: 84, chunks: 19400, catalog_records: 31102, size_mb: 88 },
+      { id: 2, domain: 'EGW Books & Devotionals', category: 'Theology', documents: 151, chunks: 24800, catalog_records: 8273, size_mb: 162 },
+      { id: 3, domain: 'Emergency & TCCC Medicine', category: 'Medical', documents: 68, chunks: 12150, catalog_records: 1117, size_mb: 44 },
+      { id: 4, domain: 'Herbal & Kampo Materia', category: 'Botany', documents: 9, chunks: 6410, catalog_records: 3480, size_mb: 39 },
+      { id: 5, domain: 'Terra Silvae & Japan Flora', category: 'Botany', documents: 6, chunks: 2180, catalog_records: 2491, size_mb: 102 },
+      { id: 6, domain: 'Pathfinder & GC Youth', category: 'Academy', documents: 92, chunks: 8940, catalog_records: 151, size_mb: 98 },
+      { id: 7, domain: 'Off-Grid Survival (FM)', category: 'Survival', documents: 18, chunks: 5320, catalog_records: 420, size_mb: 24 },
+      { id: 8, domain: 'Astrometry & Ephemeris', category: 'Astronomy', documents: 42, chunks: 3190, catalog_records: 1160, size_mb: 18 },
+      { id: 9, domain: 'Adventist Hymnals (10)', category: 'Music', documents: 10, chunks: 1850, catalog_records: 5397, size_mb: 64 },
+      { id: 10, domain: 'Gutenberg Classics', category: 'Literature', documents: 296, chunks: 4524, catalog_records: 296, size_mb: 41 },
+    ],
+  },
+  {
     id: 'ds-saas',
     name: 'revenue_growth_cohort.csv',
     badge: 'BUSINESS // 16 ROWS',
@@ -191,16 +209,16 @@ function generateDefaultPython(block: NotebookBlock, datasetName: string): strin
 // ============================================================================
 
 function LiveSqlBlock({ onLoadAsDataset }: { onLoadAsDataset?: (name: string, columns: string[], rows: any[][]) => void }) {
-  const [sql, setSql] = useState('SELECT folder, COUNT(*) AS nodes FROM nodes GROUP BY folder ORDER BY nodes DESC LIMIT 12;');
+  const [sql, setSql] = useState('SELECT category, COUNT(*) AS docs, language FROM documents GROUP BY category, language ORDER BY docs DESC LIMIT 15;');
   const [res, setRes] = useState<{ columns: string[]; rows: any[][]; ms: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
 
-  const run = async () => {
+  const runQuery = async (qStr: string) => {
     setRunning(true);
     setErr(null);
     try {
-      const out = await api.runDatascienceSql(sql);
+      const out = await api.runDatascienceSql(qStr);
       setRes(out);
     } catch (e: any) {
       setErr(e?.message || 'SQL execution failed');
@@ -209,17 +227,23 @@ function LiveSqlBlock({ onLoadAsDataset }: { onLoadAsDataset?: (name: string, co
     }
   };
 
+  useEffect(() => {
+    runQuery(sql);
+  }, []);
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
         {[
-          { label: 'Vault Breakdown', q: 'SELECT folder, COUNT(*) AS nodes FROM nodes GROUP BY folder ORDER BY nodes DESC LIMIT 12;' },
-          { label: 'Recent Ingestions', q: 'SELECT title, folder, updated_at FROM nodes ORDER BY updated_at DESC LIMIT 15;' },
-          { label: 'Habit Completion', q: 'SELECT habit_key, COUNT(*) AS logs FROM habit_logs GROUP BY habit_key ORDER BY logs DESC LIMIT 12;' },
+          { label: 'Corpus by Category', q: 'SELECT category, COUNT(*) AS docs, language FROM documents GROUP BY category, language ORDER BY docs DESC LIMIT 15;' },
+          { label: 'Top Chunked Books', q: 'SELECT d.title, d.category, COUNT(c.id) AS chunks FROM documents d JOIN chunks c ON c.doc_id = d.id GROUP BY d.id ORDER BY chunks DESC LIMIT 15;' },
+          { label: 'Herbal & Medical Docs', q: "SELECT id, title, category, license, retrieved_date FROM documents WHERE category IN ('herbal','medical','survival') ORDER BY category, title LIMIT 25;" },
+          { label: 'License Audit', q: 'SELECT license, COUNT(*) AS documents FROM documents GROUP BY license ORDER BY documents DESC;' },
+          { label: 'Memory Nodes by Tier', q: 'SELECT tier, COUNT(*) AS nodes, ROUND(AVG(strength), 2) AS avg_strength FROM nodes GROUP BY tier ORDER BY nodes DESC;' },
         ].map((p) => (
           <button
             key={p.label}
-            onClick={() => setSql(p.q)}
+            onClick={() => { setSql(p.q); runQuery(p.q); }}
             className="px-2 py-1 bg-[#15111E] hover:bg-[#1F192E] border border-[#2D263E] text-[10px] font-mono uppercase text-[#4ECDC4]"
           >
             {p.label}
@@ -233,7 +257,7 @@ function LiveSqlBlock({ onLoadAsDataset }: { onLoadAsDataset?: (name: string, co
           className="flex-1 h-9 px-3 bg-[#0D0A12] border border-[#2D263E] font-mono text-xs text-[#E6E2F0] focus:outline-none focus:border-[#F3C64F]"
         />
         <button
-          onClick={run}
+          onClick={() => runQuery(sql)}
           disabled={running}
           className="px-4 h-9 bg-[#F3C64F] text-[#0D0A12] font-mono text-xs font-bold uppercase disabled:opacity-50"
         >
@@ -244,7 +268,23 @@ function LiveSqlBlock({ onLoadAsDataset }: { onLoadAsDataset?: (name: string, co
             onClick={() => onLoadAsDataset('vault_sql_slice.csv', res.columns, res.rows)}
             className="px-3 h-9 bg-[#1A1526] border border-[#4ECDC4] text-[#4ECDC4] font-mono text-[10px] font-bold uppercase"
           >
-            Load as Dataset
+            Load into Charts
+          </button>
+        )}
+        {res && res.rows.length > 0 && (
+          <button
+            onClick={() => {
+              const csv = [res.columns.join(','), ...res.rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+              const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+              const a = document.createElement('a');
+              a.href = u;
+              a.download = 'mazzaroth_sql_export.csv';
+              a.click();
+              URL.revokeObjectURL(u);
+            }}
+            className="px-3 h-9 bg-[#1A1526] border border-[#F3C64F]/60 text-[#F3C64F] font-mono text-[10px] font-bold uppercase"
+          >
+            Export .CSV
           </button>
         )}
       </div>

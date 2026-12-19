@@ -14,7 +14,13 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
   initialQuery = '',
   initialTab = 'galaxy',
 }) => {
-  const { theme, tr } = useSuite();
+  const { theme, tr, lang } = useSuite();
+  const libTabLabel =
+    lang === 'ja' ? '05 · アテナイオン書庫'
+    : lang === 'es' ? '05 · BIBLIOTECA ATENEO'
+    : lang === 'fr' ? '05 · BIBLIOTHÈQUE ATHÉNÉE'
+    : lang === 'pt' ? '05 · BIBLIOTECA ATENEU'
+    : '05 · ATHENAEUM LIBRARY';
   const isCream = theme === 'cream';
   const [sub, setSub] = useState<'galaxy' | 'librarian' | 'research' | 'wiki' | 'library'>(initialTab);
   const [wikiTitle, setWikiTitle] = useState('');
@@ -72,7 +78,7 @@ const NebulaWorkspace: React.FC<{ initialQuery?: string; initialTab?: 'galaxy' |
             ['librarian', tr('nebulaTab2')],
             ['research', tr('nebulaTab3')],
             ['wiki', tr('nebulaTab4')],
-            ['library', '05 · ATHENAEUM LIBRARY'],
+            ['library', libTabLabel],
           ] as const).map(([k, lbl]) => (
             <button
               key={k}

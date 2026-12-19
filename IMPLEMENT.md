@@ -1,5 +1,15 @@
 # IMPLEMENT.md — Chronological Implementation Log
 
+## [2026-12-20 Late] Nebula Botanical Galaxy Projection, Academy 12-Course Completion, Orion Biblical Habitica RPG, User Audit Fixes & Pharos Ops
+- **Nebula (`crates/server/src/routes/galaxy.rs`, `galaxyLayout.worker.ts`, `DatabaseWorkspace.tsx`)**:
+  - Projected structured catalogs (`resources/terra-silvae/plants.json` 305 species, Kampo 180 crude drugs + 298 formulas, MOE 5th Red List ~2,186 Japan vascular plants, and 151 GC Youth manuals) + raised SQLite section star caps (`180` herbal/flora, `50` youth, `36` medical/survival); added missing `herbal` & `flora-japan` worker buckets (`maxPerBucket: 540`).
+- **Academy (`jymCourses.ts`, `JymWorkspace.tsx`, `AcademyWorkspace.tsx`, `LoomWorkspace.tsx`)**:
+  - Expanded all 10 thin JYM modules into full multi-block lessons, added **6 new 3-module courses (`course-7`..`course-12`)**, wired live SQLite vault companion hits + 1-click `→ Generate Quiz & Flashcards` inside the reader, expanded Evaluation to **10 starter Quiz/Flashcard decks** + 300-doc searchable vault filter + 100% offline SQLite deck synthesis when no LLM is active, and expanded Loom starter decks (16 cards).
+- **Orion (`HabiticaRpgBoard.tsx`, `OrionArcadePack.tsx`, `orionData.ts`, `GamesWorkspace.tsx`)**:
+  - Built **6 Biblical Hero Classes** (`Prophet`, `Crusader`, `Samaritan`, `Berean Scribe`, `Shepherd`, `Pathfinder` with `/resources/orion/classes/<id>.png` auto-wired sprite slots), **18 class skills**, **4-column Habitica RPG board** (`Habits`, `Dailies`, `Quests & To-Dos`, `Gold Rewards & Parent Market`), **8-Chapter Biblical Boss Campaign**, **Sanctuary Stables** (8 Eggs / 5 Elixirs / Pets & Mounts), 16 Verse Scrambles, expanded Morse/Botany/Timeline/Trivia banks, and **2 new Arcade games** (*Scripture Book Order Sprint* & *Pathfinder Survival Blitz* → 8 Arcade games total).
+- **User Role-Play UI Audit Fixes + Pharos (`LibraryWorkspace.tsx`, `SpectraWorkstation.tsx`, `MapsWorkspace.tsx`, `FieldSuiteWorkspace.tsx`, `TutorialModal.tsx`)**:
+  - Fixed Athenaeum 2-page balance for long single-block chapters + added Botany/Pathfinder aisles; replaced Spectra's 3 broken SQL presets with 5 verified `documents`/`chunks`/`nodes` queries + auto-run + `.CSV` export; wired Terra Story Card Scripture badge (`stop.ref`) to open Sanctuary at that exact chapter; added Pharos **`03 · Ops & Waypoints`** (72h SOP checklist + live Terra Orbis GPS waypoints → Logbook/Morse TX); updated 13-step `TutorialModal` across `EN/JA/ES/FR/PT` and documented all art slots in `docs/MISSING_RESOURCES_PLACEHOLDERS.md`.
+
 ## [2026-12-20] Terra 3D Satellite Story Trail Player, Nova `/api/cad/generate`, Orion Expansion & Offgrid Packs
 - **Terra (`Orbis` Story Trail Player)**:
   - Added `/api/maps/tile/dem/{z}/{x}/{y}` disk-caching proxy in `crates/server/src/routes/maps.rs` (AWS Terrarium DEM, `z <= 12`) to power opt-in `3D MTNS` elevation without CSP blocks or idle GPU burn (`pixelRatio: 1`, single `flyTo` dive, no continuous orbit loop, no `backdrop-blur-xl` over WebGL).

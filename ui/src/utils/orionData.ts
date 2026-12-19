@@ -83,6 +83,16 @@ export const MORSE_DRILLS_EXT = [
   { code: '-.- -. --- -', ans: 'KNOT', hint: 'Bowline or Square' },
   { code: '-- .- .--.', ans: 'MAP', hint: 'Terra navigation chart' },
   { code: '.-.. .. --. .... -', ans: 'LIGHT', hint: 'Created on Day 1' },
+  { code: '..-. .- .. - ....', ans: 'FAITH', hint: 'Substance of things hoped for (Heb 11:1)' },
+  { code: '--. .-. .- -.-. .', ans: 'GRACE', hint: 'Unmerited favor of God' },
+  { code: '- .-. ..- - ....', ans: 'TRUTH', hint: 'Thy word is ___ (John 17:17)' },
+  { code: '.- .-. -.-', ans: 'ARK', hint: 'Vessel of Noah or Covenant chest' },
+  { code: '... .. -. .- ..', ans: 'SINAI', hint: 'Mountain of the Ten Commandments' },
+  { code: '...- . --. .-', ans: 'VEGA', hint: 'Zero-magnitude star in Lyra' },
+  { code: '- . -. -', ans: 'TENT', hint: 'Wilderness shelter' },
+  { code: '.-. --- .--. .', ans: 'ROPE', hint: 'Cordage for lashings and knots' },
+  { code: '.... . .-.. .--.', ans: 'HELP', hint: 'Emergency assistance call' },
+  { code: '.-.. .- -- .--.', ans: 'LAMP', hint: 'Thy word is a ___ unto my feet' },
 ];
 
 export const BOTANY_TRIAGE_EXT = [
@@ -96,16 +106,34 @@ export const BOTANY_TRIAGE_EXT = [
   { plant: 'Deadly Nightshade (Atropa belladonna)', kind: 'Toxic' as const, clue: 'Shiny black berries with star-shaped calyx — fatal.' },
   { plant: 'Cattail (Typha latifolia)', kind: 'Edible' as const, clue: 'Marsh plant with starchy root and flash-tinder fluff.' },
   { plant: 'Stinging Nettle (Urtica dioica)', kind: 'Edible' as const, clue: 'Serrated leaves; boiling neutralizes stingers into high-protein greens.' },
+  { plant: 'German Chamomile (Matricaria chamomilla)', kind: 'Medicinal' as const, clue: 'Hollow conical gold flower center; gentle calming tea.' },
+  { plant: 'Water Hemlock (Cicuta maculata)', kind: 'Toxic' as const, clue: 'Wetland umbel with chambered rootstock — violently toxic.' },
+  { plant: 'Wood Sorrel (Oxalis acetosella)', kind: 'Edible' as const, clue: 'Heart-shaped shamrock leaflets with lemony tartness in small amounts.' },
+  { plant: 'Peppermint (Mentha × piperita)', kind: 'Medicinal' as const, clue: 'Square stem, opposite leaves, cooling menthol aroma for digestion.' },
+  { plant: 'Death Camas (Zigadenus venenosus)', kind: 'Toxic' as const, clue: 'Onion-like bulb WITHOUT onion smell — deadly alkaloid lookalike.' },
+  { plant: 'Chickweed (Stellaria media)', kind: 'Edible' as const, clue: 'Single line of fine hairs switching sides at each stem node.' },
+  { plant: 'Calendula (Calendula officinalis)', kind: 'Medicinal' as const, clue: 'Resinous golden-orange petals used in skin-healing salves.' },
+  { plant: 'Castor Bean (Ricinus communis)', kind: 'Toxic' as const, clue: 'Spiny capsules holding mottled seeds containing lethal ricin.' },
+  { plant: 'Wild Blackberry (Rubus fruticosus)', kind: 'Edible' as const, clue: 'Thorny bramble canes bearing aggregate dark summer berries.' },
+  { plant: 'Oleander (Nerium oleander)', kind: 'Toxic' as const, clue: 'Evergreen shrub; even smoke from burning branches is poisonous.' },
 ];
 
 export const TIMELINE_EVENTS_EXT = [
   { id: 'e1', year: -4004, label: 'Creation & Eden (Gen 1)' },
   { id: 'e2', year: -2348, label: 'Noah’s Ark & Rainbow Covenant (Gen 9)' },
+  { id: 'e2b', year: -2091, label: 'Abraham Called from Ur (Gen 12)' },
+  { id: 'e2c', year: -1876, label: 'Joseph Preserves Egypt in Famine (Gen 45)' },
   { id: 'e3', year: -1446, label: 'Exodus & Mount Sinai (Exod 20)' },
+  { id: 'e3b', year: -1406, label: 'Joshua Crosses the Jordan (Josh 3)' },
   { id: 'e4', year: -1000, label: 'King David & Jerusalem (2 Sam 5)' },
+  { id: 'e4b', year: -966, label: 'Solomon Builds the First Temple (1 Kgs 6)' },
+  { id: 'e4c', year: -850, label: 'Elijah on Mount Carmel (1 Kgs 18)' },
   { id: 'e5', year: -605, label: 'Daniel in Babylon (Dan 1–2)' },
+  { id: 'e5b', year: -457, label: 'Artaxerxes Decree & Ezra/Nehemiah (Dan 9:25)' },
+  { id: 'e5c', year: -4, label: 'Birth of Jesus in Bethlehem (Luke 2)' },
   { id: 'e6', year: 31, label: 'Resurrection & Pentecost (Acts 2)' },
   { id: 'e7', year: 95, label: 'John on Patmos (Rev 1)' },
+  { id: 'e7b', year: 1517, label: 'Reformation Sola Scriptura Renewal' },
   { id: 'e8', year: 1844, label: 'Sanctuary & Advent Awakening' },
 ];
 
@@ -122,6 +150,39 @@ export const FAMILY_QUIZ_EXT = [
   { q: 'Which vitamin is abundant in White Pine needle tea?', opts: ['Vitamin B12', 'Vitamin C', 'Vitamin D', 'Vitamin K'], ans: 1, sub: 'botany' as const },
   { q: 'Which constellation helps locate the South Celestial Pole?', opts: ['Crux (Southern Cross)', 'Ursa Major', 'Lyra', 'Cassiopeia'], ans: 0, sub: 'astronomy' as const },
   { q: 'What is the international Morse distress signal?', opts: ['.- .-.', '... --- ...', '-.- -.-', '--- ... ---'], ans: 1, sub: 'jym' as const },
+  { q: 'Which three items were kept inside the Ark of the Covenant?', opts: ['Manna, Rod, Tablets', 'Crown, Sword, Cup', 'Scroll, Ring, Harp', 'Oil, Bread, Salt'], ans: 0, sub: 'bible' as const },
+  { q: 'What does the S.T.O.P. survival acronym stand for when lost?', opts: ['Sprint, Turn, Shout, Pray', 'Sit, Think, Observe, Plan', 'Sleep, Tent, Orient, Pack', 'Signal, Track, Climb, Pace'], ans: 1, sub: 'jym' as const },
+  { q: 'Which star in Orion’s Belt rises nearly due East everywhere on Earth?', opts: ['Betelgeuse', 'Rigel', 'Mintaka', 'Aldebaran'], ans: 2, sub: 'astronomy' as const },
+  { q: 'How many parallel veins typically run through a Broadleaf Plantain leaf?', opts: ['1 central only', '5 to 7 parallel', '20 net veins', 'None'], ans: 1, sub: 'botany' as const },
+  { q: 'In what year did Artaxerxes issue the decree anchoring Daniel 9:25?', opts: ['605 BC', '538 BC', '457 BC', '331 BC'], ans: 2, sub: 'bible' as const },
+  { q: 'Which EGW classic begins "Nature and revelation alike testify of God’s love"?', opts: ['Steps to Christ', 'Ministry of Healing', 'Child Guidance', 'Evangelism'], ans: 0, sub: 'egw' as const },
+  { q: 'Which friction hitch tensions a tent guyline and slides to adjust?', opts: ['Bowline', 'Taut-Line Hitch', 'Sheet Bend', 'Overhand'], ans: 1, sub: 'jym' as const },
+  { q: 'Which planet has the most prominent water-ice ring system?', opts: ['Mars', 'Mercury', 'Saturn', 'Venus'], ans: 2, sub: 'astronomy' as const },
+  { q: 'On which island did the Apostle John write the Book of Revelation?', opts: ['Cyprus', 'Crete', 'Patmos', 'Malta'], ans: 2, sub: 'bible' as const },
+  { q: 'What stem shape is characteristic of the Mint family (Lamiaceae)?', opts: ['Square 4-angled', 'Hollow round', 'Triangular', 'Flat ribbon'], ans: 0, sub: 'botany' as const },
+  { q: 'How many sharp whistle blasts signal universal backcountry distress?', opts: ['One long', 'Two short', 'Three sharp blasts', 'Five rapid'], ans: 2, sub: 'jym' as const },
+  { q: 'Which book of EGW outlines the 8 natural remedies (NEWSTART principles)?', opts: ['The Ministry of Healing', 'Acts of the Apostles', 'Prophets and Kings', 'Story of Redemption'], ans: 0, sub: 'egw' as const },
+];
+
+export const BIBLE_BOOK_CANON = [
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth',
+  '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', 'Ezra', 'Nehemiah', 'Esther', 'Job',
+  'Psalms', 'Proverbs', 'Ecclesiastes', 'Isaiah', 'Jeremiah', 'Daniel', 'Jonah', 'Micah',
+  'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', 'Ephesians',
+  'Philippians', 'Hebrews', 'James', '1 Peter', '1 John', 'Revelation',
+];
+
+export const SURVIVAL_BLITZ_DRILLS = [
+  { scenario: 'Rescue loop around waist that will NOT slip under load?', opts: ['Bowline', 'Square Knot', 'Clove Hitch'], ans: 0, sub: 'jym' as const },
+  { scenario: 'Separated from patrol in thick mountain fog?', opts: ['Run downhill fast', 'S.T.O.P. & 3 whistle blasts', 'Climb steepest cliff'], ans: 1, sub: 'jym' as const },
+  { scenario: 'Boiling stream water at 2,400m alpine camp?', opts: ['30 seconds', '3 full minutes', 'Warm to 60°C'], ans: 1, sub: 'jym' as const },
+  { scenario: 'Bee sting on trail — safe parallel-veined poultice leaf?', opts: ['Broadleaf Plantain', 'Poison Hemlock', 'Foxglove'], ans: 0, sub: 'botany' as const },
+  { scenario: 'Clear winter night — find Northern latitude angle?', opts: ['Measure Polaris altitude', 'Follow Venus', 'Track Moon phase'], ans: 0, sub: 'astronomy' as const },
+  { scenario: 'Start a square lashing on a vertical timber spar?', opts: ['Clove Hitch', 'Granny Knot', 'Overhand'], ans: 0, sub: 'jym' as const },
+  { scenario: 'Severe limb arterial bleeding in backcountry?', opts: ['Proximal windlass tourniquet', 'Cold river soak', 'Loose bandana'], ans: 0, sub: 'jym' as const },
+  { scenario: 'Which sanctuary vessel held the Manna and Ten Commandments?', opts: ['Table of Showbread', 'Ark of the Covenant', 'Bronze Laver'], ans: 1, sub: 'bible' as const },
+  { scenario: 'Hypothermic hiker shivering uncontrollably in wet cotton?', opts: ['Dry wool + insulated vapor wrap', 'Rub snow on skin', 'Walk faster in rain'], ans: 0, sub: 'jym' as const },
+  { scenario: 'White umbrella flower with purple-blotched smooth hollow stem?', opts: ['DO NOT TOUCH (Hemlock)', 'Brew tea', 'Salad green'], ans: 0, sub: 'botany' as const },
 ];
 
 export function playBeatPulse(accent = false) {

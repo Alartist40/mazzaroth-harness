@@ -41,6 +41,7 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
     return () => clearTimeout(id);
   }, [speedActive, speedSec, speedScore]);
   const [mobilePane, setMobilePane] = useState<'sources' | 'studio' | 'tools'>('studio');
+  const [sourceSearch, setSourceSearch] = useState('');
   const [availableVaults, setAvailableVaults] = useState<{ id: string; title: string }[]>([
     { id: 'star-navigation-handbook', title: 'Star Navigation Handbook' },
     { id: 'fm-21-76', title: 'US Army Survival Manual FM 21-76' }
@@ -51,32 +52,62 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
   const [artifacts, setArtifacts] = useState<{ id: string; type: string; title: string; content: string }[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('mazzaroth_academy_artifacts') || 'null');
-      if (Array.isArray(saved) && saved.length > 0) return saved;
+      if (Array.isArray(saved) && saved.length > 4) return saved;
     } catch {}
     return [
       {
         id: 'a1',
         type: 'QUIZ',
-        title: 'Polaris & Latitude Mastery Check',
-        content: 'Q1: How does Polaris altitude correspond to observer latitude? A: Altitude in degrees equals Northern latitude.\nQ2: Which star marks true North in the Northern Hemisphere? A: Polaris.'
+        title: 'Polaris & Celestial Navigation Mastery',
+        content: 'Q1: How does Polaris altitude correspond to observer latitude?\nA: Altitude above the horizon in degrees equals Northern latitude.\nQ2: Which star marks true North in the Northern Hemisphere?\nA: Polaris (Alpha Ursae Minoris).\nQ3: Which Orion Belt star rises nearly due East everywhere on Earth?\nA: Mintaka (declination -0°18\').\nQ4: How many times do you extend the Southern Cross long axis to find the South Celestial Pole?\nA: 4.5 times past Acrux.'
       },
       {
         id: 'a2',
         type: 'FLASHCARDS',
-        title: 'High-Altitude Boiling Deck',
-        content: 'Card 1: Boiling time above 2,000m → At least 3 full minutes (FM 21-76).\nCard 2: Knot joining two equal-thickness ropes → Square knot.'
+        title: 'Off-Grid Water & Sanitation (FM 21-10)',
+        content: 'Card 1: Rolling boil time above 2,000 meters → At least 3 full minutes (1 minute near sea level).\nCard 2: Unscented 6% bleach dose per liter of clear water → 2 drops (4 drops if cold or turbid), wait 30 minutes.\nCard 3: Minimum latrine/cathole distance from streams → 60 meters (200 ft) downwind and downhill.\nCard 4: WHO home Oral Rehydration Solution (1 L) → 6 level teaspoons sugar + 1/2 level teaspoon salt.'
+      },
+      {
+        id: 'a3',
+        type: 'QUIZ',
+        title: 'TCCC MARCH Trauma & Field Triage',
+        content: 'Q1: What does the M in the MARCH trauma sequence stand for?\nA: Massive hemorrhage control (windlass tourniquet or direct pressure).\nQ2: Where should a limb tourniquet be placed relative to an arterial wound?\nA: 5 to 8 cm (2 to 3 inches) proximal to the wound, never over a joint.\nQ3: Why must trauma patients be insulated even in mild weather?\nA: Blood loss causes rapid cooling that impairs clotting enzymes (trauma triad).'
+      },
+      {
+        id: 'a4',
+        type: 'FLASHCARDS',
+        title: 'Terra Silvae Botany & Herbal Safety',
+        content: 'Card 1: Broadleaf Plantain (Plantago major) leaf venation → 5 to 7 tough parallel fibrous veins; soothing sting poultice.\nCard 2: Distinguishing Yarrow from toxic Poison Hemlock → Yarrow has hairy stems and aromatic composite heads; Hemlock has smooth purple-blotched hollow stems.\nCard 3: Ethical wildcrafting rule → 1-in-20 harvest rule; never disturb Red-List rare flora.\nCard 4: Kampo formula pairing principle → Harmonizing root + aromatic bark to balance efficacy and tolerance.'
+      },
+      {
+        id: 'a5',
+        type: 'QUIZ',
+        title: 'Biblical Sanctuary & Daniel/Revelation Prophecy',
+        content: 'Q1: What three sacred items rested inside the Ark of the Covenant (Heb 9:4)?\nA: Golden pot of manna, Aaron’s budding almond rod, and the two stone tablets.\nQ2: Which four world empires form the metal statue sequence of Daniel 2?\nA: Babylon (gold), Medo-Persia (silver), Greece (bronze), and Rome (iron).\nQ3: What decree year anchors the 70-week and 2,300-year prophecies of Daniel 8–9?\nA: 457 BC (decree of Artaxerxes I to restore and build Jerusalem).'
+      },
+      {
+        id: 'a6',
+        type: 'FLASHCARDS',
+        title: 'Pathfinder Knots & Timber Pioneering',
+        content: 'Card 1: Bowline ("King of Knots") → Forms a fixed non-slipping rescue loop under heavy load.\nCard 2: Clove Hitch → Starts and finishes most pioneering lashings on cylindrical spars.\nCard 3: Taut-Line Hitch → Adjustable friction hitch for tensioning tent guylines.\nCard 4: Square Lashing → Binds two spars crossing at 90 degrees under load.'
+      },
+      {
+        id: 'a7',
+        type: 'FLASHCARDS',
+        title: 'Pyxis Python & SQLite Data Science',
+        content: 'Card 1: List comprehension syntax → [expr for item in iterable if condition].\nCard 2: Parameterized SQLite query safety → Use ? placeholders to prevent SQL injection.\nCard 3: SQLite FTS5 BM25 ranking → Orders full-text matches by term frequency and inverse document frequency.\nCard 4: Python context manager (`with open(...)`) → Guarantees deterministic file/connection cleanup.'
       },
       {
         id: 'k1',
         type: 'QUIZ',
         title: 'Solar System & Constellations (Kids Pack)',
-        content: 'Q1: Which planet is known as the Red Planet? A: Mars.\nQ2: Which constellation contains the Big Dipper asterism? A: Ursa Major.\nQ3: What is the closest star to Earth? A: The Sun.'
+        content: 'Q1: Which planet is known as the Red Planet?\nA: Mars.\nQ2: Which constellation contains the Big Dipper asterism?\nA: Ursa Major.\nQ3: What is the closest star to Earth?\nA: The Sun.\nQ4: Which ringed gas giant has icy rings visible in a small telescope?\nA: Saturn.'
       },
       {
         id: 'k2',
         type: 'FLASHCARDS',
         title: 'Wilderness First-Aid & Knots (Kids Pack)',
-        content: 'Card 1: Broadleaf Plantain use → Sting and bite poultice.\nCard 2: Bowline knot use → Fixed non-slip rescue loop.\nCard 3: Universal whistle distress signal → Three sharp blasts.'
+        content: 'Card 1: Broadleaf Plantain use → Sting and bite poultice.\nCard 2: Bowline knot use → Fixed non-slip rescue loop.\nCard 3: Universal whistle distress signal → Three sharp blasts.\nCard 4: Lost hiker S.T.O.P. rule → Sit, Think, Observe, Plan.'
       }
     ];
   });
@@ -160,7 +191,7 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
   useEffect(() => {
     api.getAcademySources().then((res) => {
       if (Array.isArray(res?.sources) && res.sources.length) {
-        setAvailableVaults(res.sources.slice(0, 40).map((s) => ({ id: s.id, title: s.title })));
+        setAvailableVaults(res.sources.slice(0, 300).map((s) => ({ id: s.id, title: s.title })));
         setAddedSources([{ id: res.sources[0].id, title: res.sources[0].title, selected: true }]);
       }
     }).catch(() => {});
@@ -224,12 +255,32 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
     return [...artCards, ...SPEED_DECK];
   }, [artifacts]);
 
+  const buildOfflineFallbackArtifact = async (type: 'QUIZ' | 'FLASHCARDS' | 'BRIEFING', activeNames: string) => {
+    const q = activeNames.replace(/[^\w\s]/g, ' ').split(/\s+/).filter((w) => w.length > 3).slice(0, 4).join(' ') || 'survival';
+    const hits = await api.searchVault(q, 5).catch(() => []);
+    if (!hits.length) {
+      return type === 'QUIZ'
+        ? `Q1: What is the core focus of "${activeNames}"?\nA: Grounded offline study in Mazzaroth Academy.\nQ2: How can you review this deck effectively?\nA: Use SM-2 spaced repetition and Mistakes-Only review.`
+        : type === 'FLASHCARDS'
+        ? `Card 1: ${activeNames} → Core sovereign offline study module.\nCard 2: Spaced Repetition → Review cards right before the forgetting curve drops.`
+        : `• ${activeNames}: Offline vault briefing ready.\n• Start llama-server or Ollama for generative synthesis, or add custom cards below.`;
+    }
+    const clean = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    if (type === 'FLASHCARDS') {
+      return hits.map((h, i) => `Card ${i + 1}: ${h.doc_title} (${h.title_path || h.category}) → ${clean(h.snippet || h.text).slice(0, 190)}`).join('\n');
+    }
+    if (type === 'QUIZ') {
+      return hits.slice(0, 4).map((h, i) => `Q${i + 1}: According to "${h.doc_title}" (${h.title_path || h.category}), what key principle is taught?\nA: ${clean(h.snippet || h.text).slice(0, 180)}`).join('\n');
+    }
+    return hits.map((h) => `• [${h.doc_title}] ${clean(h.snippet || h.text).slice(0, 200)}`).join('\n');
+  };
+
   const generateArtifact = async (type: 'QUIZ' | 'FLASHCARDS' | 'BRIEFING') => {
     const active = addedSources.filter((s) => s.selected);
     const pinnedId = active[0]?.id || null;
     const activeNames = active.map((s) => s.title).join(' + ') || 'Selected Sources';
     const id = `art-${Date.now()}`;
-    setArtifacts((prev) => [{ id, type, title: `${type}: ${activeNames}`, content: 'Generating grounded artifact with Ecliptic-2B...' }, ...prev]);
+    setArtifacts((prev) => [{ id, type, title: `${type}: ${activeNames}`, content: 'Synthesizing from offline vault…' }, ...prev]);
     setActiveArtifactId(id);
     const prompt =
       type === 'QUIZ'
@@ -247,11 +298,15 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
           setArtifacts((prev) => prev.map((a) => (a.id === id ? { ...a, content: acc } : a)));
         }
       });
-      if (pinnedId && acc.trim()) {
-        api.saveAcademyPack(pinnedId, { [type.toLowerCase()]: acc }).catch(() => {});
+      const unusable = !acc.trim() || acc.toLowerCase().includes("don't have that in the library") || acc.toLowerCase().includes('offline fallback');
+      const finalContent = unusable ? await buildOfflineFallbackArtifact(type, activeNames) : acc;
+      setArtifacts((prev) => prev.map((a) => (a.id === id ? { ...a, content: finalContent } : a)));
+      if (pinnedId && finalContent.trim()) {
+        api.saveAcademyPack(pinnedId, { [type.toLowerCase()]: finalContent }).catch(() => {});
       }
-    } catch (err: any) {
-      setArtifacts((prev) => prev.map((a) => (a.id === id ? { ...a, content: `Offline generation error: ${err?.message}` } : a)));
+    } catch {
+      const fallback = await buildOfflineFallbackArtifact(type, activeNames);
+      setArtifacts((prev) => prev.map((a) => (a.id === id ? { ...a, content: fallback } : a)));
     }
   };
 
@@ -286,10 +341,18 @@ const AcademyWorkspace: React.FC<{ initialPackId?: string }> = ({ initialPackId 
           {/* Top Half: Add Sources */}
           <div className={`flex-1 p-3.5 border-b flex flex-col gap-2 min-h-0 overflow-hidden ${isCream ? 'border-[#2B241C]/35' : 'border-[#EBE4D6]/20'}`}>
             <div className={`font-mono text-[0.62rem] font-bold tracking-wider uppercase shrink-0 ${isCream ? 'text-[#9E5B14]' : 'text-[#F0CC66]'}`}>
-              {tr('addSources')}
+              {tr('addSources')} ({availableVaults.length})
             </div>
+            <input
+              value={sourceSearch}
+              onChange={(e) => setSourceSearch(e.target.value)}
+              placeholder="Filter offline vault books…"
+              className="w-full px-2.5 py-1.5 border border-current/25 bg-transparent font-mono text-xs shrink-0"
+            />
             <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
-              {availableVaults.map((v) => {
+              {availableVaults
+                .filter((v) => !sourceSearch.trim() || v.title.toLowerCase().includes(sourceSearch.trim().toLowerCase()))
+                .map((v) => {
                 const already = addedSources.some((s) => s.id === v.id);
                 return (
                   <button

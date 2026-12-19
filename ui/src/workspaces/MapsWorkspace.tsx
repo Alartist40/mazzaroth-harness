@@ -36,7 +36,7 @@ const SILVAE_TERRA_CARDS = [
 const MAP_PLACES: WorldPlace[] = WORLD_PLACES;
 
 const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string }> = ({ initialPlaceId, initialRouteId }) => {
-  const { pinnedCoords, setPinnedCoords, theme, tr, lang } = useSuite();
+  const { pinnedCoords, setPinnedCoords, theme, tr, lang, openDeepLink } = useSuite();
   const isCream = theme === 'cream';
   const [mapMode, setMapMode] = useState<'globe' | 'streets'>(() => (pinnedCoords || initialRouteId ? 'streets' : 'globe'));
   const [streetHue, setStreetHue] = useState<'gold' | 'violet' | 'cyan'>('gold');
@@ -2858,7 +2858,22 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#bfe0fa]">
-                        <span className="px-1.5 py-0.5 bg-[#4ECDC4]/20 border border-[#4ECDC4]/50 text-[#4ECDC4] font-bold">{stop.ref}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const m = stop.ref.match(/^((?:[123]\s+)?[A-Za-z]+)\s+(\d+)(?::(\d+))?/);
+                            if (m) {
+                              const rawBk = m[1].trim();
+                              const bkMap: Record<string, string> = { Gen: 'Genesis', Exod: 'Exodus', Josh: 'Joshua', Matt: 'Matthew', Neh: 'Nehemiah', Rev: 'Revelation', Rom: 'Romans', '1 Sam': '1 Samuel', '2 Sam': '2 Samuel', '2 Cor': '2 Corinthians', '2 Tim': '2 Timothy' };
+                              const book = bkMap[rawBk] || rawBk;
+                              openDeepLink(`mazzaroth://vesper?book=${encodeURIComponent(book)}&chapter=${m[2]}${m[3] ? `&verse=${m[3]}` : ''}`);
+                            }
+                          }}
+                          title="Open passage in Sanctuary Bible Reader"
+                          className="px-1.5 py-0.5 bg-[#4ECDC4]/20 hover:bg-[#4ECDC4] hover:text-[#141218] border border-[#4ECDC4]/60 text-[#4ECDC4] font-bold transition-colors"
+                        >
+                          {stop.ref} ↗
+                        </button>
                         {stop.elevationM !== undefined && <span>{stop.elevationM >= 0 ? `+${stop.elevationM}m` : `${stop.elevationM}m`}</span>}
                         {stop.year && <span>{stop.year}</span>}
                         {prev && <span className="text-[#F0CC66]">+{legKm} km</span>}

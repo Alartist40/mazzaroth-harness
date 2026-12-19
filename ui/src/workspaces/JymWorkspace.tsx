@@ -84,7 +84,7 @@ interface GcIndex {
 }
 
 const JymWorkspace: React.FC = () => {
-  const { theme, tr, lang } = useSuite();
+  const { theme, tr, lang, sendToAcademy } = useSuite();
   const isCream = theme === 'cream';
   const jt = {
     en: {
@@ -299,6 +299,7 @@ const JymWorkspace: React.FC = () => {
   const [activeHighlighterColor, setActiveHighlighterColor] = useState<'gold' | 'teal' | 'rose'>('gold');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [vaultHits, setVaultHits] = useState<api.SearchHit[]>([]);
+  const [moduleVaultHits, setModuleVaultHits] = useState<api.SearchHit[]>([]);
   const [gcLang, setGcLang] = useState<'english' | 'spanish'>('english');
   const [gcCategory, setGcCategory] = useState<string>('All');
   const [gcIndexes, setGcIndexes] = useState<Partial<Record<'english' | 'spanish', GcIndex>>>({});
@@ -370,6 +371,27 @@ const JymWorkspace: React.FC = () => {
     const mod = modIndex >= 0 ? course.modules[modIndex] : course.modules[0];
     return { course, mod, modIndex: Math.max(0, modIndex) };
   }, [courses, readingView]);
+
+  useEffect(() => {
+    if (!activeReadingData) {
+      setModuleVaultHits([]);
+      return;
+    }
+    const q = `${activeReadingData.mod.title} ${activeReadingData.course.category}`
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 3)
+      .slice(0, 4)
+      .join(' ');
+    if (!q) return;
+    let cancelled = false;
+    api.searchVault(q, 4).then((hits) => {
+      if (!cancelled) setModuleVaultHits(hits);
+    }).catch(() => {
+      if (!cancelled) setModuleVaultHits([]);
+    });
+    return () => { cancelled = true; };
+  }, [activeReadingData?.mod.id]);
 
   const stats = useMemo(() => {
     const totalModulesAll = courses.reduce((acc, c) => acc + c.totalModules, 0);
@@ -1290,16 +1312,32 @@ const JymWorkspace: React.FC = () => {
                       txt.includes('half hitch') ? (jp ? 'two_half_hitches_tutorial_diagram_jp.jpeg' : 'two_half_hitches_tutorial_diagram.jpeg') :
                       txt.includes('granny') ? (jp ? 'granny_knot_tutorial_diagram_jp.jpeg' : 'granny_knot_tutorial_diagram.jpeg') :
                       txt.includes('overhand') ? (jp ? 'overhand_knot_tutorial_diagram_jp.jpeg' : 'overhand_knot_tutorial_diagram.jpeg') :
+                      txt.includes('square_lashing') ? (jp ? 'square_lashing_frapping_jp.jpeg' : 'square_lashing_frapping.jpeg') :
                       txt.includes('square') || txt.includes('reef') || txt.includes('knot') ? (jp ? 'square_knot_tutorial_diagram_jp.jpeg' : 'square_knot_tutorial_diagram.jpeg') :
+                      txt.includes('topo_contour') ? (jp ? 'topo_contour_saddle_ridge_jp.jpeg' : 'topo_contour_saddle_ridge.jpeg') :
+                      txt.includes('teepee') ? (jp ? 'teepee_vs_logcabin_lay_jp.jpeg' : 'teepee_vs_logcabin_lay.jpeg') :
+                      txt.includes('patient_assessment') ? (jp ? 'patient_assessment_flowchart_jp.jpeg' : 'patient_assessment_flowchart.jpeg') :
+                      txt.includes('expedition_risk') ? (jp ? 'expedition_risk_matrix_jp.jpeg' : 'expedition_risk_matrix.jpeg') :
                       null;
                     return (
                       <figure key={block.id} className={`my-4 border p-4 space-y-2 ${isCream ? 'bg-[#EFE1C6] border-[#2B241C]/40' : 'bg-[#141218] border-[#EBE4D6]/20'}`}>
                         {matchedDiagram ? (
-                          <img
-                            src={`/resources/educational/${matchedDiagram}`}
-                            alt={block.content}
-                            className="w-full max-h-80 object-contain bg-[#F6EFE0] border border-current/15"
-                          />
+                          <>
+                            <img
+                              src={`/resources/educational/${matchedDiagram}`}
+                              alt={block.content}
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = 'none';
+                                const sib = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                if (sib) sib.style.display = 'flex';
+                              }}
+                              className="w-full max-h-80 object-contain bg-[#F6EFE0] border border-current/15"
+                            />
+                            <div style={{ display: 'none' }} className="h-36 border border-dashed border-current/25 flex-col items-center justify-center text-center px-4">
+                              <span className="text-xs font-mono uppercase tracking-widest font-bold">{block.content}</span>
+                              <span className="text-[10px] font-mono opacity-60 mt-1">/resources/educational/{matchedDiagram}</span>
+                            </div>
+                          </>
                         ) : (
                           <div className="h-36 border border-dashed border-current/25 flex flex-col items-center justify-center text-center px-4">
                             <span className="text-xs font-mono uppercase tracking-widest font-bold">{block.content}</span>
@@ -1329,6 +1367,47 @@ const JymWorkspace: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Live Offline SQLite Vault Companion Passages */}
+              <div className={`mt-6 border p-4 space-y-2.5 ${isCream ? 'bg-[#EFE1C6]/80 border-[#2B241C]/35' : 'bg-[#141218]/85 border-[#EBE4D6]/20'}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={`font-mono text-[10px] font-bold uppercase tracking-wider ${isCream ? 'text-[#9E5B14]' : 'text-[#4ECDC4]'}`}>
+                    Connected Offline Vault References (mazzaroth.db)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSuccess();
+                      sendToAcademy({
+                        title: `${activeReadingData.course.title}: ${activeReadingData.mod.title}`,
+                        content: activeReadingData.mod.blocks.map((b) => b.content).join('\n'),
+                        source: 'Pathfinder Academy',
+                      });
+                    }}
+                    className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase ${accentBg}`}
+                  >
+                    → Generate Quiz &amp; Flashcards
+                  </button>
+                </div>
+                {moduleVaultHits.length === 0 ? (
+                  <p className="font-mono text-[11px] opacity-65">
+                    Indexed module content ready offline. Click "Generate Quiz &amp; Flashcards" to practice in Evaluation.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {moduleVaultHits.map((hit, idx) => (
+                      <div key={`${hit.doc_id}-${idx}`} className={`border p-2.5 space-y-1 ${cardBg}`}>
+                        <div className="font-mono text-[9.5px] font-bold uppercase opacity-75 truncate">
+                          {hit.doc_title} · {hit.category}
+                        </div>
+                        <p className="text-xs leading-relaxed opacity-90 line-clamp-3">
+                          {(hit.snippet || hit.text || '').replace(/<[^>]+>/g, '')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <footer className={`pt-5 border-t flex flex-wrap items-center justify-between gap-3 ${isCream ? 'border-[#2B241C]/30' : 'border-[#EBE4D6]/20'}`}>

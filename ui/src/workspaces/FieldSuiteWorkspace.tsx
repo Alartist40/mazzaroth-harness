@@ -34,18 +34,37 @@ const decodeMorse = (raw: string): string =>
     )
     .join(' ');
 
-export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }> = ({ initialTab = 'chronos' }) => {
-  const { theme, lang, userTier } = useSuite();
+export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' | 'ops' }> = ({ initialTab = 'chronos' }) => {
+  const { theme, lang, userTier, pinnedCoords } = useSuite();
   const isCream = theme === 'cream';
-  const [tab, setTab] = useState<'chronos' | 'hermes'>(initialTab);
+  const [tab, setTab] = useState<'chronos' | 'hermes' | 'ops'>(initialTab);
   const [sosOpen, setSosOpen] = useState(false);
+  const [sopChecks, setSopChecks] = usePersistedState<Record<string, boolean>>('mazzaroth_pharos_sop_v1', {
+    water: true,
+    tccc: false,
+    maps: true,
+    power: false,
+    comms: false,
+    shelter: false,
+  });
+  const terraWaypoints = useMemo<{ name: string; tag: string; lat: number; lon: number; note?: string }[]>(() => {
+    try {
+      const fp = JSON.parse(localStorage.getItem('mazzaroth_field_pins') || '[]');
+      const wp = JSON.parse(localStorage.getItem('mazzaroth_pins') || '[]');
+      const a = Array.isArray(fp) ? fp.map((p: any) => ({ name: String(p.name || 'Field Pin'), tag: String(p.tag || 'PIN'), lat: Number(p.lat) || 0, lon: Number(p.lon) || 0, note: p.note })) : [];
+      const b = Array.isArray(wp) ? wp.map((p: any) => ({ name: String(p.name || 'Saved Place'), tag: 'MAP', lat: Number(p.lat) || 0, lon: Number(p.lon) || 0 })) : [];
+      return [...a, ...b].slice(0, 24);
+    } catch {
+      return [];
+    }
+  }, [tab]);
   const trField = {
-    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', sub: 'Pharos · Field Ops & Beacon Pillar' },
-    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · CURSUS（中継・モールス/LoRa）', sub: 'Pharos · 野外作戦・通信ピラー' },
-    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · CURSUS (RELEVO MORSE / LORA)', sub: 'Pharos · Operaciones de Campo' },
-    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · CURSUS (RELAIS MORSE / LORA)', sub: 'Pharos · Pilier Terrain & Balise' },
-    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · CURSUS (RELÉ MORSE / LORA)', sub: 'Pharos · Operações de Campo' },
-  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', sub: 'Pharos · Field Ops & Beacon Pillar' };
+    en: { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', t3: '03 · OPS & WAYPOINTS', sub: 'Pharos · Field Ops & Beacon Pillar' },
+    ja: { t1: '01 · CHRONOS（遠征日誌）', t2: '02 · CURSUS（中継・モールス/LoRa）', t3: '03 · 作戦準備＆地点同期', sub: 'Pharos · 野外作戦・通信ピラー' },
+    es: { t1: '01 · CHRONOS (BITÁCORA)', t2: '02 · CURSUS (RELEVO MORSE / LORA)', t3: '03 · OPS Y PUNTOS GPS', sub: 'Pharos · Operaciones de Campo' },
+    fr: { t1: '01 · CHRONOS (JOURNAL)', t2: '02 · CURSUS (RELAIS MORSE / LORA)', t3: '03 · OPS & POINTS GPS', sub: 'Pharos · Pilier Terrain & Balise' },
+    pt: { t1: '01 · CHRONOS (DIÁRIO)', t2: '02 · CURSUS (RELÉ MORSE / LORA)', t3: '03 · OPS & WAYPOINTS', sub: 'Pharos · Operações de Campo' },
+  }[lang] || { t1: '01 · CHRONOS (LOGBOOK)', t2: '02 · CURSUS (RELAY / MORSE)', t3: '03 · OPS & WAYPOINTS', sub: 'Pharos · Field Ops & Beacon Pillar' };
 
   // Chronos state
   const [crew, setCrew] = useState(2);
@@ -165,6 +184,7 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
         tabs={[
           { id: 'chronos', label: trField.t1 },
           { id: 'hermes', label: trField.t2 },
+          { id: 'ops', label: trField.t3 },
         ] as const}
         activeTab={tab}
         onSelect={setTab}
@@ -463,6 +483,127 @@ export const FieldSuiteWorkspace: React.FC<{ initialTab?: 'chronos' | 'hermes' }
             </div>
           </div>
         )}
+
+        {tab === 'ops' && (() => {
+          const sopItems = [
+            { id: 'water', title: 'Water Autonomy (9L / Person + Boil / Filter Verified)', detail: '3L/day drinking & cooking for 72h; unscented 6% chlorine backup packed.' },
+            { id: 'tccc', title: 'MARCH Trauma & First-Aid Pouch', detail: 'CoTCCC windlass tourniquet, pressure dressing, ORS packets, thermal mylar wrap.' },
+            { id: 'maps', title: 'Terra Offline PMTiles & Compass Calibrated', detail: 'Regional .pmtiles cached locally; baseplate compass & printed SOS card stored.' },
+            { id: 'power', title: 'Off-Grid Power & Solar Bank Charged', detail: 'Battery bank >= 80%, red-LED headlamp tested, spare cells sealed dry.' },
+            { id: 'comms', title: 'Comms Window & Morse/LoRa Schedule Set', detail: 'Top-of-hour listening schedule, callsign & emergency contact frequencies logged.' },
+            { id: 'shelter', title: '72-Hour Shelter, Wool Layer & Ration Pack', detail: 'Tarp/cordage (Bowline & Taut-line ready), dry wool base, 6,000+ kcal sealed.' },
+          ];
+          const doneCount = sopItems.filter((i) => sopChecks[i.id]).length;
+          const readinessPct = Math.round((doneCount / sopItems.length) * 100);
+          return (
+            <div className="space-y-4">
+              {/* Mission Telemetry Strip */}
+              <div className={`border p-3 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs ${cardCls}`}>
+                <div>
+                  <div className="text-[10px] opacity-65 uppercase">Active Sector (Terra Sync)</div>
+                  <div className="font-bold text-[#4ECDC4] truncate">
+                    {pinnedCoords ? `${pinnedCoords.label} (${pinnedCoords.lat.toFixed(2)}°, ${pinnedCoords.lon.toFixed(2)}°)` : 'Local Node (Unpinned)'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] opacity-65 uppercase">Lunar Almanac</div>
+                  <div className="font-bold text-[#F0CC66]">{moonPhase} (Day {moonDay})</div>
+                </div>
+                <div>
+                  <div className="text-[10px] opacity-65 uppercase">Terra Waypoints</div>
+                  <div className="font-bold">{terraWaypoints.length} Synced Pin(s)</div>
+                </div>
+                <div>
+                  <div className="text-[10px] opacity-65 uppercase">72h Readiness</div>
+                  <div className="font-bold text-[#6FE0A4]">{readinessPct}% ({doneCount}/{sopItems.length})</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* 72-Hour Readiness SOP Checklist */}
+                <div className={`lg:col-span-7 border p-4 space-y-3 ${cardCls}`}>
+                  <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                  <div className="flex items-center justify-between font-mono text-xs font-bold uppercase">
+                    <span className="text-[#6FE0A4]">72-Hour Off-Grid Readiness SOP</span>
+                    <span>{readinessPct}% READY</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-black/30 overflow-hidden">
+                    <div className="h-full bg-[#6FE0A4] transition-all" style={{ width: `${readinessPct}%` }} />
+                  </div>
+                  <div className="space-y-2">
+                    {sopItems.map((it) => (
+                      <label key={it.id} className="flex items-start gap-2.5 p-2.5 border border-current/20 cursor-pointer hover:border-[#F0CC66]/60">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(sopChecks[it.id])}
+                          onChange={() => {
+                            playClick();
+                            setSopChecks((p) => ({ ...p, [it.id]: !p[it.id] }));
+                          }}
+                          className="mt-0.5"
+                        />
+                        <div className="space-y-0.5">
+                          <div className={`font-mono text-xs font-bold ${sopChecks[it.id] ? 'line-through opacity-55' : ''}`}>{it.title}</div>
+                          <div className="text-[11px] opacity-75">{it.detail}</div>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Live Terra Waypoint Bridge */}
+                <div className={`lg:col-span-5 border p-4 space-y-3 ${cardCls}`}>
+                  <ArchitecturalCrosshairs isDark={!isCream} arm={3} />
+                  <div className="font-mono text-xs font-bold uppercase text-[#4ECDC4]">
+                    Synced Terra Orbis Waypoints ({terraWaypoints.length})
+                  </div>
+                  {terraWaypoints.length === 0 ? (
+                    <p className="font-mono text-xs opacity-70 leading-relaxed">
+                      Drop Camp, Water, Lookout, or Star pins in <strong>Terra → Orbis</strong>; they sync here automatically for encrypted logging or Morse/LoRa beacon dispatch.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-80 overflow-y-auto">
+                      {terraWaypoints.map((wp, idx) => (
+                        <div key={`${wp.name}-${idx}`} className="p-2.5 border border-current/20 space-y-1.5 font-mono text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold truncate">[{wp.tag}] {wp.name}</span>
+                            <span className="text-[10px] opacity-75 shrink-0">{wp.lat.toFixed(3)}°, {wp.lon.toFixed(3)}°</span>
+                          </div>
+                          {wp.note && <div className="text-[11px] opacity-80">{wp.note}</div>}
+                          <div className="flex gap-1.5 pt-0.5 text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playSuccess();
+                                setJournal(`[WAYPOINT ${wp.tag}] ${wp.name} @ ${wp.lat.toFixed(4)}, ${wp.lon.toFixed(4)}${wp.note ? ` — ${wp.note}` : ''}\n${journal}`);
+                                setTab('chronos');
+                              }}
+                              className="px-2 py-0.5 border border-[#F0CC66]/70 text-[#F0CC66] uppercase font-bold"
+                            >
+                              → Logbook
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playClick();
+                                setMorseInput(`${wp.tag} ${wp.name.toUpperCase().replace(/[^A-Z0-9 ]/g, '')} ${wp.lat.toFixed(2)} ${wp.lon.toFixed(2)}`);
+                                setHermesDir('t2m');
+                                setTab('hermes');
+                              }}
+                              className="px-2 py-0.5 border border-[#4ECDC4]/70 text-[#4ECDC4] uppercase font-bold"
+                            >
+                              → Morse TX
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
