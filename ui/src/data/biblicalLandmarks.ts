@@ -165,6 +165,21 @@ export interface JourneyStop {
   note: string;
 }
 
+export interface JourneyStop {
+  name: string;
+  lat: number;
+  lon: number;
+  ref: string;
+  note: string;
+  year?: string;
+  elevationM?: number;
+  terrainType?: 'desert' | 'mountain' | 'coast' | 'sea' | 'valley' | 'city';
+  transport?: 'foot' | 'boat' | 'donkey' | 'ship' | 'camel';
+  context?: string;
+  archaeology?: string;
+  reflection?: string;
+}
+
 export interface BiblicalJourney {
   id: string;
   name: string;
@@ -248,6 +263,74 @@ export const BIBLICAL_JOURNEYS: BiblicalJourney[] = [
       { name: 'Bethel & Ai Ridge', lat: 31.941, lon: 35.222, ref: 'Gen 12:8', note: 'Pitched tent between Bethel and Ai and called on the Lord.' },
       { name: 'Hebron (Oaks of Mamre)', lat: 31.5326, lon: 35.0998, ref: 'Gen 13:18 · 18:1', note: 'Long-term encampment; three heavenly visitors.' },
       { name: 'Beersheba ("Well of the Oath")', lat: 31.2449, lon: 34.8406, ref: 'Gen 21:31–33', note: 'Planted a tamarisk tree and dug the covenant well.' },
+    ],
+  },
+  {
+    id: 'elijah_flight',
+    name: "Elijah's Flight",
+    era: '1 Kings 18–19 (~850 BC)',
+    color: '#fb923c',
+    stops: [
+      { name: 'Mount Carmel', lat: 32.731, lon: 35.043, ref: '1 Kings 18:19–39', note: 'Fire fell from heaven before 450 prophets of Baal.', year: '~850 BC', elevationM: 525, terrainType: 'mountain', transport: 'foot', context: 'Climactic showdown during Ahab’s three-year drought in northern Israel.', archaeology: 'El-Muhraka traditional site commands views across the Jezreel Valley to the Mediterranean.', reflection: 'Where do you need bold faith to stand alone for truth?' },
+      { name: 'Jezreel Valley', lat: 32.56, lon: 35.33, ref: '1 Kings 18:46–19:3', note: 'Elijah outran Ahab’s chariot ahead of the storm, then fled Jezebel’s threat.', year: '~850 BC', elevationM: 100, terrainType: 'valley', transport: 'foot', context: 'Royal winter palace of Ahab and Jezebel on the fertile plain.', archaeology: 'Excavations uncovered ninth-century fortifications and casemate walls.', reflection: 'Why do moments of deepest exhaustion often follow great victories?' },
+      { name: 'Beersheba', lat: 31.2449, lon: 34.8406, ref: '1 Kings 19:3–8', note: 'Left his servant and rested beneath a broom tree; fed by an angel.', year: '~850 BC', elevationM: 260, terrainType: 'desert', transport: 'foot', context: 'Southernmost settled town of Judah bordering the Negev wilderness.', archaeology: 'Tel Be’er Sheva preserves an Iron Age four-chambered gate and deep water shaft.', reflection: 'How does God meet physical and emotional fatigue before giving new direction?' },
+      { name: 'Mount Horeb (Sinai)', lat: 28.5392, lon: 33.9749, ref: '1 Kings 19:8–18', note: 'Forty days’ journey to God’s mountain; heard the still small voice.', year: '~850 BC', elevationM: 2285, terrainType: 'mountain', transport: 'foot', context: 'Same sacred range where Moses received the covenant centuries earlier.', archaeology: 'Granite massif of Jebel Musa dominates southern Sinai at 2,285 meters.', reflection: 'When did God speak softly rather than through wind, quake, or fire?' },
+      { name: 'Wilderness of Damascus', lat: 33.5102, lon: 36.3095, ref: '1 Kings 19:15', note: 'Commissioned to anoint Hazael, Jehu, and Elisha as successor.', year: '~850 BC', elevationM: 680, terrainType: 'city', transport: 'foot', context: 'Major Aramean capital along the ancient King’s Highway.', archaeology: 'Straight Street corridor remains visible beneath the Old City.', reflection: 'How does renewing your calling restore courage and purpose?' },
+    ],
+  },
+  {
+    id: 'david_exile',
+    name: "David's Exile",
+    era: '1 Samuel 21–2 Samuel 5 (~1012 BC)',
+    color: '#f472b6',
+    stops: [
+      { name: 'Bethlehem Hills', lat: 31.7054, lon: 35.2024, ref: '1 Sam 16:1–13', note: 'Anointed by Samuel among the Judean sheepfolds.', year: '~1024 BC', elevationM: 775, terrainType: 'mountain', transport: 'foot', context: 'Quiet terraced hillside town 9 km south of Jerusalem.', reflection: 'God sees character in faithful service long before public recognition.' },
+      { name: 'Nob (Priest City)', lat: 31.796, lon: 35.249, ref: '1 Sam 21:1–9', note: 'Received the consecrated bread and Goliath’s sword while fleeing Saul.', year: '~1012 BC', elevationM: 810, terrainType: 'mountain', transport: 'foot', context: 'Tabernacle site just northeast of Jerusalem on the ridge.', reflection: 'Honesty and mercy matter deeply under pressure.' },
+      { name: 'Cave of Adullam', lat: 31.644, lon: 34.996, ref: '1 Sam 22:1–2', note: 'Refuge where 400 distressed men gathered around David.', year: '~1012 BC', elevationM: 340, terrainType: 'valley', transport: 'foot', context: 'Limestone cave system in the Shephelah foothills overlooking Elah.', reflection: 'How did leadership grow while caring for people in crisis?' },
+      { name: 'En Gedi Cliffs', lat: 31.467, lon: 35.388, ref: '1 Sam 24:1–22', note: 'Spared Saul’s life in the canyon cave by the Dead Sea.', year: '~1011 BC', elevationM: -390, terrainType: 'desert', transport: 'foot', context: 'Spring-fed desert oasis carved into dramatic cliffs above the Dead Sea.', archaeology: 'Nahal David caves and waterfalls still shelter ibex and rock hyraxes.', reflection: 'What gives you strength to choose restraint over revenge?' },
+      { name: 'Ziklag (Negev)', lat: 31.388, lon: 34.728, ref: '1 Sam 30:1–20', note: 'Encouraged himself in the Lord after the city burned; recovered all.', year: '~1010 BC', elevationM: 170, terrainType: 'desert', transport: 'foot', context: 'Border outpost on the edge of the western Negev.', reflection: 'Where do you turn first when everyone around you loses hope?' },
+      { name: 'Hebron', lat: 31.5326, lon: 35.0998, ref: '2 Sam 2:1–4', note: 'Crowned king over Judah, then over all twelve tribes.', year: '~1010 BC', elevationM: 930, terrainType: 'mountain', transport: 'foot', context: 'Ancient patriarchal burial city high in the Judean hill country.', reflection: 'Patient trust shaped a servant-king before he wore the crown.' },
+    ],
+  },
+  {
+    id: 'nehemiah_wall',
+    name: "Nehemiah's Wall",
+    era: 'Nehemiah 1–12 (~445 BC)',
+    color: '#38bdf8',
+    stops: [
+      { name: 'Susa (Persian Palace)', lat: 32.189, lon: 48.257, ref: 'Neh 1:1–2:6', note: 'Cupbearer wept, prayed, and received royal letters to rebuild.', year: '445 BC', elevationM: 87, terrainType: 'city', transport: 'camel', context: 'Winter capital of the Persian Empire under Artaxerxes I.', archaeology: 'French excavations revealed the Apadana throne room and glazed brick reliefs.', reflection: 'Bold prayer prepares the heart for decisive action.' },
+      { name: 'Valley Gate', lat: 31.774, lon: 35.229, ref: 'Neh 2:13 · 3:13', note: 'Began the secret midnight inspection of Jerusalem’s broken walls.', year: '445 BC', elevationM: 710, terrainType: 'city', transport: 'donkey', context: 'Western gateway overlooking the Hinnom Valley.', reflection: 'Assess a broken situation honestly before announcing a plan.' },
+      { name: 'Dung Gate', lat: 31.771, lon: 35.235, ref: 'Neh 2:13 · 3:14', note: 'Southernmost gate overlooking the Kidron and Tyropoeon confluence.', year: '445 BC', elevationM: 660, terrainType: 'city', transport: 'foot', context: 'Low point of the ancient City of David defenses.', reflection: 'Small, unglamorous duties keep an entire community healthy.' },
+      { name: 'Water Gate', lat: 31.775, lon: 35.237, ref: 'Neh 3:26 · 8:1–3', note: 'Ezra later read the Law aloud here as the people rejoiced.', year: '444 BC', elevationM: 700, terrainType: 'city', transport: 'foot', context: 'Eastern plaza facing the Gihon Spring slope.', reflection: 'Rebuilding walls only matters when God’s Word rebuilds hearts.' },
+      { name: 'Temple Mount', lat: 31.7781, lon: 35.2354, ref: 'Neh 6:15 · 12:27', note: 'Wall finished in 52 days; joyous dedication with choirs.', year: '445 BC', elevationM: 740, terrainType: 'mountain', transport: 'foot', context: 'Center of worship restored around Zerubbabel’s second temple.', reflection: 'Focused teamwork completes what critics call impossible.' },
+    ],
+  },
+  {
+    id: 'seven_churches',
+    name: 'Seven Churches',
+    era: 'Revelation 1–3 (~95 AD)',
+    color: '#a78bfa',
+    stops: [
+      { name: 'Island of Patmos', lat: 37.319, lon: 26.544, ref: 'Rev 1:9–19', note: 'John exiled for the Word of God received the Revelation.', year: '~95 AD', elevationM: 269, terrainType: 'coast', transport: 'ship', context: 'Small rocky Aegean island used by Rome for political exiles.', reflection: 'Isolation cannot silence a clear vision of the risen Christ.' },
+      { name: 'Ephesus', lat: 37.9411, lon: 27.3419, ref: 'Rev 2:1–7', note: 'Steadfast in doctrine yet urged to return to her first love.', year: '~95 AD', elevationM: 30, terrainType: 'coast', transport: 'ship', context: 'Major Roman port housing the Temple of Artemis and Great Theater.', archaeology: 'Marble Curetes Street and Library of Celsus remain remarkably intact.', reflection: 'Are we keeping love at the center of truth and service?' },
+      { name: 'Smyrna', lat: 38.4237, lon: 27.1428, ref: 'Rev 2:8–11', note: 'Rich in spirit despite poverty and persecution; promised the crown of life.', year: '~95 AD', elevationM: 25, terrainType: 'coast', transport: 'foot', context: 'Ancient port (modern Izmir) famous for trade and loyalty to Rome.', reflection: 'True wealth is measured in faithfulness, not comfort.' },
+      { name: 'Pergamum', lat: 39.132, lon: 27.184, ref: 'Rev 2:12–17', note: 'Acropolis fortress called to hold fast against compromise.', year: '~95 AD', elevationM: 335, terrainType: 'mountain', transport: 'foot', context: 'Dramatic hilltop capital famous for its 200,000-scroll library and Zeus altar.', reflection: 'Where does subtle cultural pressure ask us to compromise?' },
+      { name: 'Thyatira', lat: 38.919, lon: 27.838, ref: 'Rev 2:18–29', note: 'Guild town commended for growing love, faith, and perseverance.', year: '~95 AD', elevationM: 95, terrainType: 'valley', transport: 'foot', context: 'Commercial hub known for purple dye and bronze-working trade guilds.', reflection: 'Daily work becomes witness when anchored in integrity.' },
+      { name: 'Sardis', lat: 38.488, lon: 28.04, ref: 'Rev 3:1–6', note: 'Called to wake up and strengthen what remains.', year: '~95 AD', elevationM: 120, terrainType: 'valley', transport: 'foot', context: 'Once-wealthy Lydian capital twice conquered through overconfidence.', archaeology: 'Monumental Temple of Artemis and Roman synagogue survive in the valley.', reflection: 'Past reputation never replaces present spiritual alertness.' },
+      { name: 'Philadelphia', lat: 38.348, lon: 28.516, ref: 'Rev 3:7–13', note: 'Little strength, faithful word—given an open door no one can shut.', year: '~95 AD', elevationM: 240, terrainType: 'valley', transport: 'foot', context: 'Earthquake-prone vineyard city positioned as a gateway to inland Anatolia.', reflection: 'Small faithful efforts open doors far beyond our own strength.' },
+      { name: 'Laodicea', lat: 37.835, lon: 29.108, ref: 'Rev 3:14–22', note: 'Lukewarm wealthy city invited to open the door and dine with Christ.', year: '~95 AD', elevationM: 285, terrainType: 'city', transport: 'foot', context: 'Banking, black-wool, and eye-salve center piped lukewarm spring water from afar.', archaeology: 'Calcified stone aqueduct pipes illustrate the exact metaphor of Rev 3:16.', reflection: 'What self-sufficiency keeps us from welcoming Christ inside?' },
+    ],
+  },
+  {
+    id: 'reformation_heritage',
+    name: 'Reformation Heritage',
+    era: '1517 – 1863 AD',
+    color: '#6FE0A4',
+    stops: [
+      { name: 'Wittenberg', lat: 51.866, lon: 12.643, ref: 'Rom 1:17', note: 'Martin Luther nailed the 95 Theses, sparking Sola Scriptura renewal.', year: '1517 AD', elevationM: 67, terrainType: 'city', transport: 'foot', context: 'University town along the Elbe where Scripture returned to the common reader.', reflection: 'How does personal Bible study reshape conscience and courage?' },
+      { name: 'Worms', lat: 49.63, lon: 8.36, ref: 'Acts 5:29', note: 'Diet of Worms: "My conscience is captive to the Word of God."', year: '1521 AD', elevationM: 93, terrainType: 'city', transport: 'donkey', context: 'Imperial assembly demanding Luther recant his biblical convictions.', reflection: 'What anchors your conscience when truth is unpopular?' },
+      { name: 'Geneva', lat: 46.204, lon: 6.143, ref: '2 Tim 3:16', note: 'Hub of Bible translation and refuge for Reformation scholars.', year: '1536 AD', elevationM: 375, terrainType: 'coast', transport: 'foot', context: 'Alpine lakeside city producing the Geneva Bible for ordinary households.', reflection: 'Why is accessible translation vital for every generation?' },
+      { name: 'Battle Creek', lat: 42.321, lon: -85.179, ref: 'Rev 14:6–12', note: 'Printing, health reform, and education center of early Adventism.', year: '1855 AD', elevationM: 251, terrainType: 'city', transport: 'foot', context: 'Early hub launching Review & Herald publishing, sanitarium, and schools.', reflection: 'How do knowledge, health, and service reinforce one another?' },
     ],
   },
 ];

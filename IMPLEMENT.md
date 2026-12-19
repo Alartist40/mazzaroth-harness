@@ -1,5 +1,14 @@
 # IMPLEMENT.md — Chronological Implementation Log
 
+## [2026-12-20] Terra 3D Satellite Story Trail Player, Nova `/api/cad/generate`, Orion Expansion & Offgrid Packs
+- **Terra (`Orbis` Story Trail Player)**:
+  - Added `/api/maps/tile/dem/{z}/{x}/{y}` disk-caching proxy in `crates/server/src/routes/maps.rs` (AWS Terrarium DEM, `z <= 12`) to power opt-in `3D MTNS` elevation without CSP blocks or idle GPU burn (`pixelRatio: 1`, single `flyTo` dive, no continuous orbit loop, no `backdrop-blur-xl` over WebGL).
+  - Auto-switches Bible/Story mode to Esri Satellite imagery (`sat`), hides modern borders/roads/labels, renders curved Bezier trails + journey-only numbered God's Eye View callout pins (LOD dot-only below `z=8`, Cream theme support).
+  - Added **5 new journeys** (`Elijah's Flight`, `David's Exile`, `Nehemiah's Wall`, `Seven Churches`, `Reformation Heritage`) with `year`, `elevationM`, `terrainType`, `transport`, `context`, `archaeology`, and `reflection` fields, plus **Study Tabs**, **Collapsible Pill**, **Chapter Rail Drawer**, **Keyboard Nav (`←/→/Space/Esc`)**, **Printable Study Card**, and de-duped non-overlapping TTS narration.
+  - Replaced verbose download banner with minimal `↓ Download Map` + immediate animated spinner, and improved Terra text legibility.
+- **Studio (`Nova 3D`) & Backend**: Added direct non-RAG `POST /api/cad/generate` (`llama-server :8081` → Ollama `:11434`), Nephron `CadDesign` JSON import, `ring(count, shape, radius)` DSL, 6 offline multi-part recipes + chips.
+- **Orion, Launcher & Companion Suite**: Expanded Battle Crossword (22 Hard/Extreme words + fixed seed diversity), Speed Reader (+9 passages), Speak to Beat (+6 objects, 10 rounds), compact community card parity, scroll-synced `DraftingRulers.tsx`, `InteractiveBookshelf.tsx` cover clip fix + `Escape` + reading ribbons, 5 new `mazzaroth_3_angels_*` / `mazzaroth_kids_light` backgrounds, Kid tier cream coupling, `.mzbackup` export/import, Pharos offgrid triage lookup, Silvae Kampo chips, and `God's Eye View` auto-build on sync.
+
 ## [2026-12-17] Orbis Architecture, Bookshelf Sanctuary, Academy Modular Packs & Community Vault
 - **Terra (`Orbis`, `Silvae`, `Ledger`)**:
   - Layered `world.pmtiles` permanently under downloaded regional `.pmtiles` (`minzoom: 6`) so zooming out never loses the world map; added `cameraRef` preservation across mode changes; added `/api/maps/tile/{source}/{z}/{x}/{y}` disk-caching proxy, right-click vector context menu, slim 3-icon vector toolbar, Pin Tag Filter, Solar Day/Night Terminator, Photo/Note Pins with Pharos sync, and Orbis → Ledger trip ration calculation.

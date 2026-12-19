@@ -445,7 +445,7 @@ pub async fn handle_cached_tile(
     State(state): State<ServerState>,
     Path((source, z, x, y)): Path<(String, u32, u32, u32)>,
 ) -> Result<Response<Body>, StatusCode> {
-    if (source != "osm" && source != "sat") || z > 19 {
+    if (source != "osm" && source != "sat" && source != "dem") || z > 19 || (source == "dem" && z > 12) {
         return Err(StatusCode::BAD_REQUEST);
     }
     let max_coord = 1u32.checked_shl(z).unwrap_or(1);
@@ -467,6 +467,8 @@ pub async fn handle_cached_tile(
 
     let remote_url = if source == "sat" {
         format!("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")
+    } else if source == "dem" {
+        format!("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png")
     } else {
         format!("https://tile.openstreetmap.org/{z}/{x}/{y}.png")
     };

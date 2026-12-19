@@ -87,6 +87,12 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const [cloudType, setCloudType] = useState<'Cumulus' | 'Cirrus' | 'Cumulonimbus' | 'Stratus'>('Cumulus');
   const [activeJourneyId, setActiveJourneyId] = useState<string>('');
   const [journeyStopIdx, setJourneyStopIdx] = useState(0);
+  const [terrain3D, setTerrain3D] = useState(false);
+  const [storyTab, setStoryTab] = useState<'story' | 'context' | 'archaeology' | 'reflect'>('story');
+  const [storyCollapsed, setStoryCollapsed] = useState(false);
+  const [chapterRailOpen, setChapterRailOpen] = useState(false);
+  const [dlSpinId, setDlSpinId] = useState<string | null>(null);
+  const lastSpokenKeyRef = useRef<string>('');
   const [playingJourney, setPlayingJourney] = useState(false);
   const [eraYear, setEraYear] = useState<number>(30); // -2000 (2000 BC) .. 100 (100 AD)
   const [directorMode, setDirectorMode] = useState(false);
@@ -173,29 +179,17 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         Math.sin((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.cos(dLon);
       heading = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
     }
-    const targetZoom = !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine ? 10.8 : 8.9;
+    const targetZoom = !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine ? 11.4 : 9.0;
     map.flyTo?.({
       center: [stop.lon, stop.lat],
       zoom: targetZoom,
-      pitch: 52,
+      pitch: terrain3D ? 62 : 42,
       bearing: heading,
-      duration: 2400,
-      curve: 1.85,
+      duration: 1350,
+      curve: 1.55,
       essential: true,
     });
-    // Subtle slow orbit once arrived so camera feels alive instead of stiff
-    const orbitStart = window.setTimeout(() => {
-      if (playingJourney) {
-        map.easeTo?.({
-          bearing: heading + 24,
-          pitch: 56,
-          duration: 4600,
-          easing: (t: number) => t,
-        });
-      }
-    }, 2450);
-    return () => clearTimeout(orbitStart);
-  }, [activeJourney, journeyStopIdx, playingJourney, offlineOnly]);
+  }, [activeJourney, journeyStopIdx, playingJourney, offlineOnly, terrain3D]);
 
   // Natural curved route generator so trails look organic instead of ruler-straight lines
   const buildCurvedRoute = (pts: [number, number][]): [number, number][] => {
@@ -248,27 +242,73 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
     const narration = stop ? `${stop.name}. ${stop.ref}. ${stop.note}` : '';
     const minFallbackMs = Math.max(6500, Math.min(18000, narration.length * 65 + 2500));
     const startedAt = Date.now();
+    const speakKey = `${activeJourney.id}:${journeyStopIdx}`;
 
-    if (stop) {
-      api.speakOffline(narration).then(() => {
+    let speakTimer: number | undefined;
+    if (stop && lastSpokenKeyRef.current !== speakKey) {
+      lastSpokenKeyRef.current = speakKey;
+      api.stopSpeech();
+      speakTimer = window.setTimeout(() => {
         if (cancelled) return;
-        const elapsed = Date.now() - startedAt;
-        const waitMore = Math.max(1500, elapsed < 2500 ? minFallbackMs - elapsed : 1600);
-        advanceTimer = window.setTimeout(advance, waitMore);
-      }).catch(() => {
-        if (cancelled) return;
-        advanceTimer = window.setTimeout(advance, minFallbackMs);
-      });
+        api.speakOffline(narration).then(() => {
+          if (cancelled) return;
+          const elapsed = Date.now() - startedAt;
+          const waitMore = Math.max(1800, elapsed < 2500 ? minFallbackMs - elapsed : 1800);
+          advanceTimer = window.setTimeout(advance, waitMore);
+        }).catch(() => {
+          if (cancelled) return;
+          advanceTimer = window.setTimeout(advance, minFallbackMs);
+        });
+      }, 120);
+    } else if (stop) {
+      advanceTimer = window.setTimeout(advance, minFallbackMs);
     } else {
       advanceTimer = window.setTimeout(advance, 4000);
     }
 
     return () => {
       cancelled = true;
+      if (speakTimer) clearTimeout(speakTimer);
       if (advanceTimer) clearTimeout(advanceTimer);
       api.stopSpeech();
     };
   }, [playingJourney, activeJourney, journeyStopIdx]);
+
+  // Clear de-dupe key when playback stops; reset story tab on chapter change
+  useEffect(() => {
+    if (!playingJourney) lastSpokenKeyRef.current = '';
+  }, [playingJourney]);
+
+  useEffect(() => {
+    setStoryTab('story');
+  }, [activeJourneyId, journeyStopIdx]);
+
+  // Keyboard navigation in Story Mode: ← / → step stops, Space play/pause, Esc close & flatten camera
+  useEffect(() => {
+    if (!activeJourney) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setJourneyStopIdx((i) => Math.min(activeJourney.stops.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setJourneyStopIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        setPlayingJourney((p) => !p);
+      } else if (e.key === 'Escape') {
+        setPlayingJourney(false);
+        setActiveJourneyId('');
+        setChapterRailOpen(false);
+        api.stopSpeech();
+        mapInstanceRef.current?.easeTo?.({ pitch: 0, bearing: 0, duration: 700 });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeJourney]);
   const stampFieldPin = (tag: 'CAMP' | 'WATER' | 'LOOKOUT' | 'STAR') => {
     playSuccess();
     const next = [
@@ -935,8 +975,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       ? `${downloadedRegional.id}.pmtiles`
       : null;
     const isDay = mapPalette === 'daylight';
-    const isSat = mapPalette === 'satellite' && !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
     const isBiblicalView = showBibleAtlas || Boolean(activeJourneyId);
+    const isSat = (mapPalette === 'satellite' || isBiblicalView) && !offlineOnly && typeof navigator !== 'undefined' && navigator.onLine;
     const isEco = typeof localStorage !== 'undefined' && localStorage.getItem('mazzaroth_perf_mode') === 'eco';
     const highwayColor = isDay ? '#b45309' : streetHue === 'gold' ? '#e6a86a' : streetHue === 'violet' ? '#c084fc' : '#f0b36b';
     const roadColorExpr: any = isDay
@@ -976,8 +1016,8 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', minzoom: 6, paint: { 'fill-color': isDay ? '#93c5fd' : '#2f6590', 'fill-opacity': isSat ? 0.25 : 0.9 } },
           { id: 'landuse', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', minzoom: 6, paint: { 'fill-color': isDay ? '#bbf7d0' : '#0f283d', 'fill-opacity': isSat ? 0.1 : 0.5 } },
           ...(!isEco ? [{ id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 12, paint: { 'fill-color': isDay ? '#cbd5e1' : '#162f4b', 'fill-opacity': isSat ? 0.2 : 0.78 } }] : []),
-          { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 6, paint: { 'line-color': roadColorExpr, 'line-opacity': isBiblicalView ? 0.18 : 0.88, 'line-width': roadWidthExpr } },
-          { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', minzoom: 6, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': isDay ? '#0f172a' : '#e2f1fc', 'text-halo-color': isDay ? '#f4ecd8' : '#071422', 'text-halo-width': 2 } },
+          { id: 'roads', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 6, paint: { 'line-color': roadColorExpr, 'line-opacity': isBiblicalView ? 0 : 0.88, 'line-width': roadWidthExpr } },
+          { id: 'places', type: 'symbol', source: 'protomaps', 'source-layer': 'places', minzoom: 6, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 11, visibility: isBiblicalView ? 'none' : 'visible' }, paint: { 'text-color': isDay ? '#0f172a' : '#e2f1fc', 'text-halo-color': isDay ? '#f4ecd8' : '#071422', 'text-halo-width': 2 } },
         ]
       : [];
 
@@ -987,11 +1027,11 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       sources: { world: { type: 'vector', url: worldTileUrl }, ...regionalSource, ...onlineOsmSource },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': isDay ? '#f4ecd8' : '#061220' } },
-        { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': isDay ? '#e8dcc0' : '#0c1f33', 'fill-opacity': isSat ? 0.15 : 0.96 } },
+        { id: 'countries-fill', type: 'fill', source: 'world', 'source-layer': 'countries', paint: { 'fill-color': isDay ? '#e8dcc0' : '#0c1f33', 'fill-opacity': isSat ? 0.08 : 0.96 } },
         ...onlineOsmLayer,
         ...regionalLayers,
-        { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': borderColor, 'line-opacity': isBiblicalView ? 0.25 : 0.55, 'line-width': isBiblicalView ? 0.6 : 0.9 } },
-        { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', maxzoom: 7, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': isDay ? '#1e293b' : '#cde4f7', 'text-halo-color': isDay ? '#f4ecd8' : '#061220', 'text-halo-width': 1.5 } },
+        { id: 'countries-line', type: 'line', source: 'world', 'source-layer': 'countries', paint: { 'line-color': borderColor, 'line-opacity': isBiblicalView ? 0 : 0.55, 'line-width': isBiblicalView ? 0 : 0.9 } },
+        { id: 'labels', type: 'symbol', source: 'world', 'source-layer': 'labels', maxzoom: 7, layout: { 'text-field': labelExpr, 'text-font': ['Noto Sans Regular'], 'text-size': 10, visibility: isBiblicalView ? 'none' : 'visible' }, paint: { 'text-color': isDay ? '#1e293b' : '#cde4f7', 'text-halo-color': isDay ? '#f4ecd8' : '#061220', 'text-halo-width': 1.5 } },
       ],
     };
 
@@ -1011,6 +1051,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         container,
         style,
         center: initCenter,
+        pixelRatio: 1,
         zoom: initZoom,
         attributionControl: false
       });
@@ -1229,6 +1270,62 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
   const [mapReadyNonce, setMapReadyNonce] = useState(0);
   const dynamicMarkersRef = useRef<any[]>([]);
 
+  // Opt-in 3D Mountains (raster-dem terrain: uses local *terrain*.pmtiles if downloaded, else streams AWS Terrarium when online)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || typeof map.setTerrain !== 'function') return;
+    const apply = () => {
+      try {
+        if (!terrain3D) {
+          map.setTerrain(null);
+          if (map.getLayer?.('mazzaroth-hillshade')) map.removeLayer('mazzaroth-hillshade');
+          return;
+        }
+        const localTerrain = packs.find((p) => p.downloaded && p.id.toLowerCase().includes('terrain'));
+        const srcUrl = localTerrain
+          ? `pmtiles://${window.location.origin}/maps/${localTerrain.id}.pmtiles`
+          : null;
+        if (!map.getSource('mazzaroth-terrain')) {
+          if (srcUrl) {
+            map.addSource('mazzaroth-terrain', { type: 'raster-dem', url: srcUrl, encoding: 'terrarium', tileSize: 256, maxzoom: 12 });
+          } else if (!offlineOnly && typeof navigator !== 'undefined' && navigator.onLine) {
+            map.addSource('mazzaroth-terrain', {
+              type: 'raster-dem',
+              tiles: [`${window.location.origin}/api/maps/tile/dem/{z}/{x}/{y}`],
+              encoding: 'terrarium',
+              tileSize: 256,
+              maxzoom: 12,
+            });
+          } else {
+            return;
+          }
+        }
+        if (!map.getLayer('mazzaroth-hillshade')) {
+          map.addLayer(
+            {
+              id: 'mazzaroth-hillshade',
+              type: 'hillshade',
+              source: 'mazzaroth-terrain',
+              paint: {
+                'hillshade-exaggeration': (Boolean(activeJourneyId) || showBibleAtlas || mapPalette === 'satellite') ? 0.36 : 0.68,
+                'hillshade-shadow-color': '#050b14',
+                'hillshade-highlight-color': '#fff8e7',
+                'hillshade-accent-color': '#1e3a5f',
+              },
+            },
+            map.getLayer('mazzaroth-journey-line') ? 'mazzaroth-journey-line' : undefined
+          );
+        }
+        map.setTerrain({ source: 'mazzaroth-terrain', exaggeration: 2.35 });
+        map.easeTo?.({ pitch: 62, duration: 700 });
+      } catch {
+        // Ignore if style still initializing
+      }
+    };
+    if (map.isStyleLoaded?.()) apply();
+    else map.once?.('style.load', apply);
+  }, [terrain3D, packs, offlineOnly, mapReadyNonce]);
+
   // Zero-flicker live updates for Director route, draggable waypoints, field pin markers & measure
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -1284,23 +1381,33 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
       dynamicMarkersRef.current = [];
       if (ml && typeof ml.Marker === 'function') {
         if (activeJourney) {
+          const curZoom = map.getZoom?.() ?? 6;
           activeJourney.stops.forEach((stop, idx) => {
             const isActive = idx === journeyStopIdx;
+            const showLabel = isActive || curZoom >= 8.0 || activeJourney.stops.length <= 6;
+            const accent = isActive ? '#4ECDC4' : isCream ? '#9E5B14' : '#F0CC66';
+            const num = String(idx + 1).padStart(2, '0');
+            const shortName = stop.name.replace(/\s*\([^)]*\)/g, '').trim().slice(0, 18).toUpperCase();
             const el = document.createElement('button');
             el.type = 'button';
             el.title = `${idx + 1}. ${stop.name} (${stop.ref})`;
-            const size = isActive ? 34 : 24;
-            const fill = isActive ? '#4ECDC4' : idx < journeyStopIdx ? '#F0CC66' : '#1e293b';
-            const stroke = isActive ? '#ffffff' : '#F0CC66';
-            const txtColor = isActive || idx < journeyStopIdx ? '#141218' : '#F0CC66';
-            el.style.cssText = `width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:${txtColor};font:800 ${isActive ? 12 : 10}px monospace;display:flex;align-items:center;justify-content:center;border:2px solid ${stroke};cursor:pointer;box-shadow:${isActive ? '0 0 0 6px rgba(78,205,196,0.38), 0 0 22px rgba(78,205,196,0.9)' : '0 2px 8px rgba(0,0,0,0.65)'};z-index:${isActive ? 50 : 10};`;
-            el.textContent = String(idx + 1);
+            el.style.cssText = `background:transparent;border:none;padding:0;cursor:pointer;display:flex;align-items:center;transform:translate(-5px,-50%);z-index:${isActive ? 60 : 20};`;
+            if (!showLabel) {
+              el.innerHTML = `<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:9999px;background:${isCream ? '#EFE1C6' : '#07111e'};border:1.5px solid ${accent};color:${accent};font:700 8px ui-monospace,monospace;box-shadow:0 2px 6px rgba(0,0,0,0.5)">${idx + 1}</span>`;
+            } else {
+              const bg = isActive
+                ? (isCream ? 'rgba(239,225,198,0.96)' : 'rgba(7,17,30,0.95)')
+                : (isCream ? 'rgba(239,225,198,0.88)' : 'rgba(7,17,30,0.85)');
+              const txt = isCream ? '#221C16' : '#F2ECE1';
+              el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:${bg};border:1.5px solid ${accent};color:${accent};padding:3px 7px;font:700 ${isActive ? 11.5 : 10}px ui-monospace,monospace;letter-spacing:0.05em;white-space:nowrap;box-shadow:${isActive ? '0 0 16px rgba(78,205,196,0.55)' : '0 2px 8px rgba(0,0,0,0.6)'}"><span style="display:inline-block;width:7px;height:7px;border-radius:9999px;background:${accent};flex-shrink:0"></span><span>${num}</span><span style="color:${txt}">${shortName}</span></span>`;
+            }
             el.onclick = (ev) => {
               ev.stopPropagation();
               playClick();
               setJourneyStopIdx(idx);
+              setStoryCollapsed(false);
             };
-            dynamicMarkersRef.current.push(new ml.Marker({ element: el }).setLngLat([stop.lon, stop.lat]).addTo(map));
+            dynamicMarkersRef.current.push(new ml.Marker({ element: el, anchor: 'left' }).setLngLat([stop.lon, stop.lat]).addTo(map));
           });
         }
         directorPts.forEach(([lon, lat], idx) => {
@@ -1638,17 +1745,29 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
           if (hudTelemetry.zoom < 4.5) return null;
           const avail = packs.find((pk) => !pk.downloaded && pk.id !== 'world' && Math.abs(pk.centerLat - hudTelemetry.lat) < 12 && Math.abs(pk.centerLon - hudTelemetry.lon) < 12);
           if (!avail) return null;
-          const isDl = avail.progress > 0 && avail.progress < 100;
+          const isDl = dlSpinId === avail.id || (avail.progress > 0 && avail.progress < 100);
           return (
             <button
               onClick={() => {
                 playClick();
                 if (isDl) return;
+                setDlSpinId(avail.id);
                 downloadPack(avail.id);
+                window.setTimeout(() => setDlSpinId((cur) => (cur === avail.id ? null : cur)), 15000);
               }}
-              className="px-2.5 py-1 border border-[#4ECDC4]/60 bg-[#141218]/90 text-[#4ECDC4] font-mono text-[10px] font-bold uppercase hover:bg-[#4ECDC4] hover:text-[#141218] transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#4ECDC4]/75 bg-[#141218]/92 text-[#4ECDC4] font-mono text-xs font-bold uppercase hover:bg-[#4ECDC4] hover:text-[#141218] transition-colors"
             >
-              {isDl ? `DOWNLOADING ${avail.name.split(' ')[0]} ${avail.progress}%` : `↓ DOWNLOAD ${avail.name.split('·')[0].trim()} OFFLINE`}
+              {isDl ? (
+                <>
+                  <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <circle cx="12" cy="12" r="9" strokeOpacity="0.25" />
+                    <path d="M21 12a9 9 0 0 0-9-9" />
+                  </svg>
+                  <span>{avail.progress > 0 ? `Downloading ${avail.progress}%` : 'Downloading…'}</span>
+                </>
+              ) : (
+                <span>↓ Download Map</span>
+              )}
             </button>
           );
         })()}
@@ -2100,9 +2219,9 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
             }}
             className="h-7 px-2 border border-current/30 bg-transparent text-[11px] uppercase shrink-0"
           >
-            <option value="" className="bg-[#18161E]">JOURNEYS: OFF</option>
+            <option value="" className="bg-[#18161E]">Journey: Off</option>
             {BIBLICAL_JOURNEYS.map((j) => (
-              <option key={j.id} value={j.id} className="bg-[#18161E]">{j.name}</option>
+              <option key={j.id} value={j.id} className="bg-[#18161E]">{j.name.replace(/\s*\([^)]*\)/g, '').trim()}</option>
             ))}
           </select>
         )}
@@ -2594,19 +2713,31 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
         if (!stop) return null;
         const prev = journeyStopIdx > 0 ? stops[journeyStopIdx - 1] : null;
         let legKm = 0;
-        let legBrg = 0;
         if (prev) {
           const R = 6371;
           const dLat = ((stop.lat - prev.lat) * Math.PI) / 180;
           const dLon = ((stop.lon - prev.lon) * Math.PI) / 180;
           const a = Math.sin(dLat / 2) ** 2 + Math.cos((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
           legKm = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-          const y = Math.sin(dLon) * Math.cos((stop.lat * Math.PI) / 180);
-          const x = Math.cos((prev.lat * Math.PI) / 180) * Math.sin((stop.lat * Math.PI) / 180) - Math.sin((prev.lat * Math.PI) / 180) * Math.cos((stop.lat * Math.PI) / 180) * Math.cos(dLon);
-          legBrg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360);
         }
         const slug = stop.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
         const imgPath = `/resources/landmarks/${slug}.jpg`;
+        if (storyCollapsed) {
+          return (
+            <button
+              type="button"
+              onClick={() => setStoryCollapsed(false)}
+              className={`absolute bottom-20 left-5 z-30 flex items-center gap-2.5 px-3.5 py-2 border-2 shadow-xl font-mono text-xs font-bold uppercase ${
+                isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#07111e]/95 border-[#F0CC66]/75 text-[#F2ECE1]'
+              }`}
+            >
+              <span className="w-2 h-2 rounded-full bg-[#4ECDC4]" />
+              <span>CH {journeyStopIdx + 1}/{stops.length}</span>
+              <span className="opacity-85">{stop.name}</span>
+              <span className="text-[#F0CC66]">▲</span>
+            </button>
+          );
+        }
         return (
           <>
             <style>{`
@@ -2615,10 +2746,35 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
               @keyframes mzStoryEnter { 0% { opacity: 0; transform: translateY(14px) scale(0.985); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
               @keyframes mzPulseRing { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.1); opacity: 0; } }
             `}</style>
+            {chapterRailOpen && (
+              <aside className={`hidden sm:flex flex-col absolute top-28 right-4 bottom-20 w-64 z-30 border-2 shadow-2xl overflow-hidden ${
+                isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#07111e]/95 border-[#F0CC66]/55 text-[#F2ECE1]'
+              }`}>
+                <div className="px-3 py-2 border-b border-current/20 flex items-center justify-between font-mono text-xs font-bold uppercase">
+                  <span>Chapters ({stops.length})</span>
+                  <button type="button" onClick={() => setChapterRailOpen(false)} className="px-1.5 py-0.5 hover:text-[#F0CC66]">✕</button>
+                </div>
+                <div className="flex-1 overflow-y-auto divide-y divide-current/10">
+                  {stops.map((s, idx) => (
+                    <button
+                      key={`${s.name}-${idx}`}
+                      type="button"
+                      onClick={() => setJourneyStopIdx(idx)}
+                      className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-start gap-2 ${
+                        idx === journeyStopIdx ? 'bg-[#4ECDC4]/20 text-[#4ECDC4] font-bold' : 'hover:bg-current/10'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] opacity-75 shrink-0">{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="leading-snug">{s.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </aside>
+            )}
             <div
               key={`${activeJourney.id}-${journeyStopIdx}`}
-              style={{ animation: 'mzStoryEnter 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
-              className={`absolute bottom-20 left-5 z-30 w-[min(450px,calc(100vw-2.5rem))] border-2 shadow-[0_24px_80px_rgba(0,0,0,0.72)] overflow-hidden backdrop-blur-xl ${
+              style={{ animation: 'mzStoryEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
+              className={`absolute bottom-20 left-5 z-30 w-[min(470px,calc(100vw-2.5rem))] border-2 shadow-[0_24px_80px_rgba(0,0,0,0.72)] overflow-hidden ${
                 isCream ? 'bg-[#EFE1C6]/95 border-[#2B241C] text-[#221C16]' : 'bg-[#07111e]/95 border-[#F0CC66]/70 text-[#F2ECE1]'
               }`}
             >
@@ -2636,7 +2792,7 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
 
               {/* Cinematic Visual Header with Ken Burns Motion & Live Radar Fallback */}
               <div
-                className="relative h-48 overflow-hidden"
+                className="relative h-44 overflow-hidden"
                 style={{ background: `radial-gradient(circle at 72% 38%, ${activeJourney.color}55 0%, #091b2e 52%, #050b14 100%)` }}
               >
                 <img
@@ -2646,83 +2802,119 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                   className="absolute inset-0 w-full h-full object-cover"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                 />
-                {/* Subtle animated tactical radar pulse for stops without photos */}
-                <svg viewBox="0 0 420 190" className="absolute inset-0 w-full h-full pointer-events-none opacity-45">
-                  <g stroke="#7eb0d8" strokeOpacity="0.22" fill="none" strokeWidth="1">
-                    <line x1="0" y1="60" x2="420" y2="60" />
-                    <line x1="0" y1="120" x2="420" y2="120" />
-                    <line x1="140" y1="0" x2="140" y2="190" />
-                    <line x1="280" y1="0" x2="280" y2="190" />
-                    <circle cx="315" cy="78" r="26" />
-                    <circle cx="315" cy="78" r="52" strokeDasharray="4 4" />
-                  </g>
-                  <circle cx="315" cy="78" r="14" fill="none" stroke="#F0CC66" strokeWidth="2" style={{ transformOrigin: '315px 78px', animation: 'mzPulseRing 2.2s ease-out infinite' }} />
-                  <circle cx="315" cy="78" r="5" fill="#F0CC66" />
-                </svg>
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050b14] via-[#050b14]/35 to-transparent pointer-events-none" />
 
                 <div className="relative z-10 h-full p-4 flex flex-col justify-between text-white">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 bg-black/65 border border-[#F0CC66]/55 text-[#F0CC66] font-mono text-[9.5px] font-bold uppercase tracking-widest">
-                      {activeJourney.name}
+                    <span className="px-2 py-0.5 bg-black/65 border border-[#F0CC66]/55 text-[#F0CC66] font-mono text-[11px] font-bold uppercase tracking-wider truncate">
+                      {activeJourney.name.replace(/\s*\([^)]*\)/g, '').trim()}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlayingJourney(false);
-                        setActiveJourneyId('');
-                        api.stopSpeech();
-                        mapInstanceRef.current?.easeTo?.({ pitch: 0, bearing: 0, duration: 900 });
-                      }}
-                      className="px-2 py-0.5 bg-black/65 border border-white/30 font-mono text-[10px] hover:bg-black/90"
-                      title="Close story trail & flatten camera"
-                    >
-                      ✕
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setChapterRailOpen((v) => !v)}
+                        title="Toggle chapter list"
+                        className={`px-2 py-0.5 border font-mono text-[11px] font-bold uppercase ${chapterRailOpen ? 'bg-[#F0CC66] border-[#F0CC66] text-[#141218]' : 'bg-black/65 border-white/30 text-white hover:border-[#F0CC66]'}`}
+                      >
+                        List
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTerrain3D((v) => !v)}
+                        title="Toggle 3D Mountains (uses offline *terrain*.pmtiles if present, else streams Terrarium DEM)"
+                        className={`px-2 py-0.5 border font-mono text-[11px] font-bold uppercase transition-colors ${
+                          terrain3D
+                            ? 'bg-[#4ECDC4] border-[#4ECDC4] text-[#141218]'
+                            : 'bg-black/65 border-white/30 text-white hover:border-[#4ECDC4]'
+                        }`}
+                      >
+                        {terrain3D ? '3D ON' : '3D'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStoryCollapsed(true)}
+                        className="px-2 py-0.5 bg-black/65 border border-white/30 font-mono text-[11px] hover:bg-black/90"
+                        title="Collapse to pill"
+                      >
+                        —
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlayingJourney(false);
+                          setActiveJourneyId('');
+                          setChapterRailOpen(false);
+                          api.stopSpeech();
+                          mapInstanceRef.current?.easeTo?.({ pitch: 0, bearing: 0, duration: 900 });
+                        }}
+                        className="px-2 py-0.5 bg-black/65 border border-white/30 font-mono text-[11px] hover:bg-black/90"
+                        title="Close story trail & flatten camera"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#bfe0fa]">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#bfe0fa]">
                         <span className="px-1.5 py-0.5 bg-[#4ECDC4]/20 border border-[#4ECDC4]/50 text-[#4ECDC4] font-bold">{stop.ref}</span>
-                        <span>{stop.lat.toFixed(2)}°N, {stop.lon.toFixed(2)}°E</span>
-                        {prev && <span className="text-[#F0CC66]">+{legKm} km · {legBrg}°T</span>}
+                        {stop.elevationM !== undefined && <span>{stop.elevationM >= 0 ? `+${stop.elevationM}m` : `${stop.elevationM}m`}</span>}
+                        {stop.year && <span>{stop.year}</span>}
+                        {prev && <span className="text-[#F0CC66]">+{legKm} km</span>}
                       </div>
-                      <h3 className="text-xl font-serif font-extrabold leading-tight drop-shadow-md">{stop.name}</h3>
+                      <h3 className="text-[22px] font-serif font-extrabold leading-tight drop-shadow-md">{stop.name}</h3>
                     </div>
-                    <div className="px-2.5 py-1 bg-[#F0CC66] text-[#141218] font-mono text-[10px] font-black shrink-0 tracking-wider">
-                      CH {journeyStopIdx + 1}/{stops.length}
+                    <div className="px-2.5 py-1 bg-[#F0CC66] text-[#141218] font-mono text-[11px] font-black shrink-0 tracking-wider">
+                      {journeyStopIdx + 1}/{stops.length}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Narrative Body & Controls */}
-              <div className="p-4 space-y-3.5">
-                <p className="text-[13.5px] leading-relaxed font-medium opacity-95">{stop.note}</p>
-
-                {/* Chapter Timeline Scrubber */}
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {stops.map((s, idx) => (
+              {/* Study Tabs + Narrative Body & Controls */}
+              <div className="p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-current/15 pb-2">
+                  <div className="flex gap-1.5 font-mono text-[11px] uppercase">
+                    {([
+                      ['story', 'Story'],
+                      ['context', 'Context'],
+                      ['archaeology', 'Arch'],
+                      ['reflect', 'Reflect'],
+                    ] as const).map(([tid, label]) => (
                       <button
-                        key={`${s.name}-${idx}`}
+                        key={tid}
                         type="button"
-                        title={`${idx + 1}. ${s.name}`}
-                        onClick={() => setJourneyStopIdx(idx)}
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          idx === journeyStopIdx
-                            ? 'w-7 bg-[#F0CC66] shadow-[0_0_8px_#F0CC66]'
-                            : idx < journeyStopIdx
-                              ? 'w-2.5 bg-[#4ECDC4]'
-                              : 'w-2.5 bg-current/25 hover:bg-current/55'
+                        onClick={() => setStoryTab(tid)}
+                        className={`px-2 py-0.5 border font-bold ${
+                          storyTab === tid ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]' : 'border-current/25 opacity-75 hover:opacity-100'
                         }`}
-                      />
+                      >
+                        {label}
+                      </button>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const html = `<html><body style="font-family:Georgia,serif;max-width:620px;margin:2rem auto;line-height:1.6"><h2>${activeJourney.name} — ${stop.name}</h2><p><strong>${stop.ref}</strong>${stop.year ? ` · ${stop.year}` : ''}${stop.elevationM !== undefined ? ` · ${stop.elevationM}m` : ''}</p><p>${stop.note}</p>${stop.context ? `<p><em>Context:</em> ${stop.context}</p>` : ''}${stop.archaeology ? `<p><em>Archaeology:</em> ${stop.archaeology}</p>` : ''}${stop.reflection ? `<p><em>Reflection:</em> ${stop.reflection}</p>` : ''}</body></html>`;
+                      const w = window.open('', '_blank');
+                      if (w) { w.document.write(html); w.document.close(); w.print(); }
+                    }}
+                    className="px-2 py-0.5 border border-current/30 hover:border-[#4ECDC4] hover:text-[#4ECDC4] font-mono text-[11px] uppercase font-bold"
+                  >
+                    Print Card
+                  </button>
                 </div>
 
-                <div className="flex items-center gap-2 pt-0.5 font-mono text-[11px]">
+                <p className="text-sm leading-relaxed font-medium opacity-95 min-h-[3.2rem]">
+                  {storyTab === 'story' && stop.note}
+                  {storyTab === 'context' && (stop.context || `Historical setting along ${activeJourney.name} (${activeJourney.era}).`)}
+                  {storyTab === 'archaeology' && (stop.archaeology || `Add field notes or verified photos to resources/landmarks/${slug}.jpg.`)}
+                  {storyTab === 'reflect' && (stop.reflection || `How does the story at ${stop.name} (${stop.ref}) encourage faith today?`)}
+                </p>
+
+                <div className="flex items-center gap-2 pt-0.5 font-mono text-xs">
                   <button
                     type="button"
                     disabled={journeyStopIdx === 0}
@@ -2736,11 +2928,11 @@ const MapsWorkspace: React.FC<{ initialPlaceId?: string; initialRouteId?: string
                     onClick={() => setPlayingJourney((p) => !p)}
                     className={`flex-1 py-2 border-2 font-black uppercase tracking-wider transition-all ${
                       playingJourney
-                        ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218] shadow-[0_0_18px_rgba(240,204,102,0.45)]'
+                        ? 'border-[#F0CC66] bg-[#F0CC66] text-[#141218]'
                         : 'border-[#4ECDC4] text-[#4ECDC4] hover:bg-[#4ECDC4]/15'
                     }`}
                   >
-                    {playingJourney ? '■ Pause Story' : '▶ Play Story'}
+                    {playingJourney ? '■ Pause' : '▶ Play Story'}
                   </button>
                   <button
                     type="button"
